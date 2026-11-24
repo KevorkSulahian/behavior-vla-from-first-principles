@@ -1,0 +1,10 @@
+name: optional-gpu
+# Manual only; needs a self-hosted runner labelled `gpu`. Tier 2 placeholder (no GPU tests yet).
+on: workflow_dispatch
+jobs:
+  tier2:
+    runs-on: [self-hosted, gpu]
+    steps:
+      - uses: actions/checkout@v4
+      - run: nvidia-smi
+      - run: uv sync && .venv/bin/python -m pytest -m gpu

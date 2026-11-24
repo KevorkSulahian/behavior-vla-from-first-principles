@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.ipynb_checkpoints/
+# large / re-creatable
+historical/upstream/
+data/samples/
+book/_site/
+book/.quarto/
+book/_freeze/
+book/figures/
+book/**/*.quarto_ipynb
+experiments/results/*/
+!experiments/results/.gitkeep
