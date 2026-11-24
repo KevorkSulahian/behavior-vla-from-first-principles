@@ -1,0 +1,145 @@
+# Cholesky and correlated sampling {#sec-m06}
+
+## Why this matters for the winning solution
+PiBehavior does not start denoising from independent noise. It draws $\varepsilon = L z$, where
+$LL^\top = \Sigma_{reg}$ and $\Sigma_{reg} = 0.5\,\Sigma + 0.5\,I$ [VERIFIED_CODE · C-CORR-003, C-CORR-004]{.claim}.
+This chapter builds that sampler from a 2×2 matrix up to the production shape.
+
+## Learning objectives
+1. Derive the 2×2 Cholesky factor by hand.
+2. Implement Cholesky in loops, NumPy and PyTorch.
+3. Prove, and check empirically, that $\mathrm{Cov}(Lz) = LL^\top$.
+4. Explain why shrinkage is needed for the real matrix.
+
+## Prerequisites
+@sec-m04, @sec-m05.
+
+## Plain-English intuition
+Independent noise is a round cloud. $L$ is a stretch-and-shear that turns the round cloud into the
+tilted ellipse your data actually has.
+
+## Everyday analogy
+Dough is pressed through a shaped cutter. The dough (independent noise) is the same every time, and the
+cutter ($L$) gives it the shape (correlation) you want.
+
+## Notation dictionary
+| Symbol | Meaning | Shape |
+|---|---|---|
+| $\Sigma$ | target covariance (SPD) | [D, D] |
+| $L$ | lower-triangular Cholesky factor | [D, D] |
+| $z$ | standard normal vector | [D] |
+| $\varepsilon = Lz$ | correlated noise | [D] |
+| $\beta$ | shrinkage weight (0.5 in production) | scalar |
+
+## Units and tensor shapes
+Production: D = 960 (30 × 32 padded). Code samples as rows: $Z$ [B, 960] and $Z L^\top$ [B, 960], reshaped to [B, 30, 32].
+
+## Step-by-step mathematics
+1. We want $L = \begin{bmatrix}l_{11}&0\\l_{21}&l_{22}\end{bmatrix}$ with $LL^\top = \begin{bmatrix}a&b\\b&c\end{bmatrix}$.
+2. Multiply out: $LL^\top = \begin{bmatrix}l_{11}^2 & l_{11}l_{21}\\ l_{11}l_{21} & l_{21}^2 + l_{22}^2\end{bmatrix}$.
+3. Match entries: $l_{11} = \sqrt a$, then $l_{21} = b/l_{11}$, then $l_{22} = \sqrt{c - l_{21}^2}$. This only works if $a > 0$ and $c - b^2/a > 0$, i.e. $\Sigma$ is positive definite.
+4. Covariance of $\varepsilon = Lz$: $\mathbb{E}[\varepsilon\varepsilon^\top] = L\,\mathbb{E}[zz^\top]L^\top = L I L^\top = \Sigma$. This uses linearity of expectation and $\mathbb{E}[zz^\top] = I$.
+5. Row form (production): $\varepsilon^\top = z^\top L^\top$, so for a batch $E = ZL^\top$.
+6. Shrinkage: $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$. If $\Sigma$ has eigenvalues $\lambda_i \ge 0$, then $\Sigma_{reg}$ has $\beta\lambda_i + (1-\beta) \ge 1-\beta$. With β=0.5 the smallest eigenvalue is at least 0.5, so the Cholesky is always well-conditioned. This works because $\Sigma$ and $I$ share eigenvectors.
+
+## Hand-worked example
+$\Sigma = \begin{bmatrix}4&2\\2&3\end{bmatrix}$: $l_{11} = 2$, $l_{21} = 2/2 = 1$, $l_{22} = \sqrt{3-1} = \sqrt2 \approx 1.414$.
+
+Take $z = (0.5, -1)$: $\varepsilon = (2\cdot0.5,\; 1\cdot0.5 + 1.414\cdot(-1)) = (1.0, -0.914)$.
+
+Check: $LL^\top = \begin{bmatrix}4 & 2\\2 & 1+2\end{bmatrix}$ ✓.
+
+## Code implementation
+```{python}
+import numpy as np, torch
+from behavior_course.math import cholesky as CH
+L = CH.cholesky_2x2_by_hand(4, 2, 3); print(L)
+print("eps =", L @ np.array([0.5, -1.0]))
+E = CH.sample_correlated_noise(L, 200_000, np.random.default_rng(0))
+print("empirical cov:\n", np.cov(E, rowvar=False).round(3))
+Et = CH.sample_correlated_noise_torch(torch.tensor(L), 200_000, torch.Generator().manual_seed(0))
+print("torch empirical cov:\n", torch.cov(Et.T).numpy().round(3))
+```
+
+## Mapping to exact PiBehavior source
+* `PiBehavior.load_correlation_matrix` (pi_behavior.py L335–355): `Sigma = L @ L.T`, then `Sigma_reg = beta*Sigma + (1-beta)*I`, then `L_reg = cholesky(Sigma_reg)`.
+* `PiBehavior.generate_correlated_noise` (L396–401): `standard_normal @ L_reg.T`, reshaped to `[B, 30, 32]`.
+* `correlation_beta = 0.5` (pi_behavior_config.py L74).
+* The stored `L` already includes $+10^{-6}I$ (compute_norm_stats.py L349). Shrinkage is applied *again* at load time.
+
+## Interactive visual
+![Cholesky transforms round noise into the target ellipse (SYNTHETIC).](../figures/cholesky_transform.svg){fig-alt="Left: round cloud of independent samples. Right: the same samples stretched into an ellipse with empirical covariance near [[4,2],[2,3]]."}
+
+![Shrinkage lifts small eigenvalues (SYNTHETIC).](../figures/shrinkage_spectrum.svg){fig-alt="Log-scale eigenvalue spectra for beta 1, 0.75, 0.5, 0.25; smaller beta raises the floor to 1 minus beta."}
+
+```{python}
+#| fig-cap: "Real data: the unshrunk 690-D correlation is nearly singular; β=0.5 fixes it. (REAL, checkpoint_2 norm_stats)"
+#| fig-alt: "Log-scale eigenvalue spectra of the real 690-dimensional correlation matrix before and after beta=0.5 shrinkage."
+import json, pathlib, plotly.graph_objects as go
+from behavior_course.data.provenance import REPO_ROOT
+p = REPO_ROOT / "data/samples/norm_stats_ckpt2/norm_stats.json"
+if p.exists():
+    Lr = np.array(json.loads(p.read_text())["norm_stats"]["actions"]["action_correlation_cholesky"])
+    real = [i for i in range(960) if i % 32 < 23]
+    Sr = (Lr @ Lr.T)[np.ix_(real, real)]
+    fig = go.Figure()
+    for b in (1.0, 0.5):
+        fig.add_scatter(y=np.sort(np.linalg.eigvalsh(CH.shrink(Sr, b)))[::-1], name=f"β={b}")
+    fig.update_yaxes(type="log", title="eigenvalue"); fig.update_xaxes(title="rank"); fig.update_layout(height=340)
+    display(fig)
+else:
+    print("Real stats not present: run `make fetch-normstats` (18 MB).")
+```
+
+## Common mistakes
+* Using `L.T @ z` (upper factor) instead of `L @ z`. That gives the wrong covariance.
+* Factorising a near-singular matrix without shrinkage, which can produce NaN or exploding samples.
+* Forgetting that the production code samples **rows** (`z @ L.T`).
+
+## Debugging
+`np.linalg.cholesky` raises `LinAlgError` if the matrix is not PD. Print `eigvalsh(S).min()`. If it is ≤ 0,
+check for NaNs, constant columns, or too few samples. Then apply shrinkage.
+
+## Checks for understanding
+1. Why must $l_{22}^2 = c - b^2/a$ be positive?
+2. Show that $\mathrm{Cov}(Lz) = LL^\top$.
+3. What is the smallest eigenvalue of $\Sigma_{reg}$ with β = 0.5?
+
+## Starter exercise
+`exercises/starter/ex06_cholesky.py` (levels E0–E3): matrix shape, diagonal term, `sample_correlated_noise`, statistical check.
+
+## Progressive exercise
+E4: debug a non-SPD input (the starter contains one). E5: compare β ∈ {0.25, 0.5, 0.75} on condition number.
+
+## Challenge exercise
+E6 capstone: build **synthetic** 30-step, 23-dim correlated actions with $\Sigma = C_{AR1}(\rho=0.95) \otimes I_{23}$.
+Sample with β = 0.5 and verify the adjacent-step empirical correlation equals $0.5\cdot0.95 = 0.475$. Explain why it
+is not 0.95: shrinkage halves every off-diagonal entry.
+
+## Hints
+`exercises/hints/ex06.md`
+
+## Public tests
+`exercises/tests/test_ex06.py`
+
+## Instructor / reference tests
+`tests/unit/test_cholesky.py`, `tests/property/test_cholesky_props.py`, `tests/regression/test_real_norm_stats.py`
+
+## Solution
+`exercises/solutions/ex06_cholesky.py`
+
+## Short quiz
+1. With β = 0.5 and $\Sigma_{ij} = 0.9$, what is $(\Sigma_{reg})_{ij}$? *(0.45)*
+2. Shape of the production $L$? *(960 × 960.)*
+3. True or false: shrinkage changes the diagonal. *(False for a correlation matrix: $0.5\cdot1 + 0.5 = 1$.)*
+
+## Source citations
+@solution_code; @larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- [x] 2×2 hand derivation implemented and tested.
+- [x] Loop implementation matches NumPy. The PyTorch twin matches in distribution.
+- [x] Empirical covariance recovers a 3×3 target (tested).
+- [x] Property tests: shrunk matrices are always SPD for β < 1.
+- [x] Real-matrix conditioning verified (REAL, labelled).
+- [x] Synthetic 30×23 capstone exercise.

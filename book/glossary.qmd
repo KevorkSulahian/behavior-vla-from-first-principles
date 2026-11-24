@@ -1,0 +1,21 @@
+# Glossary {.unnumbered}
+
+| Term | Definition |
+|---|---|
+| **q_score** | Mean over tasks of the mean over episodes of (satisfied goal predicates / total goal predicates). The challenge's ranking metric. |
+| **Binary success** | 1 if *all* goal predicates are satisfied at the end of an episode, else 0. Reported, not ranked. |
+| **R1Pro** | Two-armed wheeled robot. 23-D action: base vel (3), torso (4), two 7-DOF arms, two grippers. |
+| **Delta action** | $a_{abs} - q_{current}$, using the *same* current state for every step of a chunk. |
+| **Per-timestamp normalisation** | z-score with separate mean/std for each (chunk step, dim). |
+| **Action chunk** | H=30 future actions predicted at once. |
+| **Flow matching** | Learn a velocity field that transports noise to data. PiBehavior's convention: t=1 noise, t=0 data. |
+| **Correlated noise** | Noise $\varepsilon = Lz$ drawn with the action correlation (after β-shrinkage). |
+| **Shrinkage (β)** | $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$. Production β = 0.5. |
+| **Cholesky factor** | Lower-triangular $L$ with $LL^\top = \Sigma$. |
+| **System 2** | Stage prediction plus a voting tracker that feeds the current stage back as input. |
+| **Inpainting** | Constraining the first steps of a new chunk to match the kept tail of the previous one. |
+| **FAST** | DCT+BPE action tokenizer, used here only as an auxiliary training loss. |
+| **KV cache** | Stored keys and values from the VLM prefix, reused by the action expert. |
+| **Standard track** | Challenge track that forbids privileged state such as global pose. |
+| **Pin** | A dependency frozen to an exact commit. |
+| **TOY_ANALOGUE** | Our own teaching model. Never a statement about PiBehavior's performance. |

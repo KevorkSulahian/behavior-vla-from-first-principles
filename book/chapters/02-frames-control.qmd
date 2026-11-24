@@ -1,0 +1,126 @@
+# Coordinate frames and robot control {#sec-m02}
+
+## Why this matters for the winning solution
+PiBehavior predicts **delta** joint positions for the arms and torso, but **absolute** base velocities
+and grippers [VERIFIED_CODE · C-ACT-001]{.claim}. That split follows from frames. A base velocity is a
+command in the robot's *own* frame, so subtracting a "current base pose" makes no sense. A joint target
+is a position in joint space, so expressing it relative to the current joint position does make sense.
+
+## Learning objectives
+1. Transform points between frames with a homogeneous matrix.
+2. Invert a rigid transform without `np.linalg.inv`.
+3. Compute 2-link forward kinematics and its Jacobian.
+4. Explain positions vs velocities and absolute vs delta commands.
+
+## Prerequisites
+@sec-m01. Sine and cosine.
+
+## Plain-English intuition
+A *frame* is a point of view: an origin plus a set of axes. "The cup is 30 cm in front of me" (robot
+frame) and "the cup is at (2.1, 0.4) in the kitchen" (world frame) describe the same cup.
+
+## Everyday analogy
+Giving directions: "turn left" is relative to *you*, a velocity command in your body frame. "Go to the
+corner of Main and 5th" is an absolute position in the world frame.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $^{W}T_{B}$ | transform that maps base-frame coordinates to world-frame coordinates |
+| $R(\theta)$ | 2×2 rotation by angle $\theta$ |
+| $t$ | translation vector |
+| $q_1, q_2$ | joint angles (rad) |
+| $J(q)$ | Jacobian, $\dot p = J(q)\,\dot q$ |
+
+## Units and tensor shapes
+Angles in rad, lengths in m, velocities in m/s or rad/s. $T$ is [3, 3] in 2-D. A batch of points is [N, 2].
+
+## Step-by-step mathematics
+1. Rotation: $R(\theta) = \begin{bmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{bmatrix}$.
+2. Rigid transform: $p_W = R\,p_B + t$.
+3. Homogeneous form: append a 1, giving $\begin{bmatrix}p_W\\1\end{bmatrix} = \begin{bmatrix}R & t\\ 0 & 1\end{bmatrix}\begin{bmatrix}p_B\\1\end{bmatrix}$. One matrix multiply now does both rotation and translation.
+4. Inverse: solve $p_B = R^{-1}(p_W - t) = R^\top p_W - R^\top t$, which is legal because $R^\top R = I$ for rotations.
+5. 2-link FK: elbow $= l_1(\cos q_1, \sin q_1)$, hand $=$ elbow $+ l_2(\cos(q_1+q_2), \sin(q_1+q_2))$.
+6. Jacobian: differentiate each hand coordinate with respect to each joint.
+
+## Hand-worked example
+$\theta = 90°$, $t = (1, 2)$, $p_B = (1, 0)$. $R p_B = (0, 1)$, plus $t$ gives $p_W = (1, 3)$.
+Inverse: $R^\top (p_W - t) = R^\top (0, 1) = (1, 0)$ ✓.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.robotics import frames as F
+T = F.homogeneous_2d(np.pi/2, 1, 2)
+print(F.transform_points(T, np.array([[1.0, 0.0]])))
+print(np.allclose(F.invert_homogeneous_2d(T), np.linalg.inv(T)))
+```
+
+## Mapping to exact PiBehavior source
+* `extract_state_from_proprio` reads **base_qvel** (velocities) for dims 0–2 and **qpos** for joints [VERIFIED_CODE · C-ENV-003]{.claim}.
+* The delta mask leaves base dims absolute [VERIFIED_CODE · C-ACT-001]{.claim}.
+* Action compression multiplies only dims 0–2 by 1.3, because squeezing time scales velocities but not positions [VERIFIED_CODE · C-COMP-001]{.claim}. Module 23 covers this.
+* The R1Pro's real kinematics live in OmniGibson. This chapter's arm is a [TOY_ANALOGUE]{.claim}.
+
+## Interactive visual
+![Frames and a 2-link arm.](../figures/coordinate_frames.svg){fig-alt="World and base axis arrows, a two-link arm in the base frame, and one point annotated in both frames."}
+
+```{python}
+#| fig-cap: "Drag the slider: the 2-link arm's hand traces its workspace. (SCHEMATIC)"
+#| fig-alt: "Animated plot of a two-link arm whose first joint sweeps through angles while the second stays fixed."
+import plotly.graph_objects as go
+frames = []
+for q1 in np.linspace(-1.5, 1.5, 25):
+    e, h = F.two_link_fk(q1, 0.8)
+    frames.append(go.Frame(data=[go.Scatter(x=[0, e[0], h[0]], y=[0, e[1], h[1]], mode="lines+markers")], name=f"{q1:.2f}"))
+fig = go.Figure(data=frames[12].data, frames=frames)
+fig.update_layout(xaxis=dict(range=[-2.2, 2.2]), yaxis=dict(range=[-2.2, 2.2], scaleanchor="x"), height=380,
+    sliders=[dict(steps=[dict(method="animate", args=[[f.name], dict(mode="immediate")], label=f.name) for f in frames], currentvalue=dict(prefix="q1="))])
+fig
+```
+
+## Common mistakes
+* Multiplying in the wrong order: $T_{AB}T_{BC}$ is not $T_{BC}T_{AB}$.
+* Using degrees where the API expects radians.
+* Delta-converting a velocity command.
+
+## Debugging
+Round-trip test: transform, then inverse-transform, and compare. If they disagree, the order or sign is wrong.
+
+## Checks for understanding
+1. Why is $R^{-1} = R^\top$?
+2. What is $J(q)$ for $q = (0, 0)$ with $l_1 = l_2 = 1$?
+3. Why is the base action not a delta?
+
+## Starter exercise
+`exercises/starter/ex02_frames.py`: implement `invert_homogeneous_2d`.
+
+## Progressive exercise
+Convert a base-frame velocity (0.5, 0) at yaw 30° to world frame.
+
+## Challenge exercise
+Use the Jacobian to find the joint velocity that moves the hand straight up at 0.1 m/s. Explain what happens near $q_2 = 0$.
+
+## Hints
+`exercises/hints/ex02.md`
+
+## Public tests
+`exercises/tests/test_ex02.py`
+
+## Instructor / reference tests
+`tests/unit/test_frames.py` (including a finite-difference Jacobian check).
+
+## Solution
+`exercises/solutions/ex02_frames.py`
+
+## Short quiz
+1. Size of a 3-D homogeneous transform? *(4×4)*
+2. Base dims 0–2 are positions or velocities? *(Velocities.)*
+
+## Source citations
+@solution_code; @behavior1k.
+
+## Acceptance criteria
+- [x] Frame transforms and inverse tested.
+- [x] FK and Jacobian verified by finite differences.
+- [x] Velocity vs position mapped to the pinned delta mask.

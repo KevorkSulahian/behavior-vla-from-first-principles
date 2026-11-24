@@ -1,0 +1,32 @@
+# Welcome {.unnumbered}
+
+This book teaches you, one step at a time, the robotics, mathematics, and machine learning you need to
+**understand and reproduce** the 1st-place solution of the 2025 BEHAVIOR Challenge
+(Larchenko, Zarin, Karnatak) [@larchenko2025behavior; @solution_code].
+
+It runs on two separate tracks, and they never share an environment:
+
+| | Track A — Educational | Track B — Historical |
+|---|---|---|
+| Goal | Implement each idea yourself, small and readable | Run the authors' real code, checkpoints and simulator |
+| Stack | Python 3.12, NumPy, PyTorch (CPU), this repo's `src/behavior_course` | Python 3.11, JAX 0.5.3, openpi (wensi-ai fork) @ `01177e02`, BEHAVIOR-1K @ `684a8305` |
+| Where | `src/`, `notebooks/`, `exercises/`, this book | `historical/` |
+| Status | Modules 00–06 written | Pinned and audited; nothing installed yet (gated) |
+
+## How to read a claim
+
+Every technical statement has a status tag that links back to `research/claims.yaml`:
+
+* [VERIFIED_CODE]{.claim}: read in the pinned source code (permalink in the registry).
+* [VERIFIED_PRIMARY_DOC]{.claim}: paper v2 / official challenge documents.
+* [VERIFIED_TRANSCRIPT]{.claim}: the spoken video transcript.
+* [VERIFIED_CHECKPOINT]{.claim}: measured from released checkpoint files.
+* [CONFLICT]{.claim}: sources disagree. See `research/contradictions.md`.
+* [TOY_ANALOGUE]{.claim}: our own teaching model. **Never** reported as PiBehavior performance.
+
+::: callout-important
+## The metric you'll see everywhere
+The famous "26%" is **q_score** (mean fraction of goal predicates satisfied). Binary task success was
+**0.112 public / 0.124 private**. This book never says "success rate" when it means q_score.
+[CONFLICT · C-METRIC-002]{.claim}
+:::

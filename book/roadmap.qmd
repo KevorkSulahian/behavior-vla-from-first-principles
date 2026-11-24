@@ -1,0 +1,12 @@
+# Roadmap {.unnumbered}
+
+| Work package | Modules | Status | Gate |
+|---|---|---|---|
+| WP1: low-cost foundations | Phase 0 + M00–M06 | **this release** | A (provenance), part of B |
+| WP2 | M07–M17: calculus, transformers, FM, π0/FAST, chunks, task emb., System 2, masks, gripper, correlated FM | planned | B, C |
+| WP3 | M18–M23: mixed KV, multi-sample FM, FAST loss, RTC, inpainting, compression | planned | C |
+| WP4: **needs approval** | M24–M27: historical JAX env, one checkpoint (12.65 GB), simulator smoke, first rollout | blocked on approval | D, E, F |
+| WP5 | M28–M33: radio/popcorn, evaluation, failures, first ablation | planned | G, H, I |
+| WP6 | M30, M34–M36: baselines, leakage audit, capstone, extensions | planned | J |
+
+Full-scale retraining (8×H200, weeks) is **disabled** by default.

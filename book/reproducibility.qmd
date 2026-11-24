@@ -1,0 +1,8 @@
+# Reproducibility notes {.unnumbered}
+
+* Track A environment: `uv sync` (Python 3.12, CPU PyTorch from the PyTorch CPU index). Locked in `uv.lock`.
+* Track B: pinned in `research/snapshots/2025-solution-version.txt`. **Not installed** (approval gate WP4).
+* Figures: `make figures` regenerates every file listed in `artifacts/figures/MANIFEST.yaml`.
+* Real data used so far: one file, `checkpoint_2/.../norm_stats.json` (18,009,212 B, sha256 `ccd14a02…`), fetched by `make fetch-normstats` from HF revision `89545bc1`.
+* Random seeds: every stochastic example passes an explicit `np.random.default_rng(seed)` or `torch.Generator().manual_seed(seed)`.
+* Determinism caveat: GPU and simulator runs (later modules) may not be bit-reproducible even with fixed seeds.

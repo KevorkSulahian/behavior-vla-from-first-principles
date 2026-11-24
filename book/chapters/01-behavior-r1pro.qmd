@@ -1,0 +1,131 @@
+# BEHAVIOR, OmniGibson, Isaac Sim, R1Pro {#sec-m01}
+
+## Why this matters for the winning solution
+Every number the policy produces is one entry of a 23-D command for a specific robot, the R1Pro. If you
+mix up which index is a gripper and which is a base velocity, delta conversion, normalisation, FAST
+encoding, and the gripper-retry rule all go wrong without any error.
+
+## Learning objectives
+1. Describe the BEHAVIOR-1K 2025 challenge: 50 tasks, demonstrations, evaluation protocol.
+2. Recite the exact 23-D action layout *from code*.
+3. Explain the policy's observation contract: three RGB cameras plus 23-D state.
+4. Know which proprioception fields the Standard track forbids.
+
+## Prerequisites
+@sec-m00.
+
+## Plain-English intuition
+BEHAVIOR is a video game for robots that is very realistic. OmniGibson builds the game world on NVIDIA
+Isaac Sim's physics. The player is a two-armed robot on a wheeled base called R1Pro. The policy
+looks through three cameras and sends 30 commands per second.
+
+## Everyday analogy
+Think of a 23-key piano. Each key always plays the same note. If you shift your hands by one key, every
+song you play is wrong, even though the timing is perfect.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $a_t \in \mathbb{R}^{23}$ | action command at control step $t$ |
+| $q_t \in \mathbb{R}^{23}$ | state vector extracted from proprioception (same layout as $a_t$) |
+| $H = 30$ | action-chunk length (steps) |
+| task id $\tau \in \{0,\dots,49\}$ | integer task index from `TASK_NAMES_TO_INDICES` |
+
+## Units and tensor shapes
+* Images: three × [224, 224, 3] uint8 after resize-with-pad. Raw sizes are head 720×720 and wrists 480×480 [VERIFIED_CODE · C-ENV-002]{.claim}.
+* State and action: [23] float, zero-padded to [32] inside the model [VERIFIED_CODE · C-ACT-005]{.claim}.
+* Base dims 0–2 are **velocities**. Torso and arm dims are joint **positions** (rad). Gripper dims are normalised widths in [−1, 1].
+
+## Step-by-step: deriving the action table from code
+1. Open `BEHAVIOR-1K/OmniGibson/omnigibson/learning/utils/eval_utils.py`, `ACTION_QPOS_INDICES["R1Pro"]` (lines 42–59).
+2. Read the slices: base `0:3`, torso `3:7`, left_arm `7:14`, left_gripper `14:15`, right_arm `15:22`, right_gripper `22:23`.
+3. Open `src/b1k/training/config.py` line 192: the delta mask is `make_bool_mask(-3, 3, -1, 7, -1, 7, -1)`.
+4. Expand it. A negative number −n means n `False`s and a positive n means n `True`s: F F F | T T T | F | T×7 | F | T×7 | F.
+5. Cross-check FAST: `fast_encoded_dims="0:6,7:23"` skips dim 6.
+
+## Hand-worked example
+Expanding `(-3, 3, -1, 7, -1, 7, -1)`: the counts are 3 + 3 + 1 + 7 + 1 + 7 + 1 = 23 ✓.
+That puts `True` at indices 3,4,5 then 7–13 then 15–21. So the **torso's 4th joint (dim 6) is absolute**.
+The checkpoint shows why that is harmless: dim 6 never moves in the data (std = 0)
+[VERIFIED_CHECKPOINT · C-ACT-002]{.claim}.
+
+## Code implementation
+```{python}
+import pandas as pd
+from behavior_course.robotics.r1pro import action_table
+pd.DataFrame([r.__dict__ for r in action_table()]).set_index("index").T
+```
+
+## Mapping to exact PiBehavior source
+| Concept | Pinned location | Claim |
+|---|---|---|
+| action groups | `BEHAVIOR-1K/.../eval_utils.py::ACTION_QPOS_INDICES` | C-ENV-001 |
+| state extraction | `src/b1k/policies/b1k_policy.py::extract_state_from_proprio` | C-ENV-003 |
+| delta mask | `src/b1k/training/config.py` L192 | C-ACT-001 |
+| cameras / resize | `src/b1k/shared/eval_b1k_wrapper.py::process_obs` | C-ENV-002 |
+| task ids | `eval_utils.py::TASK_NAMES_TO_INDICES` (radio = 0, popcorn = 40) | C-ENV-004 |
+| standard-track ban | `PROPRIOCEPTION_INDICES["R1Pro"]` comments | C-ENV-006 |
+
+`tests/regression/test_r1pro_contract.py` re-parses these files and fails on any mismatch.
+
+## Interactive visual
+![R1Pro action map (schematic from pinned code).](../figures/r1pro_action_map.svg){fig-alt="Strip of 23 coloured cells grouped into base, torso, left arm, left gripper, right arm and right gripper, each marked delta or absolute."}
+
+```{python}
+#| fig-cap: "Hover to see each dimension's group, delta flag and FAST flag."
+#| fig-alt: "Interactive bar strip of the 23 action dimensions coloured by group."
+import plotly.express as px
+df = pd.DataFrame([r.__dict__ for r in action_table()])
+df["one"] = 1
+px.bar(df, x="index", y="one", color="group", hover_data=["name", "is_delta", "fast_encoded"], height=250).update_yaxes(visible=False)
+```
+
+## Common mistakes
+* Assuming gripper state is one finger's position. The code **sums both fingers**, then maps [0, 0.1] m to [−1, 1].
+* Assuming every non-base dim is delta. Dim 6 and the grippers are absolute.
+* Feeding global robot pose to the policy. That is forbidden in the Standard track.
+
+## Debugging
+If an action looks "half as big as expected" on a gripper, check whether you used one finger's width.
+If torso commands drift, check that you did not delta-convert dim 6 twice.
+
+## Checks for understanding
+1. Which dims are velocities?
+2. Which checkpoint serves task 40?
+3. Why does the model's action vector have 32 entries?
+
+## Starter exercise
+`exercises/starter/ex01_action_table.py`: implement `make_bool_mask` and `delta_dims()`.
+
+## Progressive exercise
+Implement `extract_state` from a fake 256-D proprio vector using the index slices.
+
+## Challenge exercise
+Using `docs/challenge/task_data.json`, list the 5 tasks with the longest `duration`. Compare them with
+`TASK_NUM_STAGES` (the stage count is avg_length/900 clipped to [5, 15]).
+
+## Hints
+`exercises/hints/ex01.md`
+
+## Public tests
+`exercises/tests/test_ex01.py`
+
+## Instructor / reference tests
+`tests/unit/test_r1pro.py`, `tests/regression/test_r1pro_contract.py`
+
+## Solution
+`exercises/solutions/ex01_action_table.py`
+
+## Short quiz
+1. Index of the right gripper? *(22)*
+2. Is the base velocity delta-converted? *(No.)*
+3. How many tasks, and how many demonstrations per task? *(50; 200.)* [VERIFIED_PRIMARY_DOC · C-DATA-001]{.claim}
+
+## Source citations
+@behavior1k; @solution_code; @larchenko2025behavior.
+
+## Acceptance criteria
+- [x] 23-D table generated from pinned code, never typed from memory.
+- [x] Regression test re-derives it.
+- [x] Radio and popcorn task ids verified.
+- [ ] Simulator-side confirmation of the action space (Module 25, gated).

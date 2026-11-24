@@ -1,0 +1,10 @@
+# Troubleshooting {.unnumbered}
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `LinAlgError: Matrix is not positive definite` | near-singular covariance, NaN, or constant column | check `eigvalsh(S).min()`, handle constant dims, apply shrinkage |
+| Tests in `tests/regression` are skipped | upstream clone or norm_stats absent | `make freeze`, `make fetch-normstats` |
+| `quarto: command not found` | Quarto not on PATH | it is installed at `~/.local/bin/quarto`. Add `~/.local/bin` to `PATH` |
+| Book cells fail with `ModuleNotFoundError: behavior_course` | wrong Jupyter kernel | `make book` renders with `QUARTO_PYTHON=.venv/bin/python` |
+| torch says `cuda False` | Track A uses the CPU wheel on purpose | GPU wheel comes with `make setup-gpu` (later work package) |
+| Tempted to run `setup_remote.sh` | — | **don't** on this host. See `historical/verification/setup_remote_audit.md` |

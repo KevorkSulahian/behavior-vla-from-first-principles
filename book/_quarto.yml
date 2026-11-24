@@ -1,0 +1,45 @@
+project:
+  type: book
+  output-dir: _site
+  execute-dir: project
+
+book:
+  title: "BEHAVIOR VLA from First Principles"
+  subtitle: "Understanding and reproducing the 2025 BEHAVIOR Challenge winning solution"
+  chapters:
+    - index.qmd
+    - roadmap.qmd
+    - prerequisite_graph.qmd
+    - part: "Foundations (Work Package 1)"
+      chapters:
+        - chapters/00-reproducibility.qmd
+        - chapters/01-behavior-r1pro.qmd
+        - chapters/02-frames-control.qmd
+        - chapters/03-imitation-learning.qmd
+        - chapters/04-linear-algebra.qmd
+        - chapters/05-probability-covariance.qmd
+        - chapters/06-cholesky.qmd
+  appendices:
+    - glossary.qmd
+    - reproducibility.qmd
+    - troubleshooting.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    code-fold: show
+    code-tools: true
+    number-sections: true
+    css: styles.css
+
+execute:
+  freeze: auto
+  echo: true
+  warning: false
+
+jupyter: python3

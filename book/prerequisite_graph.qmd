@@ -1,0 +1,30 @@
+# Prerequisite graph {.unnumbered}
+
+Arrows mean "learn this first". Module numbers are shown in brackets.
+
+```{mermaid}
+%%| fig-cap: "Curriculum dependency chains (original diagram)."
+flowchart LR
+  subgraph Prob["Probability chain"]
+    P0[Programming / NumPy] --> P1[Vectors & matrices M04] --> P2[Probability M05] --> P3[Covariance / correlation M05]
+    P3 --> P4[Gaussian vectors M05] --> P5[Cholesky M06] --> P6[Correlated FM M17] --> P7[Correlation-aware inpainting M22]
+  end
+  subgraph Calc["Calculus chain"]
+    C1[Derivatives M07] --> C2[Gradients M07] --> C3[Gradient descent M07] --> C4[Vector fields M10] --> C5[ODEs M10] --> C6[Flow matching M10]
+  end
+  subgraph LA["Linear-algebra chain"]
+    L1[Dot products M04] --> L2[Matrix multiplication M04] --> L3[Q/K/V M08] --> L4[Attention M08] --> L5[Attention masks M15]
+    L5 --> L6[Transformers M08] --> L7[VLM M09] --> L8[Action expert M09/M11] --> L9[Mixed-layer KV cache M18]
+  end
+  subgraph Rob["Robotics chain"]
+    R1[Joints / DOF M01] --> R2[Coordinate frames M02] --> R3[Proprioception M01] --> R4[Control M02] --> R5[Trajectories M12]
+    R5 --> R6[Action chunks M12] --> R7[Delta actions M12] --> R8[Normalization M12] --> R9[R1Pro embodiment M01/M26]
+  end
+  subgraph IL["Imitation-learning chain"]
+    I1[Behaviour cloning M03] --> I2[Covariate shift M03] --> I3[Long-horizon error M03] --> I4[Recovery data M16] --> I5[System 2 M14] --> I6[Failure analysis M32]
+  end
+  C6 --> P6
+  P5 --> P6
+  L8 --> P6
+  R6 --> P6
+```
