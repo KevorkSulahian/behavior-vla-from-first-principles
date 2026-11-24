@@ -1,0 +1,42 @@
+{
+  "n_leaves": 75,
+  "total_params": 3405453735,
+  "extracted": {
+    "kv_transform/k_bias": [
+      18,
+      1,
+      256
+    ],
+    "kv_transform/k_coeffs": [
+      18,
+      18
+    ],
+    "kv_transform/v_bias": [
+      18,
+      1,
+      256
+    ],
+    "kv_transform/v_coeffs": [
+      18,
+      18
+    ],
+    "stage_pred_from_vlm/bias": [
+      15
+    ],
+    "stage_pred_from_vlm/kernel": [
+      2048,
+      15
+    ],
+    "task_embeddings/embedding": [
+      50,
+      2048
+    ],
+    "task_stage_embeddings/embedding": [
+      596,
+      1024
+    ]
+  },
+  "k_coeffs_identity_deviation_fro": 0.32356908130441775,
+  "k_coeffs_diag_mean": 0.9668076634407043,
+  "k_coeffs_offdiag_absmax": 0.08727514743804932
+}

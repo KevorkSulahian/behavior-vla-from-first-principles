@@ -56,3 +56,12 @@ figures:
     ); claims C-CORR-001, C-CORR-006"
   data_label: REAL
   script: scripts/make_figures.py::fig_real_correlation
+- file: artifacts/figures/real_kv_and_task_embeddings.svg
+  caption: Learned mixed-layer KV coefficients (deviation from identity) and task-embedding similarities from released
+    checkpoint 4.
+  alt: Two 18 by 18 heatmaps with mostly near-zero deviations from identity and a few small off-diagonal entries,
+    and a 50 by 50 similarity matrix with a bright diagonal.
+  provenance: IliaLarchenko/behavior_submission@89545bc1 checkpoint_4 params, extracted by historical/commands/extract_checkpoint_params.py
+    (claim C-KV-002)
+  data_label: REAL
+  script: scripts/make_figures.py::fig_real_kv

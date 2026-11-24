@@ -1,0 +1,8 @@
+A_import {'ok': True, 's': 8.6, 'jax': '0.5.3', 'devices': ['cuda:0']}
+B_config {'ok': True, 's': 0.0, 'action_dim': 32, 'action_horizon': 30, 'correlation_beta': 0.5, 'use_kv_transform': True, 'fast_loss_weight': 0.05, 'use_knowledge_insulation': False, 'num_flow_samples': 15}
+C_metadata {'ok': True, 's': 0.09, 'n_param_entries': 75, 'example_keys': ["('params', 'PaliGemma', 'img', 'Transformer', 'encoder_norm', 'bias', 'value')", "('params', 'PaliGemma', 'img', 'Transformer', 'encoder_norm', 'scale', 'value')", "('params', 'PaliGemma', 'img', 'Transformer', 'encoderblock', 'LayerNorm_0', 'bias', 'value')"], 'corr_shape': [960, 960]}
+D_manifest {'ok': True, 's': 11.05, 'files': 27, 'sha256_checked': 9}
+[33m[00:01:21.785] [WARNING] [root] FAST tokenizer not found at /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb/fast_tokenizer. FAST auxiliary training will be disabled (inference mode).[0m
+E_load {'ok': True, 's': 69.68, 'load_s': 69.5, 'gpu_mib_after_load': 6798}
+F_dummy_inference {'ok': True, 's': 36.06, 'env_steps': 120, 'model_calls': 6, 'first_call_s(incl. jit)': 25.57, 'steady_call_s_mean': 0.308, 'action_shape_per_step': [23], 'inpainting_used': True, 'final_stage': 0, 'gpu_mib_peak_observed': 6816, 'action_abs_max': 1.0087190866470337}
+wrote /home/hero/behavior-vla-from-first-principles/historical/verification/smoke_checkpoint_2.json PASS

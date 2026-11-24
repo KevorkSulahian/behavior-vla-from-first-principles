@@ -181,10 +181,29 @@ def fig_real_correlation():
          "REAL", "fig_real_correlation")
 
 
+def fig_real_kv():
+    path = ROOT / "historical/verification/params_checkpoint_4.npz"
+    if not path.exists():
+        print("skip real kv figure"); return
+    z = np.load(path)
+    kc = next(z[k] for k in z.files if "k_coeffs" in k); vc = next(z[k] for k in z.files if "v_coeffs" in k)
+    emb = next(z[k] for k in z.files if k.startswith("task_embeddings"))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.4), gridspec_kw={"wspace": 0.35})
+    for ax, M, t in [(axes[0], kc - np.eye(18), "K coeffs − I"), (axes[1], vc - np.eye(18), "V coeffs − I")]:
+        im = ax.imshow(M, cmap="RdBu_r", vmin=-0.1, vmax=0.1); ax.set_title(t); ax.set_xlabel("source VLM layer"); ax.set_ylabel("expert layer")
+        fig.colorbar(im, ax=ax, fraction=0.046); stamp(ax, "REAL: checkpoint_4")
+    e = emb / np.linalg.norm(emb, axis=1, keepdims=True); C = e @ e.T
+    im = axes[2].imshow(C, cmap="viridis"); axes[2].set_title("task-embedding cosine similarity (50×50)")
+    axes[2].set_xlabel("task id"); fig.colorbar(im, ax=axes[2], fraction=0.046); stamp(axes[2], "REAL: checkpoint_4")
+    save(fig, "real_kv_and_task_embeddings", "Learned mixed-layer KV coefficients (deviation from identity) and task-embedding similarities from released checkpoint 4.",
+         "Two 18 by 18 heatmaps with mostly near-zero deviations from identity and a few small off-diagonal entries, and a 50 by 50 similarity matrix with a bright diagonal.",
+         "IliaLarchenko/behavior_submission@89545bc1 checkpoint_4 params, extracted by historical/commands/extract_checkpoint_params.py (claim C-KV-002)", "REAL", "fig_real_kv")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for f in [fig_action_map, fig_frames, fig_covariate_shift, fig_cov_ellipses, fig_cholesky_transform,
-              fig_shrinkage_spectrum, fig_real_correlation]:
+              fig_shrinkage_spectrum, fig_real_correlation, fig_real_kv]:
         f()
     (OUT / "MANIFEST.yaml").write_text(yaml.safe_dump({"figures": MANIFEST}, sort_keys=False, width=110))
     print(f"wrote {len(MANIFEST)} figures")

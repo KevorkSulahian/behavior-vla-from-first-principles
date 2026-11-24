@@ -1227,7 +1227,8 @@ claims:
   file: BEHAVIOR-1K/docs/challenge/evaluation.md
   symbol: Performance Benchmarks; installation.md requirements; submission.md L59
   permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/evaluation.md#L215-L230
-  external_source: BEHAVIOR-1K@684a8305 docs/challenge/evaluation.md L215-230; docs/getting_started/installation.md L7-L10; docs/challenge/submission.md L59
+  external_source: BEHAVIOR-1K@684a8305 docs/challenge/evaluation.md L215-230; docs/getting_started/installation.md
+    L7-L10; docs/challenge/submission.md L59
   verified_date: '2026-11-25'
   verifier_notes: 'Local: 16 GB VRAM laptop GPU, 27 GB RAM visible to WSL, Ubuntu 24.04 under WSL2 — below the benchmark
     spec; simulator alone should fit the 8 GB minimum.'
@@ -1238,3 +1239,181 @@ claims:
   tests: []
   open_questions:
   - Measured local VRAM for sim alone and policy alone (WP4).
+- transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/eval_b1k_wrapper.py
+  symbol: update_current_stage
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L139-L161
+  external_source: null
+  verified_date: '2026-11-25'
+  tests:
+  - tests/unit/test_tracker.py
+  - tests/regression/test_tracker_parity.py
+  open_questions: &id001 []
+  id: C-STAGE-007
+  claim: At the final stage of a task the tracker cannot move at all (all three branches are inside `if next_stage
+    <= max_stage`), so rollback from the final stage is impossible; the radio-specific correction rule is the only
+    way back.
+  status: VERIFIED_CODE
+  verifier_notes: Found while re-implementing; covered by tests/unit/test_tracker.py::test_no_rollback_at_final_stage
+    and the parity test.
+  lesson_ids:
+  - M14
+  - M16
+- transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: setup_remote.sh
+  symbol: uv sync --extra dev
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/setup_remote.sh#L49-L52
+  external_source: historical/manifests/uv.lock.resolved-2026-11-25-DRIFTED; historical/upstream/behavior-1k-solution/uv.lock
+    (exclude-newer 2025-12-01)
+  verified_date: '2026-11-25'
+  tests: &id002 []
+  open_questions: *id001
+  id: C-ENV-007
+  claim: The solution repo ships no uv.lock (setup_remote.sh creates one at install time). Resolving in Nov 2026
+    pulled optax 0.2.9, which no longer depends on chex, while openpi imports chex -> ImportError. Resolving with
+    `--exclude-newer 2025-12-01` restores a working stack (chex 0.1.90, optax 0.2.6, jax 0.5.3).
+  status: CONFLICT
+  verifier_notes: 'Version 1 (as documented): `uv sync` -> works for the authors in 2025. Version 2 (as of today):
+    fails at import. Resolution used: time-pinned resolution; record lock files.'
+  lesson_ids:
+  - M00
+  - M24
+- transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: BEHAVIOR-1K/setup.sh
+  symbol: --joylo --eval install steps
+  permalink: null
+  external_source: historical/verification/sim_env_install.log; sim_env_repair.log
+  verified_date: '2026-11-25'
+  tests: *id002
+  open_questions: *id001
+  id: C-SIM-003
+  claim: BEHAVIOR setup.sh with --eval/--joylo in Nov 2026 installs numpy 2.2.6 (via joylo deps) then forces numpy<2
+    via conda, leaving a mixed numpy/scipy install (`All ufuncs must have type numpy.ufunc`). Repaired by re-resolving
+    bddl/OmniGibson[eval]/joylo with uv --exclude-newer 2025-12-01 and reinstalling numpy/scipy.
+  status: CONFLICT
+  verifier_notes: Documented install path vs. today's package index. Isaac Sim 4.5.0 wheels and torch 2.6.0 were
+    pinned and unaffected.
+  lesson_ids:
+  - M25
+- transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: historical/verification/smoke_checkpoint_4.json
+  verified_date: '2026-11-25'
+  tests:
+  - historical/commands/smoke_checkpoint_inference.py
+  open_questions: *id001
+  id: C-CKPT-002
+  claim: 'Checkpoint 4 (popcorn) loads on an RTX 4090 Laptop (16 GB) in bf16: ~7.3 GB VRAM after load, 78 s load,
+    39 s first call (JIT), 0.204 s per 20-step denoising call; full B1KPolicyWrapper produced finite 23-D actions
+    with rolling inpainting active; all LFS sha256 matched.'
+  status: VERIFIED_CHECKPOINT
+  verifier_notes: Dummy (random) images and zero proprio, so action values are not meaningful; only the pipeline
+    is verified.
+  lesson_ids:
+  - M24
+- transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://github.com/StanfordVL/b1k-baselines/tree/59cee351ea84733b04629cf5879ac5b1d538c04f/tutorials
+  verified_date: '2026-11-25'
+  tests: *id002
+  open_questions: *id001
+  id: C-BASE-001
+  claim: 'Official 2025 baselines (b1k-baselines@59cee351 tutorials included by BEHAVIOR docs): IL_LIB {Diffusion
+    Policy, 3D Diffusion Policy, ACT, BC-RNN, WB-VIMA}, OpenVLA-OFT, pi0 (openpi pi0_b1k).'
+  status: VERIFIED_PRIMARY_DOC
+  verifier_notes: Report listed 'OpenVLA' and omitted 3D Diffusion Policy.
+  lesson_ids:
+  - M30
+- id: C-SIM-004
+  claim: 'Isaac Sim 4.5 cannot render under WSL2 on this host: gpu.foundation reports ''No device could be created''
+    (no NVIDIA Vulkan ICD in WSL; only Mesa ICDs in /usr/share/vulkan/icd.d), libGLU.so.1 missing, then segfault.
+    CUDA compute works (JAX). Resolution: run the simulator natively on Windows (officially supported via setup.ps1)
+    and the policy server in WSL2 -> split execution on the same GPU.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: simulator/smoke/sim_smoke_popcorn.log (observed); BEHAVIOR-1K docs/getting_started/installation.md
+    (Windows 10+ supported)
+  verified_date: '2026-11-25'
+  verifier_notes: 'Observed local failure, not a claim about the solution. Not attempted: installing GL/Vulkan packages
+    with sudo (would not add an NVIDIA Vulkan driver to WSL).'
+  lesson_ids:
+  - M25
+  - M26
+  tests: []
+  open_questions: []
+- id: C-METRIC-004
+  claim: 'Executed q_score (TaskMetric.end_callback): 1.0 if the task succeeded, else the MAX over goal groundings
+    of (#predicates false at episode start and true at end)/|grounding|. Predicates already true at start earn nothing.
+    Docs/paper describe ''satisfied / total''.'
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: 8.2.1
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/OmniGibson/omnigibson/metrics/task_metric.py
+  symbol: TaskMetric.end_callback
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/metrics/task_metric.py#L30-L45
+  external_source: BEHAVIOR-1K docs/challenge/evaluation.md L173-175
+  verified_date: '2026-11-25'
+  verifier_notes: 'Docs version: satisfied/total. Code version: newly-satisfied/total, max over groundings, success->1.
+    Code is what produced leaderboard numbers. Independent implementation matches original source on 200 random
+    cases.'
+  lesson_ids:
+  - M31
+  tests:
+  - tests/unit/test_actions_inpaint_metrics.py::test_official_parity_with_task_metric_source
+  open_questions: []
+- id: C-KV-002
+  claim: 'Released checkpoint 4''s learned KV-mixing coefficients stay near identity: K diag 0.856-1.004 (mean 0.967),
+    K off-diagonal |max| 0.087 with the largest at expert layer 3 <- VLM layer 17 (last); V diag mean 0.952, V off-diagonal
+    |max| 0.206; last-source-column mean +0.047. Checkpoint 2 similar (K ||W-I||_F 0.30 vs 0.32).'
+  status: VERIFIED_CHECKPOINT
+  transcript_timestamp: 54:47-54:53
+  paper_section: 4.3.2 (Fig. 3)
+  paper_equation: 2-3
+  repo: null
+  commit: null
+  file: null
+  symbol: params kv_transform/{k,v}_coeffs
+  permalink: null
+  external_source: historical/verification/params_checkpoint_4.json/.npz, params_checkpoint_2.json
+  verified_date: '2026-11-25'
+  verifier_notes: Consistent with transcript ('didn't deviate too much') and paper ('slight tendency toward the
+    last VLM layer, though this could be noise').
+  lesson_ids:
+  - M18
+  tests:
+  - historical/commands/extract_checkpoint_params.py
+  open_questions: []

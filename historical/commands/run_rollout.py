@@ -27,6 +27,7 @@ UP = COURSE / "historical/upstream/behavior-1k-solution"
 B1K = UP / "BEHAVIOR-1K"
 POLICY_PY = UP / ".venv/bin/python"
 SIM_PY = Path.home() / "miniforge3/envs/behavior/bin/python"
+WIN_PY = r"C:\Users\kevor\miniforge3\envs\behavior\python.exe"
 MAPPING = json.loads((UP / "task_checkpoint_mapping.json").read_text())["checkpoints"]
 sys.path.insert(0, str(COURSE / "src"))
 from behavior_course.robotics.r1pro import TASK_NUM_STAGES  # noqa: E402,F401
@@ -72,6 +73,8 @@ def main():
     ap.add_argument("--max-steps", default="null")
     ap.add_argument("--tag", default="")
     ap.add_argument("--write-video", default="true")
+    ap.add_argument("--sim", choices=["windows", "wsl"], default="windows",
+                    help="windows: Isaac Sim on native Windows (WSL2 has no NVIDIA Vulkan, C-SIM-004)")
     a = ap.parse_args()
     tid = TASKS[a.task]
     ckpt = Path(os.path.expanduser(a.ckpt)) if a.ckpt else ckpt_for(tid)
@@ -95,13 +98,24 @@ def main():
     try:
         timings["server_ready_s"] = wait_port(a.port)
         ids = "[" + a.instances + "]"
-        sim_cmd = [str(SIM_PY), "OmniGibson/omnigibson/learning/eval.py", "policy=websocket", f"task.name={a.task}",
-                   f"log_path={run / 'eval'}", f"eval_instance_ids={ids}", "partial_scene_load=true",
-                   f"write_video={a.write_video}", f"max_steps={a.max_steps}", f"model.port={a.port}", "model.host=127.0.0.1"]
+        overrides = ["policy=websocket", f"task.name={a.task}", f"eval_instance_ids={ids}", "partial_scene_load=true",
+                     f"write_video={a.write_video}", f"max_steps={a.max_steps}", f"model.port={a.port}", "model.host=127.0.0.1"]
+        if a.sim == "wsl":
+            sim_cmd = [str(SIM_PY), "OmniGibson/omnigibson/learning/eval.py", *overrides, f"log_path={run / 'eval'}"]
+            cwd, senv = B1K, dict(os.environ, OMNI_KIT_ACCEPT_EULA="YES")
+        else:
+            win_log = f"C:\\b1k\\runs\\{run.name}"
+            ps = ("$env:OMNI_KIT_ACCEPT_EULA='YES'; Set-Location C:\\b1k\\BEHAVIOR-1K; & "
+                  f"'{WIN_PY}' OmniGibson\\omnigibson\\learning\\eval.py " + " ".join(f"'{o}'" for o in overrides)
+                  + f" 'log_path={win_log}'")
+            sim_cmd = ["powershell.exe", "-NoProfile", "-Command", ps]
+            cwd, senv = "/mnt/c", None
         (run / "commands.json").write_text(json.dumps({"policy_server": srv_cmd, "simulator": sim_cmd}, indent=2))
         t1 = time.time()
         with open(run / "simulator.log", "w") as sl:
-            rc = subprocess.run(sim_cmd, cwd=B1K, stdout=sl, stderr=subprocess.STDOUT, env=dict(os.environ, OMNI_KIT_ACCEPT_EULA="YES")).returncode
+            rc = subprocess.run(sim_cmd, cwd=cwd, stdout=sl, stderr=subprocess.STDOUT, env=senv).returncode
+        if a.sim == "windows" and Path(f"/mnt/c/b1k/runs/{run.name}").exists():
+            shutil.copytree(f"/mnt/c/b1k/runs/{run.name}", run / "eval", dirs_exist_ok=True)
         timings["simulator_wall_s"] = time.time() - t1
         timings["simulator_returncode"] = rc
     finally:

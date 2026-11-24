@@ -1,0 +1,104 @@
+# Exact checkpoint reproduction {#sec-m24}
+
+## Why this matters for the winning solution
+This is where the historical track starts. Everything up to now explained ideas. From here on we run the
+**authors' code, at the pinned commits, with their released weights**, and we write down exactly what happened,
+including what broke.
+
+## Learning objectives
+1. Build the historical policy environment reproducibly, and diagnose dependency drift.
+2. Run the six-stage smoke test: import, config, metadata, manifest, load, dummy inference.
+3. Read the measured footprint (VRAM, latency) and decide what fits the local GPU.
+
+## Prerequisites
+@sec-m00, @sec-m11, @sec-m22, @sec-m23.
+
+## Plain-English intuition
+Before driving a classic car you check that the key turns, the engine starts and the wheels move, in that order. If any step fails you know exactly where.
+
+## Everyday analogy
+Restoring an old recipe: the 2025 ingredients (package versions) aren't on today's shelf, so you buy them "as they were in December 2025".
+
+## Notation dictionary
+| Term | Meaning |
+|---|---|
+| drift | today's package index resolves different versions than the authors had |
+| `--exclude-newer` | uv option: ignore releases after a date |
+| bf16 | bfloat16 weights (the loader casts to bf16) |
+
+## Units and tensor shapes
+Checkpoint: 12.646 GB on disk (orbax OCDBT), 75 parameter entries. Correlation 960×960. Wrapper output: one 23-D action per env step.
+
+## Step-by-step: what we ran (and what happened)
+1. **Env, attempt 1:** `GIT_LFS_SKIP_SMUDGE=1 uv sync --extra dev` (the script's core, without its global or sudo side effects). Result: **import failed**, `No module named 'chex'`. Today's optax 0.2.9 no longer depends on chex, but openpi imports it. The solution repo ships no `uv.lock` [CONFLICT · C-ENV-007]{.claim}.
+2. **Env, attempt 2:** `uv lock/sync --exclude-newer 2025-12-01T00:00:00Z`. This gives chex 0.1.90, optax 0.2.6, jax 0.5.3, flax 0.10.2, orbax 0.11.13. Both lock files are kept (`historical/manifests/`).
+3. **Downloads:** checkpoints 2 and 4 from HF revision `89545bc1`. All 9 LFS blobs of checkpoint 4 matched their SHA-256.
+4. **Smoke test** (`historical/commands/smoke_checkpoint_inference.py`): all six stages PASS.
+
+## Hand-worked example
+Memory sanity: 7.3 GB of VRAM after loading ≈ 3.3–3.6B bf16 parameters (2.9B for Gemma-2B + SigLIP, 0.3B expert) plus buffers. That's consistent with the loader casting to bf16 on restore, and it leaves ~9 GB for Isaac Sim on a 16 GB GPU.
+
+## Code implementation
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+r = json.loads((REPO_ROOT / "historical/verification/smoke_checkpoint_4.json").read_text())
+for k, v in r["steps"].items(): print(k, {kk: vv for kk, vv in v.items() if kk not in ("example_keys",)})
+print("RESULT:", r["result"])
+```
+
+## Mapping to exact PiBehavior source
+* Loader: `policy_config.create_trained_policy` → `restore_params(dtype=bfloat16)` → `load_correlation_matrix(norm_stats)`.
+* Wrapper: `B1KPolicyWrapper` with the `serve_b1k.py` defaults (eval tricks ON).
+* The config values printed by stage B (β = 0.5, K = 15, FAST 0.05, knowledge insulation False, KV transform True) match claims C-CORR-003, C-FLOW-003, C-LOSS-001/002 and C-KV-001, now verified from the *loaded* object as well as from source.
+
+## Interactive visual
+```{python}
+#| fig-cap: "Measured timings of the smoke test (REAL, RTX 4090 Laptop 16 GB)."
+#| fig-alt: "Bar chart of seconds spent in import, config, metadata, manifest hashing, model loading and dummy inference."
+import plotly.express as px
+px.bar(x=list(r["steps"]), y=[v["s"] for v in r["steps"].values()], labels={"x": "stage", "y": "seconds"}, height=280)
+```
+
+## Common mistakes
+* Running `setup_remote.sh` on a personal machine. See the audit.
+* "Fixing" drift by pinning one package at a time. Time-pinned resolution is systematic and documentable.
+* Reading the dummy-inference actions as meaningful. The images were random noise.
+
+## Debugging
+Run the stages in order. The JSON records the first failure with its exception, as in our first attempt.
+
+## Checks for understanding
+1. Why did the env break in 2026 but not in 2025?
+2. Why is first-call latency (39 s) so much larger than steady-state (0.20 s)?
+
+## Starter exercise
+Re-run the smoke test on checkpoint 2 with `--task 0`.
+
+## Progressive exercise
+Profile `num_steps` ∈ {5, 10, 20} for latency.
+
+## Challenge exercise
+Extract the real `kv_transform` coefficients and the 50 task embeddings from the loaded params (Modules 13, 18).
+
+## Hints
+`create_trained_policy(...)._model` holds the nnx model. Use `nnx.state(model)`.
+
+## Public tests
+`historical/verification/smoke_checkpoint_4.json` (result must be PASS).
+
+## Instructor / reference tests
+`historical/commands/smoke_checkpoint_inference.py`
+
+## Solution
+Commands in this chapter.
+
+## Short quiz
+1. VRAM after load? *(~7.3 GB)* 2. Steady per-call latency? *(~0.20 s)*
+
+## Source citations
+@solution_code; @larchenko2025behavior.
+
+## Acceptance criteria
+- [x] Gate E: one checkpoint loads and dummy inference succeeds (checkpoint 4).
+- [x] Every command saved with a provenance header. Drift documented, not hidden.

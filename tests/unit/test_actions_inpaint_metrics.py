@@ -78,3 +78,31 @@ def test_metrics_hand_example():
     r = S.q_score(eps)
     assert r["per_task_q"] == {"radio": 0.5, "popcorn": 0.75}
     assert r["q_score"] == pytest.approx(0.625) and r["binary_success"] == pytest.approx(0.5)
+
+
+def test_official_q_differs_from_documented():
+    init = [[True, False, False, False]]
+    fin = [[True, True, False, False]]
+    assert S.episode_q_official(init, fin, success=False) == 0.25   # only NEWLY satisfied counts
+    assert S.episode_q_documented(fin[0]) == 0.5
+    # max over groundings, success overrides
+    assert S.episode_q_official([[False, False], [False, False, False]], [[True, False], [True, True, False]], False) == pytest.approx(2 / 3)
+    assert S.episode_q_official(init, fin, success=True) == 1.0
+
+
+def test_official_parity_with_task_metric_source(upstream):
+    import types
+
+    from behavior_course.data.upstream_exec import load_function
+    end_cb = load_function(upstream / "BEHAVIOR-1K/OmniGibson/omnigibson/metrics/task_metric.py", "end_callback", "TaskMetric")
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        n_opt = int(rng.integers(1, 4))
+        init = [list(rng.random(int(rng.integers(1, 6))) < 0.4) for _ in range(n_opt)]
+        fin = [list(rng.random(len(o)) < 0.5) for o in init]
+        succ = bool(rng.random() < 0.1)
+        opts = [[types.SimpleNamespace(evaluate=(lambda v=v: v)) for v in o] for o in fin]
+        me = types.SimpleNamespace(initial_predicate_states=init)
+        env = types.SimpleNamespace(task=types.SimpleNamespace(success=succ, ground_goal_state_options=opts))
+        end_cb(me, env)
+        assert me.final_q_score == pytest.approx(S.episode_q_official(init, fin, succ))

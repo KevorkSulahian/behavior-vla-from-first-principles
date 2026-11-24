@@ -32,3 +32,12 @@ paper arXiv 2512.06951**v2**, checkpoints HF `89545bc1`.
 * **Stage labels**: the paper is ambiguous (§4.2.1 vs §6.1). The code is unambiguous: equal-time split of each episode (C-STAGE-002).
 * **Stage classifier input**: the transcript says images + task. The code reads the VLM output at the *base task token*, which sits in the same attention block as the images. Stage and state tokens come later and cannot leak into it (C-STAGE-003, C-MASK-001).
 * **Task IDs**: radio = 0 (checkpoint 2) and popcorn = 40 (checkpoint 4), read from pinned BEHAVIOR code (C-ENV-004/005).
+
+## Added during Work Packages 2–4
+
+| # | Topic | Documented | Observed today | Claim |
+|---|---|---|---|---|
+| 16 | **Policy env reproducibility** | `bash setup_remote.sh` / `uv sync` (no lock file shipped) | Nov 2026 resolution breaks the import (`chex` missing). Fixed by resolving with `--exclude-newer 2025-12-01` | C-ENV-007 |
+| 17 | **Simulator env reproducibility** | `./setup.sh --new-env --omnigibson --bddl --joylo --eval --dataset` | Mixed numpy 1.26/2.2 install breaks scipy. Fixed by time-pinned re-resolution | C-SIM-003 |
+| 18 | **Baseline list** | report: "ACT, Diffusion Policy, BC-RNN, WB-VIMA, OpenVLA, π0" | source adds 3D Diffusion Policy and names OpenVLA-**OFT** | C-BASE-001 |
+| 19 | **q_score definition** | docs: satisfied/total (evaluation.md L173–175); paper §8.2.1 | code: success→1, else max over groundings of *newly* satisfied/total (task_metric.py L30–45) | C-METRIC-004 |

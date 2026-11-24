@@ -49,9 +49,7 @@ dashboard:       ## provenance dashboard -> artifacts/tables/provenance_dashboar
 	$(PY) scripts/build_dashboard.py
 
 notebooks:       ## regenerate notebooks from book chapters
-	@for f in book/chapters/0*.qmd; do b=$$(basename $$f .qmd); n=$${b:0:2}; d=foundations; [ $$n -ge 4 ] && d=math; \
-	  $(QUARTO) convert $$f --output notebooks/$$d/$$b.ipynb >/dev/null; done
-	sed -i 's#\.\./figures/#../../artifacts/figures/#g' notebooks/*/*.ipynb
+	$(PY) scripts/build_notebooks.py
 
 book: figures    ## render the Quarto book -> book/_site/index.html
 	mkdir -p book/figures && cp artifacts/figures/*.svg book/figures/

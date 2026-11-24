@@ -1,7 +1,10 @@
 """Module 31 — challenge metrics, implemented independently from the official evaluator.
 
-Definitions (VERIFIED_PRIMARY_DOC, BEHAVIOR-1K docs/challenge/evaluation.md; paper §8.2.1):
+Documented definition (BEHAVIOR-1K docs/challenge/evaluation.md; paper §8.2.1):
   episode partial success q_e = satisfied goal predicates / total goal predicates (at episode end)
+EXECUTED definition (OmniGibson/omnigibson/metrics/task_metric.py @ 684a8305, claim C-METRIC-004):
+  q_e = 1 if task success else max over goal groundings g of
+        #(predicates in g that were FALSE at start and TRUE at end) / |g|
   task score              = mean_e q_e      (10 episodes per task in the protocol)
   q_score                 = mean over tasks of task score
   binary success          = 1[q_e == 1]
@@ -18,6 +21,19 @@ def episode_q(satisfied: int, total: int) -> float:
     if total <= 0:
         raise ValueError("total predicates must be > 0")
     return satisfied / total
+
+
+def episode_q_official(initial: list[list[bool]], final: list[list[bool]], success: bool) -> float:
+    """Exact re-implementation of TaskMetric.end_callback. initial/final: per grounding option, per predicate."""
+    if success:
+        return 1.0
+    return max(sum(int((not i) and f) for i, f in zip(opt_i, opt_f, strict=True)) / len(opt_i)
+               for opt_i, opt_f in zip(initial, final, strict=True))
+
+
+def episode_q_documented(final_one_option: list[bool]) -> float:
+    """The simplified documented formula (satisfied / total) for a single grounding."""
+    return sum(final_one_option) / len(final_one_option)
 
 
 def q_score(episodes: list[dict]) -> dict:

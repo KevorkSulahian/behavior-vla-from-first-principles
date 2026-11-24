@@ -1,0 +1,1518 @@
+== Installing Miniforge (JustMe, no PATH, no registration)
+== conda create -n behavior python=3.10
+Channels:
+ - conda-forge
+Platform: win-64
+Collecting package metadata (repodata.json): ...working... done
+Solving environment: ...working... done
+
+
+==> WARNING: A newer version of conda exists. <==
+    current version: 24.11.3
+    latest version: 26.10.0
+
+Please update conda by running
+
+    $ conda update -n base -c conda-forge conda
+
+
+
+## Package Plan ##
+
+  environment location: C:\Users\kevor\miniforge3\envs\behavior
+
+  added / updated specs:
+    - python=3.10
+
+
+The following packages will be downloaded:
+
+    package                    |            build
+    ---------------------------|-----------------
+    bzip2-1.0.8                |      h0ad9c76_10          55 KB  conda-forge
+    ca-certificates-2026.11.20 |       h4c7d964_0         121 KB  conda-forge
+    libexpat-2.9.0             |       hac47afa_0          71 KB  conda-forge
+    libffi-3.7.0               |       h3d046cb_1          49 KB  conda-forge
+    liblzma-5.8.3              |       hfd05255_1         103 KB  conda-forge
+    libsqlite-3.54.1           |     hf5d6505_101         1.3 MB  conda-forge
+    libzlib-1.3.2              |       hfd05255_3          57 KB  conda-forge
+    openssl-3.6.5              |       hf411b9b_0         9.0 MB  conda-forge
+    packaging-26.3             |     pyhc364b38_0         114 KB  conda-forge
+    pip-26.2.1                 |     pyh8b19718_0         1.1 MB  conda-forge
+    python-3.10.22             |hc20f281_0_cpython        15.4 MB  conda-forge
+    setuptools-84.0.0          |     pyh332efcf_0         512 KB  conda-forge
+    tk-8.6.13                  |       h967ab96_4         3.6 MB  conda-forge
+    tzdata-2026e               |       h5d301ff_0         116 KB  conda-forge
+    ucrt-10.0.26100.0          |       h57928b3_0         678 KB  conda-forge
+    vc-14.5                    |      hda273ae_44          18 KB  conda-forge
+    vc14_runtime-14.51.36247   |      hb06f545_44         821 KB  conda-forge
+    vcomp14-14.51.36247        |      h1c3f1cb_44         163 KB  conda-forge
+    wheel-0.48.0               |     pyhd8ed1ab_0          34 KB  conda-forge
+    ------------------------------------------------------------
+                                           Total:        33.3 MB
+
+The following NEW packages will be INSTALLED:
+
+  bzip2              conda-forge/win-64::bzip2-1.0.8-h0ad9c76_10 
+  ca-certificates    conda-forge/noarch::ca-certificates-2026.11.20-h4c7d964_0 
+  libexpat           conda-forge/win-64::libexpat-2.9.0-hac47afa_0 
+  libffi             conda-forge/win-64::libffi-3.7.0-h3d046cb_1 
+  liblzma            conda-forge/win-64::liblzma-5.8.3-hfd05255_1 
+  libsqlite          conda-forge/win-64::libsqlite-3.54.1-hf5d6505_101 
+  libzlib            conda-forge/win-64::libzlib-1.3.2-hfd05255_3 
+  openssl            conda-forge/win-64::openssl-3.6.5-hf411b9b_0 
+  packaging          conda-forge/noarch::packaging-26.3-pyhc364b38_0 
+  pip                conda-forge/noarch::pip-26.2.1-pyh8b19718_0 
+  python             conda-forge/win-64::python-3.10.22-hc20f281_0_cpython 
+  setuptools         conda-forge/noarch::setuptools-84.0.0-pyh332efcf_0 
+  tk                 conda-forge/win-64::tk-8.6.13-h967ab96_4 
+  tzdata             conda-forge/noarch::tzdata-2026e-h5d301ff_0 
+  ucrt               conda-forge/win-64::ucrt-10.0.26100.0-h57928b3_0 
+  vc                 conda-forge/win-64::vc-14.5-hda273ae_44 
+  vc14_runtime       conda-forge/win-64::vc14_runtime-14.51.36247-hb06f545_44 
+  vcomp14            conda-forge/win-64::vcomp14-14.51.36247-h1c3f1cb_44 
+  wheel              conda-forge/noarch::wheel-0.48.0-pyhd8ed1ab_0 
+
+
+
+Downloading and Extracting Packages: ...working...python-3.10.22       | 15.4 MB   |            |   0% 
+openssl-3.6.5        | 9.0 MB    |            |   0% [A
+
+tk-8.6.13            | 3.6 MB    |            |   0% [A[A
+
+
+libsqlite-3.54.1     | 1.3 MB    |            |   0% [A[A[A
+
+
+
+pip-26.2.1           | 1.1 MB    |            |   0% [A[A[A[A
+
+
+
+
+vc14_runtime-14.51.3 | 821 KB    |            |   0% [A[A[A[A[A
+
+
+
+
+
+ucrt-10.0.26100.0    | 678 KB    |            |   0% [A[A[A[A[A[A
+
+
+
+
+
+
+setuptools-84.0.0    | 512 KB    |            |   0% [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+vcomp14-14.51.36247  | 163 KB    |            |   0% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+ca-certificates-2026 | 121 KB    |            |   0% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+tzdata-2026e         | 116 KB    |            |   0% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+packaging-26.3       | 114 KB    |            |   0% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+liblzma-5.8.3        | 103 KB    |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+libexpat-2.9.0       | 71 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+libzlib-1.3.2        | 57 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+bzip2-1.0.8          | 55 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libffi-3.7.0         | 49 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+wheel-0.48.0         | 34 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+vc-14.5              | 18 KB     |            |   0% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+libsqlite-3.54.1     | 1.3 MB    | ########## | 100% [A[A[A
+openssl-3.6.5        | 9.0 MB    | #3         |  14% [A
+
+
+
+
+vc14_runtime-14.51.3 | 821 KB    | 3          |   4% [A[A[A[A[A
+
+
+
+pip-26.2.1           | 1.1 MB    | ###9       |  40% [A[A[A[A
+
+tk-8.6.13            | 3.6 MB    | ##3        |  23% [A[A
+
+
+
+
+vc14_runtime-14.51.3 | 821 KB    | ########## | 100% [A[A[A[A[A
+
+
+libsqlite-3.54.1     | 1.3 MB    | ########## | 100% [A[A[A
+
+
+libsqlite-3.54.1     | 1.3 MB    | ########## | 100% [A[A[A
+
+
+
+
+
+ucrt-10.0.26100.0    | 678 KB    | 2          |   2% [A[A[A[A[A[A
+
+
+
+
+vc14_runtime-14.51.3 | 821 KB    | ########## | 100% [A[A[A[A[A
+
+
+
+
+
+ucrt-10.0.26100.0    | 678 KB    | ########## | 100% [A[A[A[A[A[A
+openssl-3.6.5        | 9.0 MB    | ###7       |  38% [A
+
+tk-8.6.13            | 3.6 MB    | #####9     |  59% [A[A
+
+
+
+pip-26.2.1           | 1.1 MB    | #########8 |  98% [A[A[A[A
+
+
+
+pip-26.2.1           | 1.1 MB    | ########## | 100% [A[A[A[A
+
+
+
+
+
+
+setuptools-84.0.0    | 512 KB    | 3          |   3% [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+vcomp14-14.51.36247  | 163 KB    | 9          |  10% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+setuptools-84.0.0    | 512 KB    | ########## | 100% [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+vcomp14-14.51.36247  | 163 KB    | ########## | 100% [A[A[A[A[A[A[A[A
+openssl-3.6.5        | 9.0 MB    | ######1    |  61% [A
+
+
+
+
+
+
+
+
+ca-certificates-2026 | 121 KB    | #3         |  13% [A[A[A[A[A[A[A[A[Apython-3.10.22       | 15.4 MB   |            |   0% 
+
+tk-8.6.13            | 3.6 MB    | #########  |  90% [A[A
+
+
+
+
+
+
+
+
+ca-certificates-2026 | 121 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+tzdata-2026e         | 116 KB    | #3         |  14% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+packaging-26.3       | 114 KB    | #4         |  14% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+tzdata-2026e         | 116 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+packaging-26.3       | 114 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+liblzma-5.8.3        | 103 KB    | #5         |  15% [A[A[A[A[A[A[A[A[A[A[A[A
+
+tk-8.6.13            | 3.6 MB    | ########## | 100% [A[A
+
+
+
+
+
+
+
+
+
+
+
+
+libexpat-2.9.0       | 71 KB     | ##2        |  22% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+libexpat-2.9.0       | 71 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+liblzma-5.8.3        | 103 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+libzlib-1.3.2        | 57 KB     | ##7        |  28% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+libzlib-1.3.2        | 57 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+ucrt-10.0.26100.0    | 678 KB    | ########## | 100% [A[A[A[A[A[A
+
+
+
+
+
+ucrt-10.0.26100.0    | 678 KB    | ########## | 100% [A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+bzip2-1.0.8          | 55 KB     | ##9        |  29% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libffi-3.7.0         | 49 KB     | ###2       |  33% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+bzip2-1.0.8          | 55 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libffi-3.7.0         | 49 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+openssl-3.6.5        | 9.0 MB    | #########6 |  97% [Apython-3.10.22       | 15.4 MB   | 8          |   8% 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+wheel-0.48.0         | 34 KB     | ####7      |  47% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+wheel-0.48.0         | 34 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+vc-14.5              | 18 KB     | #########1 |  91% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+vc-14.5              | 18 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+vcomp14-14.51.36247  | 163 KB    | ########## | 100% [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+vcomp14-14.51.36247  | 163 KB    | ########## | 100% [A[A[A[A[A[A[A[A
+openssl-3.6.5        | 9.0 MB    | ########## | 100% [A
+
+
+
+
+
+
+
+
+ca-certificates-2026 | 121 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+ca-certificates-2026 | 121 KB    | ########## | 100% [A[A[A[A[A[A[A[A[Apython-3.10.22       | 15.4 MB   | ####7      |  47% python-3.10.22       | 15.4 MB   | ########1  |  81% python-3.10.22       | 15.4 MB   | ########## | 100% 
+
+
+
+
+
+
+setuptools-84.0.0    | 512 KB    | ########## | 100% [A[A[A[A[A[A[A
+
+
+
+
+
+
+setuptools-84.0.0    | 512 KB    | ########## | 100% [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+packaging-26.3       | 114 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+packaging-26.3       | 114 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+pip-26.2.1           | 1.1 MB    | ########## | 100% [A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+libexpat-2.9.0       | 71 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+libexpat-2.9.0       | 71 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+liblzma-5.8.3        | 103 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+liblzma-5.8.3        | 103 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+libzlib-1.3.2        | 57 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+libzlib-1.3.2        | 57 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+bzip2-1.0.8          | 55 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+bzip2-1.0.8          | 55 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libffi-3.7.0         | 49 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+libffi-3.7.0         | 49 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+tzdata-2026e         | 116 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+tzdata-2026e         | 116 KB    | ########## | 100% [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+wheel-0.48.0         | 34 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+wheel-0.48.0         | 34 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+vc-14.5              | 18 KB     | ########## | 100% [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+openssl-3.6.5        | 9.0 MB    | ########## | 100% [A
+
+tk-8.6.13            | 3.6 MB    | ########## | 100% [A[Apython-3.10.22       | 15.4 MB   | ########## | 100%                                                      
+                                                     [A
+
+                                                     [A[A
+
+
+                                                     [A[A[A
+
+
+
+                                                     [A[A[A[A
+
+
+
+
+                                                     [A[A[A[A[A
+
+
+
+
+
+                                                     [A[A[A[A[A[A
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                     [A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A[A done
+Preparing transaction: - \ | done
+Verifying transaction: - \ | / - \ | / - \ | / - \ done
+Executing transaction: / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / - \ | / done
+#
+# To activate this environment, use
+#
+#     $ conda activate behavior
+#
+# To deactivate an active environment, use
+#
+#     $ conda deactivate
+
+== numpy/setuptools/torch (exact pins from setup.ps1)
+Collecting numpy<2
+  Downloading numpy-1.26.4-cp310-cp310-win_amd64.whl.metadata (61 kB)
+Collecting setuptools<=79
+  Downloading setuptools-79.0.0-py3-none-any.whl.metadata (6.5 kB)
+Collecting uv
+  Downloading uv-0.13.10-py3-none-win_amd64.whl.metadata (11 kB)
+Downloading numpy-1.26.4-cp310-cp310-win_amd64.whl (15.8 MB)
+   ---------------------------------------- 15.8/15.8 MB 41.5 MB/s  0:00:00
+Downloading setuptools-79.0.0-py3-none-any.whl (1.3 MB)
+   ---------------------------------------- 1.3/1.3 MB 31.1 MB/s  0:00:00
+Downloading uv-0.13.10-py3-none-win_amd64.whl (15.7 MB)
+   ---------------------------------------- 15.7/15.7 MB 52.1 MB/s  0:00:00
+Installing collected packages: uv, setuptools, numpy
+  Attempting uninstall: setuptools
+    Found existing installation: setuptools 84.0.0
+    Uninstalling setuptools-84.0.0:
+      Successfully uninstalled setuptools-84.0.0
+  WARNING: The script f2py.exe is installed in 'C:\Users\kevor\miniforge3\envs\behavior\Scripts' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+
+Successfully installed numpy-1.26.4 setuptools-79.0.0 uv-0.13.10
+Looking in indexes: https://download.pytorch.org/whl/cu124
+Collecting torch==2.6.0
+  Downloading torch-2.6.0%2Bcu124-cp310-cp310-win_amd64.whl.metadata (28 kB)
+Collecting torchvision==0.21.0
+  Downloading torchvision-0.21.0%2Bcu124-cp310-cp310-win_amd64.whl.metadata (6.3 kB)
+Collecting torchaudio==2.6.0
+  Downloading torchaudio-2.6.0%2Bcu124-cp310-cp310-win_amd64.whl.metadata (6.8 kB)
+Collecting filelock (from torch==2.6.0)
+  Downloading filelock-4.1.0-py3-none-any.whl.metadata (2.0 kB)
+Collecting typing-extensions>=4.10.0 (from torch==2.6.0)
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting networkx (from torch==2.6.0)
+  Downloading networkx-3.4.2-py3-none-any.whl.metadata (6.3 kB)
+Collecting jinja2 (from torch==2.6.0)
+  Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting fsspec (from torch==2.6.0)
+  Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+Collecting sympy==1.13.1 (from torch==2.6.0)
+  Downloading sympy-1.13.1-py3-none-any.whl.metadata (12 kB)
+Requirement already satisfied: numpy in .\users\kevor\miniforge3\envs\behavior\lib\site-packages (from torchvision==0.21.0) (1.26.4)
+Collecting pillow!=8.3.*,>=5.3.0 (from torchvision==0.21.0)
+  Downloading pillow-12.3.0-cp310-cp310-win_amd64.whl.metadata (9.3 kB)
+Collecting mpmath<1.4,>=1.1.0 (from sympy==1.13.1->torch==2.6.0)
+  Downloading mpmath-1.3.0-py3-none-any.whl.metadata (8.6 kB)
+Collecting MarkupSafe>=2.0 (from jinja2->torch==2.6.0)
+  Downloading markupsafe-3.0.3-cp310-cp310-win_amd64.whl.metadata (2.8 kB)
+Downloading torch-2.6.0%2Bcu124-cp310-cp310-win_amd64.whl (2532.3 MB)
+   ---------------------------------------- 2.5/2.5 GB 35.8 MB/s  0:01:07
+Downloading torchvision-0.21.0%2Bcu124-cp310-cp310-win_amd64.whl (6.1 MB)
+   ---------------------------------------- 6.1/6.1 MB 47.0 MB/s  0:00:00
+Downloading torchaudio-2.6.0%2Bcu124-cp310-cp310-win_amd64.whl (4.2 MB)
+   ---------------------------------------- 4.2/4.2 MB 31.2 MB/s  0:00:00
+Downloading sympy-1.13.1-py3-none-any.whl (6.2 MB)
+   ---------------------------------------- 6.2/6.2 MB 21.1 MB/s  0:00:00
+Downloading mpmath-1.3.0-py3-none-any.whl (536 kB)
+   ---------------------------------------- 536.2/536.2 kB ?  0:00:00
+Downloading pillow-12.3.0-cp310-cp310-win_amd64.whl (7.2 MB)
+   ---------------------------------------- 7.2/7.2 MB 44.6 MB/s  0:00:00
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading filelock-4.1.0-py3-none-any.whl (133 kB)
+Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+Downloading markupsafe-3.0.3-cp310-cp310-win_amd64.whl (15 kB)
+Downloading networkx-3.4.2-py3-none-any.whl (1.7 MB)
+   ---------------------------------------- 1.7/1.7 MB 97.4 MB/s  0:00:00
+Installing collected packages: mpmath, typing-extensions, sympy, pillow, networkx, MarkupSafe, fsspec, filelock, jinja2, torch, torchvision, torchaudio
+  WARNING: The script isympy.exe is installed in 'C:\Users\kevor\miniforge3\envs\behavior\Scripts' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+  WARNING: The scripts torchfrtrace.exe and torchrun.exe are installed in 'C:\Users\kevor\miniforge3\envs\behavior\Scripts' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+
+Successfully installed MarkupSafe-3.0.3 filelock-4.1.0 fsspec-2026.9.0 jinja2-3.1.6 mpmath-1.3.0 networkx-3.4.2 pillow-12.3.0 sympy-1.13.1 torch-2.6.0+cu124 torchaudio-2.6.0+cu124 torchvision-0.21.0+cu124 typing-extensions-4.16.0
+== bddl, OmniGibson[eval], joylo (time-pinned)
+Using Python 3.10.22 environment at: C:\Users\kevor\miniforge3\envs\behavior
+Resolved 223 packages in 7.62s
+   Building bddl @ file:///C:/b1k/BEHAVIOR-1K/bddl
+   Building joylo @ file:///C:/b1k/BEHAVIOR-1K/joylo
+   Building omnigibson @ file:///C:/b1k/BEHAVIOR-1K/OmniGibson
+   Updating https://github.com/huggingface/lerobot (577cd10974b84bea1f06b6472eb9e5e74e07f77a)
+Downloading pyopengl (3.0MiB)
+Downloading scipy (39.3MiB)
+Downloading opencv-contrib-python (44.0MiB)
+Downloading pillow (2.4MiB)
+Downloading pydantic-core (1.9MiB)
+Downloading matplotlib (7.7MiB)
+Downloading plotly (9.4MiB)
+Downloading pygame (10.1MiB)
+Downloading msvc-runtime (1.8MiB)
+Downloading jaxlib (55.2MiB)
+Downloading pyarrow (26.8MiB)
+Downloading opencv-python (37.7MiB)
+Downloading hf-xet (2.8MiB)
+Downloading imageio-ffmpeg (29.8MiB)
+Downloading jax (2.6MiB)
+Downloading pandas (10.8MiB)
+Downloading cryptography (3.4MiB)
+Downloading opencv-python-headless (37.6MiB)
+Downloading widgetsnbextension (2.1MiB)
+Downloading mediapipe (48.6MiB)
+Downloading pygments (1.2MiB)
+Downloading jedi (1.5MiB)
+Downloading nltk (1.4MiB)
+Downloading sentencepiece (1.0MiB)
+Downloading av (30.8MiB)
+Downloading numba (2.6MiB)
+Downloading dm-control (53.8MiB)
+Downloading pyglm (1.6MiB)
+Downloading dash (7.6MiB)
+Downloading llvmlite (36.4MiB)
+Downloading wandb (18.5MiB)
+Downloading cmake (37.1MiB)
+Downloading diffusers (3.9MiB)
+Downloading labmaze (4.6MiB)
+Downloading transforms3d (1.3MiB)
+Downloading fonttools (1.5MiB)
+Downloading pyrealsense2 (7.4MiB)
+Downloading pyqt6-qt6 (73.1MiB)
+Downloading open3d (65.9MiB)
+Downloading mujoco (5.0MiB)
+Downloading pyqt6 (24.6MiB)
+Downloading h5py (2.7MiB)
+Downloading rerun-sdk (40.1MiB)
+Downloading lxml (3.8MiB)
+Downloading pymeshlab (35.6MiB)
+ Downloaded sentencepiece
+ Downloaded transforms3d
+      Built joylo @ file:///C:/b1k/BEHAVIOR-1K/joylo
+ Downloaded msvc-runtime
+ Downloaded pydantic-core
+      Built omnigibson @ file:///C:/b1k/BEHAVIOR-1K/OmniGibson
+ Downloaded fonttools
+ Downloaded pygments
+ Downloaded pyglm
+ Downloaded nltk
+ Downloaded pillow
+ Downloaded widgetsnbextension
+   Building zmq==0.0.0
+   Building easyhid==0.0.10
+      Built bddl @ file:///C:/b1k/BEHAVIOR-1K/bddl
+   Building progressbar==2.5
+ Downloaded jax
+ Downloaded numba
+ Downloaded hf-xet
+   Building pure-python-adb==0.3.0.dev0
+      Built zmq==0.0.0
+ Downloaded h5py
+      Built easyhid==0.0.10
+ Downloaded cryptography
+      Built progressbar==2.5
+   Building antlr4-python3-runtime==4.9.3
+ Downloaded diffusers
+ Downloaded lxml
+ Downloaded jedi
+      Built pure-python-adb==0.3.0.dev0
+ Downloaded labmaze
+ Downloaded pyopengl
+ Downloaded mujoco
+      Built antlr4-python3-runtime==4.9.3
+    Updated https://github.com/huggingface/lerobot (577cd10974b84bea1f06b6472eb9e5e74e07f77a)
+   Building lerobot @ git+https://github.com/huggingface/lerobot@577cd10974b84bea1f06b6472eb9e5e74e07f77a
+ Downloaded matplotlib
+ Downloaded dash
+ Downloaded pyrealsense2
+ Downloaded plotly
+ Downloaded pygame
+ Downloaded pandas
+      Built lerobot @ git+https://github.com/huggingface/lerobot@577cd10974b84bea1f06b6472eb9e5e74e07f77a
+ Downloaded wandb
+ Downloaded pyarrow
+ Downloaded pyqt6
+ Downloaded imageio-ffmpeg
+ Downloaded av
+ Downloaded opencv-python-headless
+ Downloaded opencv-python
+ Downloaded scipy
+ Downloaded opencv-contrib-python
+ Downloaded llvmlite
+ Downloaded mediapipe
+ Downloaded rerun-sdk
+ Downloaded pymeshlab
+ Downloaded jaxlib
+ Downloaded cmake
+ Downloaded open3d
+ Downloaded dm-control
+   Building pybullet==3.2.7
+ Downloaded pyqt6-qt6
+      Built pybullet==3.2.7
+Prepared 211 packages in 3m 24s
+Uninstalled 2 packages in 77ms
+Installed 211 packages in 4.54s
+ + absl-py==2.3.1
+ + addict==2.4.0
+ + aenum==3.1.16
+ + aiohappyeyeballs==2.6.1
+ + aiohttp==3.13.2
+ + aiosignal==1.4.0
+ + annotated-types==0.7.0
+ + antlr4-python3-runtime==4.9.3
+ + anyio==4.12.0
+ + asttokens==3.0.1
+ + async-timeout==5.0.1
+ + attrs==25.4.0
+ + av==16.0.1
+ + bddl==3.7.0 (from file:///C:/b1k/BEHAVIOR-1K/bddl)
+ + blinker==1.9.0
+ + cachetools==6.2.2
+ + certifi==2025.11.12
+ + cffi==1.17.1
+ + charset-normalizer==3.4.4
+ + click==8.3.1
+ + cloudpickle==3.1.2
+ + cmake==4.2.0
+ + colorama==0.4.6
+ + comm==0.2.3
+ + configargparse==1.7.1
+ + contourpy==1.3.2
+ + cryptography==46.0.0
+ + cycler==0.12.1
+ + dash==3.3.0
+ + datasets==3.6.0
+ + decorator==5.2.1
+ + deepdiff==8.6.1
+ + diffusers==0.35.2
+ + dill==0.3.8
+ + dm-control==1.0.34
+ + dm-env==1.6
+ + dm-tree==0.1.9
+ + docstring-parser==0.17.0
+ + draccus==0.10.0
+ + dynamixel-sdk==3.8.4
+ + easyhid==0.0.10
+ + einops==0.8.1
+ + etils==1.13.0
+ + exceptiongroup==1.3.1
+ + executing==2.2.1
+ + farama-notifications==0.0.4
+ + fastjsonschema==2.21.2
+ + flask==3.1.2
+ + flatbuffers==25.9.23
+ + fonttools==4.61.0
+ + frozenlist==1.8.0
+ - fsspec==2026.9.0
+ + fsspec==2025.3.0
+ + future==1.0.0
+ + gitdb==4.0.12
+ + gitpython==3.1.45
+ + glfw==2.10.0
+ + google-auth==2.43.0
+ + google-auth-oauthlib==1.2.2
+ + graphviz==0.21
+ + gspread==6.2.1
+ + gymnasium==0.29.1
+ + h11==0.16.0
+ + h5py==3.15.1
+ + hf-xet==1.2.0
+ + hid==1.0.8
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + huggingface-hub==1.1.6
+ + hydra-core==1.3.2
+ + idna==3.11
+ + imageio==2.37.2
+ + imageio-ffmpeg==0.6.0
+ + importlib-metadata==8.7.0
+ + importlib-resources==6.5.2
+ + iniconfig==2.3.0
+ + inputs==0.5
+ + ipython==8.37.0
+ + ipywidgets==8.1.8
+ + itsdangerous==2.2.0
+ + jax==0.6.2
+ + jaxlib==0.6.2
+ + jedi==0.19.2
+ + joblib==1.5.2
+ + joycon-python==0.2.4
+ + joylo==3.7.0 (from file:///C:/b1k/BEHAVIOR-1K/joylo)
+ + jsonlines==4.0.0
+ + jsonschema==4.25.1
+ + jsonschema-specifications==2025.9.1
+ + jupyter-core==5.9.1
+ + jupyterlab-widgets==3.0.16
+ + jupytext==1.18.1
+ + kiwisolver==1.4.9
+ + labmaze==1.0.6
+ + lerobot==0.3.4 (from git+https://github.com/huggingface/lerobot@577cd10974b84bea1f06b6472eb9e5e74e07f77a)
+ + llvmlite==0.45.1
+ + lxml==6.0.2
+ + markdown-it-py==4.0.0
+ + matplotlib==3.10.7
+ + matplotlib-inline==0.2.1
+ + mdit-py-plugins==0.5.0
+ + mdurl==0.1.2
+ + mediapipe==0.10.21
+ + mergedeep==1.3.4
+ + ml-dtypes==0.5.4
+ + msgpack==1.1.2
+ + msvc-runtime==14.42.34433
+ + mujoco==3.3.7
+ + multidict==6.7.0
+ + multiprocess==0.70.16
+ + mypy-extensions==1.1.0
+ + narwhals==2.12.0
+ + nbformat==5.10.4
+ + nest-asyncio==1.6.0
+ + nltk==3.9.2
+ + numba==0.62.1
+ + numpy-quaternion==2024.0.13
+ + oauthlib==3.3.1
+ + omegaconf==2.3.0
+ + omnigibson==3.7.1 (from file:///C:/b1k/BEHAVIOR-1K/OmniGibson)
+ + open3d==0.19.0
+ + opencv-contrib-python==4.11.0.86
+ + opencv-python==4.11.0.86
+ + opencv-python-headless==4.11.0.86
+ + opt-einsum==3.4.0
+ + orderly-set==5.5.0
+ + pandas==2.3.3
+ + parso==0.8.5
+ - pillow==12.3.0
+ + pillow==11.0.0
+ + platformdirs==4.5.0
+ + plotly==6.5.0
+ + pluggy==1.6.0
+ + progressbar==2.5
+ + prompt-toolkit==3.0.52
+ + propcache==0.4.1
+ + protobuf==4.25.8
+ + psutil==7.1.3
+ + pure-eval==0.2.3
+ + pure-python-adb==0.3.0.dev0
+ + pyarrow==22.0.0
+ + pyasn1==0.6.1
+ + pyasn1-modules==0.4.2
+ + pybullet==3.2.7
+ + pycparser==2.23
+ + pydantic==2.12.5
+ + pydantic-core==2.41.5
+ + pygame==2.6.1
+ + pyglm==2.8.3
+ + pygments==2.19.2
+ + pymeshlab==2022.2.post4
+ + pynput==1.8.1
+ + pyopengl==3.1.10
+ + pyparsing==3.2.5
+ + pyqt6==6.10.0
+ + pyqt6-qt6==6.10.1
+ + pyqt6-sip==13.10.2
+ + pyquaternion==0.9.9
+ + pyrealsense2==2.56.5.9235
+ + pyserial==3.5
+ + pyspacemouse==1.1.4
+ + pytest==9.0.1
+ + python-dateutil==2.9.0.post0
+ + pytz==2025.2
+ + pyyaml==6.0.3
+ + pyyaml-include==1.4.1
+ + pyzmq==27.1.0
+ + quaternion==3.5.2.post4
+ + referencing==0.37.0
+ + regex==2025.11.3
+ + requests==2.32.5
+ + requests-oauthlib==2.0.0
+ + rerun-sdk==0.22.1
+ + retrying==1.4.2
+ + rich==14.2.0
+ + rpds-py==0.30.0
+ + rsa==4.9.1
+ + rtree==1.4.1
+ + safetensors==0.7.0
+ + scipy==1.15.3
+ + sentencepiece==0.2.1
+ + sentry-sdk==2.46.0
+ + shellingham==1.5.4
+ + shtab==1.8.0
+ + six==1.17.0
+ + smmap==5.0.2
+ + sounddevice==0.5.3
+ + stack-data==0.6.3
+ + telemoma==0.3.0
+ + termcolor==3.2.0
+ + toml==0.10.2
+ + tomli==2.3.0
+ + tqdm==4.67.1
+ + traitlets==5.14.3
+ + transforms3d==0.4.2
+ + trimesh==4.10.0
+ + typeguard==4.4.4
+ + typer-slim==0.20.0
+ + typing-inspect==0.9.0
+ + typing-inspection==0.4.2
+ + tyro==0.9.35
+ + tzdata==2025.2
+ + urllib3==2.5.0
+ + wandb==0.23.0
+ + wcwidth==0.2.14
+ + websockets==15.0.1
+ + werkzeug==3.1.4
+ + widgetsnbextension==4.0.15
+ + wrapt==2.0.1
+ + xxhash==3.6.0
+ + yarl==1.22.0
+ + zipp==3.23.0
+ + zmq==0.0.0
+warning: The package `huggingface-hub==1.1.6` does not have an extra named `hf-transfer`
+warning: The package `huggingface-hub==1.1.6` does not have an extra named `cli`
+== Isaac Sim 4.5.0 wheels (win_amd64)
+  downloading omniverse_kit-106.5.0.162521-cp310-none-win_amd64.whl
+  downloading isaacsim_kernel-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_app-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_core-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_gui-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_utils-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_storage-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_asset-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_sensor-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_robot_motion-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_robot-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_benchmark-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_code_editor-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_ros1-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_cortex-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_example-4.5.0.0-cp310-none-win_amd64.whl

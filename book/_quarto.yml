@@ -19,6 +19,31 @@ book:
         - chapters/04-linear-algebra.qmd
         - chapters/05-probability-covariance.qmd
         - chapters/06-cholesky.qmd
+    - part: "Mechanisms (Work Packages 2-3)"
+      chapters:
+        - chapters/07-calculus-optimization.qmd
+        - chapters/08-transformers.qmd
+        - chapters/09-vlm-action-expert.qmd
+        - chapters/10-flow-matching.qmd
+        - chapters/11-pi0-fast.qmd
+        - chapters/12-action-chunks.qmd
+        - chapters/13-task-embeddings.qmd
+        - chapters/14-system2.qmd
+        - chapters/15-attention-isolation.qmd
+        - chapters/16-gripper-retry.qmd
+        - chapters/17-correlated-flow-matching.qmd
+        - chapters/18-mixed-layer-kv.qmd
+        - chapters/19-multi-sample-fm.qmd
+        - chapters/20-fast-aux-loss.qmd
+        - chapters/21-rtc-context.qmd
+        - chapters/22-correlated-inpainting.qmd
+        - chapters/23-action-compression.qmd
+    - part: "Historical reproduction (Work Packages 4-6)"
+      chapters:
+        - chapters/24-checkpoint-reproduction.qmd
+        - chapters/30-baselines.qmd
+        - chapters/31-metrics.qmd
+        - chapters/34-leakage-audit.qmd
   appendices:
     - glossary.qmd
     - reproducibility.qmd

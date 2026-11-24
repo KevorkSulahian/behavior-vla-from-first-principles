@@ -1,0 +1,400 @@
+MILESTONE 1_import {'ok': True, 't_s': 12.2}
+/home/hero/behavior-vla-from-first-principles/simulator/smoke/sim_smoke.py:50: Hydra14MigrationWarning: 
+version_base="1.1" selects Hydra 1.1 compatibility behavior.
+Hydra 1.4 will remove this compatibility behavior.
+Before upgrading to Hydra 1.4, set version_base="1.3" and test your application.
+See https://hydra.cc/docs/upgrades/1.3_to_1.4/prepare_for_1_4/ for preparation instructions.
+  with hydra.initialize_config_dir(str(pathlib.Path(E.__file__).parent / "configs"), version_base="1.1"):
+[0m[00:00:12.430] [INFO] [evaluator] Setting timeout to be 200 steps through config.[0m
+[0m[00:00:12.431] [INFO] [omnigibson.simulator] ----- Starting OmniGibson. This will take 10-30 seconds... -----[0m
+[32m[00:00:12.655] [DEBUG] [asyncio] Using selector: EpollSelector[0m
+[0m[00:00:12.739] [INFO] [omni.kit.registry.nucleus.registry_manager] 'trusted' is not set for registry 'kit/default' in '/exts/omni.kit.registry.nucleus/registries'[0m
+[0m[00:00:12.739] [INFO] [omni.kit.registry.nucleus.registry_manager] 'trusted' is not set for registry 'kit/sdk' in '/exts/omni.kit.registry.nucleus/registries'[0m
+[0m[00:00:12.740] [INFO] [omni.kit.registry.nucleus.registry_manager] 'trusted' is not set for registry 'kit/community' in '/exts/omni.kit.registry.nucleus/registries'[0m
+[0m[00:00:31.615] [INFO] [packman.link] Created symbolic link[0m
+[0m[00:00:33.320] [INFO] [packman.link] Created symbolic link[0m
+[Info] [carb] Logging to file: /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/appdata/local/logs/Kit/OmniGibson/3.7/kit_20261125_031817.log
+2026-11-24 23:18:17 [0ms] [Warning] [omni.kit.app.plugin] No crash reporter present, dumps uploading isn't available.
+[0.145s] Failed to solve some dependencies locally, syncing with extension registry...
+[0.146s] [ext: omni.kit.async_engine-0.0.1] startup
+[0.153s] [ext: omni.client.lib-1.0.0] startup
+[0.218s] [ext: omni.kit.registry.nucleus-0.0.0] startup
+[18.933s] Pulling extension: `omni.usd.schema.flow-107.0.0` from the registry.
+[20.745s] Extension: `omni.usd.schema.flow-107.0.0` was installed.
+[20.746s] Pulling extension: `omni.flowusd-106.5.2` from the registry.
+[22.438s] Extension: `omni.flowusd-106.5.2` was installed.
+[22.450s] [ext: omni.metrics.core-0.0.1] startup
+[22.454s] [ext: omni.blobkey-1.1.2] startup
+[22.460s] [ext: omni.stats-1.0.1] startup
+[23.319s] [ext: omni.datastore-0.0.0] startup
+[23.333s] [ext: omni.client-1.2.2] startup
+[23.336s] [ext: omni.ujitso.default-1.0.0] startup
+[23.341s] [ext: omni.hsscclient-1.1.1] startup
+2026-11-24 23:18:39 [23,320ms] [Warning] [omni.datastore] OmniHub is inaccessible
+[23.348s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[23.352s] [ext: omni.assets.plugins-0.0.0] startup
+[23.359s] [ext: omni.gpu_foundation-0.0.0] startup
+[23.402s] [ext: carb.windowing.plugins-1.0.0] startup
+[23.453s] [ext: omni.kit.renderer.init-0.0.0] startup
+2026-11-24 23:18:39 [23,470ms] [Warning] [gpu.foundation.plugin] nvidia-smi not found in '/usr/bin/'
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 0             | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|=============================================================================================|
+| OS: 24.04.5 LTS (Noble Numbat) ubuntu, Version: 24.04.5, Kernel: 6.18.33.2-microsoft-standard-WSL2
+| XServer Vendor: The X.Org Foundation, XServer Version: 12401006 (1.24.1.6)
+| Processor: Intel(R) Core(TM) i9-14900HX
+| Cores: 4 | Logical Cores: 8
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 28065 | Free Memory: 25751
+| Total Page/Swap (MB): 16384 | Free Page/Swap: 16157
+|---------------------------------------------------------------------------------------------|
+2026-11-24 23:18:39 [23,628ms] [Error] [gpu.foundation.plugin] No device could be created. Some known system issues:
+- The driver is not installed properly and requires a clean re-install.
+- Your GPUs do not support RayTracing: DXR or Vulkan ray_tracing, or hardware is excluded due to performance.
+- The driver cannot enumerate any GPU: driver, display, TCC mode or a docker issue. For Vulkan, test it with Vulkaninfo tool from Vulkan SDK, instead of nvidia-smi.
+- For Ubuntu, it requires server-xorg-core 1.20.7+ and a display to work without --no-window.
+- For Linux dockers, the setup is not complete. Install the latest driver, xServer and NVIDIA container runtime.
+
+2026-11-24 23:18:39 [23,631ms] [Warning] [gpu.foundation.plugin] nvidia-smi not found in '/usr/bin/'
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 0             | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|=============================================================================================|
+| OS: 24.04.5 LTS (Noble Numbat) ubuntu, Version: 24.04.5, Kernel: 6.18.33.2-microsoft-standard-WSL2
+| XServer Vendor: The X.Org Foundation, XServer Version: 12401006 (1.24.1.6)
+| Processor: Intel(R) Core(TM) i9-14900HX
+| Cores: 4 | Logical Cores: 8
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 28065 | Free Memory: 25751
+| Total Page/Swap (MB): 16384 | Free Page/Swap: 16157
+|---------------------------------------------------------------------------------------------|
+2026-11-24 23:18:39 [23,645ms] [Error] [gpu.foundation.plugin] No device could be created. Some known system issues:
+- The driver is not installed properly and requires a clean re-install.
+- Your GPUs do not support RayTracing: DXR or Vulkan ray_tracing, or hardware is excluded due to performance.
+- The driver cannot enumerate any GPU: driver, display, TCC mode or a docker issue. For Vulkan, test it with Vulkaninfo tool from Vulkan SDK, instead of nvidia-smi.
+- For Ubuntu, it requires server-xorg-core 1.20.7+ and a display to work without --no-window.
+- For Linux dockers, the setup is not complete. Install the latest driver, xServer and NVIDIA container runtime.
+
+2026-11-24 23:18:39 [23,647ms] [Error] [omni.gpu_foundation_factory.plugin] Failed to create any GPU devices, including an attempt with compatibility mode.
+sh: 1: zenity: not found
+[23.712s] [ext: omni.kit.pipapi-0.0.0] startup
+[23.714s] [ext: omni.materialx.libs-1.0.6] startup
+[23.726s] [ext: omni.kit.pip_archive-0.0.0] startup
+[23.727s] [ext: omni.services.pip_archive-0.13.6] startup
+[23.728s] [ext: omni.usd.config-1.0.5] startup
+[23.737s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[23.739s] [ext: omni.usd.libs-1.0.1] startup
+[23.964s] [ext: omni.kit.loop-isaac-1.2.1] startup
+[23.966s] [ext: omni.kit.test-1.1.2] startup
+[23.999s] [ext: omni.mdl-55.0.1] startup
+[24.017s] [ext: omni.iray.libs-0.0.0] startup
+2026-11-24 23:18:39 [24,056ms] [Error] [omni.ext.plugin] Could not load the dynamic library from /home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/isaacsim/extscache/omni.iray.libs-0.0.0+d02c707b.lx64.r/bin/iray/libneuray.so. Error: libGLU.so.1: cannot open shared object file: No such file or directory (note that this may be caused by a dependent library)
+[24.085s] [ext: omni.mdl.neuraylib-0.2.10] startup
+[24.091s] [ext: omni.kit.usd.mdl-1.0.7] startup
+[24.252s] [ext: omni.kit.telemetry-0.5.1] startup
+[24.283s] [ext: omni.appwindow-1.1.9] startup
+[24.290s] [ext: omni.kit.renderer.core-1.0.2] startup
+2026-11-24 23:18:40 [24,271ms] [Error] [omni.kit.renderer.plugin] GPU Foundation is not initialized!
+[24.299s] [ext: omni.kit.renderer.capture-0.0.0] startup
+[24.306s] [ext: omni.kit.renderer.imgui-1.0.2] startup
+2026-11-24 23:18:40 [24,298ms] [Error] [omni.kit.imgui_renderer.plugin] _prepareDefaultWindow: invalid device attached to the default window!
+[24.328s] [ext: omni.ui-2.26.5] startup
+[24.359s] [ext: omni.kit.mainwindow-1.0.3] startup
+[24.362s] [ext: carb.audio-0.1.0] startup
+[24.371s] [ext: omni.uiaudio-1.0.0] startup
+[24.374s] [ext: omni.kit.uiapp-0.0.0] startup
+[24.374s] [ext: omni.usd.schema.metrics.assembler-106.5.0] startup
+[24.394s] [ext: omni.usd.schema.flow-107.0.0] startup
+[24.395s] [ext: isaacsim.robot.schema-3.1.2] startup
+[24.413s] [ext: omni.usd.schema.audio-0.0.0] startup
+[24.420s] [ext: omni.usd.schema.physx-106.5.7] startup
+[24.471s] [ext: omni.usd.schema.forcefield-106.5.7] startup
+[24.484s] [ext: omni.usd.schema.anim-0.0.0] startup
+[24.530s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[24.537s] [ext: omni.usd.schema.geospatial-0.0.0] startup
+[24.544s] [ext: omni.kit.window.popup_dialog-2.0.24] startup
+[24.551s] [ext: omni.resourcemonitor-107.0.0] startup
+[24.556s] [ext: omni.activity.core-1.0.1] startup
+[24.560s] [ext: omni.timeline-1.0.11] startup
+[24.564s] [ext: omni.usd_resolver-1.0.0] startup
+[24.575s] [ext: omni.kit.widget.nucleus_connector-1.1.10] startup
+[24.577s] [ext: usdrt.scenegraph-7.5.1] startup
+[24.647s] [ext: omni.usd.core-1.4.2] startup
+[24.654s] [ext: omni.kit.usd_undo-0.1.8] startup
+[24.655s] [ext: omni.graph.exec-0.9.4] startup
+[24.656s] [ext: omni.kit.actions.core-1.0.0] startup
+[24.663s] [ext: omni.kit.audiodeviceenum-1.0.1] startup
+[24.666s] [ext: omni.kit.exec.core-0.13.4] startup
+[24.671s] [ext: omni.kit.commands-1.4.9] startup
+[24.679s] [ext: omni.hydra.usdrt_delegate-7.5.1] startup
+[24.704s] [ext: omni.hydra.scene_delegate-0.3.3] startup
+[24.717s] [ext: omni.usd-1.12.4] startup
+[24.831s] [ext: omni.kit.asset_converter-2.8.3] startup
+[24.884s] [ext: omni.usd.schema.omnigraph-1.0.0] startup
+[24.897s] [ext: omni.inspect-1.0.1] startup
+[24.900s] [ext: omni.kit.notification_manager-1.0.9] startup
+[24.903s] [ext: omni.graph.core-2.181.8] startup
+[24.910s] [ext: isaacsim.core.deprecation_manager-0.2.2] startup
+[24.911s] [ext: omni.usd.schema.isaac-3.0.2] startup
+[24.911s] [ext: omni.usd.schema.omniscripting-1.0.0] startup
+[24.922s] [ext: omni.kvdb-106.5.7] startup
+[24.926s] [ext: omni.usdphysics-106.5.7] startup
+[24.934s] [ext: omni.physx.foundation-106.5.7] startup
+[24.955s] [ext: omni.localcache-106.5.7] startup
+[24.960s] [ext: omni.convexdecomposition-106.5.7] startup
+[24.972s] [ext: omni.physx.cooking-106.5.7] startup
+[24.994s] [ext: omni.kit.widget.searchable_combobox-1.0.6] startup
+[24.996s] [ext: omni.kit.menu.core-1.1.2] startup
+[24.997s] [ext: omni.physx-106.5.7] startup
+[25.055s] [ext: omni.kit.widget.settings-1.2.2] startup
+[25.058s] [ext: isaacsim.core.version-2.0.2] startup
+[25.060s] [ext: omni.kit.usd.layers-2.2.0] startup
+[25.080s] [ext: omni.kit.menu.utils-1.7.7] startup
+[25.100s] [ext: omni.kit.numpy.common-0.1.2] startup
+[25.105s] [ext: isaacsim.storage.native-1.0.6] startup
+[25.106s] [ext: omni.physx.stageupdate-106.5.7] startup
+[25.115s] [ext: omni.kit.window.preferences-1.7.0] startup
+[25.121s] [ext: omni.physics.tensors-106.5.7] startup
+[25.135s] [ext: omni.warp.core-1.5.0] startup
+[25.267s] [ext: omni.isaac.dynamic_control-1.3.15] startup
+2026-11-24 23:18:41 [25,263ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+[25.288s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[25.289s] [ext: omni.physx.tensors-106.5.7] startup
+2026-11-24 23:18:42 [27,059ms] [Error] [omni.physx.tensors.plugin] CUDA error: initialization error: ../../../extensions/runtime/source/omni.physx.tensors/plugins/gpu/CudaCommon.h: 114
+2026-11-24 23:18:42 [27,059ms] [Error] [omni.physx.tensors.plugin] CUDA context validation failed
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'any' as 'Any'[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'bool' as 'Bool' and array 'BoolArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'bundle' as 'Bundle'[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'colord[3]' as 'Color3d' and array 'Color3dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'colorf[3]' as 'Color3f' and array 'Color3fArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'colorh[3]' as 'Color3h' and array 'Color3hArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'colord[4]' as 'Color4d' and array 'Color4dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'colorf[4]' as 'Color4f' and array 'Color4fArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'colorh[4]' as 'Color4h' and array 'Color4hArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'double' as 'Double' and array 'DoubleArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'double[2]' as 'Double2' and array 'Double2Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'double[3]' as 'Double3' and array 'Double3Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'double[4]' as 'Double4' and array 'Double4Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'execution' as 'Execution'[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'float' as 'Float' and array 'FloatArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'float[2]' as 'Float2' and array 'Float2Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'float[3]' as 'Float3' and array 'Float3Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'float[4]' as 'Float4' and array 'Float4Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'frame[4]' as 'Frame' and array 'FrameArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'half' as 'Half' and array 'HalfArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'half[2]' as 'Half2' and array 'Half2Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'half[3]' as 'Half3' and array 'Half3Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'half[4]' as 'Half4' and array 'Half4Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'int' as 'Int' and array 'IntArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'int[2]' as 'Int2' and array 'Int2Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'int[3]' as 'Int3' and array 'Int3Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'int[4]' as 'Int4' and array 'Int4Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'int64' as 'Int64' and array 'Int64Array[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'matrixd[2]' as 'Matrix2d' and array 'Matrix2dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'matrixd[3]' as 'Matrix3d' and array 'Matrix3dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'matrixd[4]' as 'Matrix4d' and array 'Matrix4dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'normald[3]' as 'Normal3d' and array 'Normal3dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'normalf[3]' as 'Normal3f' and array 'Normal3fArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'normalh[3]' as 'Normal3h' and array 'Normal3hArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'objectId' as 'ObjectId' and array 'ObjectIdArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'path' as 'Path'[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'pointd[3]' as 'Point3d' and array 'Point3dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'pointf[3]' as 'Point3f' and array 'Point3fArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'pointh[3]' as 'Point3h' and array 'Point3hArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'quatd[4]' as 'Quatd' and array 'QuatdArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'quatf[4]' as 'Quatf' and array 'QuatfArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'quath[4]' as 'Quath' and array 'QuathArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'string' as 'String'[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'target' as 'Target'[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'texcoordd[2]' as 'TexCoord2d' and array 'TexCoord2dArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'texcoordf[2]' as 'TexCoord2f' and array 'TexCoord2fArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'texcoordh[2]' as 'TexCoord2h' and array 'TexCoord2hArray[0m
+[32m[00:00:38.174] [DEBUG] [AutoNode] Defining data type 'texcoordd[3]' as 'TexCoord3d' and array 'TexCoord3dArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'texcoordf[3]' as 'TexCoord3f' and array 'TexCoord3fArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'texcoordh[3]' as 'TexCoord3h' and array 'TexCoord3hArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'timecode' as 'Timecode' and array 'TimecodeArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'token' as 'Token' and array 'TokenArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'uchar' as 'UChar' and array 'UCharArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'uint' as 'UInt' and array 'UIntArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'uint64' as 'UInt64' and array 'UInt64Array[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'vectord[3]' as 'Vector3d' and array 'Vector3dArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'vectorf[3]' as 'Vector3f' and array 'Vector3fArray[0m
+[32m[00:00:38.175] [DEBUG] [AutoNode] Defining data type 'vectorh[3]' as 'Vector3h' and array 'Vector3hArray[0m
+Warp CUDA error 100: no CUDA-capable device is detected (in function init_cuda_driver, /builds/omniverse/warp/warp/native/cuda_util.cpp:240)
+Warp CUDA error 3: initialization error (in function cuda_device_get_count, /builds/omniverse/warp/warp/native/warp.cu:1685)
+[27.084s] [ext: omni.index.libs-380600.1777.0] startup
+[27.084s] [ext: isaacsim.core.utils-2.2.8] startup
+[27.097s] [ext: omni.kit.viewport.menubar.core-107.1.2] startup
+[27.117s] [ext: isaacsim.core.simulation_manager-0.3.3] startup
+[27.237s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[27.239s] [ext: omni.index-1.0.1] startup
+[27.241s] [ext: omni.hydra.engine.stats-1.0.3] startup
+[27.247s] [ext: omni.kit.widget.context_menu-1.2.4] startup
+[27.248s] [ext: omni.graph.image.core-0.6.0] startup
+[27.251s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[27.255s] [ext: omni.kit.context_menu-1.8.3] startup
+[27.258s] [ext: omni.graph.tools-1.79.1] startup
+[27.289s] [ext: omni.kit.clipboard-1.0.5] startup
+[27.290s] [ext: omni.kit.widget.filter-1.1.4] startup
+[27.291s] [ext: omni.kit.hotkeys.core-1.3.10] startup
+[27.292s] [ext: omni.graph-1.140.2] startup
+[27.351s] [ext: omni.kit.helper.file_utils-0.1.9] startup
+[27.354s] [ext: omni.kit.widget.path_field-2.0.11] startup
+[27.357s] [ext: omni.ui.scene-1.11.2] startup
+[27.370s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[27.372s] [ext: omni.kit.widget.filebrowser-2.10.52] startup
+[27.381s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[27.383s] [ext: omni.graph.action_core-1.1.7] startup
+[27.390s] [ext: omni.kit.window.filepicker-2.11.7] startup
+[27.404s] [ext: omni.kit.property.adapter.core-1.0.2] startup
+[27.407s] [ext: omni.kit.window.file_exporter-1.0.31] startup
+[27.410s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[27.413s] [ext: omni.kit.property.adapter.fabric-1.0.3] startup
+[27.416s] [ext: omni.kit.widget.stage-2.11.6] startup
+[27.435s] [ext: omni.kit.property.adapter.usd-1.0.2] startup
+[27.438s] [ext: omni.graph.action_nodes-1.40.1] startup
+[27.455s] [ext: omni.volume-0.5.0] startup
+[27.500s] [ext: omni.kit.window.file_importer-1.1.14] startup
+[27.512s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[27.519s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[27.530s] [ext: omni.kit.window.file-1.3.57] startup
+[27.553s] [ext: omni.kit.window.drop_support-1.0.4] startup
+[27.560s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[27.566s] [ext: omni.ujitso.processor.texture-1.0.0] startup
+[27.570s] [ext: omni.kit.window.property-1.11.5] startup
+[27.599s] [ext: omni.kit.window.content_browser-2.10.3] startup
+[27.704s] [ext: omni.ujitso.client-0.0.0] startup
+[27.706s] [ext: omni.kit.property.usd-4.2.16] startup
+[27.837s] [ext: omni.graph.action-1.120.0] startup
+[27.841s] [ext: omni.hydra.rtx-1.0.0] startup
+2026-11-24 23:18:43 [27,839ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[27.976s] [ext: omni.kit.widget.graph-1.12.17] startup
+[27.985s] [ext: omni.kit.viewport.scene_camera_model-1.0.5] startup
+[27.998s] [ext: omni.kit.hydra_texture-1.4.0] startup
+[28.008s] [ext: omni.kit.raycast.query-1.0.5] startup
+[28.020s] [ext: omni.kit.graph.delegate.default-1.2.2] startup
+[28.022s] [ext: omni.kit.widget.viewport-107.0.7] startup
+[28.031s] [ext: omni.kit.viewport.legacy_gizmos-1.0.16] startup
+[28.037s] [ext: omni.kit.material.library-1.5.15] startup
+[28.047s] [ext: omni.kit.graph.usd.commands-1.3.1] startup
+[28.049s] [ext: omni.kit.graph.editor.core-1.5.3] startup
+[28.054s] [ext: omni.kit.viewport.window-107.0.8] startup
+[28.079s] [ext: omni.graph.image.nodes-1.3.0] startup
+[28.084s] [ext: omni.kit.widget.text_editor-1.0.2] startup
+[28.089s] [ext: omni.kit.viewport.utility-1.0.18] startup
+[28.090s] [ext: omni.graph.nodes-1.162.1] startup
+[28.160s] [ext: omni.graph.scriptnode-1.40.1] startup
+[28.163s] [ext: omni.kit.widget.material_preview-1.0.16] startup
+[28.170s] [ext: omni.warp-1.5.0] startup
+[28.181s] [ext: omni.kit.primitive.mesh-1.0.17] startup
+[28.217s] [ext: omni.kit.window.material_graph-1.8.19] startup
+[28.416s] [ext: omni.syntheticdata-0.6.10] startup
+[28.460s] [ext: omni.kit.stage_templates-1.2.6] startup
+[28.480s] [ext: isaacsim.core.prims-0.3.7] startup
+[28.540s] [ext: omni.replicator.core-1.11.35] startup
+2026-11-24 23:18:44 [28,787ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[28.815s] [ext: isaacsim.core.api-4.2.16] startup
+[28.861s] [ext: isaacsim.core.nodes-2.1.4] startup
+[28.881s] [ext: omni.isaac.core-4.0.3] startup
+2026-11-24 23:18:44 [28,862ms] [Warning] [omni.isaac.core.physics_context.physics_context] omni.isaac.core.physics_context.physics_context has been deprecated in favor of isaacsim.core.api.physics_context.physics_context. Please update your code accordingly.
+2026-11-24 23:18:44 [28,865ms] [Warning] [omni.isaac.core.simulation_context.simulation_context] omni.isaac.core.simulation_context.simulation_context has been deprecated in favor of isaacsim.core.api.simulation_context.simulation_context. Please update your code accordingly.
+2026-11-24 23:18:44 [28,868ms] [Warning] [omni.isaac.core.world.world] omni.isaac.core.world.world has been deprecated in favor of isaacsim.core.api.world.world. Please update your code accordingly.
+2026-11-24 23:18:44 [28,869ms] [Warning] [omni.isaac.core] omni.isaac.core has been deprecated in favor of isaacsim.core.api. Please update your code accordingly.
+[28.893s] [ext: omni.isaac.core_nodes-2.0.2] startup
+2026-11-24 23:18:44 [28,878ms] [Warning] [omni.isaac.core_nodes] omni.isaac.core_nodes has been deprecated in favor of isaacsim.core.nodes. Please update your code accordingly.
+[28.903s] [ext: omni.ui_query-1.1.7] startup
+[28.911s] [ext: omni.kit.menu.create-1.0.17] startup
+[28.920s] [ext: omni.kit.ui_test-1.3.3] startup
+[28.931s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[28.940s] [ext: omni.kit.scripting-106.5.2] startup
+[28.972s] [ext: omni.kit.window.extensions-1.4.25] startup
+[28.991s] [ext: omni.graph.visualization.nodes-2.1.1] startup
+[29.005s] [ext: isaacsim.replicator.behavior-1.0.8] startup
+[29.011s] [ext: isaacsim.gui.components-1.0.9] startup
+[29.034s] [ext: isaacsim.robot_motion.lula-4.0.4] startup
+[29.075s] [ext: isaacsim.robot.surface_gripper-2.0.6] startup
+[29.083s] [ext: isaacsim.robot_motion.motion_generation-8.0.6] startup
+[29.112s] [ext: isaacsim.robot.manipulators-3.0.4] startup
+[29.127s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[29.132s] [ext: isaacsim.robot.manipulators.examples-1.0.3] startup
+[29.135s] [ext: omni.rtx.window.settings-0.6.17] startup
+[29.150s] [ext: omni.kit.xr.configurations-106.5.13] startup
+[29.151s] [ext: isaacsim.cortex.framework-1.0.2] startup
+[29.153s] [ext: omni.kit.xr.core-106.5.13] startup
+2026-11-24 23:18:45 [29,148ms] [Error] [omni.kit.xr.core.plugin] An XRError occurred (setupGpuTools, ../../../source/extensions/omni.kit.xr.core/plugins/omni.kit.xr.core/XRCore.cpp, 2747): failed to find gpu foundation devices
+Fatal Python error: Segmentation fault
+
+Thread 0x00007b64cdbff6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/concurrent/futures/thread.py", line 81 in _worker
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 953 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Thread 0x00007b64b75fe6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/concurrent/futures/thread.py", line 81 in _worker
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 953 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Thread 0x00007b65023ff6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/concurrent/futures/thread.py", line 81 in _worker
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 953 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Thread 0x00007b650a7ff6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/concurrent/futures/thread.py", line 81 in _worker
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 953 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Thread 0x00007b6660cfe6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/concurrent/futures/thread.py", line 81 in _worker
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 953 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Thread 0x00007b66762db6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 324 in wait
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 607 in wait
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/tqdm/_monitor.py", line 69 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Thread 0x00007b66caafe6c0 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/torch/_inductor/compile_worker/subproc_pool.py", line 53 in _recv_msg
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/torch/_inductor/compile_worker/subproc_pool.py", line 161 in _read_thread
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 953 in run
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 1016 in _bootstrap_inner
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/threading.py", line 973 in _bootstrap
+
+Current thread 0x00007b67ab83b600 (most recent call first):
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/isaacsim/extscache/omni.kit.xr.core-106.5.13+106.5.0.lx64.r.cp310/omni/kit/xr/core/scripts/xr_class_wrappers/xrcore_class_wrapper.py", line 109 in get_message_bus
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/isaacsim/extscache/omni.kit.xr.ui.window.viewport-106.5.13+106.5.0/omni/kit/xr/ui/window/viewport/viewport_controller/xr_viewport_controller.py", line 77 in __init__
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/isaacsim/extscache/omni.kit.xr.ui.window.viewport-106.5.13+106.5.0/omni/kit/xr/ui/window/viewport/xr_extension.py", line 26 in on_startup
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/omni/kernel/py/omni/ext/_impl/_internal.py", line 164 in _startup_ext
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/omni/kernel/py/omni/ext/_impl/_internal.py", line 224 in startup
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/omni/kernel/py/omni/ext/_impl/_internal.py", line 328 in startup_extension
+  File "PythonExtension.cpp::startup()", line 2 in <module>
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py", line 427 in _start_app
+  File "/home/hero/miniforge3/envs/behavior/lib/python3.10/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py", line 212 in __init__
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/omnigibson/simulator.py", line 233 in _launch_app
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/omnigibson/simulator.py", line 344 in _launch_simulator
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/omnigibson/envs/env_base.py", line 103 in __init__
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/omnigibson/utils/python_utils.py", line 92 in wrapper
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/omnigibson/learning/eval.py", line 151 in load_env
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson/omnigibson/learning/eval.py", line 81 in __init__
+  File "/home/hero/behavior-vla-from-first-principles/simulator/smoke/sim_smoke.py", line 55 in main
+  File "/home/hero/behavior-vla-from-first-principles/simulator/smoke/sim_smoke.py", line 97 in <module>
+
+Extension modules: yaml._yaml, numpy.core._multiarray_umath, numpy.core._multiarray_tests, numpy.linalg._umath_linalg, numpy.fft._pocketfft_internal, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, numpy.random._mt19937, numpy.random.mtrand, numpy.random._philox, numpy.random._pcg64, numpy.random._sfc64, numpy.random._generator, torch._C, torch._C._dynamo.autograd_compiler, torch._C._dynamo.eval_frame, torch._C._dynamo.guards, torch._C._dynamo.utils, torch._C._fft, torch._C._linalg, torch._C._nested, torch._C._nn, torch._C._sparse, torch._C._special, h5py._errors, h5py.defs, h5py._objects, h5py.h5, h5py.utils, h5py.h5t, h5py.h5s, h5py.h5ac, h5py.h5p, h5py.h5r, h5py._proxy, h5py._conv, h5py.h5z, h5py.h5a, h5py.h5d, h5py.h5ds, h5py.h5g, h5py.h5i, h5py.h5o, h5py.h5f, h5py.h5fd, h5py.h5pl, h5py.h5l, h5py._selector, markupsafe._speedups, scipy._lib._ccallback_c, numba.core.typeconv._typeconv, numba._helperlib, numba._dynfunc, numba._dispatcher, numba.core.runtime._nrt_python, numba.np.ufunc._internal, numba.experimental.jitclass._box, scipy.sparse._sparsetools, _csparsetools, scipy.sparse._csparsetools, scipy.linalg._fblas, scipy.linalg._flapack, scipy.linalg.cython_lapack, scipy.linalg._cythonized_array_utils, scipy.linalg._solve_toeplitz, scipy.linalg._decomp_lu_cython, scipy.linalg._matfuncs_sqrtm_triu, scipy.linalg._matfuncs_expm, scipy.linalg._linalg_pythran, scipy.linalg.cython_blas, scipy.linalg._decomp_update, scipy.sparse.linalg._dsolve._superlu, scipy.sparse.linalg._eigen.arpack._arpack, scipy.sparse.linalg._propack._spropack, scipy.sparse.linalg._propack._dpropack, scipy.sparse.linalg._propack._cpropack, scipy.sparse.linalg._propack._zpropack, scipy.sparse.csgraph._tools, scipy.sparse.csgraph._shortest_path, scipy.sparse.csgraph._traversal, scipy.sparse.csgraph._min_spanning_tree, scipy.sparse.csgraph._flow, scipy.sparse.csgraph._matching, scipy.sparse.csgraph._reordering, scipy.spatial._ckdtree, scipy._lib.messagestream, scipy.spatial._qhull, scipy.spatial._voronoi, scipy.spatial._distance_wrap, scipy.spatial._hausdorff, scipy.special._ufuncs_cxx, scipy.special._ufuncs, scipy.special._specfun, scipy.special._comb, scipy.special._ellip_harm_2, scipy.spatial.transform._rotation, PIL._imaging, kiwisolver._cext, wcwidth._wcwidth_c, scipy.integrate._odepack, scipy.integrate._quadpack, scipy.integrate._vode, scipy.integrate._dop, scipy.integrate._lsoda, scipy.optimize._group_columns, scipy.optimize._trlib._trlib, scipy.optimize._lbfgsb, _moduleTNC, scipy.optimize._moduleTNC, scipy.optimize._cobyla, scipy.optimize._slsqp, scipy.optimize._minpack, scipy.optimize._lsq.givens_elimination, scipy.optimize._zeros, scipy.optimize._cython_nnls, scipy._lib._uarray._uarray, scipy.linalg._decomp_interpolative, scipy.optimize._bglu_dense, scipy.optimize._lsap, scipy.optimize._direct, scipy.interpolate._fitpack, scipy.interpolate._dfitpack, scipy.interpolate._dierckx, scipy.interpolate._ppoly, scipy.interpolate._interpnd, scipy.interpolate._rbfinterp_pythran, scipy.interpolate._rgi_cython, scipy.interpolate._bspl, xxhash._xxhash, lxml._elementpath, lxml.etree, scipy.ndimage._nd_image, scipy.ndimage._rank_filter_1d, _ni_label, scipy.ndimage._ni_label, _cffi_backend, scipy.special.cython_special, scipy.stats._stats, scipy.stats._sobol, scipy.stats._qmc_cy, scipy.stats._biasedurn, scipy.stats._stats_pythran, scipy.stats._levy_stable.levyst, scipy.stats._ansari_swilk_statistics, scipy.stats._mvn, scipy.stats._rcont.rcont, av._core, av.logging, av.bytesource, av.buffer, av.audio.format, av.error, av.dictionary, av.container.pyio, av.option, av.descriptor, av.format, av.utils, av.stream, av.container.streams, av.sidedata.motionvectors, av.sidedata.sidedata, av.opaque, av.packet, av.container.input, av.container.output, av.container.core, av.codec.context, av.video.format, av.video.reformatter, av.plane, av.video.plane, av.video.frame, av.video.stream, av.codec.hwaccel, av.codec.codec, av.frame, av.audio.layout, av.audio.plane, av.audio.frame, av.audio.stream, av.filter.link, av.filter.context, av.filter.graph, av.filter.filter, av.filter.loudnorm, av.audio.resampler, av.audio.codeccontext, av.audio.fifo, av.bitstream, av.video.codeccontext, pyarrow.lib, pandas._libs.tslibs.ccalendar, pandas._libs.tslibs.np_datetime, pandas._libs.tslibs.dtypes, pandas._libs.tslibs.base, pandas._libs.tslibs.nattype, pandas._libs.tslibs.timezones, pandas._libs.tslibs.fields, pandas._libs.tslibs.timedeltas, pandas._libs.tslibs.tzconversion, pandas._libs.tslibs.timestamps, pandas._libs.properties, pandas._libs.tslibs.offsets, pandas._libs.tslibs.strptime, pandas._libs.tslibs.parsing, pandas._libs.tslibs.conversion, pandas._libs.tslibs.period, pandas._libs.tslibs.vectorized, pandas._libs.ops_dispatch, pandas._libs.missing, pandas._libs.hashtable, pandas._libs.algos, pandas._libs.interval, pandas._libs.lib, pyarrow._compute, pandas._libs.ops, pandas._libs.hashing, pandas._libs.arrays, pandas._libs.tslib, pandas._libs.sparse, pandas._libs.internals, pandas._libs.indexing, pandas._libs.index, pandas._libs.writers, pandas._libs.join, pandas._libs.window.aggregations, pandas._libs.window.indexers, pandas._libs.reshape, pandas._libs.groupby, pandas._libs.json, pandas._libs.parsers, pandas._libs.testing, charset_normalizer.md, charset_normalizer.cd, requests.packages.charset_normalizer.md, requests.packages.chardet.md, requests.packages.charset_normalizer.cd, requests.packages.chardet.cd, scipy.cluster._vq, scipy.cluster._hierarchy, scipy.cluster._optimal_leaf_ordering, psutil._psutil_linux, cuda_utils, cduzqbvo2o2gjcklfr6o6znfcoeilr3pxidlh34m4fkz5cdauvor.kernel, omni.mdl.pymdlsdk._pymdlsdk, PIL._imagingft (total: 248)
+timeout: the monitored command dumped core
