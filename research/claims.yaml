@@ -1,0 +1,1240 @@
+# Claim registry — SOURCE OF TRUTH. Schema validated by tests/unit/test_provenance.py.
+# Status vocabulary: VERIFIED_CODE VERIFIED_PRIMARY_DOC VERIFIED_TRANSCRIPT VERIFIED_CHECKPOINT
+#   CONFLICT TOY_ANALOGUE PROPOSED_ABLATION OPTIONAL_EXTENSION UNVERIFIED
+claims:
+- id: C-SRC-001
+  claim: Winning repository HEAD is ca556f74a455cef7987a2be4537b5ac85cc56dd7 (2026-01-24, 'Added video link'); working
+    tree clean at clone time.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: README.md
+  symbol: git rev-parse HEAD
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/README.md#L1
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Recorded in research/snapshots/2025-solution-version.txt. Matches the archived hash quoted in
+    the deep-research report.
+  lesson_ids:
+  - M00
+  tests:
+  - tests/regression/test_pins.py
+  open_questions: []
+- id: C-SRC-002
+  claim: 'Pinned submodules: BEHAVIOR-1K 684a83050ddd398de231e6aa7fc605bc34458d4b and openpi 01177e0242a1c7e8fad2547caa0e987def614cda,
+    where the openpi submodule URL is the wensi-ai/openpi fork (branch ''behavior''), NOT Physical-Intelligence/openpi.'
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: .gitmodules
+  symbol: .gitmodules
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/.gitmodules#L1-L8
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Report/source list names https://github.com/Physical-Intelligence/openpi as ''OpenPI''. Executable
+    history uses the wensi-ai fork (BEHAVIOR organisers'' fork). Resolution: ''what actually ran'' = wensi-ai/openpi@01177e02;
+    Physical-Intelligence/openpi is registered as the upstream reference only.'
+  lesson_ids:
+  - M00
+  - M24
+  tests:
+  - tests/regression/test_pins.py
+  open_questions:
+  - Diff wensi-ai/openpi@01177e02 vs Physical-Intelligence/openpi at fork point (Work Package 4).
+- id: C-SRC-003
+  claim: 'As of 2026-11-24 upstream has moved past the pins: wensi-ai/openpi behavior=0cc8e355…, StanfordVL/BEHAVIOR-1K
+    HEAD=b625f6ac…, Physical-Intelligence/openpi HEAD=215abfb2…; the winning repo HEAD is unchanged.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: research/snapshots/upstream-drift.txt (git ls-remote)
+  verified_date: '2026-11-25'
+  verifier_notes: Never 'git submodule update --remote' in the historical track.
+  lesson_ids:
+  - M00
+  - M24
+  tests: []
+  open_questions: []
+- id: C-SETUP-001
+  claim: setup_remote.sh runs sudo apt-get, rewrites GLOBAL git LFS config (filter.lfs.smudge/process, lfs.fetchexclude='*'),
+    installs a Jupyter kernel, may log in to HF with --add-to-git-credential, and sudo-symlinks libcuda.so into
+    /usr/lib/x86_64-linux-gnu and /lib/x86_64-linux-gnu then runs ldconfig.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: setup_remote.sh
+  symbol: setup_remote.sh
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/setup_remote.sh#L1-L103
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Must not be run on the host. See historical/verification/setup_remote_audit.md for a host-safe
+    translation.
+  lesson_ids:
+  - M00
+  - M24
+  tests: []
+  open_questions: []
+- id: C-ENV-001
+  claim: 'R1Pro action vector is 23-D: base[0:3], torso[3:7], left_arm[7:14], left_gripper[14], right_arm[15:22],
+    right_gripper[22].'
+  status: VERIFIED_CODE
+  transcript_timestamp: '29:32'
+  paper_section: null
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/OmniGibson/omnigibson/learning/utils/eval_utils.py
+  symbol: ACTION_QPOS_INDICES['R1Pro']
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L42-L59
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Transcript: ''our robot has 23 degrees of freedom''. Per-dim loss names in pi_behavior.py label
+    base dims vel_x/vel_y/vel_z.'
+  lesson_ids:
+  - M01
+  tests:
+  - tests/regression/test_r1pro_contract.py
+  open_questions: []
+- id: C-ENV-002
+  claim: Policy input is three RGB cameras (head zed_link, left/right wrist realsense) resized with padding to 224x224,
+    plus a 23-D state; depth and segmentation are not used.
+  status: VERIFIED_CODE
+  transcript_timestamp: '13:59'
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/eval_b1k_wrapper.py
+  symbol: B1KPolicyWrapper.process_obs
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L105-L124
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M01
+  - M26
+  tests: []
+  open_questions: []
+- id: C-ENV-003
+  claim: State = [base_qvel(3), trunk_qpos(4), left_arm_qpos(7), left gripper width, right_arm_qpos(7), right gripper
+    width]; gripper width is the SUM of both finger positions mapped from [0,0.1] to [-1,1].
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/policies/b1k_policy.py
+  symbol: extract_state_from_proprio
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/policies/b1k_policy.py#L28-L58
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Comment in code: ''Original baseline uses incorrect order for the state''.'
+  lesson_ids:
+  - M01
+  - M12
+  tests:
+  - tests/unit/test_r1pro.py
+  open_questions: []
+- id: C-ENV-004
+  claim: 'Task IDs come from BEHAVIOR''s TASK_NAMES_TO_INDICES: turning_on_radio=0, make_microwave_popcorn=40 (50
+    tasks, ids 0..49).'
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/OmniGibson/omnigibson/learning/utils/eval_utils.py
+  symbol: TASK_NAMES_TO_INDICES
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L185-L241
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M01
+  - M13
+  - M24
+  tests:
+  - tests/regression/test_r1pro_contract.py
+  open_questions: []
+- id: C-ENV-005
+  claim: Checkpoint 4 serves only task 40 (popcorn); task 0 (radio) is served by checkpoint 2.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: task_checkpoint_mapping.json
+  symbol: task_checkpoint_mapping.json
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/task_checkpoint_mapping.json#L1-L20
+  external_source: https://huggingface.co/IliaLarchenko/behavior_submission (README table, sha 89545bc1)
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M24
+  tests: []
+  open_questions: []
+- id: C-ENV-006
+  claim: In the R1Pro proprio vector, base joint qpos and global robot pose/orientation are marked 'NOT allowed
+    in standard track'.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/OmniGibson/omnigibson/learning/utils/eval_utils.py
+  symbol: PROPRIOCEPTION_INDICES['R1Pro']
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L78-L96
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M01
+  - M34
+  tests: []
+  open_questions: []
+- id: C-DATA-001
+  claim: 'Training data: 10,000 teleoperated demonstrations, 1,200+ hours, 50 tasks (200 per task).'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: 04:08
+  paper_section: '6.1'
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M03
+  tests: []
+  open_questions: []
+- id: C-DATA-002
+  claim: 'HF API usedStorage: behavior-1k/2025-challenge-demos = 2,070,933,452,683 B (~2.07 TB, sha 33639692); IliaLarchenko/behavior_224_rgb
+    = 248,386,090,372 B (~248 GB, sha 3eae73d6).'
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://huggingface.co/api/datasets/behavior-1k/2025-challenge-demos ; https://huggingface.co/api/datasets/IliaLarchenko/behavior_224_rgb
+  verified_date: '2026-11-25'
+  verifier_notes: Report says ~1.95 TB and ~260 GB. usedStorage may include non-HEAD revisions, and TB vs TiB differ
+    (2.07e12 B = 1.88 TiB). Treat HF numbers as upper bounds; compute exact HEAD file sizes before any download
+    request.
+  lesson_ids:
+  - M00
+  tests: []
+  open_questions:
+  - Exact HEAD-only byte count of each dataset.
+- id: C-CKPT-001
+  claim: Each of the 4 checkpoints is 12.646 GB (orbax OCDBT params + 18 MB norm_stats.json + FAST tokenizer); repo
+    total 50.92 GB incl. 0.34 GB replay.mp4 (HF sha 89545bc1).
+  status: VERIFIED_CHECKPOINT
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://huggingface.co/api/models/IliaLarchenko/behavior_submission/tree/main?recursive=true
+  verified_date: '2026-11-25'
+  verifier_notes: 'Exceeds the 5 GB single-download gate: approval required.'
+  lesson_ids:
+  - M24
+  tests: []
+  open_questions: []
+- id: C-METRIC-001
+  claim: 'Ranking metric: per-episode partial success = satisfied goal BDDL predicates / total goal predicates;
+    averaged over episodes per task, then over 50 tasks.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: '66:48'
+  paper_section: 8.2.1
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/docs/challenge/evaluation.md
+  symbol: Metrics and Results
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/evaluation.md#L169-L184
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M31
+  tests: []
+  open_questions: []
+- id: C-METRIC-002
+  claim: '''26%'' is q_score (public 0.2605 / private 0.2599). Binary success is 0.1120 public / 0.1240 private.
+    README/HF card wording (''success rate'', ''final score'') is ambiguous.'
+  status: CONFLICT
+  transcript_timestamp: 66:48-67:01
+  paper_section: 9.1 Table 1
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: 'Transcript explicitly: q score 26% contains partial success; full success ~11-12%. Course always
+    writes ''q_score'' and ''binary success''.'
+  lesson_ids:
+  - M00
+  - M31
+  tests: []
+  open_questions: []
+- id: C-METRIC-003
+  claim: 'Self-evaluation: first 10 of 20 extra instances per task, 1 episode each, timeout = 2x average demo duration
+    -> 500 episodes for 50 tasks.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: '8.1'
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/docs/challenge/evaluation.md
+  symbol: Evaluation Protocol and Logistics
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/evaluation.md#L186-L199
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M29
+  - M31
+  tests: []
+  open_questions: []
+- id: C-ACT-001
+  claim: 'With use_delta_joint_actions=True the delta mask is make_bool_mask(-3,3,-1,7,-1,7,-1): delta on dims 3-5
+    and 7-13 and 15-21; ABSOLUTE on base velocities 0-2, torso dim 6, and grippers 14, 22.'
+  status: VERIFIED_CODE
+  transcript_timestamp: '14:56'
+  paper_section: 4.5.1
+  paper_equation: '4'
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/training/config.py
+  symbol: LeRobotB1KDataConfig.create
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L190-L195
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Paper Eq.4 only says 'joint positions' are delta-converted and does not list dims.
+  lesson_ids:
+  - M01
+  - M12
+  tests:
+  - tests/unit/test_r1pro.py
+  open_questions:
+  - 'Why torso dim 6 is absolute: it has zero variance in the data (C-ACT-002) so the choice is numerically irrelevant.'
+- id: C-ACT-002
+  claim: Action dim 6 (4th torso joint) has zero variance in the released checkpoint-2 action stats (std[6]=0, per_timestamp_std[:,6]=0);
+    FAST excludes it (encoded dims '0:6,7:23').
+  status: VERIFIED_CHECKPOINT
+  transcript_timestamp: null
+  paper_section: Appendix D
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: checkpoint_2/assets/IliaLarchenko/behavior_224_rgb/norm_stats.json (sha256 ccd14a02…)
+  verified_date: '2026-11-25'
+  verifier_notes: 'Paper App. D: ''excluding the padded dimensions and one dimension with 0 variance'' without naming
+    it.'
+  lesson_ids:
+  - M01
+  - M12
+  - M17
+  tests:
+  - tests/regression/test_real_norm_stats.py
+  open_questions: []
+- id: C-ACT-003
+  claim: Code applies per-timestamp z-normalisation (x - mu[t,d])/(sigma[t,d]+1e-6) to ALL action dims; paper says
+    'velocities and gripper positions are excluded from per-timestamp normalization'.
+  status: CONFLICT
+  transcript_timestamp: 14:56-15:48
+  paper_section: 4.5.2
+  paper_equation: 5-6
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/transforms_normalize.py
+  symbol: NormalizeWithPerTimestamp._normalize
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms_normalize.py#L36-L48
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Code version: no dim exclusions (use_per_timestamp_norm=True in pi_behavior_b1k_fast). Paper
+    version: exclusion. Reconciliation hypothesis (to test, not assumed): base-vel and gripper dims are absolute
+    (not delta), so their per-timestamp stats are ~constant over t (checkpoint: per_ts_std dim0 0.1331 at t=0 and
+    t=29), making per-timestamp == global in practice.'
+  lesson_ids:
+  - M12
+  tests:
+  - tests/regression/test_real_norm_stats.py
+  open_questions:
+  - Quantify max_t |sigma[t,d]-sigma[0,d]|/sigma[0,d] for dims 0-2,14,22 from the real stats.
+- id: C-ACT-004
+  claim: Per-timestamp normalisation idea attributed to a Russ Tedrake presentation (transcript); paper cites TRI
+    LBM Team, arXiv:2507.05331 instead.
+  status: CONFLICT
+  transcript_timestamp: '15:48'
+  paper_section: 2.6 ref [17]
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2507.05331
+  verified_date: '2026-11-25'
+  verifier_notes: Not contradictory (same TRI LBM work), but the exact seminar timestamp is UNVERIFIED; attribution
+    in lessons must say 'per the transcript' and cite [17].
+  lesson_ids:
+  - M12
+  tests: []
+  open_questions:
+  - Locate timestamp in the 2025-04-25 Stanford Robotics Center seminar recording.
+- id: C-ACT-005
+  claim: Action horizon H=30 at 30 Hz; model action_dim=32 (23 real + 9 zero pad).
+  status: VERIFIED_CODE
+  transcript_timestamp: '29:40'
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior_config.py
+  symbol: PiBehaviorConfig.action_dim/action_horizon
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior_config.py#L51-L52
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M12
+  tests: []
+  open_questions: []
+- id: C-TASK-001
+  claim: Language prompts are replaced by nnx.Embed(50, 2048) task embeddings; tokenized_prompt carries [task_id,
+    stage].
+  status: VERIFIED_CODE
+  transcript_timestamp: 13:04-13:48
+  paper_section: '4.1'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: PiBehavior.task_embeddings
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L140-L144
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M13
+  tests: []
+  open_questions: []
+- id: C-STAGE-001
+  claim: 'TASK_NUM_STAGES gives 5-15 stages per task (sum 596); comment: based on avg_episode_length/900 capped
+    to [5,15].'
+  status: VERIFIED_CODE
+  transcript_timestamp: '19:40'
+  paper_section: '4.2'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior_config.py
+  symbol: TASK_NUM_STAGES
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior_config.py#L27-L38
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M14
+  tests:
+  - tests/unit/test_r1pro.py
+  open_questions: []
+- id: C-STAGE-002
+  claim: 'Training stage label = clamp(floor(timestamp*30 / (episode_length/num_stages)), 0, num_stages-1): equal-time
+    split of each demo.'
+  status: VERIFIED_CODE
+  transcript_timestamp: '20:33'
+  paper_section: 4.2.1 / 6.1
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/transforms.py
+  symbol: ComputeSubtaskStateFromMeta
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L102-L185
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Paper is ambiguous (''based on demonstration length'' 4.2.1 vs ''temporal position'' 6.1); code
+    settles it: temporal position within each episode.'
+  lesson_ids:
+  - M14
+  tests: []
+  open_questions: []
+- id: C-STAGE-003
+  claim: Stage logits = Linear(2048->15) applied to the VLM output at the BASE task token; invalid stages masked
+    to -inf per task.
+  status: VERIFIED_CODE
+  transcript_timestamp: 22:43-22:50
+  paper_section: 4.2.1
+  paper_equation: '1'
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: compute_detailed_loss (stage head)
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L715-L731
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M14
+  - M15
+  tests: []
+  open_questions: []
+- id: C-STAGE-004
+  claim: 'Five task-related prefix tokens: base task embedding + 4 fusions (task-gated, balanced MLP, stage-dominant,
+    pure stage) of task emb (2048), sincos stage (1024), learned task-stage emb (1024); ar_mask [F,T,F,F,F].'
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: 4.2.2 / App. A
+  paper_equation: 15-16
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: fuse_task_and_subtask / embed_prefix
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L452-L590
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M14
+  - M15
+  tests: []
+  open_questions: []
+- id: C-STAGE-005
+  claim: 'Tracker: history of last 3 argmax predictions; advance to s+1 if >=2 votes for s+1; if all 3 vote s+2,
+    advance by ONE (to s+1); if all 3 vote s-1 and s>0, go back one; history cleared on any change; reset to 0 on
+    task change.'
+  status: CONFLICT
+  transcript_timestamp: 24:12-25:02
+  paper_section: '7.3'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/eval_b1k_wrapper.py
+  symbol: B1KPolicyWrapper.update_current_stage
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L126-L161
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Transcript describes only ''start at 0, +1 when next stage predicted 2 of last 3''. Paper 7.3
+    and code add skip/catch-up and rollback. Code is ''what ran''. Note: ''skip'' does NOT jump two stages.'
+  lesson_ids:
+  - M14
+  tests: []
+  open_questions:
+  - Interaction with correction rules that also set the stage (C-STAGE-006).
+- id: C-STAGE-006
+  claim: 'Radio (task 0): if stage == 4 (the final stage of 5) the stage is ALWAYS reset to 2, and grippers may
+    be forced open; no success check exists in code.'
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: 7.4.2
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/correction_rules.py
+  symbol: task0_stage4_reset_to_stage2
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L79-L148
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Paper: ''roll back 2 stages if the final stage is reached without success''. Code has no success
+    signal; it resets unconditionally whenever stage==4.'
+  lesson_ids:
+  - M16
+  - M28
+  tests: []
+  open_questions: []
+- id: C-GRIP-001
+  claim: Implemented gripper correction uses HAND-CODED per-task tables (ALWAYS_OPEN_*_TASKS, MIN_STAGE_FOR_CLOSURE,
+    RIGHT_GRIPPER_ALWAYS_ALLOWED) and a closed threshold of -0.98; when it fires, all 30 actions are replaced by
+    the current state with the offending gripper set to +1.
+  status: CONFLICT
+  transcript_timestamp: 28:42-28:47
+  paper_section: 7.4.1
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/correction_rules.py
+  symbol: general_gripper_correction
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L23-L213
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Transcript/paper: ''if the gripper is closed but was never closed in the same task at the same
+    stage (in training data), reopen''. Code encodes this as static tables; the script that derived them is not
+    in the repo.'
+  lesson_ids:
+  - M16
+  tests: []
+  open_questions:
+  - Re-derive the tables from the dataset and compare (needs data; gated).
+- id: C-GRIP-002
+  claim: Gripper correction gave a 2.2x q_score increase on a subset of 13 tasks x 3 episodes (39 episodes); tasks
+    and baseline not named.
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: 9.3 (and 7.4.1 'approximately doubled our success rate')
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: '7.4.1 says ''success rate'', 9.3 says ''q-score'': report the experiment scope before the number.'
+  lesson_ids:
+  - M16
+  tests: []
+  open_questions: []
+- id: C-CORR-001
+  claim: Stored correlation Cholesky is 960x960 (30 x 32 padded dims). Pad dims are exact identity; dim 6 is constant
+    -> identity. Non-trivial correlated subspace is 30 x 22 = 660, not 690.
+  status: CONFLICT
+  transcript_timestamp: '29:48'
+  paper_section: 5.1 (Fig. 5)
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: scripts/compute_norm_stats.py
+  symbol: aggregate_episode_stats (padding before correlation)
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L279-L292
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Transcript and paper: 690 = 30 x 23. Code: pads to 32 before computing. Checkpoint confirms 960
+    with identity pad block. Mathematically, identity padding leaves sampling and conditioning on the real dims
+    unchanged (tested).'
+  lesson_ids:
+  - M06
+  - M17
+  - M22
+  tests:
+  - tests/regression/test_real_norm_stats.py
+  open_questions: []
+- id: C-CORR-002
+  claim: Correlation computed from delta action chunks (each chunk relative to its start state), flattened, each
+    of the 960 dims standardised, np.cov, rescaled to unit diagonal, constant dims set to identity, +1e-6 I, Cholesky.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: '5.2'
+  paper_equation: '7'
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: scripts/compute_norm_stats.py
+  symbol: aggregate_episode_stats
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L262-L372
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Standardising every flattened (t,d) dim == per-timestamp normalisation, so this matches paper
+    Eq.7 on normalised sequences. Up to 2M chunks, 10% chunk sampling by default.
+  lesson_ids:
+  - M05
+  - M06
+  - M17
+  tests: []
+  open_questions: []
+- id: C-CORR-003
+  claim: Sigma_reg = beta*Sigma + (1-beta)*I with beta=0.5, applied at model load time to the stored correlation,
+    then re-factorised.
+  status: VERIFIED_CODE
+  transcript_timestamp: 44:23-44:44
+  paper_section: '5.3'
+  paper_equation: '8'
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: PiBehavior.load_correlation_matrix
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M06
+  - M17
+  tests:
+  - tests/unit/test_cholesky.py
+  open_questions: []
+- id: C-CORR-004
+  claim: 'Correlated noise: z ~ N(0,I) of size [B,960]; eps = z @ L_reg^T; reshaped to [B,30,32].'
+  status: VERIFIED_CODE
+  transcript_timestamp: 43:15-43:26
+  paper_section: '5.4'
+  paper_equation: 9-10
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: PiBehavior.generate_correlated_noise
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L396-L401
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M06
+  - M17
+  tests:
+  - tests/unit/test_cholesky.py
+  - tests/property/test_cholesky_props.py
+  open_questions: []
+- id: C-CORR-005
+  claim: 'Unshrunk stored correlation (real 690 dims incl. constant dim) has min eigenvalue ~1.0e-6 and max ~80.2:
+    nearly singular. After beta=0.5 shrinkage min eigenvalue >= 0.5.'
+  status: VERIFIED_CHECKPOINT
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: checkpoint_2 norm_stats.json
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M04
+  - M06
+  - M17
+  tests:
+  - tests/regression/test_real_norm_stats.py
+  open_questions: []
+- id: C-CORR-006
+  claim: 'Real adjacent-timestep correlations (checkpoint 2): base vel_x 0.992, torso_0 0.967, left_arm_0 0.942,
+    grippers 0.999; t0-t29 correlation 0.52-0.97.'
+  status: VERIFIED_CHECKPOINT
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: checkpoint_2 norm_stats.json
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M05
+  - M17
+  tests:
+  - tests/regression/test_real_norm_stats.py
+  open_questions: []
+- id: C-TOY-001
+  claim: The 0.9999 adjacent-action correlation is a didactic one-dimensional example in the video, not a measured
+    value.
+  status: TOY_ANALOGUE
+  transcript_timestamp: 36:07-36:28
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M17
+  tests: []
+  open_questions: []
+- id: C-FLOW-001
+  claim: 'Flow time convention: t=1 is noise, t=0 is data; x_t = t*eps + (1-t)*a; target u_t = eps - a; inference
+    integrates from t=1 with dt=-1/num_steps.'
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: 3.3 / 5.5
+  paper_equation: '11'
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: compute_detailed_loss.process_one_flow_sample
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813-L818
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Code comment: ''this is the opposite of the pi0 paper''.'
+  lesson_ids:
+  - M10
+  - M17
+  tests: []
+  open_questions: []
+- id: C-FLOW-002
+  claim: Training flow time t = Beta(1.5, 1) * 0.999 + 0.001.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: 6.2.1
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: process_one_flow_sample
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M10
+  - M19
+  tests: []
+  open_questions: []
+- id: C-FLOW-003
+  claim: Training uses num_flow_samples=15 action-expert passes per prefix KV cache (vmap), losses averaged.
+  status: VERIFIED_CODE
+  transcript_timestamp: 56:30-57:01
+  paper_section: '6.2'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: compute_detailed_loss
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L851-L858
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M19
+  tests: []
+  open_questions: []
+- id: C-FLOW-004
+  claim: Inference uses 20 Euler denoising steps (serve_b1k num_steps=20).
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: scripts/serve_b1k.py
+  symbol: Args.num_steps
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/serve_b1k.py#L80
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M10
+  - M22
+  tests: []
+  open_questions: []
+- id: C-LOSS-001
+  claim: 'Training config: total = action_loss + 0.1*stage_CE + 0.05*FAST_CE; PiBehaviorConfig class default fast_loss_weight
+    is 0.1.'
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: '6.3'
+  paper_equation: '12'
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/training/config.py
+  symbol: _CONFIGS['pi_behavior_b1k_fast']
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L337-L374
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Paper: lambda_f = 0.05 ''reduced from 0.1 after initial training'' — consistent.'
+  lesson_ids:
+  - M20
+  tests: []
+  open_questions: []
+- id: C-LOSS-002
+  claim: PiBehaviorConfig default use_knowledge_insulation=True but the shipped training config sets False; the
+    paper never mentions knowledge insulation.
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/training/config.py
+  symbol: pi_behavior_b1k_fast.model.use_knowledge_insulation
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L350
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Which value produced each released checkpoint is not recorded.
+  lesson_ids:
+  - M20
+  tests: []
+  open_questions:
+  - Inspect checkpoint metadata for config provenance (WP4).
+- id: C-FAST-001
+  claim: 'FAST: vocab 1024, encodes dims 0:6 and 7:23 (22 dims), re-normalised with GLOBAL q01/q99 quantiles (clipped)
+    instead of per-timestamp; max_fast_tokens=200; teacher-forced causal tokens in the prefix; excluded from the
+    action expert''s KV cache; never used at inference.'
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: 4.7 / App. D
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/transforms.py
+  symbol: TokenizeFASTActions
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L268-L295
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M11
+  - M20
+  tests: []
+  open_questions: []
+- id: C-KV-001
+  claim: 'KVCacheTransform: per destination layer, K and V are separate learnable linear combinations of all 18
+    VLM layers plus a [layers, kv_heads, head_dim] bias; initialised to identity coefficients and zero bias.'
+  status: VERIFIED_CODE
+  transcript_timestamp: 54:22-54:47
+  paper_section: '4.3'
+  paper_equation: 2-3
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: KVCacheTransform
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L35-L90
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M18
+  tests: []
+  open_questions: []
+- id: C-MASK-001
+  claim: 'Prefix blocks via ar_mask: [images + base task] bidirectional; [4 stage tokens + state tokens] (attend
+    to block 1 and themselves); [FAST] causal (training only); suffix [30 action tokens] bidirectional, attends
+    to the prefix minus FAST.'
+  status: VERIFIED_CODE
+  transcript_timestamp: 22:31-23:48
+  paper_section: '4.4'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: embed_prefix / embed_suffix
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L520-L673
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M15
+  tests: []
+  open_questions: []
+- id: C-INP-001
+  claim: 'Wrapper defaults: predict 30, execute 26 compressed into 20 env steps, keep actions 26..29 as next initial_actions;
+    20 denoising steps; stage voting history 3, 2 votes.'
+  status: VERIFIED_CODE
+  transcript_timestamp: 60:39-60:57
+  paper_section: '7.1'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/eval_b1k_wrapper.py
+  symbol: B1KWrapperConfig
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L21-L31
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M21
+  - M22
+  - M23
+  tests: []
+  open_questions: []
+- id: C-INP-002
+  claim: 'Inpainting index sets in code: O = 4 x 32 = 128, U = 832 (padded). With identity padding and constant
+    dim 6 this equals 92/598 on the 23 real dims (effectively 88/572 non-trivial).'
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: 7.1.2
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: sample_actions (O_indices/U_indices)
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L940-L955
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Paper: |O| = 92, |U| = 598. initial_actions are padded 23->32 by B1kInputs before reaching sample_actions.'
+  lesson_ids:
+  - M22
+  tests: []
+  open_questions:
+  - Unit test that block-identity padding leaves M_corr on real dims unchanged (WP3).
+- id: C-INP-003
+  claim: While t_new > 0.3, after each Euler step the O dims are HARD-set to (1-t)x0_O + t z_O and delta_O is propagated
+    to U via Sigma_UO Sigma_OO^-1 (solve with 1e-6 ridge); propagation is skipped if max|delta_U| > 1.0. For t <=
+    0.3 no constraint.
+  status: CONFLICT
+  transcript_timestamp: 61:03-61:15
+  paper_section: 7.1.1-7.1.3
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: sample_actions.step.apply_correlated_correction
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L1061-L1107
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: 'Transcript: ''soft inpainting, we don''t force them to match''. Code/paper: hard constraint during
+    the active phase; ''soft'' only because it stops for t<=0.3. Paper omits the |delta_U|>1 skip.'
+  lesson_ids:
+  - M22
+  tests: []
+  open_questions: []
+- id: C-INP-004
+  claim: When compression is disabled (gripper range > 0.2 in the 26 actions), the wrapper executes 20 actions uncompressed
+    and keeps actions 20..23 for inpainting.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/eval_b1k_wrapper.py
+  symbol: B1KPolicyWrapper.act
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L247-L266
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Not described in paper.
+  lesson_ids:
+  - M23
+  tests: []
+  open_questions: []
+- id: C-COMP-001
+  claim: 'Compression: cubic interp1d of 26 actions onto 20 steps, then base velocity dims [:3] multiplied by 26/20
+    = 1.3; disabled if either gripper''s max-min over the 26 actions > 0.2.'
+  status: VERIFIED_CODE
+  transcript_timestamp: 62:49-64:15
+  paper_section: '7.2'
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/shared/eval_b1k_wrapper.py
+  symbol: _interpolate_actions / act
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L176-L275
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: Paper gives no numeric gripper threshold.
+  lesson_ids:
+  - M23
+  tests: []
+  open_questions: []
+- id: C-TRAIN-001
+  claim: 'Training compute/provenance differs across sources: transcript ~2 weeks per epoch on 8xH200, ~1 month
+    total; paper 15 days multi-task + ~1 week per task group, ~2 epochs; shipped config num_train_steps=200,000,
+    batch default 32 (README uses 2048), cosine LR 1e-4 peak.'
+  status: CONFLICT
+  transcript_timestamp: 57:33-57:47
+  paper_section: 6.4 / 6.5 / 10
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/training/config.py
+  symbol: _CONFIGS['pi_behavior_b1k_fast']
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L337-L384
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: README/config values are defaults, not a historical log. Do not present 200k steps as what produced
+    the checkpoints.
+  lesson_ids:
+  - M00
+  - M24
+  tests: []
+  open_questions:
+  - Checkpoint step counts from orbax metadata (WP4).
+- id: C-TRAIN-002
+  claim: Paper names three task groups (best/good/bad) for phase-2 fine-tuning but four checkpoints were submitted.
+  status: CONFLICT
+  transcript_timestamp: null
+  paper_section: '6.4'
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: Unreconciled in paper; repo mapping is authoritative for 'what ran'.
+  lesson_ids:
+  - M24
+  tests: []
+  open_questions: []
+- id: C-EVAL-001
+  claim: 'Full 500-episode evaluation: ~10 days on a single machine; 20 RTX 4090s in parallel finish in under 2
+    days; inference on a 24 GB RTX 4090.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: '57:33'
+  paper_section: 8.3 / App. B
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: 'Local machine: RTX 4090 Laptop, 16 GB (reports/hardware_profile.md) — below the paper''s 24 GB
+    inference setup.'
+  lesson_ids:
+  - M24
+  - M29
+  tests: []
+  open_questions: []
+- id: C-RECOV-001
+  claim: Demonstrations contain almost no recovery behaviour (failed sub-steps were rolled back during collection),
+    a major source of failure.
+  status: VERIFIED_TRANSCRIPT
+  transcript_timestamp: '28:14'
+  paper_section: 9.2.2
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M03
+  - M16
+  - M32
+  tests: []
+  open_questions: []
+- id: C-FAIL-001
+  claim: Failure categories over 15 labelled tasks; Dexterity is dominant (~one third), then Order, then Confusion.
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: 9.2.2 (Fig. 10)
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: https://arxiv.org/abs/2512.06951v2
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M32
+  tests: []
+  open_questions: []
+- id: C-LIC-001
+  claim: 'Licenses: solution Apache-2.0; openpi fork Apache-2.0; OmniGibson MIT; bddl MIT; BEHAVIOR-1K root has
+    no LICENSE file; datasets tagged MIT on HF; checkpoints tagged Apache-2.0; paper CC BY 4.0. Gemma/PaliGemma
+    weight terms not yet reviewed.'
+  status: UNVERIFIED
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: THIRD_PARTY_NOTICES.md
+  verified_date: '2026-11-25'
+  verifier_notes: UNVERIFIED until Gemma terms and Isaac Sim / OmniGibson asset licenses are reviewed.
+  lesson_ids:
+  - M00
+  tests: []
+  open_questions:
+  - Gemma Terms of Use applicability to pi05_base-derived checkpoints.
+  - Isaac Sim EULA and BEHAVIOR asset license.
+- id: C-TOY-002
+  claim: A behaviour-cloned policy fit only on on-line demonstrations fails to return to the line after a lateral
+    push, while the expert would.
+  status: TOY_ANALOGUE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: null
+  verified_date: '2026-11-25'
+  verifier_notes: ''
+  lesson_ids:
+  - M03
+  tests:
+  - tests/unit/test_imitation.py
+  open_questions: []
+- id: C-SIM-001
+  claim: 'BEHAVIOR''s simulator install (setup.sh) requires Python 3.10 and pins Isaac Sim 4.5.0 wheels, whereas
+    the solution''s policy package requires Python >=3.11,<3.12. The historical stack is therefore two environments:
+    a 3.11 JAX policy server and a 3.10 OmniGibson/Isaac client.'
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/setup.sh
+  symbol: setup.sh python version check / isaacsim 4.5.0 package list
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/setup.sh#L246-L312
+  external_source: behavior-1k-solution/pyproject.toml requires-python
+  verified_date: '2026-11-25'
+  verifier_notes: The solution's setup_remote.sh installs OmniGibson[eval] into its 3.11 env; the [eval] extra lists
+    client deps (dm_tree, hydra-core, websockets). Whether Isaac Sim itself can live in that env is UNVERIFIED;
+    plan for two envs.
+  lesson_ids:
+  - M25
+  - M26
+  tests: []
+  open_questions:
+  - Exact split the authors used (WP4).
+- id: C-SIM-002
+  claim: 'Official requirements: minimum RTX 2070+, 8 GB VRAM for OmniGibson; challenge benchmarks were run on RTX
+    4090 24 GB / 128 GB RAM / Ubuntu 22.04 with scene load ~150-300 s; submitted models had to run on a single 24
+    GB GPU.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: StanfordVL/BEHAVIOR-1K
+  commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+  file: BEHAVIOR-1K/docs/challenge/evaluation.md
+  symbol: Performance Benchmarks; installation.md requirements; submission.md L59
+  permalink: https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/evaluation.md#L215-L230
+  external_source: BEHAVIOR-1K@684a8305 docs/challenge/evaluation.md L215-230; docs/getting_started/installation.md L7-L10; docs/challenge/submission.md L59
+  verified_date: '2026-11-25'
+  verifier_notes: 'Local: 16 GB VRAM laptop GPU, 27 GB RAM visible to WSL, Ubuntu 24.04 under WSL2 — below the benchmark
+    spec; simulator alone should fit the 8 GB minimum.'
+  lesson_ids:
+  - M25
+  - M26
+  - M29
+  tests: []
+  open_questions:
+  - Measured local VRAM for sim alone and policy alone (WP4).
