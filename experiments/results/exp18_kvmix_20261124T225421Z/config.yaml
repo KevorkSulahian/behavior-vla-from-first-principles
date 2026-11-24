@@ -1,0 +1,4 @@
+steps: 1500
+layers: 3
+d: 32
+device: cuda

@@ -1,0 +1,145 @@
+# System 2 and stage tracking {#sec-m14}
+
+## Why this matters for the winning solution
+Long tasks contain moments that look identical but need different actions. Lifting the radio near the start
+looks like putting it back near the end (transcript 17:11–17:51). PiBehavior predicts its own **stage**,
+filters that prediction with a voting tracker, and feeds the filtered stage back as input.
+
+## Learning objectives
+Keep four layers apart:
+
+* **A. Label generation:** each demo is split by elapsed time into the task's fixed number of stages.
+* **B. Stage classifier:** linear head over the base-task token, 15 logits, with invalid ones masked.
+* **C. Stage conditioning:** sin/cos and learned task-stage embeddings fused into 4 tokens (+ base = 5).
+* **D. Runtime tracker:** the exact state machine from the pinned code.
+
+## Prerequisites
+@sec-m08, @sec-m13.
+
+## Plain-English intuition
+The robot keeps a "where am I in the recipe?" bookmark. Its eyes suggest a page each second. The bookmark
+only moves forward when the eyes agree twice in three glances, moves back only when they unanimously
+disagree, and never jumps ahead by more than one page.
+
+## Everyday analogy
+A careful reader moves the bookmark forward one page at a time, even if they glance at the last page by accident.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $S_\tau$ | number of stages for task $\tau$ (5–15) |
+| $s$ | current stage (tracker state) |
+| $\hat s$ | argmax of the masked stage logits |
+| $H$ | history of the last 3 $\hat s$ |
+
+## Units and tensor shapes
+Logits [B, 15]. Stage embeddings: 596 learned rows of 1024 (the sum of `TASK_NUM_STAGES`). Fusion output [B, 4, 2048].
+
+## Step-by-step mathematics
+**A.** $s(t) = \min\!\left(\left\lfloor \frac{30t}{\text{len}/S_\tau}\right\rfloor, S_\tau - 1\right)$ (`ComputeSubtaskStateFromMeta`) [VERIFIED_CODE · C-STAGE-002]{.claim}.
+
+**B.** $\ell = W h_{\text{base-task}} + b$, $W \in \mathbb{R}^{15\times2048}$. Set $\ell_k = -\infty$ for $k \ge S_\tau$. Cross-entropy with weight 0.1 [VERIFIED_CODE · C-STAGE-003]{.claim}.
+
+**C.** $s_{norm} = s/\max(S_\tau - 1, 1)$, then `posemb_sincos` gives 1024 dims, plus the learned row at `offset[τ] + s`. These are fused with gates into: task-gated, balanced-MLP, stage-dominant and pure-stage tokens [VERIFIED_CODE · C-STAGE-004]{.claim}.
+
+**D.** Tracker. Each call: append $\min(\hat s, S_\tau - 1)$. If $|H| = 3$ **and** $s + 1 \le S_\tau - 1$:
+
+* if ≥ 2 of $H$ equal $s+1$: $s \leftarrow s+1$
+* else if all 3 equal $s+2$: $s \leftarrow s+1$ ("skip" catches up by **one**)
+* else if all 3 equal $s-1$ and $s > 0$: $s \leftarrow s-1$
+
+Clear $H$ after any change. **At the final stage nothing can happen, including rollback.**
+This is exactly why the radio rule exists (Module 16) [CONFLICT · C-STAGE-005]{.claim}.
+
+## Hand-worked example
+Task 2 (15 stages), starting at $s = 0$:
+
+* Predictions 1, 0, 1: two votes for 1, so advance to $s = 1$ and clear.
+* Then 3, 3, 3: three votes for $s+2$, so skip to $s = 2$ (not 3).
+* Then 1, 1, 2: only two votes for $s-1$, so no change.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.system2.tracker import StageTracker, simplified_spoken_tracker
+L = lambda k: np.eye(15)[k]
+tr = StageTracker(2)
+print([tr.update(L(p)) for p in [1, 0, 1, 3, 3, 3, 1, 1, 2]], tr.events)
+print("spoken rule:", simplified_spoken_tracker([1, 0, 1, 3, 3, 3, 1, 1, 2], 14))
+```
+
+## Mapping to exact PiBehavior source
+* A: `src/b1k/transforms.py::ComputeSubtaskStateFromMeta`. B, C: `pi_behavior.py` L148, L452–517, L577–590, L715–731.
+* D: `eval_b1k_wrapper.py::update_current_stage` L126–161. **Our `StageTracker` is checked against the original method source on 300 random task/prediction sequences** (`tests/regression/test_tracker_parity.py`).
+* Leakage guard: at training time the stage label enters as an *input token* (teacher forcing). The classifier reads the base-task token, which sits in the image block and cannot attend to the stage tokens (Module 15). At inference the input stage comes from the tracker, never from the classifier directly ("ALWAYS use the input subtask state").
+
+## Interactive visual
+```{python}
+#| fig-cap: "Radio-like ambiguity (SYNTHETIC): raw predictions confuse an early stage with a late one; the tracker holds steady."
+#| fig-alt: "Line chart over 60 steps showing noisy raw stage predictions jumping between stage 1 and 9, a stepwise true stage, and a tracker curve that follows the true stage."
+import plotly.graph_objects as go
+rng = np.random.default_rng(3); true = np.minimum(np.arange(60) // 7, 8)
+raw = np.where(rng.random(60) < 0.25, np.where(true < 3, 8, 1), true); raw = np.clip(raw + rng.integers(-1, 2, 60) * (rng.random(60) < .2), 0, 9)
+tr = StageTracker(9)  # task 9: 15 stages
+filt = [tr.update(L(int(p))) for p in raw]
+f = go.Figure([go.Scatter(y=raw, mode="markers", name="raw argmax"), go.Scatter(y=true, name="true stage", line=dict(dash="dot")), go.Scatter(y=filt, name="tracker")])
+f.update_layout(height=320, xaxis_title="model call (≈1 s apart)", yaxis_title="stage"); f
+```
+
+```{mermaid}
+%%| fig-cap: "Tracker state machine (from pinned code)."
+stateDiagram-v2
+  [*] --> s0
+  s0 --> s1: ≥2/3 votes s+1  OR  3/3 votes s+2
+  s1 --> s0: 3/3 votes s-1 (s>0)
+  s1 --> s2: ≥2/3 votes s+1  OR  3/3 votes s+2
+  s2 --> s1: 3/3 votes s-1
+  s2 --> sMax: ...
+  sMax --> sMax: no transitions at the final stage
+```
+
+## Common mistakes
+* Implementing "skip" as $s+2$.
+* Letting the classifier's raw argmax drive the model directly (oscillation).
+* Forgetting the tracker resets on task change.
+
+## Debugging
+Log `tr.events`. A healthy rollout shows a monotone sequence of advances with rare backs.
+
+## Checks for understanding
+1. Why can't the tracker roll back at the last stage?
+2. Why is the stage head read from the base-task token rather than a stage token?
+3. Which layer (A–D) uses timestamps?
+
+## Starter exercise
+`exercises/starter/ex14_tracker.py`: implement `update`.
+
+## Progressive exercise
+Write the 7 regression cases (advance, noise, jump, skip, rollback, final-stage, reset) yourself.
+
+## Challenge exercise
+Design a probabilistic tracker (an HMM over stages), and argue where it might beat the voting rule.
+
+## Hints
+`exercises/hints/ex14.md`
+
+## Public tests
+`exercises/tests/test_ex14.py`
+
+## Instructor / reference tests
+`tests/unit/test_tracker.py`, `tests/regression/test_tracker_parity.py`
+
+## Solution
+`exercises/solutions/ex14_tracker.py`
+
+## Short quiz
+1. History length and votes to promote? *(3, 2)*
+2. Total task-stage embeddings? *(596)*
+
+## Source citations
+@solution_code; @larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- [x] Exact tracker with parity test against original source.
+- [x] All named regression cases tested.
+- [x] Spoken vs code variants both documented.

@@ -1,0 +1,1 @@
+Smoothing shortcut: denoise x_t without the observation. SYNTHETIC; motivated by transcript 36:07-41:35 (C-TOY-001).

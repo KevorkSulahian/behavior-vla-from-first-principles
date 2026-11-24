@@ -1,0 +1,115 @@
+# π0, π0.5 and FAST {#sec-m11}
+
+## Why this matters for the winning solution
+PiBehavior starts from π0.5 base weights (`gs://openpi-assets/checkpoints/pi05_base/params`, training config).
+It keeps the flow-matching action expert, and adds FAST as an **auxiliary** loss, never as the action
+output [VERIFIED_CODE · C-FAST-001]{.claim}.
+
+## Learning objectives
+1. Summarise π0 (VLM plus flow-matching expert) and π0.5 (discrete state tokens, AdaRMS time conditioning, broader pretraining).
+2. Explain FAST: DCT, scale-and-round, BPE.
+3. Build a toy FAST-like tokenizer, labelled TOY_ANALOGUE.
+4. Explain why PiBehavior normalises differently for FAST (global quantiles) than for flow (per-timestamp).
+
+## Prerequisites
+@sec-m09, @sec-m10.
+
+## Plain-English intuition
+FAST compresses a smooth motion the way JPEG compresses an image. Describe it with a few low-frequency
+waves, round them to integers (most become 0), then merge common integer patterns into "words".
+
+## Everyday analogy
+Writing down a melody: instead of recording the air pressure every millisecond, you write a few notes.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| DCT | discrete cosine transform along time, per dim |
+| $\gamma$ | scale before rounding |
+| BPE | byte-pair encoding (iteratively merge the most frequent adjacent pair) |
+| $q_{01}, q_{99}$ | global 1st/99th percentiles per dim |
+
+## Units and tensor shapes
+Production FAST: 22 encoded dims (0:6, 7:23), vocab 1024, at most 200 tokens per chunk (training config).
+FAST embeddings are 1024 → 2048 and live in the prefix (training only).
+
+## Step-by-step mathematics
+1. Normalise each dim with global quantiles: $\tilde a = 2\frac{\mathrm{clip}(a, q_{01}, q_{99}) - q_{01}}{q_{99} - q_{01}} - 1$.
+2. DCT along time: $c_k = \sum_t \tilde a_t\cos\left(\frac{\pi}{T}(t + \tfrac12)k\right)$ (orthonormal scaling).
+3. Round: $\hat c_k = \mathrm{round}(\gamma c_k)$.
+4. Flatten low-frequency-first and run BPE.
+5. Why global, not per-timestamp? Per-timestamp z-scoring stretches early steps (tiny σ) and squeezes late ones. That destroys the smoothness the DCT relies on. The code says so: "to preserve temporal smoothness for better DCT compression".
+
+## Hand-worked example
+A constant chunk $\tilde a_t = 0.5$ for $T = 4$. The orthonormal DCT gives $c_0 = 0.5\cdot\sqrt4 = 1$ and $c_{k>0} = 0$. With $\gamma = 10$ the tokens are [10, 0, 0, 0], and BPE merges 0,0 into one token.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.flow import fast_toy as FT
+t = np.linspace(0, 1, 30)[:, None]
+chunk = np.hstack([np.sin(2 * t), 0.5 * t, 0.3 * np.cos(3 * t)])
+c = FT.encode_coeffs(chunk); seq = FT.flatten(c)
+print("nonzero coeffs:", int((c != 0).sum()), "/", c.size)
+bpe = FT.ToyBPE(30).fit([seq] * 10); toks = bpe.encode(seq)
+print("raw ints:", len(seq), "-> BPE tokens:", len(toks), " max recon err:", np.abs(FT.decode_coeffs(c) - chunk).max().round(3))
+```
+
+## Mapping to exact PiBehavior source
+* `TokenizeFASTActions` (transforms.py L268+): undo per-timestamp normalisation, then global q01/q99 clip-and-map, then the trained `UniversalActionProcessor` [VERIFIED_CODE · C-FAST-001]{.claim}.
+* `embed_prefix`: FAST tokens use their own `nnx.Embed(1024, 2048)`, are teacher-forced (BOS shift), and have `ar_mask=True` (causal).
+* `compute_detailed_loss`: the FAST tokens are cut from the KV cache before the action expert runs.
+* `sample_actions` raises an error if FAST tokens are present at inference.
+* The checkpoint ships its tokenizer at `assets/IliaLarchenko/behavior_224_rgb/fast_tokenizer/` [VERIFIED_CHECKPOINT]{.claim}.
+
+## Interactive visual
+```{python}
+#| fig-cap: "DCT coefficients of the toy chunk: energy concentrates in the first few frequencies. (SYNTHETIC)"
+#| fig-alt: "Heatmap of integer DCT coefficients for three dims by 30 frequencies; non-zero values only in the leftmost columns."
+import plotly.express as px
+px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="frequency k", y="dim"), height=220)
+```
+
+## Common mistakes
+* Using FAST tokens as actions at inference. PiBehavior never does.
+* Forgetting dim 6 is excluded (zero variance) [VERIFIED_CHECKPOINT · C-ACT-002]{.claim}.
+
+## Debugging
+Check the round trip (decode ∘ encode). Large errors mean $\gamma$ is too small or the quantile normalisation is wrong.
+
+## Checks for understanding
+1. Why do smooth signals produce mostly-zero DCT coefficients?
+2. Why is FAST causal while actions are bidirectional?
+3. Where does the FAST loss gradient flow? *(VLM + FAST layers only; actions don't see FAST.)*
+
+## Starter exercise
+`exercises/starter/ex11_fast.py`: implement global quantile normalisation.
+
+## Progressive exercise
+Measure tokens per chunk against $\gamma$ and against reconstruction error.
+
+## Challenge exercise
+Load the real tokenizer from checkpoint_4 in the historical env and tokenise a real chunk.
+
+## Hints
+`exercises/hints/ex11.md`
+
+## Public tests
+`exercises/tests/test_ex11.py`
+
+## Instructor / reference tests
+`tests/unit/test_actions_inpaint_metrics.py::test_fast_toy_roundtrip_and_compression`
+
+## Solution
+`exercises/solutions/ex11_fast.py`
+
+## Short quiz
+1. FAST vocab size? *(1024)*
+2. Is FAST used to output actions? *(No.)*
+
+## Source citations
+@solution_code; @larchenko2025behavior.
+
+## Acceptance criteria
+- [x] Toy tokenizer labelled TOY_ANALOGUE and tested.
+- [x] Production FAST path mapped to source lines.

@@ -1,0 +1,130 @@
+# Calculus, gradients and optimisation {#sec-m07}
+
+## Why this matters for the winning solution
+Training PiBehavior means following gradients of a noisy loss. Each step samples a random flow time and
+random noise. The authors' "15 flow samples per VLM pass" trick exists only because those stochastic
+gradients are noisy [VERIFIED_CODE · C-FLOW-003]{.claim}. This chapter builds the vocabulary for Module 19.
+
+## Learning objectives
+1. Compute derivatives and partial derivatives by hand and numerically.
+2. Apply the chain rule to a two-layer computation.
+3. Run gradient descent, SGD and Adam on a toy loss.
+4. Measure gradient variance and see how averaging reduces it.
+
+## Prerequisites
+@sec-m04.
+
+## Plain-English intuition
+A derivative is a slope: how much the output changes when you nudge the input. A gradient is the list of
+slopes for every input at once. It points uphill, so you step the other way.
+
+## Everyday analogy
+You walk down a foggy hill by feeling the ground's tilt under your feet. A noisy gradient is like
+uneven pebbles under each step. Averaging several footfalls gives a better sense of the true slope.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $f'(x)$, $\partial f/\partial x_i$ | derivative, partial derivative |
+| $\nabla_\theta L$ | gradient of the loss with respect to the parameters |
+| $\eta$ | learning rate |
+| $g_t$ | stochastic gradient at step $t$ |
+| $\mathrm{Var}[g]$ | gradient variance (trace of the covariance) |
+
+## Units and tensor shapes
+$\nabla_\theta L$ has the same shape as $\theta$. The loss is a scalar.
+
+## Step-by-step mathematics
+1. $f(x) = x^2$ gives $f'(x) = \lim_{h\to0}\frac{(x+h)^2 - x^2}{h} = 2x$.
+2. Chain rule: $L = (wx - y)^2$ gives $\partial L/\partial w = 2(wx - y)\cdot x$.
+3. Gradient descent: $\theta \leftarrow \theta - \eta\nabla L$.
+4. SGD: use the gradient of a random mini-batch. It is unbiased, $\mathbb{E}[g] = \nabla L$, but it has variance.
+5. Averaging $K$ independent unbiased estimates divides the variance by $K$: $\mathrm{Var}[\bar g] = \mathrm{Var}[g]/K$.
+6. Adam keeps running means of $g$ and $g^2$ and steps by $\hat m/(\sqrt{\hat v} + \epsilon)$, which normalises the scale per parameter.
+
+## Hand-worked example
+$L(w) = (w\cdot2 - 6)^2$ at $w = 1$: $\partial L/\partial w = 2(2 - 6)\cdot2 = -16$. With $\eta = 0.05$, $w \leftarrow 1 + 0.8 = 1.8$.
+Then $L(1.8) = (3.6 - 6)^2 = 5.76$, down from 16 ✓.
+
+## Code implementation
+```{python}
+import torch
+w = torch.tensor(1.0, requires_grad=True)
+L = (w * 2 - 6) ** 2; L.backward(); print("autograd:", w.grad.item())
+h = 1e-4; f = lambda w: (w * 2 - 6) ** 2
+print("finite diff:", (f(1 + h) - f(1 - h)) / (2 * h))
+```
+
+## Mapping to exact PiBehavior source
+* The optimiser is AdamW with a cosine schedule: warmup 1000, peak 1e-4, decay to 1e-5 over 20k steps, EMA 0.99 (`training/config.py`). These are config defaults, not a historical log [CONFLICT · C-TRAIN-001]{.claim}.
+* Randomness per training example comes from $t \sim \mathrm{Beta}(1.5, 1)$ and $\varepsilon \sim \mathcal{N}(0, \Sigma_{reg})$ [VERIFIED_CODE · C-FLOW-002]{.claim}.
+
+## Interactive visual
+```{python}
+#| fig-cap: "SGD vs Adam on an elongated quadratic, with noisy gradients. (SYNTHETIC)"
+#| fig-alt: "Contour plot of an elongated bowl with two optimisation paths; Adam heads more directly to the minimum."
+import numpy as np, plotly.graph_objects as go
+A = np.diag([1.0, 25.0]); rng = np.random.default_rng(0)
+def grad(p): return A @ p + rng.normal(0, 2.0, 2)
+paths = {}
+for name in ["SGD", "Adam"]:
+    p = np.array([-4.0, 1.5]); m = v = np.zeros(2); P = [p.copy()]
+    for t in range(1, 60):
+        g = grad(p)
+        if name == "SGD": p = p - 0.03 * g
+        else:
+            m = 0.9 * m + 0.1 * g; v = 0.999 * v + 0.001 * g * g
+            p = p - 0.3 * (m / (1 - 0.9**t)) / (np.sqrt(v / (1 - 0.999**t)) + 1e-8)
+        P.append(p.copy())
+    paths[name] = np.array(P)
+xs = np.linspace(-5, 2, 80); ys = np.linspace(-2, 2, 80); X, Y = np.meshgrid(xs, ys)
+fig = go.Figure(go.Contour(x=xs, y=ys, z=0.5 * (X**2 + 25 * Y**2), showscale=False, contours_coloring="lines"))
+for n, P in paths.items(): fig.add_scatter(x=P[:, 0], y=P[:, 1], mode="lines+markers", name=n, marker=dict(size=3))
+fig.update_layout(height=360); fig
+```
+
+## Common mistakes
+* Forgetting `zero_grad()`, so gradients accumulate across steps.
+* A learning rate that is too large for the steepest direction (divergence along y above).
+* Comparing gradient variance at different batch sizes without normalising.
+
+## Debugging
+Check autograd against finite differences on a tiny input. Plot the loss on a log scale. NaN usually means the learning rate is too high.
+
+## Checks for understanding
+1. Why is the mini-batch gradient unbiased?
+2. By how much does averaging 15 samples reduce gradient variance (ideal case)?
+3. Why does Adam handle elongated bowls better than SGD?
+
+## Starter exercise
+`exercises/starter/ex07_grad.py`: implement `numerical_grad(f, x)` with central differences.
+
+## Progressive exercise
+Measure `Var[g]` for batch sizes 1, 4, 16, and confirm the $1/B$ trend.
+
+## Challenge exercise
+Show that averaging $K$ flow samples is *not* the same as a $K$× larger batch. The VLM features are shared, so the samples are correlated. Use `exp19` data.
+
+## Hints
+`exercises/hints/ex07.md`
+
+## Public tests
+`exercises/tests/test_ex07.py`
+
+## Instructor / reference tests
+`tests/unit/test_flow.py::test_grad_variance_decreases_with_K`
+
+## Solution
+`exercises/solutions/ex07_grad.py`
+
+## Short quiz
+1. $d/dx\,\sin(3x)$? *($3\cos 3x$)*
+2. Update rule of gradient descent? *($\theta - \eta\nabla L$)*
+
+## Source citations
+@solution_code.
+
+## Acceptance criteria
+- [x] Autograd vs finite differences agree.
+- [x] SGD/Adam visual.
+- [x] Gradient-variance concept connected to Module 19.

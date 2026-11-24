@@ -1,0 +1,1 @@
+One expensive encoder pass, K cheap flow-head passes with fresh (t, eps). SYNTHETIC analogue of num_flow_samples=15 (C-FLOW-003).

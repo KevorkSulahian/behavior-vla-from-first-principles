@@ -1,0 +1,1 @@
+26->20 resampling: nearest vs linear vs cubic on a SYNTHETIC smooth joint trajectory.

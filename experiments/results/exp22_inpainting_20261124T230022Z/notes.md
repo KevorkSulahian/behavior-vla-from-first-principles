@@ -1,0 +1,1 @@
+Rolling chunk generation with a trained SYNTHETIC conditional FM model: independent chunks vs hard prefix inpainting vs correlation-aware inpainting (t>0.3). Measures boundary jumps.

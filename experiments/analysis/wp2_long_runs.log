@@ -1,0 +1,28 @@
+=== beta
+independent 0 {'sample_mse_to_true_mean': 0.08658340573310852, 'cond_dependence_t0.3': 1.9845608472824097, 'cond_dependence_t0.6': 1.1553250551223755, 'cond_dependence_t0.9': 0.9603206515312195, 'train_s': 13.950907575999736}
+independent 1 {'sample_mse_to_true_mean': 0.08815119415521622, 'cond_dependence_t0.3': 1.9054661989212036, 'cond_dependence_t0.6': 1.1593894958496094, 'cond_dependence_t0.9': 0.9659439325332642, 'train_s': 14.385290114000327}
+independent 2 {'sample_mse_to_true_mean': 0.09185530990362167, 'cond_dependence_t0.3': 1.9135169982910156, 'cond_dependence_t0.6': 1.156807780265808, 'cond_dependence_t0.9': 0.9728295207023621, 'train_s': 13.671032123999794}
+0.25 0 {'sample_mse_to_true_mean': 0.08675931394100189, 'cond_dependence_t0.3': 6.797365188598633, 'cond_dependence_t0.6': 2.175318717956543, 'cond_dependence_t0.9': 1.001569151878357, 'train_s': 14.092892601999665}
+0.25 1 {'sample_mse_to_true_mean': 0.09199248999357224, 'cond_dependence_t0.3': 6.5833821296691895, 'cond_dependence_t0.6': 2.1844077110290527, 'cond_dependence_t0.9': 1.002777338027954, 'train_s': 13.739012642000034}
+0.25 2 {'sample_mse_to_true_mean': 0.09404110163450241, 'cond_dependence_t0.3': 6.613723278045654, 'cond_dependence_t0.6': 2.1755940914154053, 'cond_dependence_t0.9': 0.9965569972991943, 'train_s': 12.605969453999933}
+0.5 0 {'sample_mse_to_true_mean': 0.0862368643283844, 'cond_dependence_t0.3': 9.04379653930664, 'cond_dependence_t0.6': 2.382175922393799, 'cond_dependence_t0.9': 1.0054945945739746, 'train_s': 13.147275204999914}
+0.5 1 {'sample_mse_to_true_mean': 0.09106479585170746, 'cond_dependence_t0.3': 8.700592041015625, 'cond_dependence_t0.6': 2.3909995555877686, 'cond_dependence_t0.9': 1.0111031532287598, 'train_s': 13.836285162999957}
+0.5 2 {'sample_mse_to_true_mean': 0.08815781027078629, 'cond_dependence_t0.3': 9.066560745239258, 'cond_dependence_t0.6': 2.3866524696350098, 'cond_dependence_t0.9': 0.9891310334205627, 'train_s': 14.961562646999937}
+0.75 0 {'sample_mse_to_true_mean': 0.08429596573114395, 'cond_dependence_t0.3': 10.50101089477539, 'cond_dependence_t0.6': 2.5188796520233154, 'cond_dependence_t0.9': 1.0082122087478638, 'train_s': 14.634615939000014}
+0.75 1 {'sample_mse_to_true_mean': 0.08978278189897537, 'cond_dependence_t0.3': 10.30805492401123, 'cond_dependence_t0.6': 2.5501325130462646, 'cond_dependence_t0.9': 1.0249342918395996, 'train_s': 14.023228086000017}
+0.75 2 {'sample_mse_to_true_mean': 0.08747755736112595, 'cond_dependence_t0.3': 10.73656940460205, 'cond_dependence_t0.6': 2.507915496826172, 'cond_dependence_t0.9': 0.9796975255012512, 'train_s': 15.603055321000284}
+1.0 0 {'sample_mse_to_true_mean': 0.07637360692024231, 'cond_dependence_t0.3': 10.299954414367676, 'cond_dependence_t0.6': 2.7778658866882324, 'cond_dependence_t0.9': 1.0374109745025635, 'train_s': 15.122629435999897}
+1.0 1 {'sample_mse_to_true_mean': 0.0773114562034607, 'cond_dependence_t0.3': 10.325284957885742, 'cond_dependence_t0.6': 2.8173437118530273, 'cond_dependence_t0.9': 1.038699984550476, 'train_s': 16.72620793599981}
+1.0 2 {'sample_mse_to_true_mean': 0.0756780281662941, 'cond_dependence_t0.3': 10.401719093322754, 'cond_dependence_t0.6': 2.7764649391174316, 'cond_dependence_t0.9': 1.0017619132995605, 'train_s': 15.56925837200015}
+run saved -> experiments/results/exp17b_beta_ablation_20261124T225528Z
+=== gradvar
+1 {'head_grad_var': 0.0026741870678961277, 's_per_step': 0.029743528798333044, 'peak_mem_mib': 513.01611328125, 'final_loss_ma50': 0.758405373096466, 'eval_sample_mse': 0.5444951057434082}
+2 {'head_grad_var': 0.0014327303506433964, 's_per_step': 0.0370706010083336, 'peak_mem_mib': 513.01611328125, 'final_loss_ma50': 0.7183925545215607, 'eval_sample_mse': 0.505795955657959}
+4 {'head_grad_var': 0.0006361762643791735, 's_per_step': 0.019321047093333165, 'peak_mem_mib': 513.01611328125, 'final_loss_ma50': 0.6610277533531189, 'eval_sample_mse': 0.43089595437049866}
+8 {'head_grad_var': 0.0003192142175976187, 's_per_step': 0.017626358955000494, 'peak_mem_mib': 513.01611328125, 'final_loss_ma50': 0.6180841517448425, 'eval_sample_mse': 0.39853018522262573}
+15 {'head_grad_var': 0.00018106050265487283, 's_per_step': 0.025814614293333305, 'peak_mem_mib': 513.01611328125, 'final_loss_ma50': 0.6350886833667755, 'eval_sample_mse': 0.4067951738834381}
+run saved -> experiments/results/exp19_multisample_fm_20261124T225855Z
+=== inpaint
+{'independent': {'mean_boundary_jump': 0.6678258478195146, 'max_boundary_jump': 1.1635281888903861, 'mean_abs_jerk': 7777.268266511732}, 'hard_prefix_only': {'mean_boundary_jump': 0.4037074676868148, 'max_boundary_jump': 0.6917582689306317, 'mean_abs_jerk': 7222.80109401276}, 'correlation_aware': {'mean_boundary_jump': 0.49210980972595836, 'max_boundary_jump': 0.8732408055133712, 'mean_abs_jerk': 7393.504089738754}}
+run saved -> experiments/results/exp22_inpainting_20261124T230022Z
+EXIT 0

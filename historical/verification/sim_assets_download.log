@@ -1,0 +1,8 @@
+Looking in links: https://data.pyg.org/whl/torch-2.6.0+cu124.html
+Requirement already satisfied: torch-cluster in ./miniforge3/envs/behavior/lib/python3.10/site-packages (1.6.3+pt26cu124)
+Requirement already satisfied: scipy in ./miniforge3/envs/behavior/lib/python3.10/site-packages (from torch-cluster) (1.15.3)
+Requirement already satisfied: numpy<2.5,>=1.23.5 in ./miniforge3/envs/behavior/lib/python3.10/site-packages (from scipy->torch-cluster) (1.26.4)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[33m[00:00:02.680] [WARNING] [huggingface_hub.utils._http] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.[0m
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[33m[00:00:04.603] [WARNING] [huggingface_hub.utils._http] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.[0m

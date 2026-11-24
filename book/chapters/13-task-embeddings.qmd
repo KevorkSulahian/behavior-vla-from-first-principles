@@ -1,0 +1,109 @@
+# 50 task embeddings {#sec-m13}
+
+## Why this matters for the winning solution
+The authors removed language entirely. Each of the 50 tasks gets one learned 2048-D vector
+[VERIFIED_CODE · C-TASK-001]{.claim}. This is cheaper (one token) and exact for a closed task set. The cost is
+that the model cannot follow new instructions.
+
+## Learning objectives
+1. Implement an embedding lookup.
+2. Train a tiny multitask network with learned task embeddings.
+3. Explain what is lost by removing language.
+
+## Prerequisites
+@sec-m08.
+
+## Plain-English intuition
+Instead of reading "turn on the radio" every time, the model gets task #0's personal ID badge. The badge is
+learned: its numbers adjust so the rest of the network behaves correctly for that task.
+
+## Everyday analogy
+Speed-dial: pressing "3" calls Mum. You can't dial someone new by name, but known calls are instant.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $E \in \mathbb{R}^{50\times2048}$ | task embedding table |
+| $e_\tau = E[\tau]$ | the row for task $\tau$ |
+
+## Units and tensor shapes
+`tokenized_prompt` is [B, 2] = [task_id, stage]. `task_embeddings(task_ids)` is [B, 2048].
+
+## Step-by-step mathematics
+1. A lookup equals a one-hot product: $e_\tau = \mathbf{1}_\tau^\top E$.
+2. The gradient reaches only row $\tau$: $\partial L/\partial E = \mathbf{1}_\tau\,(\partial L/\partial e_\tau)^\top$.
+3. Rows for tasks never seen in a batch don't change.
+
+## Hand-worked example
+$E = \begin{bmatrix}1&0\\0&1\\2&2\end{bmatrix}$, $\tau = 2$: $e_\tau = (2, 2)$. If $\partial L/\partial e = (0.5, -1)$, only row 2 moves under SGD.
+
+## Code implementation
+```{python}
+import torch, torch.nn as nn
+torch.manual_seed(0)
+n_tasks, d = 4, 8
+emb, net = nn.Embedding(n_tasks, d), nn.Sequential(nn.Linear(d + 1, 32), nn.ReLU(), nn.Linear(32, 1))
+targets = torch.tensor([1.0, -1.0, 2.0, 0.5])  # each task maps x -> target[task] * x
+opt = torch.optim.Adam(list(emb.parameters()) + list(net.parameters()), 1e-2)
+for _ in range(1500):
+    tau = torch.randint(0, n_tasks, (128,)); x = torch.randn(128, 1)
+    loss = ((net(torch.cat([emb(tau), x], 1)) - targets[tau, None] * x) ** 2).mean()
+    opt.zero_grad(); loss.backward(); opt.step()
+print("final loss", float(loss))
+```
+
+## Mapping to exact PiBehavior source
+* `self.task_embeddings = nnx.Embed(num_embeddings=50, features=2048)`.
+* `embed_prefix`: `task_ids = obs.tokenized_prompt[:, 0]`, and the base task token is followed by 4 stage-fused tokens (Module 14).
+* Language capability is removed (transcript 13:42–13:48) [VERIFIED_TRANSCRIPT]{.claim}.
+
+## Interactive visual
+```{python}
+#| fig-cap: "Learned 8-D task embeddings projected to 2-D by PCA. (SYNTHETIC; distances here mean nothing about real tasks.)"
+#| fig-alt: "Scatter of four labelled points representing learned task embeddings in a 2-D PCA projection."
+import plotly.express as px
+E = emb.weight.detach(); E = E - E.mean(0); U, S, V = torch.pca_lowrank(E, q=2)
+P = (E @ V[:, :2]).numpy(); px.scatter(x=P[:, 0], y=P[:, 1], text=[f"task {i} (×{t:.1f})" for i, t in enumerate(targets.tolist())], height=300)
+```
+
+## Common mistakes
+* Reading semantic meaning into an embedding plot. Without evidence, nothing can be inferred.
+* Off-by-one between dataset `task_index` and model task id. PiBehavior uses them directly (`TaskIndexToTaskId`, no mapping).
+
+## Debugging
+If one task never improves, check that its id actually appears in your batches.
+
+## Checks for understanding
+1. Why is a learned embedding cheaper than a prompt?
+2. Could PiBehavior do task #51 zero-shot? *(No.)*
+
+## Starter exercise
+`exercises/starter/ex13_taskemb.py`: one-hot product equals lookup.
+
+## Progressive exercise
+Add a fifth task by training only its row (others frozen). How fast does it learn?
+
+## Challenge exercise
+With the checkpoint loaded, compute cosine similarities between real task embeddings, and state what you *cannot* conclude from them.
+
+## Hints
+`exercises/hints/ex13.md`
+
+## Public tests
+`exercises/tests/test_ex13.py`
+
+## Instructor / reference tests
+`tests/regression/test_r1pro_contract.py::test_task_ids_radio_popcorn`
+
+## Solution
+`exercises/solutions/ex13_taskemb.py`
+
+## Short quiz
+1. Embedding width? *(2048)*
+2. Radio's task id? *(0)*
+
+## Source citations
+@solution_code; @transcript.
+
+## Acceptance criteria
+- [x] Toy multitask network trains. Production lookup mapped.

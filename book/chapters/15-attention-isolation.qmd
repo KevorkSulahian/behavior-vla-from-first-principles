@@ -1,0 +1,123 @@
+# Attention isolation {#sec-m15}
+
+## Why this matters for the winning solution
+The stage is both an **input** (stage tokens, teacher-forced from labels) and a **target** (the stage head).
+If the token the head reads could see the stage tokens, the model would just copy the label: near-perfect
+training accuracy, useless at inference. PiBehavior's `ar_mask` layout prevents this [VERIFIED_CODE · C-MASK-001]{.claim}.
+
+## Learning objectives
+1. Build PiBehavior's full mask from the `ar_mask` layout.
+2. Answer "can group X attend to group Y?" for every pair, and test the answers.
+3. Reproduce a leaking mask, see the suspicious accuracy, then fix it.
+
+## Prerequisites
+@sec-m08, @sec-m14.
+
+## Plain-English intuition
+An exam where the answer sheet sits on a desk the student cannot see. The proctor can see it (later tokens), but the student (base-task token) cannot.
+
+## Everyday analogy
+A blind taste test: the taster must not see the labels, or the "accuracy" measures reading, not tasting.
+
+## Notation dictionary
+| Group | ar_mask pattern | count (production) |
+|---|---|---|
+| image | False… | 3 × 256 |
+| base task | False | 1 |
+| stage (4 fused) | True, False, False, False | 4 |
+| state | False… | 32 |
+| FAST (training only) | True… | ≤ 200 |
+| action (suffix) | True, False… | 30 |
+
+## Units and tensor shapes
+Full prefix ≈ 768 + 1 + 4 + 32 + 200 = 1005 tokens in training. The mask is [N, N] booleans.
+
+## Step-by-step mathematics
+1. Cumulative ar counts: image and base task = 0, stage and state = 1, FAST = 2, 3, … (causal), actions = next block.
+2. The rule: $i$ may attend to $j$ iff $\mathrm{cum}_j \le \mathrm{cum}_i$.
+3. So image and base task see only block 0, which is the leak guard. Stage and state see blocks 0–1. Each FAST token sees the prefix and earlier FAST tokens. Actions see the prefix minus FAST (the FAST KV entries are cut) plus all actions.
+
+## Hand-worked example
+Shrunk layout: 3 image, 1 base, 4 stage, 4 state, 4 FAST, 4 action tokens. The base row is True on image and base columns only, and False on stage/state/FAST/action. The action rows are False on FAST columns.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.attention.core import pibehavior_layout, pibehavior_full_mask, can_attend, GROUPS
+g, ar, p = pibehavior_layout(); m = pibehavior_full_mask(g, ar, p)
+import pandas as pd
+pd.DataFrame([[can_attend(g, m, s, d) for d in GROUPS] for s in GROUPS], index=GROUPS, columns=GROUPS).replace({True: "✓", False: "·"})
+```
+
+## Mapping to exact PiBehavior source
+* `embed_prefix` L547–635: image `False`, then `[False] + [True, False, False, False]`, state `False`, FAST `True`.
+* `embed_suffix` L668: `[True] + [False]*29`.
+* `compute_detailed_loss` L779–795: FAST removed from the KV cache before the action expert runs.
+* Tests: `test_pibehavior_isolation_rules`, `test_fast_is_causal_within_itself`, and a source check of the exact `ar_mask` lines.
+
+## Interactive visual
+```{python}
+#| fig-cap: "PiBehavior attention mask (shrunk). Row = query group, column = key group."
+#| fig-alt: "Block-structured heatmap: top-left image/task block bidirectional; stage and state rows see image and task; FAST lower triangle; action rows see all prefix except FAST."
+import plotly.express as px
+px.imshow(m.astype(int), x=g, y=g, color_continuous_scale="Blues", height=520).update_layout(coloraxis_showscale=False)
+```
+
+```{python}
+#| fig-cap: "Leakage demo (SYNTHETIC): a stage classifier that can see the stage token scores ~100% even when images carry no information."
+#| fig-alt: "Bar chart with two bars: leaking mask accuracy near 1.0, correct mask accuracy near chance."
+import torch, torch.nn as nn, plotly.express as px
+torch.manual_seed(0); S = 6
+def run(leak):
+    net = nn.Sequential(nn.Linear(8 + (S if leak else 0), 64), nn.ReLU(), nn.Linear(64, S)); opt = torch.optim.Adam(net.parameters(), 1e-2)
+    for _ in range(400):
+        y = torch.randint(0, S, (256,)); img = torch.randn(256, 8)  # images uninformative on purpose
+        x = torch.cat([img, nn.functional.one_hot(y, S).float()], 1) if leak else img
+        loss = nn.functional.cross_entropy(net(x), y); opt.zero_grad(); loss.backward(); opt.step()
+    y = torch.randint(0, S, (2000,)); img = torch.randn(2000, 8)
+    x = torch.cat([img, nn.functional.one_hot(y, S).float()], 1) if leak else img
+    return float((net(x).argmax(1) == y).float().mean())
+px.bar(x=["leaking mask", "PiBehavior mask"], y=[run(True), run(False)], labels={"y": "stage accuracy"}, height=280)
+```
+
+## Common mistakes
+* Putting the stage head on a stage token.
+* Forgetting to cut FAST from the cache, which makes training and inference differ.
+
+## Debugging
+Write the "can X attend Y" table as tests *before* touching the model.
+
+## Checks for understanding
+1. Why can state tokens see stage tokens, but images can't?
+2. What breaks if actions attend to FAST tokens?
+
+## Starter exercise
+`exercises/starter/ex15_mask.py`: produce the table above from `ar_mask`.
+
+## Progressive exercise
+Change the stage tokens' first ar flag to False and show which test fails.
+
+## Challenge exercise
+In the historical env, extract the real prefix `ar_mask` from `embed_prefix` with a fake observation and compare it with the shrunk layout.
+
+## Hints
+`exercises/hints/ex15.md`
+
+## Public tests
+`exercises/tests/test_ex15.py`
+
+## Instructor / reference tests
+`tests/unit/test_attention.py`, `tests/regression/test_upstream_parity.py::test_prefix_ar_mask_pattern_in_source`
+
+## Solution
+`exercises/solutions/ex15_mask.py`
+
+## Short quiz
+1. Can the base task token see state? *(No.)*
+2. Can action tokens see FAST? *(No.)*
+
+## Source citations
+@solution_code; @larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- [x] Full group-pair table tested. Leakage demo. Fix shown.

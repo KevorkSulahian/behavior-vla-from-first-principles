@@ -1,0 +1,13 @@
+noise:
+- independent
+- 0.25
+- 0.5
+- 0.75
+- 1.0
+seeds:
+- 0
+- 1
+- 2
+steps: 3000
+batch: 512
+device: cuda

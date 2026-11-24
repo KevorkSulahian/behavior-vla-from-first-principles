@@ -1,0 +1,592 @@
+Using CPython 3.11.15
+Resolving despite existing lockfile due to addition of global exclude newer 2025-12-01T00:00:00Z
+warning: The `tool.uv.dev-dependencies` field (used in `openpi/packages/openpi-client/pyproject.toml`) is deprecated and will be removed in a future release; use `dependency-groups.dev` instead
+Resolved 281 packages in 16.37s
+Updated absl-py v2.5.1 -> v2.3.1
+Updated aiohappyeyeballs v2.7.1 -> v2.6.1
+Updated aiohttp v3.14.5 -> v3.13.2
+Updated annotated-types v0.8.0 -> v0.7.0
+Updated anyio v4.16.0 -> v4.12.0
+Updated appnope v1.0.0 -> v0.1.4
+Updated argon2-cffi-bindings v26.2.0 -> v25.1.0
+Updated asttokens v3.0.2 -> v3.0.1
+Updated async-lru v2.4.0 -> v2.0.5
+Updated attrs v26.1.0 -> v25.4.0
+Updated av v18.1.1 -> v16.0.1
+Updated babel v2.19.0 -> v2.17.0
+Updated beautifulsoup4 v4.15.0 -> v4.14.3
+Updated bleach v6.4.0 -> v6.3.0
+Updated blessed v1.53.0 -> v1.25.0
+Added cachetools v6.2.2
+Updated certifi v2026.11.20 -> v2025.11.12
+Updated cffi v2.1.1 -> v2.0.0
+Updated charset-normalizer v3.5.3 -> v3.4.4
+Added chex v0.1.90
+Updated click v8.5.1 -> v8.3.1
+Updated cloudpickle v3.1.3 -> v3.1.2
+Updated cmake v4.4.5 -> v4.2.0
+Removed cryptography v50.0.2
+Removed cwevals v0.0.1b3
+Updated debugpy v1.8.22 -> v1.8.17
+Updated decorator v5.3.2 -> v5.2.1
+Updated deepdiff v8.6.2 -> v8.6.1
+Updated diffusers v0.39.0 -> v0.35.2
+Updated distlib v0.4.4 -> v0.4.0
+Removed distro v1.9.0
+Updated dm-tree v0.1.10 -> v0.1.9
+Updated docstring-parser v0.18.0 -> v0.17.0
+Updated einops v0.8.2 -> v0.8.1
+Updated equinox v0.13.8 -> v0.13.2
+Updated etils v1.15.0 -> v1.13.0
+Updated evdev v2.0.0 -> v1.9.2
+Updated executing v2.3.0 -> v2.2.1
+Updated farama-notifications v0.0.6 -> v0.0.4
+Updated fastjsonschema v2.22.3 -> v2.21.2
+Updated filelock v4.3.1 -> v3.20.0
+Updated flask v3.1.3 -> v3.1.2
+Updated flatbuffers v25.12.19 -> v25.9.23
+Updated fonttools v4.68.0 -> v4.61.0
+Updated fqdn v1.6.0 -> v1.5.1
+Added gitdb v4.0.12
+Added gitpython v3.1.45
+Updated google-api-core v2.44.0 -> v2.28.1
+Updated google-auth v2.63.1 -> v2.43.0
+Updated google-auth-oauthlib v1.5.0 -> v1.2.2
+Updated google-cloud-core v2.8.0 -> v2.5.0
+Updated google-cloud-storage v3.17.2 -> v3.6.0
+Updated google-crc32c v1.9.0 -> v1.7.1
+Updated google-resumable-media v2.11.0 -> v2.8.0
+Updated googleapis-common-protos v1.76.0 -> v1.72.0
+Updated hf-xet v1.8.0 -> v1.2.0
+Updated huggingface-hub v0.36.2 -> v0.36.0
+Updated humanize v4.17.0 -> v4.14.0
+Updated identify v2.6.20 -> v2.6.15
+Updated idna v3.20 -> v3.11
+Updated imageio v2.38.2 -> v2.37.2
+Updated imageio-ffmpeg v0.8.1 -> v0.6.0
+Updated importlib-metadata v10.2.0 -> v8.7.0
+Added importlib-resources v6.5.2
+Updated ipykernel v7.4.0 -> v7.1.0
+Updated ipython v9.19.1 -> v9.7.0
+Updated ipywidgets v8.1.9 -> v8.1.8
+Updated jedi v0.20.1 -> v0.19.2
+Updated jinxed v2.1.1 -> v1.3.0
+Updated joblib v1.6.0 -> v1.5.2
+Updated json5 v0.17.3 -> v0.12.1
+Updated jsonpointer v3.12 -> v3.0.0
+Updated jsonschema v4.26.0 -> v4.25.1
+Removed jupyter-builder v1.3.0
+Updated jupyter-client v8.10.0 -> v8.6.3
+Updated jupyter-events v0.12.1 -> v0.12.0
+Updated jupyter-lsp v2.3.1 -> v2.3.0
+Updated jupyter-server v2.21.1 -> v2.17.0
+Updated jupyter-server-terminals v0.5.4 -> v0.5.3
+Updated jupyterlab v4.6.6 -> v4.5.0
+Updated jupyterlab-server v2.28.1 -> v2.28.0
+Updated jupyterlab-widgets v3.0.17 -> v3.0.16
+Updated kiwisolver v1.5.1 -> v1.4.9
+Removed lazy-importer v0.1.0
+Updated markdown-it-py v4.3.0 -> v4.0.0
+Updated markupsafe v3.0.4 -> v3.0.3
+Updated matplotlib v3.11.2 -> v3.10.7
+Updated matplotlib-inline v0.2.2 -> v0.2.1
+Updated mistune v3.4.0 -> v3.1.4
+Updated msgpack v1.2.4 -> v1.1.2
+Updated multidict v7.2.1 -> v6.7.0
+Updated mypy-extensions v1.2.0 -> v1.1.0
+Updated nbclient v0.11.0 -> v0.10.2
+Updated nbconvert v7.17.2 -> v7.16.6
+Updated nbformat v5.11.1 -> v5.10.4
+Removed nest-asyncio2 v1.7.4
+Updated networkx v3.6.1 -> v3.6
+Updated nodeenv v1.12.0 -> v1.9.1
+Updated notebook v7.6.5 -> v7.5.0
+Updated numpydantic v1.8.1 -> v1.7.0
+Updated nvidia-ml-py v13.615.71 -> v13.580.82
+Updated oauthlib v4.0.1 -> v3.3.1
+Removed opentelemetry-api v1.45.2
+Removed opentelemetry-exporter-otlp-proto-common v1.45.2
+Removed opentelemetry-proto v1.45.2
+Removed opentelemetry-sdk v1.45.2
+Removed opentelemetry-semantic-conventions v0.66b2
+Updated optax v0.2.9 -> v0.2.6
+Updated packaging v26.4 -> v25.0
+Updated pandas v3.0.6 -> v2.3.3
+Updated parso v0.8.7 -> v0.8.5
+Updated pillow v13.0.0 -> v12.0.0
+Updated platformdirs v4.14.8 -> v4.5.0
+Updated polars v2.2.0 -> v1.35.2
+Updated polars-runtime-32 v2.2.0 -> v1.35.2
+Updated pre-commit v4.7.0 -> v4.5.0
+Updated prometheus-client v0.26.0 -> v0.23.1
+Updated prompt-toolkit v3.0.53 -> v3.0.52
+Updated propcache v0.5.4 -> v0.4.1
+Updated proto-plus v1.29.0 -> v1.26.1
+Updated protobuf v7.36.2 -> v6.33.1
+Updated psutil v7.2.2 -> v7.1.3
+Updated pure-eval v0.2.4 -> v0.2.3
+Updated pyarrow v26.0.1 -> v22.0.0
+Updated pyasn1 v0.6.5 -> v0.6.1
+Updated pycparser v3.12 -> v2.23
+Updated pydantic v2.14.4 -> v2.12.5
+Updated pydantic-core v2.50.5 -> v2.41.5
+Updated pygments v2.21.0 -> v2.19.2
+Updated pynput v1.8.2 -> v1.8.1
+Updated pyobjc-core v13.1 -> v12.1
+Updated pyobjc-framework-applicationservices v13.1 -> v12.1
+Updated pyobjc-framework-cocoa v13.1 -> v12.1
+Updated pyobjc-framework-coretext v13.1 -> v12.1
+Updated pyobjc-framework-quartz v13.1 -> v12.1
+Updated pyparsing v3.3.3 -> v3.2.5
+Updated python-dateutil v4.0.0 -> v2.9.0.post0
+Removed python-discovery v1.9.7
+Updated python-json-logger v4.2.0 -> v4.0.0
+Added pytz v2025.2
+Updated pywinpty v3.1.2 -> v3.0.2
+Updated pyyaml v6.0.4 -> v6.0.3
+Updated pyzmq v27.3.0 -> v27.1.0
+Updated regex v2026.11.23 -> v2025.11.3
+Updated requests v2.34.2 -> v2.32.5
+Updated rich v15.0.0 -> v14.2.0
+Updated rpds-py v2026.9.1 -> v0.30.0
+Added rsa v4.9.1
+Updated safetensors v0.8.0 -> v0.7.0
+Updated scipy v1.17.1 -> v1.16.3
+Updated send2trash v2.2.0 -> v1.8.3
+Updated sentencepiece v0.2.3 -> v0.2.1
+Added sentry-sdk v2.46.0
+Updated setuptools v84.2.1 -> v80.9.0
+Added shtab v1.8.0
+Updated simplejson v4.3.0 -> v3.20.2
+Added smmap v5.0.2
+Removed sniffio v1.3.1
+Updated soupsieve v2.10, v4.1.3 -> v2.8
+Updated tensorstore v0.1.86 -> v0.1.79
+Updated termcolor v3.3.0 -> v3.2.0
+Updated tinycss2 v1.5.1 -> v1.4.0
+Added toolz v1.1.0
+Updated tornado v6.6.1 -> v6.5.2
+Updated tqdm v4.70.1 -> v4.67.1
+Updated tqdm-loggable v0.4.1 -> v0.2
+Updated traitlets v5.16.1 -> v5.14.3
+Updated treescope v0.1.11 -> v0.1.10
+Updated typeguard v4.6.1 -> v4.4.4
+Updated typing-extensions v4.16.0 -> v4.15.0
+Updated typing-inspection v0.4.5 -> v0.4.2
+Updated tyro v1.0.17 -> v0.9.35
+Updated tzdata v2026.6 -> v2025.2
+Updated urllib3 v2.8.0 -> v2.5.0
+Updated virtualenv v21.15.13 -> v20.35.4
+Updated wadler-lindig v0.1.8 -> v0.1.7
+Updated wandb v0.31.2 -> v0.23.0
+Updated wcwidth v0.9.5 -> v0.2.14
+Updated webencodings v0.6.1 -> v0.5.1
+Updated websocket-client v1.9.2 -> v1.9.0
+Updated websockets v17.4 -> v15.0.1
+Updated werkzeug v3.1.9 -> v3.1.4
+Updated widgetsnbextension v4.0.16 -> v4.0.15
+Updated wrapt v2.5.2 -> v2.0.1
+Updated xxhash v4.1.0 -> v3.6.0
+Updated yarl v1.25.1 -> v1.22.0
+Updated zipp v4.1.2 -> v3.23.0
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+warning: The `tool.uv.dev-dependencies` field (used in `openpi/packages/openpi-client/pyproject.toml`) is deprecated and will be removed in a future release; use `dependency-groups.dev` instead
+Resolved 281 packages in 5ms
+Downloading pygments (1.2MiB)
+Downloading jedi (1.5MiB)
+Downloading setuptools (1.1MiB)
+Downloading networkx (2.0MiB)
+Downloading babel (9.7MiB)
+Downloading aiohttp (1.7MiB)
+Downloading pydantic-core (2.0MiB)
+Downloading av (38.4MiB)
+Downloading polars-runtime-32 (39.4MiB)
+Downloading wandb (19.3MiB)
+Downloading cmake (27.6MiB)
+Downloading tensorstore (19.9MiB)
+Downloading diffusers (3.9MiB)
+Downloading jupyterlab (11.8MiB)
+Downloading pandas (12.2MiB)
+Downloading scipy (34.2MiB)
+Downloading notebook (13.8MiB)
+Downloading imageio-ffmpeg (28.1MiB)
+Downloading fonttools (4.8MiB)
+Downloading kiwisolver (1.4MiB)
+Downloading virtualenv (5.7MiB)
+Downloading sentencepiece (1.3MiB)
+Downloading hf-xet (3.2MiB)
+Downloading matplotlib (8.3MiB)
+Downloading widgetsnbextension (2.1MiB)
+Downloading debugpy (3.0MiB)
+Downloading pillow (6.7MiB)
+Downloading pyarrow (45.5MiB)
+ Downloaded setuptools
+ Downloaded pygments
+ Downloaded sentencepiece
+ Downloaded kiwisolver
+   Building evdev==1.9.2
+ Downloaded jedi
+ Downloaded aiohttp
+ Downloaded pydantic-core
+ Downloaded networkx
+ Downloaded widgetsnbextension
+ Downloaded debugpy
+ Downloaded hf-xet
+ Downloaded diffusers
+ Downloaded fonttools
+ Downloaded virtualenv
+ Downloaded pillow
+ Downloaded matplotlib
+ Downloaded babel
+      Built evdev==1.9.2
+ Downloaded jupyterlab
+ Downloaded pandas
+ Downloaded notebook
+ Downloaded wandb
+ Downloaded tensorstore
+ Downloaded imageio-ffmpeg
+ Downloaded cmake
+ Downloaded scipy
+ Downloaded polars-runtime-32
+ Downloaded av
+ Downloaded pyarrow
+Prepared 166 packages in 9.73s
+Installed 271 packages in 434ms
+ + absl-py==2.3.1
+ + aiohappyeyeballs==2.6.1
+ + aiohttp==3.13.2
+ + aiosignal==1.4.0
+ + annotated-types==0.7.0
+ + anyio==4.12.0
+ + argon2-cffi==25.1.0
+ + argon2-cffi-bindings==25.1.0
+ + arrow==1.4.0
+ + asttokens==3.0.1
+ + async-lru==2.0.5
+ + attrs==25.4.0
+ + augmax==0.4.1
+ + av==16.0.1
+ + b1k-solution==0.1.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution)
+ + babel==2.17.0
+ + beartype==0.19.0
+ + beautifulsoup4==4.14.3
+ + bleach==6.3.0
+ + blessed==1.25.0
+ + blinker==1.9.0
+ + cachetools==6.2.2
+ + certifi==2025.11.12
+ + cffi==2.0.0
+ + cfgv==3.5.0
+ + charset-normalizer==3.4.4
+ + chex==0.1.90
+ + click==8.3.1
+ + cloudpickle==3.1.2
+ + cmake==4.2.0
+ + comm==0.2.3
+ + contourpy==1.3.3
+ + cycler==0.12.1
+ + datasets==3.6.0
+ + debugpy==1.8.17
+ + decorator==5.2.1
+ + deepdiff==8.6.1
+ + defusedxml==0.7.1
+ + diffusers==0.35.2
+ + dill==0.3.8
+ + distlib==0.4.0
+ + dm-tree==0.1.9
+ + docstring-parser==0.17.0
+ + draccus==0.10.0
+ + einops==0.8.1
+ + equinox==0.13.2
+ + etils==1.13.0
+ + evdev==1.9.2
+ + executing==2.2.1
+ + farama-notifications==0.0.4
+ + fastjsonschema==2.21.2
+ + filelock==3.20.0
+ + flask==3.1.2
+ + flatbuffers==25.9.23
+ + flax==0.10.2
+ + fonttools==4.61.0
+ + fqdn==1.5.1
+ + frozenlist==1.8.0
+ + fsspec==2025.3.0
+ + gcsfs==2025.3.0
+ + gitdb==4.0.12
+ + gitpython==3.1.45
+ + google-api-core==2.28.1
+ + google-auth==2.43.0
+ + google-auth-oauthlib==1.2.2
+ + google-cloud-core==2.5.0
+ + google-cloud-storage==3.6.0
+ + google-crc32c==1.7.1
+ + google-resumable-media==2.8.0
+ + googleapis-common-protos==1.72.0
+ + gpustat==1.1.1
+ + gymnasium==0.29.1
+ + h11==0.16.0
+ + hf-transfer==0.1.9
+ + hf-xet==1.2.0
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + huggingface-hub==0.36.0
+ + humanize==4.14.0
+ + identify==2.6.15
+ + idna==3.11
+ + imageio==2.37.2
+ + imageio-ffmpeg==0.6.0
+ + importlib-metadata==8.7.0
+ + importlib-resources==6.5.2
+ + inquirerpy==0.3.4
+ + ipykernel==7.1.0
+ + ipython==9.7.0
+ + ipython-pygments-lexers==1.1.1
+ + ipywidgets==8.1.8
+ + isoduration==20.11.0
+ + itsdangerous==2.2.0
+ + jax==0.5.3
+ + jax-cuda12-pjrt==0.5.3
+ + jax-cuda12-plugin==0.5.3
+ + jaxlib==0.5.3
+ + jaxtyping==0.2.36
+ + jedi==0.19.2
+ + jinja2==3.1.6
+ + joblib==1.5.2
+ + json5==0.12.1
+ + jsonlines==4.0.0
+ + jsonpointer==3.0.0
+ + jsonschema==4.25.1
+ + jsonschema-specifications==2025.9.1
+ + jupyter==1.1.1
+ + jupyter-client==8.6.3
+ + jupyter-console==6.6.3
+ + jupyter-core==5.9.1
+ + jupyter-events==0.12.0
+ + jupyter-lsp==2.3.0
+ + jupyter-server==2.17.0
+ + jupyter-server-terminals==0.5.3
+ + jupyterlab==4.5.0
+ + jupyterlab-pygments==0.3.0
+ + jupyterlab-server==2.28.0
+ + jupyterlab-widgets==3.0.16
+ + kiwisolver==1.4.9
+ + lark==1.3.1
+ + lerobot==0.3.4 (from git+https://github.com/huggingface/lerobot@577cd10974b84bea1f06b6472eb9e5e74e07f77a)
+ + markdown-it-py==4.0.0
+ + markupsafe==3.0.3
+ + matplotlib==3.10.7
+ + matplotlib-inline==0.2.1
+ + mdurl==0.1.2
+ + mergedeep==1.3.4
+ + mistune==3.1.4
+ + ml-collections==1.0.0
+ + ml-dtypes==0.5.4
+ + mpmath==1.3.0
+ + msgpack==1.1.2
+ + multidict==6.7.0
+ + multiprocess==0.70.16
+ + mypy-extensions==1.1.0
+ + nbclient==0.10.2
+ + nbconvert==7.16.6
+ + nbformat==5.10.4
+ + nest-asyncio==1.6.0
+ + networkx==3.6
+ + nodeenv==1.9.1
+ + notebook==7.5.0
+ + notebook-shim==0.2.4
+ + numpy==1.26.4
+ + numpydantic==1.7.0
+ + nvidia-cublas-cu12==12.6.4.1
+ + nvidia-cuda-cupti-cu12==12.6.80
+ + nvidia-cuda-nvcc-cu12==12.9.86
+ + nvidia-cuda-nvrtc-cu12==12.6.77
+ + nvidia-cuda-runtime-cu12==12.6.77
+ + nvidia-cudnn-cu12==9.5.1.17
+ + nvidia-cufft-cu12==11.3.0.4
+ + nvidia-cufile-cu12==1.11.1.6
+ + nvidia-curand-cu12==10.3.7.77
+ + nvidia-cusolver-cu12==11.7.1.2
+ + nvidia-cusparse-cu12==12.5.4.2
+ + nvidia-cusparselt-cu12==0.6.3
+ + nvidia-ml-py==13.580.82
+ + nvidia-nccl-cu12==2.26.2
+ + nvidia-nvjitlink-cu12==12.6.85
+ + nvidia-nvtx-cu12==12.6.77
+ + oauthlib==3.3.1
+ + opencv-python==4.11.0.86
+ + opencv-python-headless==4.11.0.86
+ + openpi==0.1.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/openpi)
+ + openpi-client==0.1.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/openpi/packages/openpi-client)
+ + opt-einsum==3.4.0
+ + optax==0.2.6
+ + orbax-checkpoint==0.11.13
+ + orderly-set==5.5.0
+ + overrides==7.7.0
+ + packaging==25.0
+ + pandas==2.3.3
+ + pandocfilters==1.5.1
+ + parso==0.8.5
+ + pexpect==4.9.0
+ + pfzy==0.3.4
+ + pillow==12.0.0
+ + platformdirs==4.5.0
+ + polars==1.35.2
+ + polars-runtime-32==1.35.2
+ + pre-commit==4.5.0
+ + prometheus-client==0.23.1
+ + prompt-toolkit==3.0.52
+ + propcache==0.4.1
+ + proto-plus==1.26.1
+ + protobuf==6.33.1
+ + psutil==7.1.3
+ + ptyprocess==0.7.0
+ + pure-eval==0.2.3
+ + pyarrow==22.0.0
+ + pyasn1==0.6.1
+ + pyasn1-modules==0.4.2
+ + pycparser==2.23
+ + pydantic==2.12.5
+ + pydantic-core==2.41.5
+ + pygments==2.19.2
+ + pynput==1.8.1
+ + pyparsing==3.2.5
+ + pyserial==3.5
+ + python-dateutil==2.9.0.post0
+ + python-json-logger==4.0.0
+ + python-xlib==0.33
+ + pytz==2025.2
+ + pyyaml==6.0.3
+ + pyyaml-include==1.4.1
+ + pyzmq==27.1.0
+ + referencing==0.37.0
+ + regex==2025.11.3
+ + requests==2.32.5
+ + requests-oauthlib==2.0.0
+ + rerun-sdk==0.22.1
+ + rfc3339-validator==0.1.4
+ + rfc3986-validator==0.1.1
+ + rfc3987-syntax==1.1.0
+ + rich==14.2.0
+ + rpds-py==0.30.0
+ + rsa==4.9.1
+ + safetensors==0.7.0
+ + scipy==1.16.3
+ + send2trash==1.8.3
+ + sentencepiece==0.2.1
+ + sentry-sdk==2.46.0
+ + setuptools==80.9.0
+ + shtab==1.8.0
+ + simplejson==3.20.2
+ + six==1.17.0
+ + smmap==5.0.2
+ + soupsieve==2.8
+ + stack-data==0.6.3
+ + svgwrite==1.4.3
+ + sympy==1.14.0
+ + tensorstore==0.1.79
+ + termcolor==3.2.0
+ + terminado==0.18.1
+ + tinycss2==1.4.0
+ + tokenizers==0.21.4
+ + toml==0.10.2
+ + toolz==1.1.0
+ + torch==2.7.1
+ + torchcodec==0.5
+ + torchvision==0.22.1
+ + tornado==6.5.2
+ + tqdm==4.67.1
+ + tqdm-loggable==0.2
+ + traitlets==5.14.3
+ + transformers==4.53.2
+ + tree==0.2.4
+ + treescope==0.1.10
+ + triton==3.3.1
+ + typeguard==4.4.4
+ + typing-extensions==4.15.0
+ + typing-inspect==0.9.0
+ + typing-inspection==0.4.2
+ + tyro==0.9.35
+ + tzdata==2025.2
+ + uri-template==1.3.0
+ + urllib3==2.5.0
+ + virtualenv==20.35.4
+ + wadler-lindig==0.1.7
+ + wandb==0.23.0
+ + wcwidth==0.2.14
+ + webcolors==25.10.0
+ + webencodings==0.5.1
+ + websocket-client==1.9.0
+ + websockets==15.0.1
+ + werkzeug==3.1.4
+ + widgetsnbextension==4.0.15
+ + wrapt==2.0.1
+ + xxhash==3.6.0
+ + yarl==1.22.0
+ + zipp==3.23.0
+Resolved 196 packages in 1.48s
+   Building omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+   Building bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+Downloading h5py (4.5MiB)
+Downloading plotly (9.4MiB)
+Downloading llvmlite (53.7MiB)
+Downloading dash (7.6MiB)
+Downloading scikit-learn (9.3MiB)
+Downloading open3d (426.9MiB)
+Downloading numba (3.6MiB)
+Downloading lxml (5.0MiB)
+Downloading nltk (1.4MiB)
+      Built omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+      Built bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+ Downloaded nltk
+ Downloaded numba
+ Downloaded h5py
+ Downloaded lxml
+ Downloaded dash
+ Downloaded plotly
+ Downloaded scikit-learn
+ Downloaded llvmlite
+ Downloaded open3d
+Prepared 24 packages in 24.25s
+Uninstalled 2 packages in 1ms
+Installed 37 packages in 101ms
+ + addict==2.4.0
+ + aenum==3.1.16
+ + antlr4-python3-runtime==4.9.3
+ + bddl==3.7.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl)
+ - cffi==2.0.0
+ + cffi==1.17.1
+ + configargparse==1.7.1
+ + cryptography==46.0.0
+ + dash==3.3.0
+ + future==1.0.0
+ + graphviz==0.21
+ + gspread==6.2.1
+ + h5py==3.15.1
+ + hydra-core==1.3.2
+ + iniconfig==2.3.0
+ + jupytext==1.18.1
+ + llvmlite==0.45.1
+ + lxml==6.0.2
+ + mdit-py-plugins==0.5.0
+ + narwhals==2.12.0
+ + nltk==3.9.2
+ + numba==0.62.1
+ + omegaconf==2.3.0
+ + omnigibson==3.7.1 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson)
+ + open3d==0.19.0
+ - pillow==12.0.0
+ + pillow==11.0.0
+ + plotly==6.5.0
+ + pluggy==1.6.0
+ + progressbar==2.5
+ + pymeshlab==2022.2.post4
+ + pyquaternion==0.9.9
+ + pytest==9.0.1
+ + retrying==1.4.2
+ + rtree==1.4.1
+ + scikit-learn==1.7.2
+ + threadpoolctl==3.6.0
+ + transforms3d==0.4.2
+ + trimesh==4.10.0
+EXIT 0

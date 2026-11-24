@@ -1,0 +1,124 @@
+# Correlation-aware soft inpainting {#sec-m22}
+
+## Why this matters for the winning solution
+When the first 4 steps are forced to match, the remaining 26 should move *consistently*. If step 3 is nudged
+up, step 4 probably should be too. PiBehavior propagates the correction through the action correlation:
+$\delta_U = \Sigma_{UO}\Sigma_{OO}^{-1}\delta_O$ [VERIFIED_CODE · C-INP-003]{.claim}.
+
+## Learning objectives
+1. Derive the Gaussian conditional mean on a 4-D example.
+2. Implement the production inpainting loop, including the threshold and clipping.
+3. Verify the 960-vs-690 equivalence on the real matrix.
+4. Separate the two meanings of "soft".
+
+## Prerequisites
+@sec-m06, @sec-m10, @sec-m21.
+
+## Plain-English intuition
+Linear regression: if you know how the known numbers usually move with the unknown ones, a change in the
+known ones predicts a change in the unknown ones (transcript 62:24).
+
+## Everyday analogy
+Taking one end of a stretched rubber band and moving it: nearby points follow, distant ones less.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $O$ | inpainted indices (first 4 steps) |
+| $U$ | free indices |
+| $M = \Sigma_{UO}\Sigma_{OO}^{-1}$ | correction matrix [|U|, |O|] |
+| $z_O$ | the fixed noise on O (from the initial sample) |
+| $t^* = 0.3$ | release threshold |
+
+## Units and tensor shapes
+Code: |O| = 4 × 32 = 128, |U| = 832 (padded). Paper: 92 / 598. These are equivalent on the real dims (tested) [CONFLICT · C-INP-002]{.claim}.
+
+## Step-by-step mathematics
+1. Partition $\Sigma = \begin{bmatrix}\Sigma_{OO}&\Sigma_{OU}\\\Sigma_{UO}&\Sigma_{UU}\end{bmatrix}$.
+2. For a zero-mean Gaussian, $\mathbb{E}[x_U \mid x_O] = \Sigma_{UO}\Sigma_{OO}^{-1}x_O$.
+3. So a change $\delta_O$ predicts $\delta_U = M\delta_O$.
+4. Compute it with a solve, not an inverse: solve $(\Sigma_{OO} + \epsilon I)X = \Sigma_{UO}^\top$, then $M = X^\top$, with $\epsilon = 10^{-6}\max(\mathrm{mean\,diag}, 1)$.
+5. Per Euler step while $t_{new} > 0.3$:
+   * desired $x_O = (1-t)x_{0,O} + t z_O$
+   * $\delta_O$ = desired − current; **hard-set** $x_O$
+   * $\delta_U = M\delta_O$, added unless $\max|\delta_U| > 1$
+6. For $t \le 0.3$, no constraint. This is the "soft" release.
+
+## Hand-worked example
+4 dims: O = {0, 1}, U = {2, 3}, $\Sigma$ with $\Sigma_{OO} = I$, $\Sigma_{UO} = \begin{bmatrix}0.5&0\\0&0.9\end{bmatrix}$. Then $M = \Sigma_{UO}$.
+With $\delta_O = (0.2, -0.1)$, $\delta_U = (0.1, -0.09)$. Zero correction gives zero, and an identity $\Sigma$ gives zero.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.inpainting.correlated import correction_matrix
+S = np.eye(4); S[2, 0] = S[0, 2] = 0.5; S[3, 1] = S[1, 3] = 0.9
+M = correction_matrix(S, np.array([0, 1]), np.array([2, 3])); print(M.round(3), M @ np.array([0.2, -0.1]))
+```
+
+## Mapping to exact PiBehavior source
+* `_precompute_correction_matrix` L403–450, cached per (n_steps, dims).
+* `sample_actions` L921–1107: O/U construction, fixed $z_O$ from the correlated noise, the per-step correction, `time_new > TIME_THRESHOLD_INPAINT`, and `max_correction <= 1.0`.
+* The two meanings of "soft": the transcript says "we don't force them to match", while the code hard-sets O and stops only at $t \le 0.3$ [CONFLICT · C-INP-003]{.claim}.
+* Equivalence test on the real matrix: `tests/regression/test_real_inpainting.py`.
+
+## Interactive visual
+```{python}
+#| fig-cap: "REAL propagation: how a +1 correction on step 3 of left_arm_0 spreads to the 26 free steps (checkpoint 2, β=0.5)."
+#| fig-alt: "Line chart of the propagated correction across future timesteps for several action dims; the same joint decays slowly from about 0.5, other joints stay near zero."
+import json, plotly.graph_objects as go
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.inpainting.correlated import index_sets
+from behavior_course.math.cholesky import shrink
+p = REPO_ROOT / "data/samples/norm_stats_ckpt2/norm_stats.json"
+if p.exists():
+    Lr = np.array(json.loads(p.read_text())["norm_stats"]["actions"]["action_correlation_cholesky"]); S = shrink(Lr @ Lr.T, 0.5)
+    O, U = index_sets(4, 32, 30, 32); M = correction_matrix(S, O, U)
+    dO = np.zeros(len(O)); dO[list(O).index(3 * 32 + 7)] = 1.0; dU = M @ dO
+    full = np.zeros(960); full[U] = dU; full = full.reshape(30, 32)
+    f = go.Figure([go.Scatter(x=list(range(4, 30)), y=full[4:, d], name=n) for d, n in [(7, "left_arm_0"), (8, "left_arm_1"), (15, "right_arm_0"), (14, "left_gripper")]])
+    f.update_layout(height=320, xaxis_title="timestep", yaxis_title="propagated correction"); display(f)
+```
+
+## Common mistakes
+* Using the unshrunk Σ. Production uses the β-shrunk matrix (from `L_reg`).
+* An explicit inverse of an ill-conditioned $\Sigma_{OO}$.
+* Applying the correction at every step to $t = 0$, which removes the "soft" release.
+
+## Debugging
+Tests: zero → zero, identity → no U change, positive correlation → same sign, shape 598×92 / 832×128.
+
+## Checks for understanding
+1. Why are the padded dims' corrections exactly zero?
+2. What does the `max_correction` guard protect against?
+
+## Starter exercise
+`exercises/starter/ex22_inpaint.py`: implement `correction_matrix` with `scipy.linalg.solve`.
+
+## Progressive exercise
+Run `sample_with_inpainting` with a zero velocity and show that the prefix is matched exactly.
+
+## Challenge exercise
+In the historical env, call `PiBehavior.sample_actions` with `initial_actions` and compare its first 4 outputs with the targets.
+
+## Hints
+`exercises/hints/ex22.md`
+
+## Public tests
+`exercises/tests/test_ex22.py`
+
+## Instructor / reference tests
+`tests/unit/test_actions_inpaint_metrics.py::test_inpainting_regressions`, `tests/regression/test_real_inpainting.py`
+
+## Solution
+`exercises/solutions/ex22_inpaint.py`
+
+## Short quiz
+1. Threshold? *(0.3)*
+2. |O| in code? *(128)*
+
+## Source citations
+@solution_code; @larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- [x] All four regression properties tested. Real-matrix equivalence proven. Both "soft" meanings taught.

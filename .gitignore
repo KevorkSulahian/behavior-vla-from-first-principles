@@ -13,5 +13,8 @@ book/.quarto/
 book/_freeze/
 book/figures/
 book/**/*.quarto_ipynb
-experiments/results/*/
-!experiments/results/.gitkeep
+# videos and bulky eval outputs stay local
+*.mp4
+experiments/results/*/eval/videos/
+simulator/smoke/out/**/*.mp4
+historical/verification/*.npy

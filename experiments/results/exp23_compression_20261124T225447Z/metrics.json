@@ -1,0 +1,17 @@
+{
+  "by_kind": {
+    "nearest": {
+      "max_dev_from_true_path": 0.02529790138797114,
+      "mean_abs_jerk": 1192.2597247872407
+    },
+    "linear": {
+      "max_dev_from_true_path": 0.0014196465381238477,
+      "mean_abs_jerk": 95.9743405833993
+    },
+    "cubic": {
+      "max_dev_from_true_path": 4.858719880512785e-06,
+      "mean_abs_jerk": 90.73492946180373
+    }
+  },
+  "speedup": 1.3
+}

@@ -1,0 +1,1 @@
+Mixed-layer KV toy. Identity init reproduces baseline (asserted); learned coefficients plotted. SYNTHETIC.

@@ -1,0 +1,127 @@
+# Flow matching from first principles {#sec-m10}
+
+## Why this matters for the winning solution
+The action expert is a **velocity field**. At inference, PiBehavior starts from noise and takes 20 Euler steps
+to produce a 30×32 action chunk [VERIFIED_CODE · C-FLOW-004]{.claim}. Correlated noise (Module 17) and inpainting
+(Module 22) are both modifications of this loop.
+
+## Learning objectives
+1. Construct $x_t$ and the target velocity for one scalar pair by hand.
+2. Train a velocity network in 1-D and 2-D.
+3. Integrate an ODE with Euler steps.
+4. Use **PiBehavior's** time convention (t=1 noise, t=0 data) without sign errors.
+
+## Prerequisites
+@sec-m05, @sec-m07.
+
+## Plain-English intuition
+Pair every data point with a random noise point and draw a straight line between them. Train a network to
+predict, at any point on any line, which way to move. To generate, start at noise and follow the arrows.
+
+## Everyday analogy
+Sand dunes and wind. If you know the wind at every point (the vector field), you can trace where a grain
+released from anywhere will end up.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $a$ | data sample (action chunk) |
+| $\varepsilon$ | noise sample |
+| $t \in [0, 1]$ | flow time. **PiBehavior: t=1 noise, t=0 data** |
+| $x_t = t\varepsilon + (1-t)a$ | point on the straight path |
+| $u = dx_t/dt = \varepsilon - a$ | target velocity |
+| $v_\theta(x_t, t, o)$ | learned velocity, conditioned on observation $o$ |
+
+## Units and tensor shapes
+Production: $a, \varepsilon, x_t, v$ are [B, 30, 32] in normalised units. $t$ is [B].
+
+## Step-by-step mathematics
+1. Pick $a$ and $\varepsilon$, then form $x_t = t\varepsilon + (1-t)a$.
+2. Differentiate in $t$: $dx_t/dt = \varepsilon - a$. That is the regression target.
+3. Loss: $\mathbb{E}_{t, \varepsilon, a}\lVert v_\theta(x_t, t) - (\varepsilon - a)\rVert^2$. In code, `action_loss = jnp.square(v_t - u_t)`.
+4. At the optimum, $v^*(x, t) = \mathbb{E}[\varepsilon - a \mid x_t = x]$, the average direction of all lines through $x$.
+5. Sampling: $x \leftarrow x + \Delta t\,v(x, t)$ with $\Delta t = -1/N$, from $t = 1$ to $0$.
+6. Relation to Lipman et al. [@lipman2023flow]: they use $t=0$ for noise. Substituting $t \to 1-t$ flips the sign of $u$. The two are the same model.
+
+## Hand-worked example
+$a = 2$, $\varepsilon = -1$, $t = 0.25$: $x_t = 0.25\cdot(-1) + 0.75\cdot2 = 1.25$, and $u = -1 - 2 = -3$.
+Euler with 4 steps from $x = -1$: each step adds $(-0.25)(-3) = +0.75$, giving $-1 \to -0.25 \to 0.5 \to 1.25 \to 2$ ✓.
+The path is straight, so Euler is exact when the velocity is exact.
+
+## Code implementation
+```{python}
+import numpy as np, torch
+from behavior_course.flow import fm
+print(fm.interpolate(2.0, -1.0, 0.25), fm.target_velocity(2.0, -1.0))
+print([round(x, 2) for x in fm.euler_sample(lambda x, t, c: -3.0, -1.0, 4)])
+torch.manual_seed(0); rng = np.random.default_rng(0)
+data = torch.tensor(fm.two_moons(20000, rng), dtype=torch.float32)
+model = fm.VelocityMLP(2, hidden=128)
+hist = fm.train_fm(model, lambda n: (data[torch.randint(0, len(data), (n,))], None), lambda n: torch.randn(n, 2), steps=1500)
+print("final loss", round(np.mean(hist[-100:]), 3))
+```
+
+## Mapping to exact PiBehavior source
+* `compute_detailed_loss`: `x_t = time_expanded * noise + (1 - time_expanded) * actions` and `u_t = noise - actions` (L817–818) [VERIFIED_CODE · C-FLOW-001]{.claim}.
+* `sample_actions`: `dt = -1.0 / num_steps` and `x_t_new = x_t + dt * v_t`, looping while `time >= -dt/2`.
+* Training time: `jax.random.beta(1.5, 1) * 0.999 + 0.001` [VERIFIED_CODE · C-FLOW-002]{.claim}.
+* The code comments that this convention is "the opposite of the pi0 paper".
+
+## Interactive visual
+```{python}
+#| fig-cap: "Noise (t=1) flowing to the two-moons data (t=0) under the learned field. (SYNTHETIC)"
+#| fig-alt: "Animated scatter of 1000 points starting as a Gaussian blob and moving into two interleaved crescents."
+import plotly.graph_objects as go
+with torch.no_grad():
+    traj = fm.euler_sample(lambda x, t, c: model(x, t), torch.randn(1000, 2), 20)
+frames = [go.Frame(data=[go.Scatter(x=x[:, 0].numpy(), y=x[:, 1].numpy(), mode="markers", marker=dict(size=3))], name=f"t={1 - k / 20:.2f}") for k, x in enumerate(traj)]
+f = go.Figure(data=frames[0].data, frames=frames)
+f.update_layout(height=380, xaxis=dict(range=[-2, 3]), yaxis=dict(range=[-1.5, 1.5], scaleanchor="x"),
+    sliders=[dict(steps=[dict(method="animate", args=[[fr.name], dict(mode="immediate")], label=fr.name) for fr in frames])])
+f
+```
+
+## Common mistakes
+* Mixing time conventions. The velocity sign flips.
+* Integrating in the wrong direction (from 0 to 1 here).
+* Sampling $t$ uniformly when comparing against the production Beta(1.5, 1).
+
+## Debugging
+Test with a known velocity (the straight-line case): Euler must reproduce $a$ exactly.
+
+## Checks for understanding
+1. Derive $u$ from $x_t$.
+2. Why is Euler exact on a single straight path but not for a learned field?
+3. What is the mean of Beta(1.5, 1)? *(0.6, so training emphasises noisier times.)*
+
+## Starter exercise
+`exercises/starter/ex10_fm.py`: implement `fm_loss`.
+
+## Progressive exercise
+Train on a 1-D mixture of two Gaussians. Compare 2, 5 and 20 Euler steps.
+
+## Challenge exercise
+Re-derive the model under Lipman's convention and show the samplers produce the same distribution.
+
+## Hints
+`exercises/hints/ex10.md`
+
+## Public tests
+`exercises/tests/test_ex10.py`
+
+## Instructor / reference tests
+`tests/unit/test_flow.py`
+
+## Solution
+`exercises/solutions/ex10_fm.py`
+
+## Short quiz
+1. Production Euler steps? *(20)*
+2. Target velocity in PiBehavior's convention? *($\varepsilon - a$)*
+
+## Source citations
+@lipman2023flow; @solution_code; @larchenko2025behavior.
+
+## Acceptance criteria
+- [x] Scalar example exact. 2-D toy trained. Animated flow.
+- [x] Convention matches pinned code (claims C-FLOW-001/002).

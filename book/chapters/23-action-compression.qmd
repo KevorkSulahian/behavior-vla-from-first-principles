@@ -1,0 +1,99 @@
+# Action compression {#sec-m23}
+
+## Why this matters for the winning solution
+Episodes have a time limit (2× average demo duration). Executing the 26-step trajectory in 20 steps makes the
+robot 1.3× faster, nominally, which leaves more time to finish [VERIFIED_CODE · C-COMP-001]{.claim}.
+
+## Learning objectives
+1. Resample 26 → 20 points with nearest, linear and cubic interpolation.
+2. Compare position, velocity, acceleration and jerk.
+3. Know exactly which channels are scaled and when compression is disabled.
+
+## Prerequisites
+@sec-m02, @sec-m12.
+
+## Plain-English intuition
+Play the same dance 30% faster. Positions along the path stay the same. Velocity commands must be scaled up, or the robot falls behind.
+
+## Everyday analogy
+Watching a video at 1.3× speed.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $n_{exec} = 26$, $n_{steps} = 20$ | source and target lengths |
+| $r = 26/20 = 1.3$ | speed-up |
+
+## Units and tensor shapes
+[26, 23] in, [20, 23] out. Base velocities (dims 0–2) are multiplied by 1.3. Joint positions and grippers are not.
+
+## Step-by-step mathematics
+1. Source grid $0..25$. Target grid `linspace(0, 25, 20)`.
+2. Cubic `interp1d` per dim.
+3. Scale dims 0–2 by $r$, because they are velocities.
+4. Disable compression if either gripper's range over the 26 actions exceeds 0.2. Then execute 20 raw actions and keep 20..23 for inpainting.
+
+## Hand-worked example
+Target index $k = 1$ maps to source position $25/19 = 1.316$. Linear interpolation gives $a_1 + 0.316(a_2 - a_1)$.
+A base velocity of 0.2 m/s becomes 0.26 m/s.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.inpainting.correlated import compress, gripper_variation_high
+a = np.zeros((30, 23)); a[:, 0] = 0.2; a[:, 7] = np.linspace(0, 0.5, 30)
+c = compress(a); print(c.shape, c[0, 0], c[-1, 7].round(3), "≈ a[25,7] =", a[25, 7].round(3))
+a[:, 14] = np.linspace(-1, 1, 30); print("gripper moving → compression disabled:", gripper_variation_high(a))
+```
+
+## Mapping to exact PiBehavior source
+* `B1KPolicyWrapper._interpolate_actions` (L176–188): parity with ours is tested by executing the original source.
+* `act()` L247–275: `check_gripper_variation` (threshold 0.2, `correction_rules.py`), `compressed_actions[:, :3] *= compression_factor`.
+* Transcript 62:49–64:15 (DOT policy, Figure's Helix mentioned as related practice).
+
+## Interactive visual
+![26→20 resampling: nearest vs linear vs cubic, with derivatives (SYNTHETIC, exp23).](../figures/exp_compression.svg){fig-alt="Four panels of position, velocity, acceleration and jerk for three interpolation kinds; nearest shows spikes in jerk, cubic is smoothest."}
+
+Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linear 0.0014, cubic 5e-6. Mean |jerk| is 1192, 96 and 91 respectively.
+
+## Common mistakes
+* Scaling joint positions by 1.3, which overshoots.
+* Compressing during gripper motion, which can mis-time grasps (hence the guard).
+
+## Debugging
+Overlay compressed and original trajectories against "time × 1.3". They should coincide.
+
+## Checks for understanding
+1. Why are only dims 0–2 scaled?
+2. What happens to the inpainting tail when compression is off?
+
+## Starter exercise
+`exercises/starter/ex23_compress.py`: implement `compress`.
+
+## Progressive exercise
+Try ratios 1.1–1.6 and plot the deviation.
+
+## Challenge exercise
+Measure the q_score effect of compression on/off on real rollouts (Module 33 ablation K).
+
+## Hints
+`exercises/hints/ex23.md`
+
+## Public tests
+`exercises/tests/test_ex23.py`
+
+## Instructor / reference tests
+`tests/regression/test_upstream_parity.py::test_interpolate_matches_wrapper`
+
+## Solution
+`exercises/solutions/ex23_compress.py`
+
+## Short quiz
+1. Speed-up? *(1.3×)*
+2. Gripper threshold? *(0.2)*
+
+## Source citations
+@solution_code; @transcript.
+
+## Acceptance criteria
+- [x] Parity with original interpolation. Derivative analysis. Guard conditions documented.

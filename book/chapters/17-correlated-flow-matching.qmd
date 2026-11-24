@@ -1,0 +1,153 @@
+# Correlated flow matching (flagship) {#sec-m17}
+
+## Why this matters for the winning solution
+This is the authors' central argument (transcript 29:01–45:29). Actions within a chunk are extremely
+correlated in time. A denoiser fed **independent** noise can recover much of the action by *smoothing* $x_t$,
+without looking at the cameras: a shortcut. Sampling the noise with the actions' own correlation removes
+the shortcut [VERIFIED_CODE · C-CORR-003, C-CORR-004]{.claim}.
+
+## Learning objectives
+1. Reproduce the video's synthetic 0.9999-correlation shortcut and quantify it.
+2. Show that correlated noise removes it.
+3. Read the real 690 (960) matrix block by block.
+4. Run a controlled β ablation (toy) and interpret it honestly.
+
+## Prerequisites
+@sec-m05, @sec-m06, @sec-m10.
+
+## Plain-English intuition
+Independent noise is fizz and the action is a smooth swell. To separate them you don't need to know what the
+robot sees, you just blur away the fizz. If the noise is *also* a smooth swell, blurring can't tell the two
+apart, so the model has to look at the observation.
+
+## Everyday analogy
+Hearing a hum under static: easy to pick out. A hum under other hums: you need to know which song you expect.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $\rho$ | adjacent-step correlation |
+| $\Sigma$ | 690×690 (960 stored) action correlation |
+| $\beta$ | shrinkage, production 0.5 |
+| $\hat a_{\text{smooth}}(x_t)$ | the observation-free shortcut estimate |
+
+## Units and tensor shapes
+Flat index $= 32t + d$ (code layout, t-major). $\Sigma$ is [960, 960] with 30×30 blocks of [32, 32].
+Diagonal blocks are the same-time cross-joint correlations. Off-diagonal block $(t, t')$ is the correlation between time $t$ and $t'$.
+
+## Step-by-step mathematics
+**Part 1 (video's toy).** 1 dim, H = 30, AR(1) with $\rho = 0.9999$, so the action is nearly constant across the chunk. $x_t = t\varepsilon + (1-t)a$ with white $\varepsilon$. The chunk mean of $x_t$ ≈ $(1-t)\bar a + t\bar\varepsilon$, and $\bar\varepsilon$ has variance $1/30$. So $\hat a = \mathrm{mean}(x_t)/(1-t)$ recovers $a$ with error variance $\approx \frac{t^2}{30(1-t)^2}$, which is small for $t \le 0.5$.
+
+**Part 2.** Lower $\rho$ (0.99, 0.9). The chunk is less constant, but low-pass filtering still extracts the signal.
+
+**Part 3.** Use $\varepsilon \sim$ the same AR(1). Now $\bar\varepsilon$ has variance close to 1, the shortcut's error is close to the prior variance, and the model must use the observation.
+
+**Part 4.** Production: $\Sigma$ estimated from standardised delta chunks (Module 05).
+
+**Part 5.** $\Sigma_{reg} = 0.5\Sigma + 0.5I$. Real $\lambda_{\min}$ goes from ≈1e-6 to ≥ 0.5 [VERIFIED_CHECKPOINT · C-CORR-005]{.claim}.
+
+**Part 6.** $\varepsilon = Lz$ with $LL^\top = \Sigma_{reg}$.
+
+**Part 7.** $x_t = t\varepsilon + (1-t)a$, with t=1 as noise (verified against the code).
+
+## Hand-worked example
+$\rho \to 1$, H = 30, $t = 0.5$, white noise: error variance $\approx 0.25/(30\cdot0.25) = 0.033$, against a prior variance of 1. Measured: **0.034** (independent) vs **0.52** (correlated) [`exp17a`].
+
+## Code implementation
+```{python}
+from behavior_course.flow.fm import shortcut_mse
+for corr in (False, True):
+    print("correlated noise" if corr else "independent noise", shortcut_mse(0.9999, 0.5, corr))
+```
+
+## Mapping to exact PiBehavior source
+| Part | Code |
+|---|---|
+| estimate Σ | `compute_norm_stats.py` L262–372 (C-CORR-002) |
+| shrink, factor | `PiBehavior.load_correlation_matrix` L335–355 (C-CORR-003) |
+| sample | `generate_correlated_noise` L396–401 (C-CORR-004) |
+| interpolate | `process_one_flow_sample` L813–818 (C-FLOW-001) |
+| dims | 960 padded, 660 non-trivial (C-CORR-001, **CONFLICT** with "690") |
+
+## Interactive visual
+![Shortcut MSE across ρ and t, independent vs correlated noise (SYNTHETIC, exp17a).](../figures/exp_shortcut.svg){fig-alt="Three panels for rho 0.9, 0.99, 0.9999 showing shortcut MSE versus flow time; solid independent-noise curves are far lower than dashed correlated-noise curves at small t."}
+
+![Real 690-dim correlation, checkpoint 2 (REAL).](../figures/real_action_correlation.svg){fig-alt="Heatmap of real action correlation and temporal decay curves."}
+
+```{python}
+#| fig-cap: "Explore the REAL matrix: pick a dim pair to see its 30×30 temporal block."
+#| fig-alt: "Heatmaps of 30 by 30 temporal correlation blocks for several dimension pairs from the real checkpoint matrix."
+import json, numpy as np, plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from behavior_course.data.provenance import REPO_ROOT
+p = REPO_ROOT / "data/samples/norm_stats_ckpt2/norm_stats.json"
+if p.exists():
+    Lr = np.array(json.loads(p.read_text())["norm_stats"]["actions"]["action_correlation_cholesky"]); S = Lr @ Lr.T
+    pairs = [(7, 7, "left_arm_0 × itself"), (14, 14, "left_gripper × itself"), (7, 15, "left_arm_0 × right_arm_0"), (0, 2, "base vx × base yaw")]
+    f = make_subplots(1, 4, subplot_titles=[c for *_, c in pairs])
+    for k, (a, b, _) in enumerate(pairs):
+        f.add_trace(go.Heatmap(z=S[np.ix_(np.arange(30) * 32 + a, np.arange(30) * 32 + b)], zmin=-1, zmax=1, colorscale="RdBu_r", showscale=k == 3), 1, k + 1)
+    f.update_yaxes(autorange="reversed"); f.update_layout(height=300); display(f)
+```
+
+### Ablation (toy, SYNTHETIC, 3 seeds, identical everything except noise covariance; `exp17b`)
+![β ablation on the synthetic conditional chunk task.](../figures/exp_beta_ablation.svg){fig-alt="Two bar charts: sample error is similar across noise settings; conditioning dependence at t=0.9 is similar, while the table shows strong growth at t=0.3."}
+
+| noise | sample MSE to true mean | observation dependence at t=0.3 | at t=0.6 |
+|---|---|---|---|
+| independent | 0.089 ± 0.002 | 1.93 ± 0.04 | 1.16 |
+| β = 0.25 | 0.091 ± 0.003 | 6.66 ± 0.09 | 2.18 |
+| β = 0.5 | 0.088 ± 0.002 | 8.94 ± 0.17 | 2.39 |
+| β = 0.75 | 0.087 ± 0.002 | 10.52 ± 0.18 | 2.53 |
+| β = 1.0 | 0.076 ± 0.001 | 10.34 ± 0.04 | 2.79 |
+
+*Observation dependence* = $\mathbb{E}\lVert v(x_t, c) - v(x_t, c')\rVert^2 / \mathbb{E}\lVert v\rVert^2$ when the observation is swapped.
+**Interpretation (toy only):** with correlated noise the learned field relies 3–5× more on the observation at
+mid-to-low $t$, consistent with the shortcut argument. Final sample quality is nearly unchanged here because the
+toy's observation is clean and low-dimensional. Nothing in this table is a statement about PiBehavior on BEHAVIOR
+[PROPOSED_ABLATION / TOY_ANALOGUE]{.claim}.
+
+## Common mistakes
+* Using the code's t-major flat layout as d-major, which scrambles the blocks.
+* Skipping shrinkage on a near-singular empirical matrix.
+* Claiming the 0.9999 number is measured. It is a didactic value [TOY_ANALOGUE · C-TOY-001]{.claim}.
+
+## Debugging
+Sample 10k chunks of $\varepsilon$ and check that `np.corrcoef` ≈ $\Sigma_{reg}$. Off-diagonals should be about half the data's correlations.
+
+## Checks for understanding
+1. Why does smoothing recover the action under white noise?
+2. Why does β = 0 reduce to independent noise?
+3. Why is the real matrix 960 and not 690 in code?
+
+## Starter exercise
+`exercises/starter/ex17_shortcut.py`: compute the shortcut MSE for one setting.
+
+## Progressive exercise
+Plot the shortcut's error against the theory $t^2/(30(1-t)^2)$ for $\rho \to 1$.
+
+## Challenge exercise
+Repeat `exp17b` with a high-dimensional, noisy observation where the shortcut should actually hurt sample quality.
+
+## Hints
+`exercises/hints/ex17.md`
+
+## Public tests
+`exercises/tests/test_ex17.py`
+
+## Instructor / reference tests
+`tests/unit/test_flow.py::test_shortcut_weaker_with_correlated_noise`, `tests/regression/test_real_norm_stats.py`
+
+## Solution
+`exercises/solutions/ex17_shortcut.py`
+
+## Short quiz
+1. Production β? *(0.5)*
+2. Real adjacent correlation of a gripper dim? *(≈ 0.999)*
+
+## Source citations
+@transcript; @larchenko2025behavior; @solution_code.
+
+## Acceptance criteria
+- [x] Parts 1–7 covered. Shortcut quantified. Real matrix explored.
+- [x] Controlled toy ablation with seeds, raw results in `experiments/results/exp17b_*`.

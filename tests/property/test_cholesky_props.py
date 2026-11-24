@@ -7,7 +7,7 @@ from behavior_course.math.linalg import is_positive_definite
 
 
 @settings(max_examples=40, deadline=None)
-@given(n=st.integers(2, 8), beta=st.floats(0.01, 1.0), seed=st.integers(0, 10_000))
+@given(n=st.integers(2, 8), beta=st.floats(0.01, 0.99), seed=st.integers(0, 10_000))
 def test_shrunk_correlation_is_spd_and_factorisable(n, beta, seed):
     rng = np.random.default_rng(seed)
     X = rng.normal(size=(max(n - 1, 1), n))  # fewer samples than dims -> singular estimate
@@ -16,7 +16,10 @@ def test_shrunk_correlation_is_spd_and_factorisable(n, beta, seed):
     np.fill_diagonal(C, 1.0)
     S = CH.shrink(C, beta)
     assert np.allclose(S, S.T)
-    if beta < 1.0:
+    # Exact property: lambda_min(S) >= 1 - beta (C has eigenvalues >= 0). Hypothesis originally found
+    # beta = 1 - 1e-16, where this margin is below float precision -> we test beta <= 0.99 (numerics lesson).
+    assert np.linalg.eigvalsh(S).min() >= (1 - beta) - 1e-9
+    if True:
         assert is_positive_definite(S)
         L = np.linalg.cholesky(S)
         assert np.allclose(L @ L.T, S, atol=1e-8)

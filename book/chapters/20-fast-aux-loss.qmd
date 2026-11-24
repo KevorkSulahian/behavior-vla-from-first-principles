@@ -1,0 +1,115 @@
+# FAST auxiliary loss and total loss {#sec-m20}
+
+## Why this matters for the winning solution
+Three objectives compete for the same VLM: action flow matching (weight 1), stage cross-entropy (0.1) and FAST
+cross-entropy (0.05) [VERIFIED_CODE · C-LOSS-001]{.claim}. The weights decide what the shared representation is
+good at.
+
+## Learning objectives
+1. Assemble $L_{total}$ exactly as the code does.
+2. Explain the effect of the weights and the per-term scales.
+3. Explain why FAST uses global quantile normalisation.
+4. Know the knowledge-insulation conflict.
+
+## Prerequisites
+@sec-m11, @sec-m14, @sec-m19.
+
+## Plain-English intuition
+A student preparing for three exams with one brain. The weights say how many study hours each exam gets.
+
+## Everyday analogy
+A recipe that balances salt, sugar and acid. A small amount of a strong flavour (FAST CE ≈ several nats) can dominate a large amount of a mild one (action MSE ≈ 0.1–1).
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $L_{act}$ | mean over B, H, D of $(v - u)^2$, averaged over K samples |
+| $L_{stage}$ | CE over the 15 masked logits |
+| $L_{FAST}$ | token CE averaged over valid FAST tokens |
+| $\lambda_s = 0.1$, $\lambda_f = 0.05$ | weights (shipped config) |
+
+## Units and tensor shapes
+All losses are per-example [B] before the mean. `losses["total_loss"]` is [B]-shaped and averaged by the trainer.
+
+## Step-by-step mathematics
+1. $L_{total} = L_{act} + \lambda_s L_{stage} + \lambda_f L_{FAST}$ (paper Eq. 12, code L901).
+2. In code, $\lambda_s L_{stage}$ and $\lambda_f L_{FAST}$ are **scalars** (batch means) added to the per-example $L_{act}$.
+3. The stage loss is only added when `train=True`.
+4. Gradient flow: $L_{FAST}$ and $L_{stage}$ reach the VLM. $L_{act}$ reaches the expert, the KV transform, **and** the VLM, because knowledge insulation is off in the shipped config [CONFLICT · C-LOSS-002]{.claim}.
+
+## Hand-worked example
+$L_{act} = 0.40$, $L_{stage} = 0.30$, $L_{FAST} = 2.0$: total $= 0.40 + 0.03 + 0.10 = 0.53$. FAST contributes more than the stage loss despite its smaller weight.
+
+## Code implementation
+```{python}
+import torch
+def total_loss(l_act, l_stage, l_fast, ws=0.1, wf=0.05): return l_act + ws * l_stage.mean() + wf * l_fast.mean()
+print(total_loss(torch.tensor([0.4]), torch.tensor([0.3]), torch.tensor([2.0])))
+```
+
+## Mapping to exact PiBehavior source
+* `compute_detailed_loss`: `fast_loss_value = fast_loss_weight * mean(fast_loss)` (L771), `subtask_loss_value = subtask_loss_weight * mean(...)` (L898), `total_loss` (L901).
+* Weights: training config `fast_loss_weight=0.05` (the class default is 0.1) and `subtask_loss_weight=0.1`. The paper says 0.05 was "reduced from 0.1 after initial training".
+* FAST global quantile normalisation: `TokenizeFASTActions` (C-FAST-001).
+
+## Interactive visual
+```{python}
+#| fig-cap: "Toy multitask-loss experiment: shared trunk, two heads; changing the auxiliary weight trades off the main task. (SYNTHETIC)"
+#| fig-alt: "Line plot of main-task and auxiliary-task test error against auxiliary loss weight on a log axis."
+import torch.nn as nn, numpy as np, plotly.graph_objects as go
+def run(w):
+    torch.manual_seed(0); trunk = nn.Sequential(nn.Linear(4, 16), nn.ReLU()); h1, h2 = nn.Linear(16, 1), nn.Linear(16, 3)
+    opt = torch.optim.Adam([*trunk.parameters(), *h1.parameters(), *h2.parameters()], 1e-2)
+    for _ in range(600):
+        x = torch.randn(256, 4); y1 = (x[:, :2] ** 2).sum(1, keepdim=True); y2 = (x[:, 2] > 0).long() + (x[:, 3] > 0).long()
+        f = trunk(x); loss = ((h1(f) - y1) ** 2).mean() + w * nn.functional.cross_entropy(h2(f), y2)
+        opt.zero_grad(); loss.backward(); opt.step()
+    x = torch.randn(4000, 4); f = trunk(x)
+    return float(((h1(f) - (x[:, :2] ** 2).sum(1, keepdim=True)) ** 2).mean()), float((h2(f).argmax(1) != (x[:, 2] > 0).long() + (x[:, 3] > 0).long()).float().mean())
+ws = [0, 0.01, 0.05, 0.1, 0.5, 2, 10]; r = np.array([run(w) for w in ws])
+go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:, 1], name="aux error", yaxis="y2")]).update_layout(
+    xaxis_type="log", height=300, yaxis2=dict(overlaying="y", side="right"))
+```
+
+## Common mistakes
+* Comparing the weights without comparing the loss scales.
+* Assuming knowledge insulation was on because the class default says True.
+
+## Debugging
+Log each loss term separately. Production logs per-joint action losses (`action_loss_left_arm_3`, …).
+
+## Checks for understanding
+1. Which loss term trains the stage head?
+2. Which terms update the VLM in the shipped config?
+
+## Starter exercise
+`exercises/starter/ex20_loss.py`: implement `total_loss`.
+
+## Progressive exercise
+Plot the per-term gradient norms at the shared trunk for each weight.
+
+## Challenge exercise
+Reproduce the knowledge-insulation variant in the toy (stop-gradient on the trunk for the main loss) and compare.
+
+## Hints
+`exercises/hints/ex20.md`
+
+## Public tests
+`exercises/tests/test_ex20.py`
+
+## Instructor / reference tests
+smoke check `B_config` in `historical/verification/smoke_checkpoint_4.json`
+
+## Solution
+`exercises/solutions/ex20_loss.py`
+
+## Short quiz
+1. FAST weight in the shipped config? *(0.05)*
+2. Is knowledge insulation enabled in the shipped config? *(No.)*
+
+## Source citations
+@solution_code; @larchenko2025behavior.
+
+## Acceptance criteria
+- [x] Values verified from code **and** from the loaded config (smoke test B).
+- [x] Toy multitask trade-off.

@@ -1,0 +1,101 @@
+# Mixed-layer KV-cache attention {#sec-m18}
+
+## Why this matters for the winning solution
+In π0.5, action-expert layer $\ell$ reads VLM layer $\ell$ only. PiBehavior lets every expert layer read a
+**learned linear mixture** of all 18 VLM layers' keys and values, initialised to the identity so training starts
+exactly at π0.5 behaviour [VERIFIED_CODE · C-KV-001]{.claim}.
+
+## Learning objectives
+1. Write $K'_d = \sum_s W^K_{ds}K_s + b^K_d$ (and the same for V) and implement it.
+2. Prove numerically that identity init plus zero bias is an exact no-op.
+3. Train a tiny analogue and read the learned coefficients.
+
+## Prerequisites
+@sec-m08, @sec-m09.
+
+## Plain-English intuition
+Each expert layer gets a mixing desk with 18 sliders, one per VLM layer. All sliders start at "only my own
+layer". Training may push some up and others down.
+
+## Everyday analogy
+A sound engineer who starts every track from the original mix and only gently re-balances it.
+
+## Notation dictionary
+| Symbol | Shape | Meaning |
+|---|---|---|
+| $K_s, V_s$ | [B, T, 1, 256] | VLM layer $s$ keys/values (1 KV head) |
+| $W^K, W^V$ | [18, 18] | mixing coefficients (dest × src), separate for K and V |
+| $b^K_d, b^V_d$ | [1, 256] | per-dest-layer bias |
+
+## Units and tensor shapes
+`cache_k`: [18, B, T, 1, 256]. Parameters added: 2 × 18 × 18 + 2 × 18 × 1 × 256 = 648 + 9216 = 9,864. That is tiny next to ~3B.
+
+## Step-by-step mathematics
+1. `einsum('ds,sbtkh->dbtkh', W, K)` computes $K'_{d} = \sum_s W_{ds}K_s$ for every batch, token, head and channel.
+2. Add $b_d$, broadcast over batch and tokens.
+3. With $W = I$ and $b = 0$: $K'_d = K_d$, an exact no-op.
+4. Order matters: the transform is applied **after** the (optional) stop-gradient, so it always receives gradients. The training config sets knowledge insulation off [CONFLICT · C-LOSS-002]{.claim}.
+
+## Hand-worked example
+3 layers with $K_s = s$ (scalars 0, 1, 2) and $W = \begin{bmatrix}0&0&1\\0&1&0\\1&0&0\end{bmatrix}$ give $K' = (2, 1, 0)$, a reversed layer order. The test `test_kvmix_mixes_layers` checks this.
+
+## Code implementation
+```{python}
+import torch
+from behavior_course.attention.core import KVMix
+k, v = torch.randn(18, 2, 5, 1, 256), torch.randn(18, 2, 5, 1, 256)
+m = KVMix(18, 1, 256); k2, v2 = m(k, v)
+print("identity init exact:", torch.equal(k2, k) and torch.equal(v2, v), " params:", sum(p.numel() for p in m.parameters()))
+```
+
+## Mapping to exact PiBehavior source
+* `class KVCacheTransform` (pi_behavior.py L35–90). The einsum string is identical (tested by a source assertion).
+* Applied in `compute_detailed_loss` (L803) and `sample_actions` (L1025–1026) to the full prefix cache.
+* Transcript 54:22–54:53: identity init, and "these weights didn't deviate … too much".
+
+## Interactive visual
+![Learned K/V mixing coefficients in the toy (SYNTHETIC, exp18).](../figures/exp_kvmix_coeffs.svg){fig-alt="Two 3 by 3 heatmaps of learned mixing coefficients, close to identity with small off-diagonal weights."}
+
+Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Learned coefficients stay near the identity, mirroring the transcript's remark. The real checkpoint's coefficients can be read from `params` (`kv_transform`) in the historical env. See the challenge exercise.
+
+## Common mistakes
+* Sharing one coefficient matrix for K and V. Production uses separate ones.
+* Initialising randomly, which destroys the pretrained alignment at step 0.
+
+## Debugging
+Run the identity-init regression test whenever the module changes.
+
+## Checks for understanding
+1. Why must the init be identity rather than uniform averaging?
+2. How many extra parameters are there?
+
+## Starter exercise
+`exercises/starter/ex18_kvmix.py`: implement the forward pass with `einsum`.
+
+## Progressive exercise
+Prove the no-op property algebraically for any input.
+
+## Challenge exercise
+Load checkpoint 4 params in the historical env, extract `kv_transform/k_coeffs`, and plot the real 18×18 heatmap.
+
+## Hints
+`exercises/hints/ex18.md`
+
+## Public tests
+`exercises/tests/test_ex18.py`
+
+## Instructor / reference tests
+`tests/unit/test_attention.py::test_kvmix_identity_is_noop`, `tests/regression/test_upstream_parity.py::test_kv_einsum_string`
+
+## Solution
+`exercises/solutions/ex18_kvmix.py`
+
+## Short quiz
+1. Shape of `k_coeffs`? *(18×18)*
+2. Value at init? *(Identity.)*
+
+## Source citations
+@solution_code; @transcript; @larchenko2025behavior.
+
+## Acceptance criteria
+- [x] Identity regression test. Toy trained and coefficients plotted.

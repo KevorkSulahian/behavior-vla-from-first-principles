@@ -1,0 +1,10 @@
+K:
+- 1
+- 2
+- 4
+- 8
+- 15
+batch: 64
+train_steps: 600
+reps: 25
+device: cuda

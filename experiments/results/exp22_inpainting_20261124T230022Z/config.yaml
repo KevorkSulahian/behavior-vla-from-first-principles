@@ -1,0 +1,6 @@
+chunks: 12
+steps: 3000
+beta: 0.5
+exec: 26
+keep: 4
+device: cuda

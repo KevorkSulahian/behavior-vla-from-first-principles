@@ -1,0 +1,124 @@
+# Transformers from first principles {#sec-m08}
+
+## Why this matters for the winning solution
+PiBehavior is two transformers sharing one attention computation: PaliGemma (Gemma 2B + SigLIP) and a 300M
+action expert. Its custom tricks are all statements about attention: the attention mask (Module 15), the KV
+cache reuse for 15 flow samples (Module 19), and mixed-layer KV (Module 18).
+
+## Learning objectives
+1. Compute single-head attention for 3 tokens by hand.
+2. Build causal, bidirectional and block ("prefix-LM") masks.
+3. Implement multi-head attention, a pre-norm block, and a tiny transformer.
+4. Show that a KV cache gives the same output as recomputing.
+
+## Prerequisites
+@sec-m04, @sec-m05.
+
+## Plain-English intuition
+Each token asks a question (query), advertises what it contains (key), and holds content (value).
+Attention scores every query against every key, turns the scores into weights with softmax, and mixes
+the values with those weights.
+
+## Everyday analogy
+At a library desk, you (query) compare your request with every book's catalogue card (key), then read a
+blend of the books (values), weighted by how well each card matched.
+
+## Notation dictionary
+| Symbol | Shape | Meaning |
+|---|---|---|
+| $X$ | [T, d] | token embeddings |
+| $Q = XW_Q$, $K = XW_K$, $V = XW_V$ | [T, $d_k$] | queries, keys, values |
+| $S = QK^\top/\sqrt{d_k}$ | [T, T] | scores |
+| $M$ | [T, T] bool | mask (True = allowed) |
+| $A = \mathrm{softmax}(S + \log M)$ | [T, T] | weights (rows sum to 1) |
+
+## Units and tensor shapes
+Production: Gemma-2B width 2048, 18 layers, 8 heads, 1 KV head (GQA), head dim 256. Image tokens are 3 × 256.
+The KV cache is [layers, B, T, kv_heads, head_dim] (`KVCacheTransform` docstring).
+
+## Step-by-step mathematics
+Tokens: $q_1 = k_1 = (1, 0)$, $q_2 = k_2 = (0, 1)$, $q_3 = k_3 = (1, 1)$. Values: $v_i = k_i$. $d_k = 2$.
+
+1. $QK^\top$ = $\begin{bmatrix}1&0&1\\0&1&1\\1&1&2\end{bmatrix}$.
+2. Divide by $\sqrt2$: $\begin{bmatrix}.71&0&.71\\0&.71&.71\\.71&.71&1.41\end{bmatrix}$.
+3. Causal mask: row 1 keeps only col 1, and row 2 keeps cols 1–2.
+4. Softmax, row 1: $[1, 0, 0]$. Row 2: $e^{0}, e^{.71}$, normalised to $[.33, .67, 0]$.
+5. Output row 2: $.33\,v_1 + .67\,v_2 = (.33, .67)$.
+
+Block mask (openpi `make_attn_mask`): with `ar_mask` = [F, F, T, F], the cumulative sums are [0, 0, 1, 1]. Token $i$ may attend to $j$ iff $\mathrm{cum}_j \le \mathrm{cum}_i$. Tokens 1–2 form a bidirectional block. Tokens 3–4 see everything, and each other.
+
+## Hand-worked example
+See above. Verify: `attention_np` on these numbers gives row-2 weights [0.330, 0.670, 0].
+
+## Code implementation
+```{python}
+import numpy as np, torch
+from behavior_course.attention.core import attention_np, causal_mask, make_attn_mask, TinyTransformer
+Q = np.array([[1., 0], [0, 1], [1, 1]])
+out, w = attention_np(Q, Q, Q, causal_mask(3)); print(w.round(3))
+print(make_attn_mask(np.ones((1, 4), bool), np.array([0, 0, 1, 0], bool))[0].astype(int))
+model = TinyTransformer(vocab=10); print(model(torch.randint(0, 10, (2, 7))).shape)
+```
+
+## Mapping to exact PiBehavior source
+* `make_attn_mask` is openpi's (`openpi/src/openpi/models/pi0.py`). Our NumPy port is **tested against the original source** (`tests/regression/test_upstream_parity.py`) [VERIFIED_CODE · C-MASK-001]{.claim}.
+* The KV cache: `compute_detailed_loss` runs the prefix once, keeps `kv_cache`, and runs the action expert 15 times on it.
+
+## Interactive visual
+```{python}
+#| fig-cap: "Toggle ar_mask entries and see the attention pattern (rows attend to columns)."
+#| fig-alt: "Heatmaps of attention masks for four ar_mask patterns: all-false bidirectional, all-true causal, and two block patterns."
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+pats = {"all False": [0]*6, "all True (causal)": [1]*6, "[F,F,T,F,T,F]": [0,0,1,0,1,0], "[F,F,F,T,T,T]": [0,0,0,1,1,1]}
+fig = make_subplots(1, 4, subplot_titles=list(pats))
+for k, (n, p) in enumerate(pats.items()):
+    fig.add_trace(go.Heatmap(z=make_attn_mask(np.ones((1, 6), bool), np.array(p, bool))[0].astype(int), showscale=False, colorscale="Blues"), 1, k + 1)
+fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
+```
+
+## Common mistakes
+* Forgetting $1/\sqrt{d_k}$, which makes softmax over-saturate.
+* Masking with 0 instead of $-\infty$, so masked tokens still get weight.
+* Confusing "row attends to column" with the reverse.
+
+## Debugging
+Assert that rows of $A$ sum to 1 and that masked entries are exactly 0. Compare with `torch.nn.functional.scaled_dot_product_attention`.
+
+## Checks for understanding
+1. What does `ar_mask=True` mean in openpi?
+2. Why does a KV cache not change the result?
+3. What shape is the production KV cache?
+
+## Starter exercise
+`exercises/starter/ex08_attention.py`: implement `attention_np`.
+
+## Progressive exercise
+Add multi-head splitting and check it against `MultiHeadAttention`.
+
+## Challenge exercise
+Implement grouped-query attention (1 KV head shared by 8 query heads) and count the memory saved.
+
+## Hints
+`exercises/hints/ex08.md`
+
+## Public tests
+`exercises/tests/test_ex08.py`
+
+## Instructor / reference tests
+`tests/unit/test_attention.py`, `tests/regression/test_upstream_parity.py::test_make_attn_mask_matches_openpi`
+
+## Solution
+`exercises/solutions/ex08_attention.py`
+
+## Short quiz
+1. Rows of the attention-weight matrix sum to? *(1)*
+2. ar_mask all True gives which mask? *(causal)*
+
+## Source citations
+@solution_code.
+
+## Acceptance criteria
+- [x] Hand attention reproduced and tested.
+- [x] Mask port matches the original openpi source.
+- [x] KV-cache equivalence tested.

@@ -1,0 +1,115 @@
+# Gripper-retry heuristic {#sec-m16}
+
+## Why this matters for the winning solution
+Dexterity is the dominant failure, about one third of failures [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. A failed
+grasp leaves the gripper closed on nothing, a state the demos almost never show, so the policy freezes. The
+authors' rule reopens the gripper. The paper reports a **2.2× q-score gain on a subset of 13 tasks × 3 episodes**.
+Note that scope before quoting the number [VERIFIED_PRIMARY_DOC · C-GRIP-002]{.claim}.
+
+## Learning objectives
+1. State the rule as spoken, as written in the paper, and as **implemented**.
+2. Explain why it works: missing support in the demonstrations, not a better policy.
+3. Simulate the retry effect in a toy and see when it helps.
+
+## Prerequisites
+@sec-m03, @sec-m14.
+
+## Plain-English intuition
+If your hand is clenched in a fist but the recipe never has a clenched fist at this step, you probably missed the cup. Open and try again.
+
+## Everyday analogy
+A vending machine that is stuck: everybody knows to press "return coins" and try again, but nobody demonstrated that to the robot.
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $g_L, g_R$ | gripper state in [−1, 1] (−1 closed) |
+| $\theta_c = -0.98$ | "closed" threshold in the code |
+| ALWAYS_OPEN_* | tasks where a closed gripper is always an error |
+| MIN_STAGE_FOR_CLOSURE | earliest stage at which closing is legitimate |
+
+## Units and tensor shapes
+State [23]. Actions [30, 23]. When the rule fires, **all 30 actions** are replaced by the current state, with the offending gripper set to +1.
+
+## Step-by-step mathematics
+Implemented rule (`general_gripper_correction`), per gripper:
+
+* If $g < -0.98$ (closed):
+  * If the task is in ALWAYS_OPEN for that side, reopen.
+  * Else if the task is in MIN_STAGE_FOR_CLOSURE and $s <$ min stage, reopen.
+  * Right gripper, tasks 38/39 (spraying): never reopen.
+
+Task-specific rule (radio, task 0): if $s = 4$ (its final stage), set $s \leftarrow 2$, and maybe reopen grippers. This fires every time stage 4 is reached, with no success check [CONFLICT · C-STAGE-006]{.claim}.
+
+Toy model: with grasp success probability $p$ and $n$ retries, $P(\text{success}) = 1 - (1-p)^n$. For $p = 0.4$: one attempt gives 0.40, five give 0.92, a 2.3× gain. The *size* of the gain depends entirely on $p$.
+
+## Hand-worked example
+Task 1 (picking_up_trash, left in ALWAYS_OPEN), state $g_L = -1.0$: closed, so reopen. The output actions are `tile(state)` with column 14 set to 1.0, and the stage is unchanged.
+
+## Code implementation
+```{python}
+import numpy as np
+from behavior_course.system2.gripper import load_production_rules, GraspRetryToy
+R = load_production_rules()  # the ORIGINAL pinned file, imported directly (pure numpy)
+state = np.zeros(23); state[14] = -1.0
+out, stage = R.apply_correction_rules(1, 3, state, np.random.randn(30, 23))
+print("stage", stage, "left gripper cmd", out[0, 14], "others zeroed to state:", np.allclose(out[:, :14], 0))
+print("radio stage 4 ->", R.apply_correction_rules(0, 4, np.zeros(23), np.zeros((30, 23)))[1])
+toy = GraspRetryToy(0.4, np.random.default_rng(0))
+print("toy success: no retry %.2f, retry %.2f" % (toy.success_rate(False), toy.success_rate(True)))
+```
+
+## Mapping to exact PiBehavior source
+* `src/b1k/shared/correction_rules.py` (whole file). It runs inside `B1KPolicyWrapper.act` when `apply_eval_tricks=True` (the default in `serve_b1k.py`).
+* Spoken (28:42) and paper (§7.4.1) say the rule is data-driven ("never closed in the same task at the same stage"). The code uses static, hand-written tables. The derivation script is not in the repo [CONFLICT · C-GRIP-001]{.claim}.
+
+## Interactive visual
+```{python}
+#| fig-cap: "Retry gain depends on the base grasp probability (SYNTHETIC)."
+#| fig-alt: "Line plot of success probability against single-grasp success for 1, 2 and 5 attempts."
+import plotly.graph_objects as go
+p = np.linspace(0.05, 0.95, 50)
+go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in (1, 2, 5)]).update_layout(height=300, xaxis_title="single-grasp success p", yaxis_title="P(success)")
+```
+
+## Common mistakes
+* Quoting "2.2×" as a general improvement.
+* Forgetting the rule **overwrites the whole chunk**, which also overwrites the next inpainting tail.
+
+## Debugging
+Log every rule firing (the wrapper prints "🔧 Correction rule"). Excessive firing means the threshold or tables are wrong for the current task.
+
+## Checks for understanding
+1. Why is this rule a symptom of missing recovery data?
+2. Why are spraying tasks exempt for the right gripper?
+
+## Starter exercise
+`exercises/starter/ex16_gripper.py`: implement the ALWAYS_OPEN branch.
+
+## Progressive exercise
+Implement `derive_closure_table` on synthetic demos and compare it with a hand-written table.
+
+## Challenge exercise
+Once demo data is available, derive the real per-task, per-stage closure tables and diff them with the shipped ones.
+
+## Hints
+`exercises/hints/ex16.md`
+
+## Public tests
+`exercises/tests/test_ex16.py`
+
+## Instructor / reference tests
+`tests/regression/test_upstream_parity.py::test_correction_rules_behaviour`
+
+## Solution
+`exercises/solutions/ex16_gripper.py`
+
+## Short quiz
+1. Closed threshold? *(−0.98)*
+2. Scope of the 2.2× result? *(13 tasks × 3 episodes.)*
+
+## Source citations
+@solution_code; @larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- [x] Original rules executed directly and tested. Toy shows dependence on p. Scope stated before the number.

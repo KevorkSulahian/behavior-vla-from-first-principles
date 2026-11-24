@@ -1,0 +1,68 @@
+Using Python 3.10.22 environment at: /home/hero/miniforge3/envs/behavior
+Resolved 236 packages in 3.30s
+   Building omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+   Building bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+   Building joylo @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo
+Downloading mediapipe (34.0MiB)
+Downloading sentencepiece (1.3MiB)
+Downloading pillow (4.2MiB)
+Downloading jax (2.6MiB)
+Downloading llvmlite (53.7MiB)
+Downloading numba (3.6MiB)
+Downloading opencv-contrib-python (65.9MiB)
+Downloading jaxlib (85.8MiB)
+Downloading ml-dtypes (4.8MiB)
+Downloading scipy (35.9MiB)
+Downloading numpy (17.4MiB)
+Downloading av (37.9MiB)
+      Built joylo @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo
+      Built omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+      Built bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+ Downloaded sentencepiece
+ Downloaded jax
+ Downloaded numba
+ Downloaded pillow
+ Downloaded ml-dtypes
+ Downloaded numpy
+ Downloaded mediapipe
+ Downloaded scipy
+ Downloaded av
+ Downloaded llvmlite
+ Downloaded opencv-contrib-python
+ Downloaded jaxlib
+Prepared 16 packages in 8.86s
+Uninstalled 16 packages in 223ms
+Installed 19 packages in 81ms
+ - av==17.1.0
+ - av==16.0.1 (from file:///home/conda/feedstock_root/build_artifacts/av_1764676090727/work)
+ + av==16.0.1
+ ~ bddl==3.7.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl)
+ + jax==0.6.2
+ + jaxlib==0.6.2
+ ~ joylo==3.7.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo)
+ - llvmlite==0.50.0
+ + llvmlite==0.45.1
+ - mediapipe==1.2.3
+ + mediapipe==0.10.21
+ + ml-dtypes==0.5.4
+ - numba==0.68.1
+ + numba==0.62.1
+ - numpy==2.2.6
+ - numpy==1.26.4 (from file:///home/conda/feedstock_root/build_artifacts/numpy_1707225380409/work/dist/numpy-1.26.4-cp310-cp310-linux_x86_64.whl)
+ + numpy==1.26.4
+ ~ omnigibson==3.7.1 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson)
+ - opencv-contrib-python==5.1.0.95
+ + opencv-contrib-python==4.11.0.86
+ + opt-einsum==3.4.0
+ - pillow==12.3.0 (from file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pillow_1782912080/work)
+ ~ pillow==11.0.0
+ - protobuf==7.36.2
+ + protobuf==4.25.8
+ ~ scipy==1.15.3
+ + sentencepiece==0.2.1
+ + sentry-sdk==2.46.0
+ - wandb==0.31.2
+ + wandb==0.23.0
+warning: The package `huggingface-hub==1.33.0` does not have an extra named `cli`
+warning: The package `huggingface-hub==1.33.0` does not have an extra named `hf-transfer`
+EXIT 0

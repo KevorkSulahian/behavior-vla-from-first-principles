@@ -1,0 +1,68 @@
+{
+  "ckpt": "/home/hero/models/hf_behavior_submission/checkpoint_4",
+  "task": 40,
+  "steps": {
+    "A_import": {
+      "ok": true,
+      "s": 28.55,
+      "jax": "0.5.3",
+      "devices": [
+        "cuda:0"
+      ]
+    },
+    "B_config": {
+      "ok": true,
+      "s": 0.0,
+      "action_dim": 32,
+      "action_horizon": 30,
+      "correlation_beta": 0.5,
+      "use_kv_transform": true,
+      "fast_loss_weight": 0.05,
+      "use_knowledge_insulation": false,
+      "num_flow_samples": 15
+    },
+    "C_metadata": {
+      "ok": true,
+      "s": 0.41,
+      "n_param_entries": 75,
+      "example_keys": [
+        "('params', 'PaliGemma', 'img', 'Transformer', 'encoder_norm', 'bias', 'value')",
+        "('params', 'PaliGemma', 'img', 'Transformer', 'encoder_norm', 'scale', 'value')",
+        "('params', 'PaliGemma', 'img', 'Transformer', 'encoderblock', 'LayerNorm_0', 'bias', 'value')"
+      ],
+      "corr_shape": [
+        960,
+        960
+      ]
+    },
+    "D_manifest": {
+      "ok": true,
+      "s": 41.55,
+      "files": 26,
+      "sha256_checked": 9
+    },
+    "E_load": {
+      "ok": true,
+      "s": 78.69,
+      "load_s": 78.5,
+      "gpu_mib_after_load": 7268
+    },
+    "F_dummy_inference": {
+      "ok": true,
+      "s": 52.08,
+      "env_steps": 120,
+      "model_calls": 6,
+      "first_call_s(incl. jit)": 38.79,
+      "steady_call_s_mean": 0.204,
+      "action_shape_per_step": [
+        23
+      ],
+      "inpainting_used": true,
+      "final_stage": 0,
+      "gpu_mib_peak_observed": 6454,
+      "action_abs_max": 1.020140290260315
+    }
+  },
+  "result": "PASS",
+  "date": "2026-11-25T03:01:01"
+}
