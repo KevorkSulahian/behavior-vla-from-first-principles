@@ -1,0 +1,38 @@
+# Evidence freeze: 2025 BEHAVIOR winning solution
+# captured: 2026-11-24T22:05:45Z by behavior-vla-from-first-principles Phase 0
+## remote
+origin	https://github.com/IliaLarchenko/behavior-1k-solution.git (fetch)
+origin	https://github.com/IliaLarchenko/behavior-1k-solution.git (push)
+## git rev-parse HEAD
+ca556f74a455cef7987a2be4537b5ac85cc56dd7
+## git log -1
+ca556f74a455cef7987a2be4537b5ac85cc56dd7 2026-01-24 13:05:12 +0700 Ilia Added video link
+## git submodule status --recursive
+ 684a83050ddd398de231e6aa7fc605bc34458d4b BEHAVIOR-1K (684a8305)
+ 01177e0242a1c7e8fad2547caa0e987def614cda openpi (01177e0)
+## submodule remotes
+origin	https://github.com/wensi-ai/openpi.git (fetch)
+origin	https://github.com/StanfordVL/BEHAVIOR-1K.git (fetch)
+## submodule commit dates
+openpi 01177e0242a1c7e8fad2547caa0e987def614cda 2025-09-26 11:09:38 -0700 Fix action indexing bug
+BEHAVIOR-1K 684a83050ddd398de231e6aa7fc605bc34458d4b 2025-11-13 14:05:46 -0800 Merge pull request #1899 from StanfordVL/fix/doc
+## .gitmodules
+[submodule "openpi"]
+	path = openpi
+	url = https://github.com/wensi-ai/openpi.git
+	branch = behavior
+[submodule "BEHAVIOR-1K"]
+	path = BEHAVIOR-1K
+	url = https://github.com/StanfordVL/BEHAVIOR-1K.git
+	branch = main
+## git status (root)
+(empty = clean)
+## file sha256 (key sources)
+55faeee1c5e3f3c47f1dd02ca88e66270cb2f1bffb36b132fe90fa40855d2585  src/b1k/models/pi_behavior.py
+bb1042d59324eefed80973f5330c9d657dec80ea92d7ed2470a13f5f7cb08e2a  src/b1k/models/pi_behavior_config.py
+59711eefc2829cfee9db30d0985794dd7a12024843e3c7271fcc8364f5b5c97e  src/b1k/shared/eval_b1k_wrapper.py
+943ac883b65527d7d1a63bafbb8ee84f19bde8de78785565c3ee8e118af4b857  src/b1k/shared/correction_rules.py
+96b33eb8efb8fa0c1be877f9a33abe6b3b4698c49e3cee7c687eee89c5cb2434  src/b1k/training/config.py
+f8cc7ca012a7d4cc66af9ac2f5f436780174cefb399e3e0d06bb137c9f54b055  scripts/compute_norm_stats.py
+894e9c244d747e46c36ed7ed291645a7ff9b3db8d5b4dbdb739afe99168bf254  setup_remote.sh
+a1a2352a9895819b3d8c5e9adf41c7ae19f14878e9f05c4c2931c47872c73ebf  task_checkpoint_mapping.json

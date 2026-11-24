@@ -1,0 +1,10 @@
+samples:
+  - path: data/samples/norm_stats_ckpt2/norm_stats.json
+    source: https://huggingface.co/IliaLarchenko/behavior_submission/resolve/89545bc1b7aa7f2e687bc0032d091f132d715d4e/checkpoint_2/assets/IliaLarchenko/behavior_224_rgb/norm_stats.json
+    bytes: 18009212
+    sha256: ccd14a0210fc59b2d2726ba599cc0c4b81347395dd60d2a15b334b28ed15a80b
+    license: apache-2.0 (checkpoint repo tag)
+    retrieved: 2026-11-25
+    data_label: REAL
+    contents: "state/actions mean,std,q01,q99 [32]; actions per_timestamp_* [30,32]; action_correlation_cholesky [960,960]; spatial [32,32]; temporal [30,30]"
+    git: ignored (re-fetch with `make fetch-normstats`)

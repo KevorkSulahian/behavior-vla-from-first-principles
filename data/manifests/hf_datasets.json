@@ -1,0 +1,20 @@
+{
+ "queried": "2026-11-25",
+ "datasets": [
+  {
+   "repo": "behavior-1k/2025-challenge-demos",
+   "revision": "33639692425296185f245aaa648530178c7b3d2b",
+   "usedStorage_bytes": 2070933452683,
+   "license_tag": "mit",
+   "downloaded": false
+  },
+  {
+   "repo": "IliaLarchenko/behavior_224_rgb",
+   "revision": "3eae73d6cf2e9d513a8b835b72c934ab459e66fe",
+   "usedStorage_bytes": 248386090372,
+   "license_tag": "mit",
+   "downloaded": false
+  }
+ ],
+ "note": "usedStorage may include non-HEAD revisions; compute HEAD file sizes before requesting approval (C-DATA-002)."
+}

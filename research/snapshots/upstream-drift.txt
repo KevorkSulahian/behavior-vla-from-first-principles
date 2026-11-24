@@ -1,0 +1,5 @@
+## upstream drift check 2026-11-24
+215abfb217dbac7d5f1273282331b9b1866c0479	HEAD
+0cc8e355f7bac0976db1cc3139b1ff0379feea60	refs/heads/behavior
+b625f6ac7d17dea53a2a63546dde9ee69f803cca	HEAD
+ca556f74a455cef7987a2be4537b5ac85cc56dd7	HEAD

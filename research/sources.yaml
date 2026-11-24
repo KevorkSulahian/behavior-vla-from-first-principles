@@ -1,0 +1,149 @@
+# Source registry. retrieved = date this project read/verified the source.
+# "lessons" uses module ids M00..M36. Unverified fields are written as null, never guessed.
+sources:
+  - id: S-TRANSCRIPT
+    title: "How We Trained a Robot to Do 50 Household Tasks in Simulation (BEHAVIOR Challenge 1st place) — timestamped transcript"
+    authors: [Ilia Larchenko]
+    url: null  # YouTube URL not present in the transcript file; the video itself was NOT watched
+    type: transcript (user-provided)
+    publication_date: null
+    retrieved: 2026-11-25
+    repo_commit: null
+    license: null
+    local_copy: research/source_docs/How We Trained a Robot to Do 50 Household Tasks in Simulation (BEHAVIOR Challenge 1st place).txt
+    relevant_sections: ["00:00-01:12 intro", "01:12 BEHAVIOR overview", "10:57 solution", "15:58 System 2", "29:01 correlation/FM", "45:49 mixed-layer attention", "58:12 inference", "1:04:23 results", "1:25:43 outro"]
+    lessons: [M00, M01, M03, M12, M13, M14, M16, M17, M18, M19, M21, M22, M23, M27, M28, M31, M32]
+    archived: null
+    notes: Primary source for spoken content only. Chapter times come from the deep-research report and should be re-confirmed against the video description.
+
+  - id: S-REPORT
+    title: "Master Research-and-Implementation Plan for Reproducing the 2025 BEHAVIOR Challenge Winning VLA (deep-research report)"
+    authors: [null]
+    url: null
+    type: secondary research report (user-provided)
+    publication_date: null
+    retrieved: 2026-11-25
+    license: null
+    local_copy: research/source_docs/deep-research-report.md
+    relevant_sections: ["discrepancy table", "master prompt", "source map"]
+    lessons: [M00]
+    notes: SECONDARY. Its citation markers (citeturn…, fileciteturn…) are not resolvable here; every claim it makes is re-verified against primary sources in claims.yaml.
+
+  - id: S-CODE
+    title: behavior-1k-solution (winning code)
+    authors: [Ilia Larchenko, Gleb Zarin, Akash Karnatak]
+    url: https://github.com/IliaLarchenko/behavior-1k-solution
+    type: code
+    publication_date: null
+    retrieved: 2026-11-25
+    repo_commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+    license: Apache-2.0 (LICENSE file, verified)
+    relevant_sections: [src/b1k/models/pi_behavior.py, src/b1k/models/pi_behavior_config.py, src/b1k/shared/eval_b1k_wrapper.py, src/b1k/shared/correction_rules.py, src/b1k/training/config.py, src/b1k/transforms.py, src/b1k/transforms_normalize.py, scripts/compute_norm_stats.py, setup_remote.sh]
+    lessons: [M00-M35]
+    archived: https://github.com/IliaLarchenko/behavior-1k-solution/tree/ca556f74a455cef7987a2be4537b5ac85cc56dd7
+
+  - id: S-PAPER
+    title: "Task adaptation of Vision-Language-Action model: 1st Place Solution for the 2025 BEHAVIOR Challenge"
+    authors: [Ilia Larchenko, Gleb Zarin, Akash Karnatak]
+    url: https://arxiv.org/abs/2512.06951
+    type: technical report (arXiv)
+    publication_date: 2025-12-07 (v1); 2025-12-21 (v2)
+    retrieved: 2026-11-25
+    repo_commit: arXiv v2
+    license: CC BY 4.0 (arXiv abs page)
+    relevant_sections: ["4 Model Architecture", "5 Correlated Noise", "6 Training", "7 Inference Optimizations", "8 Evaluation", "9 Results", "App. A-D"]
+    lessons: [M01, M11-M23, M31, M32]
+    archived: https://arxiv.org/abs/2512.06951v2
+    notes: Read via HTML v2. Figures were not read (images).
+
+  - id: S-PROJECT-SITE
+    title: Winning BEHAVIOR-1K Challenge — project site
+    url: https://robot-learning-collective.github.io/winning-behavior-1k-challenge
+    type: blog/project page
+    retrieved: null
+    license: null
+    lessons: [M00]
+    notes: Registered, NOT yet read.
+
+  - id: S-CHECKPOINTS
+    title: IliaLarchenko/behavior_submission
+    url: https://huggingface.co/IliaLarchenko/behavior_submission
+    type: model weights
+    retrieved: 2026-11-25
+    repo_commit: 89545bc1b7aa7f2e687bc0032d091f132d715d4e
+    license: apache-2.0 (HF tag)
+    relevant_sections: [checkpoint_1..4, assets/IliaLarchenko/behavior_224_rgb/norm_stats.json, fast_tokenizer]
+    lessons: [M17, M24]
+    notes: 4 x 12.646 GB. Only checkpoint_2/norm_stats.json (18,009,212 B, sha256 ccd14a02…) downloaded.
+
+  - id: S-CHALLENGE
+    title: 2025 BEHAVIOR Challenge (archive)
+    url: https://behavior.stanford.edu/challenge/archive/2025/
+    type: challenge documentation
+    retrieved: 2026-11-25 (via pinned BEHAVIOR-1K/docs/challenge/*.md, not the web page)
+    repo_commit: StanfordVL/BEHAVIOR-1K@684a83050ddd398de231e6aa7fc605bc34458d4b
+    license: null
+    relevant_sections: [docs/challenge/evaluation.md, docs/challenge/baselines.md, docs/challenge/task_data.json]
+    lessons: [M01, M29, M30, M31]
+
+  - id: S-BEHAVIOR-1K
+    title: BEHAVIOR-1K (OmniGibson, bddl)
+    url: https://github.com/StanfordVL/BEHAVIOR-1K
+    type: code / simulator
+    retrieved: 2026-11-25
+    repo_commit: 684a83050ddd398de231e6aa7fc605bc34458d4b
+    license: "OmniGibson MIT; bddl MIT; joylo has own LICENSE; no root LICENSE"
+    lessons: [M01, M25, M26]
+
+  - id: S-DEMOS
+    title: behavior-1k/2025-challenge-demos
+    url: https://huggingface.co/datasets/behavior-1k/2025-challenge-demos
+    type: dataset
+    retrieved: 2026-11-25
+    repo_commit: 33639692425296185f245aaa648530178c7b3d2b
+    license: mit (HF tag)
+    lessons: [M03, M12]
+    notes: usedStorage 2.07 TB. Not downloaded.
+
+  - id: S-DATA-224
+    title: IliaLarchenko/behavior_224_rgb
+    url: https://huggingface.co/datasets/IliaLarchenko/behavior_224_rgb
+    type: dataset
+    retrieved: 2026-11-25
+    repo_commit: 3eae73d6cf2e9d513a8b835b72c934ab459e66fe
+    license: mit (HF tag)
+    lessons: [M12, M17]
+    notes: usedStorage 248 GB. Not downloaded.
+
+  - id: S-OPENPI-FORK
+    title: openpi (BEHAVIOR fork) — the submodule that actually ran
+    url: https://github.com/wensi-ai/openpi
+    type: code
+    retrieved: 2026-11-25
+    repo_commit: 01177e0242a1c7e8fad2547caa0e987def614cda
+    license: Apache-2.0 (LICENSE file, verified)
+    lessons: [M09, M11, M24]
+
+  - id: S-OPENPI
+    title: openpi (upstream)
+    url: https://github.com/Physical-Intelligence/openpi
+    type: code
+    retrieved: 2026-11-25 (HEAD hash only)
+    repo_commit: "HEAD 215abfb217dbac7d5f1273282331b9b1866c0479 (not pinned; reference only)"
+    license: Apache-2.0 (per fork LICENSE; upstream not separately inspected)
+    lessons: [M09, M11]
+
+  # ---- Related references: REGISTERED, details to verify in Work Packages 2-3 ----
+  - {id: S-PI0, title: "π0: A Vision-Language-Action Flow Model for General Robot Control", url: "https://arxiv.org/abs/2410.24164", type: paper, retrieved: null, license: null, lessons: [M09, M11], notes: "URL from memory — VERIFY"}
+  - {id: S-PI05, title: "π0.5: a Vision-Language-Action Model with Open-World Generalization", url: "https://arxiv.org/abs/2504.16054", type: paper, retrieved: null, license: null, lessons: [M09, M11], notes: "URL from memory — VERIFY"}
+  - {id: S-FAST, title: "FAST: Efficient Action Tokenization for Vision-Language-Action Models", url: "https://arxiv.org/abs/2501.09747", type: paper, retrieved: null, license: null, lessons: [M11, M20], notes: "URL from memory — VERIFY"}
+  - {id: S-FM, title: "Flow Matching for Generative Modeling", authors: [Lipman, Chen, Ben-Hamu, Nickel, Le], url: "https://arxiv.org/abs/2210.02747", type: paper, retrieved: null, license: null, lessons: [M10], notes: "URL from memory — VERIFY"}
+  - {id: S-RTC, title: "Real-Time Execution of Action Chunking Flow Policies (RTC)", url: null, type: paper, retrieved: null, license: null, lessons: [M21], notes: "locate"}
+  - {id: S-KI, title: "Knowledge Insulating Vision-Language-Action Models", url: "https://www.physicalintelligence.company/research/knowledge_insulation", type: blog, retrieved: null, license: null, lessons: [M20], notes: "URL taken from pi_behavior_config.py comment"}
+  - {id: S-DOT, title: "DOT Policy (Larchenko)", url: null, type: code/blog, retrieved: null, license: null, lessons: [M23], notes: "transcript 63:19 mentions it; locate"}
+  - {id: S-SMOLVLA, title: "SmolVLA", url: null, type: paper, retrieved: null, license: null, lessons: [M09, M18]}
+  - {id: S-GR00T, title: "NVIDIA GR00T (release contemporaneous with the 2025 video)", url: null, type: model, retrieved: null, license: null, lessons: [M30]}
+  - {id: S-ATTN, title: "Attention Is All You Need", url: "https://arxiv.org/abs/1706.03762", type: paper, retrieved: null, license: null, lessons: [M08]}
+  - {id: S-MOE, title: "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer", url: "https://arxiv.org/abs/1701.06538", type: paper, retrieved: null, license: null, lessons: [M09]}
+  - {id: S-LBM, title: "A Careful Examination of Large Behavior Models for Multitask Dexterous Manipulation (TRI LBM Team)", url: "https://arxiv.org/abs/2507.05331", type: paper, retrieved: null, license: null, lessons: [M12], notes: "Cited as [17] in S-PAPER for per-timestamp normalization"}
+  - {id: S-TEDRAKE, title: "A Careful Examination of Multitask Transfer in TRI's Large Behavior Models for Dexterous Manipulation (seminar)", authors: [Russ Tedrake], url: null, type: talk, publication_date: 2025-04-25, retrieved: null, license: null, lessons: [M12], notes: "Stanford Robotics Center. Exact timestamp for the normalization idea UNVERIFIED."}

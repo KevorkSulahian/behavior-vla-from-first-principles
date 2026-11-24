@@ -1,0 +1,1602 @@
+00:00 Hi, I'm Ilia. Around three months ago, 
+me together with my teammates Gleb and  
+00:05 Akash won the first place in BEHAVIOR Challenge 
+organized by Stanford Vision and Learning Lab as  
+00:11 a part of the NeurIPS 2025 conference. We already 
+open-sourced our solution. We published the code,  
+00:19 the technical report, blog with some examples and 
+details and all the weights of our pre-trained  
+00:25 model. But today I want to go through more 
+details and explain our solution in this  
+00:30 video. BEHAVIOR is the large scale robotics 
+competition where we need to train a policy  
+00:36 to complete 50 different household tasks 
+in a high quality simulation. To do it,  
+00:41 we were provided with more than 1,000 hours of 
+teleoperation recordings. And this is interesting  
+00:48 because this is the scale where all the modern 
+VLAs actually start to show a lot of benefits  
+00:53 from transfer learning and generalization. In this 
+video, I will explain what the competition was  
+00:58 about. We'll walk through our solution including 
+the training and inference cycle changes as well  
+01:04 as architecture improvement and we'll show a 
+lot of real examples of the policy rollouts both  
+01:11 successful and failed. First, let me briefly 
+explain how everything inside this BEHAVIOR  
+01:16 Challenge works. Everything in this benchmark 
+is running in simulation. The main simulation  
+01:22 engine is called OmniGibson and it's developed 
+on top of Isaac Sim from NVIDIA. Overall,  
+01:29 using simulations is a very common practice in 
+robotics because it allows you to reproduce and  
+01:34 rerun the same experiments again and again and 
+it's also much cheaper to run experiments in the  
+01:39 simulation. But of course there are some drawbacks 
+and there is some gap between the simulation and  
+01:46 reality and we will also see it today in this 
+video. In this competition we needed to control  
+01:52 the bimanual mobile robot. So this robot has two 
+arms with seven degrees of freedom both. Both the  
+01:58 arms have these parallel jaw grippers that allow 
+them to manipulate different objects and it also  
+02:05 can move around the room using mobile base. 
+Overall, the robot has 23 degrees of freedom  
+02:12 and it's based on the real robot and it has three 
+cameras that are located in the head of the robot  
+02:17 and two on the wrist near the grippers. Now, let's 
+quickly go through the official website and show  
+02:23 you a bit more examples. You can find a lot of 
+information on the official BEHAVIOR website.  
+02:29 This is basically the robot that we control 
+in simulation that is trying to complete some  
+02:33 task and yeah so you can find more information 
+about the actual dataset about environment about  
+02:41 different assets and about people of the core 
+team who contributed into it. And then if you  
+02:47 go to the BEHAVIOR Challenge itself there is a 
+big gallery with different tasks where you can  
+02:54 see the examples of different problems. You can 
+also see different information here. You can have  
+03:02 some information about baselines that explains how 
+to run them and train some of the models. You can  
+03:09 also see a leaderboard where our team is in the 
+first place. But we will come back to it a bit  
+03:15 later. If you want to know like a little bit more, 
+you can always refer to this website. Also, they  
+03:21 have a good support and Discord. So actually very 
+good job from the organizers to answer all the  
+03:29 questions issues and support participants during 
+the competition. So you can join Discord and  
+03:37 just see a lot of discussions that are happening 
+during the competition itself. And also of course  
+03:42 there is open sourced code that implements a lot 
+of things including the simulation including the  
+03:50 different baselines and some other things. You can 
+find all of this information here on the website.  
+04:00 Now let's talk about the dataset in more details. 
+For each of 50 tasks, there are 200 demonstrations  
+04:08 that are recorded from the teleoperation. That 
+is 10,000 demonstrations with more than 1,200  
+04:16 hours of video recorded. Dataset consists of 
+video from three cameras and also states and  
+04:23 actions related to the 23 degrees of freedom of 
+the robot. On top of it, there are also extra  
+04:30 modalities provided like the depth maps from 
+all the cameras and the instance segmentation  
+04:36 video that we can use for policy training. Even 
+so, our team didn't use these extra modalities.  
+04:42 But to better understand what I'm talking about, 
+let's just look at some examples and let's see  
+04:48 how all the tasks and how the pre-recorded video 
+work. The very first and the shortest task in the  
+04:56 dataset is turning on radio. And this task usually 
+takes like one two minutes to complete in training  
+05:03 data. And basically this is like simple pick 
+and place where you need to go to the table,  
+05:08 grab this radio and click a button 
+using another gripper, another hand. 
+05:19 And this is the actual teleoperation speed. 
+Of course there are multiple operators that  
+05:24 participated in this dataset collection and they 
+control robot differently. Some of them are bit  
+05:30 faster, some of them are bit slower, some like 
+complete the same task slightly differently. But  
+05:36 overall this is on the high level how 
+fast robot moves in the training data. 
+05:45 And now let's look at the longest task in 
+the training dataset. It takes around 15  
+05:51 minutes for each episode to complete the whole 
+task. And task itself is not so hard. Actually,  
+05:57 it's not the hardest task and we get some 
+non-zero success here. But it has a lot of  
+06:04 small pick and place subtasks and when your 
+overall horizon of the task is very long,  
+06:11 every mistake accumulates and eventually it's 
+very easy to fail in the end. So yeah, the  
+06:17 complexity of this task is not in the complexity 
+of the subtasks but in the overall horizon that  
+06:25 we need to spend more. And also you may see 
+that now I started to speed up video. So this  
+06:29 one is sped up 10 times and you always can see the 
+speedup factor in the bottom right corner because  
+06:36 if I will show you video in the real speed, it 
+will be too slow. So I always show how much I  
+06:42 speed up any video that I show here. Another
+task combines some planning, navigation,  
+07:05 and manipulation. So here, robot needs to grab 
+this trash bin and then go around the room and  
+07:12 collect three pieces of garbage. In this case, 
+it's some cans and robot need to understand  
+07:19 where it stands right now. It needs to manipulate 
+using two hands and needs to navigate and even  
+07:25 search for some objects. Another example is moving 
+away some food from the table. In this case, it's  
+07:36 actually not so easy because if you tilt this 
+plate a little bit, it would be on the ground.  
+07:42 So it's again some manipulation with navigation 
+combination and also you can see that it needs  
+07:48 to manipulate with the fridge door and so on 
+and it happens pretty often in many tasks. 
+08:06 Sometimes robot needs to manipulate with objects 
+that are little bit higher than the robot itself.  
+08:13 So here it need to put some objects on the 
+like this high shelf in the kitchen. And  
+08:20 yeah actually it's a bit harder and we will see 
+a bit lower success rate in the tasks like this. 
+08:36 Another type of task is washing different objects. 
+So it happens in this room with the washing  
+08:41 machine. And basically in this case again there 
+is some manipulation things because you need to  
+08:48 grab these objects in this case with both hands 
+and then you need to interact with the washing  
+08:56 machine itself. Also you may see that physics 
+of the simulation is not perfect. Sometimes for  
+09:04 example when it holds an object there is like a 
+little bit of space between fingers and the actual  
+09:08 objects. So this is limitation of the training 
+robot in simulation. Some tasks are outdoor.  
+09:15 So in this case you need to spray two trees and 
+there is like similar task where you need to spray  
+09:21 some other plants outside. So again here you 
+need to navigate outside environment and do  
+09:29 some interaction with the trees and with the small 
+spray on top of RGB images dataset contains depth  
+09:39 video that we may see here. So the light parts 
+means there are like objects that are very far  
+09:44 the dark one means that objects are very close.
+Another modality of data provided is the instance  
+09:55 segmentation and you can see much more colorful 
+visualization of it. So this instance segmentation  
+10:02 generated directly from the simulation. So there 
+is no segmentation model. They just use the actual  
+10:08 objects to segment whatever robots see and you may 
+use both these modalities for training your model.  
+10:16 As I said the whole competition is happening in 
+the simulation but this simulation is based on  
+10:21 the real robot and you can see this robot here and 
+also you can find the demonstration how the actual  
+10:29 robot control works. So again the robot itself is 
+in the simulation but the teleoperator the humans  
+10:37 they have the actual physical device to control 
+this robot when they record the data that we used  
+10:43 in this competition and you can see how it works. 
+Just imagine that this robot is not real and  
+10:49 moving in the simulation instead of this video. 
+You can find more details on this website and I  
+10:56 will provide the link in the description. Now as 
+you know what the challenge was about and how the  
+11:01 data looked like let's just move to our solution. 
+Just a couple of words about my team. It consists  
+11:07 of three people me Gleb and Akash. We don't have 
+any affiliation with any company or university.  
+11:14 We didn't know each other three months before 
+the competition. So we actually just met online  
+11:20 and decided to do it together. And our work was 
+like fully remote. We like were in very different  
+11:27 countries, different cities around the globe 
+and the process how collaboration was completely  
+11:32 asynchronous and everything was done online. After 
+looking at the examples of the task that we're  
+11:39 supposed to solve, you may notice that they're 
+very very similar to the real tasks that different  
+11:44 companies in robotics industry currently are 
+trying to solve. And if you followed the recent  
+11:50 trends, you know that the best models to solve 
+these type of problems recently are VLAs. And one  
+11:57 of the best open sourced VLA models is Pi0.5 from 
+Physical Intelligence. I have a whole video about  
+12:04 Pi0.5. So I will not go into all the details of 
+this model. But when we started this competition  
+12:09 our guess was that if this model if this policy is 
+capable of solving very very similar problems in  
+12:15 the real life it will be capable of solving this 
+BEHAVIOR problems as well and we decided to use  
+12:24 Pi0.5 as an original baseline. We try to finetune 
+this model out of the box for some subset of task  
+12:29 just to test this assumption and we've seen that 
+there is some progress. So we decided to stick  
+12:35 to it and use Pi0.5 as our original baseline 
+that we started from. But we didn't simply use  
+12:42 Pi0.5. We introduced a lot of changes on top 
+of the original model. We introduced changes  
+12:48 to the model architecture itself to the training 
+process and to the inference process. Most of the  
+12:54 changes are listed on this slide and I will talk 
+about all of them in this video. One change that  
+12:59 I want to discuss right now because I will 
+not come back to it later in this video is  
+13:04 this one about task embeddings and prompts. 
+So in this particular competition we have 50  
+13:10 fixed tasks. This set of tasks is the same for the 
+training dataset and for the evaluation. So we are  
+13:17 not expected to generalize beyond it. So we looked 
+at it and decided that it's probably much easier  
+13:23 to deal with directly learn the embeddings for 
+each task rather than try to get the information  
+13:29 about the task from the prompt and also it's more 
+efficient in terms of compute that we need to use  
+13:36 because the task can be represented by just one 
+token. So what we did eventually we completely  
+13:42 dropped all the language input capabilities. So 
+we cannot really provide the text prompt to the  
+13:48 model anymore and we replaced it with 50 trainable 
+embeddings for each task. Before we move forward,  
+13:55 let's discuss some basic configuration 
+of our model. So first of all, we use  
+13:59 only 224x224 RGB images plus proprioceptive 
+state as an input. As I mentioned before,  
+14:07 there are two other types of video inputs. It's 
+depth and instance segmentation. So we completely  
+14:12 ignore it and use only RGB images and also we 
+rescale them down. So we don't use original  
+14:20 resolution. Then we use robot state namely we 
+use 23 dimensions of the motors that we allowed  
+14:27 to change. So we don't use any extra states 
+that are not available in the standard track  
+14:33 and we don't use any extra subtask annotation 
+data that's provided on the prediction side.  
+14:40 We predict action chunks of length 30. And in this 
+problem the FPS of the recording is also 30. So  
+14:48 this 30 length of chunk represent 1 second of the 
+robot time. And when we make predictions we make  
+14:56 them in delta action space with per timestamp 
+normalization. Delta actions means that we are  
+15:02 not predicting the final position of the motor as 
+an action. We predict the change of the position  
+15:09 relative to the current state of each motor. 
+Timestamp normalization means that let's say  
+15:15 if we predict the chunk of length 30, we will 
+have different normalization stats for each of  
+15:23 the 30 positions in this chunk. The first step in 
+the chunk happens like 30 milliseconds after the  
+15:29 current state. And the last step in the chunk is 
+kind of 1 second from now. And of course this last  
+15:35 step has much higher variance. So to make sure 
+that we don't overfit to the like latest steps and  
+15:42 don't completely ignore the first steps during the 
+training we apply this different normalization for  
+15:48 each timestamp. We took this idea from the Russ 
+Tedrake presentation and I will leave the link  
+15:54 to it in the description. It's very interesting 
+one. I recommend you to watch it. The big problem  
+15:59 that present in many tasks is ambiguity based on 
+the frames that the model can see. For example,  
+16:06 look at these two pictures. These are two frames 
+from the same episode from the training data. In  
+16:11 one of them, the microwave is empty and on another 
+there is a popcorn inside. In the first case,  
+16:18 the next action would be to open the microwave 
+and in the second it will be to click the button  
+16:23 to start it. You may try to guess which 
+one is where before I reveal the answer. 
+16:35 The left one is empty and the right one has 
+popcorn haalready. If you ignore this problem, the  
+16:46 robot simply doesn't know what to do when it faces 
+this ambiguous case. So here, for example, you can  
+16:53 see the very beginning of the autonomous rollout, 
+and the robot made a mistake, closed the gripper,  
+16:58 and now it believes that it is the very end of the 
+task and simply clicks the button, and thinks that  
+17:04 it is done. And, basically, it has failed. You 
+may see the similar problem in different tasks.  
+17:11 Another example is this radio task that we already 
+looked at. And in this task you robot need to lift  
+17:19 the radio in the beginning and then put it back 
+in the end. And the frames the robot lifts and  
+17:25 puts back the radio look very very similar. It's 
+pretty big problem because our model doesn't have  
+17:32 any memory and whenever it decides what to do 
+next it relies only at the picture that it see  
+17:37 now and if there are two possible answers it can 
+create problems. Again let's look at how our model  
+17:45 behaved before we implemented the solution 
+for this problem. So here you can see that  
+17:51 the robot has successfully grabbed the radio, and 
+actually lifted it and started to manipulate it,  
+17:59 but then it probably decided that it is already 
+the end of the task and the next thing to do is  
+18:06 to put it back on the table. And yes, it put it 
+back on the table and completely failed this task.  
+18:14 One of the popular approaches how to resolve the 
+problem that we just discussed is to implement  
+18:19 system two. Usually system two is some extra 
+logic that works on top of your VLA and on top  
+18:25 of your main model and it can provide different 
+capabilities like some kind of memory or some kind  
+18:30 of decomposition of the task into simpler steps 
+or maybe some reasoning or maybe some planning  
+18:37 maybe interaction with some other systems and so 
+on. So there are like a lot of different things  
+18:42 that system two can do and quite often the other 
+heavy models are used for it. So for example in  
+18:50 Pi0.5 originally they used the same kind of VLA 
+the same VLM from the VLA to train system two and  
+19:00 in our case we decided to go for more 
+straightforward and simpler approach. So instead  
+19:07 of having like extra VLM extra model that's very 
+hard to train on top of our VLA we implemented  
+19:15 more like heuristic based deterministic system 
+two. Our system two is basically a progress  
+19:21 tracker and it tells our VLA whether it is in 
+the beginning of the task or middle of the task  
+19:27 or in the end of the task. How we do it? So we 
+looked at the whole training data and we have  
+19:32 some short tasks some long task and we decided to 
+split each task in different number of stages and  
+19:40 for the shortest tasks we use five stages per 
+task for the longest we use up to 15 stages and  
+19:47 then every training episode simply split in this 
+number of tasks. So the number of stages is fixed  
+19:56 for each particular task but the length can be 
+slightly different depending on the time that was  
+20:02 taken for this particular episode. So let's say if 
+you have 3 minutes episode and we have five stages  
+20:10 per episode. So what we will do we will take 
+this 180 seconds divided by 5 and get 36 seconds  
+20:19 per stage and each stage of this task will be 
+36 seconds. So it's like very straightforward  
+20:25 logic. So we just take every episode we know 
+what should be the number of stages and we just  
+20:33 split it on this n equal stages and that's it. And 
+then the position the number of this stage is used  
+20:42 during the training of our VLA. Interestingly 
+we use it both as input and the output for the  
+20:48 model. So what it means when it's used as an input 
+it means that this stage can be used to predict  
+20:56 the action. So whenever model predicts actions 
+it can be conditioned by the current stage. The  
+21:02 model knows whether it's beginning or end and can 
+resolve the issues like the one with popcorn. At  
+21:08 the same time, model predicts the current stage. 
+So by looking at the picture and by looking at  
+21:16 the embedding of the current task, model tries 
+to predict what is the current stage that it's  
+21:21 trying to complete. You may ask whether there is 
+a leakage because we use the same value for both  
+21:26 input and output. And the simple answer is no 
+because we isolate them by attention mask. You  
+21:32 can think how you train LLM for example. You use 
+the same text basically as input and output but  
+21:39 this input and output they're like shifted by one 
+step and you apply some causal attention mask and  
+21:46 you kind of never look forward. So for prediction 
+of every token you can look at all the past tokens  
+21:51 but you cannot look at the future tokens including 
+the one that you predicting right now. But in our  
+21:58 case we are not using exactly causal mask. Our 
+attention mask is slightly more complicated and  
+22:04 have this block structure. So the first block 
+that we have in it is kind of the most trustable  
+22:11 data block. It's images and the task. It's always 
+kind of factual information. What robot is seeing  
+22:19 right now and what task it's completing right 
+now. It's kind of the real observations without  
+22:25 any extra ambiguity, any extra noise. And when 
+we make any computation for the tokens that are  
+22:31 corresponding to images and task embeddings, 
+they can attend to each other, but they cannot  
+22:37 attend to anything else including the stage 
+input that we provide. And this is exactly  
+22:43 where the prediction of the stage happening. So 
+whenever we make the stage prediction we can use  
+22:50 only images and task embedding as an input and 
+there is no leakage but then we have some other  
+22:55 types of inputs some other types of tokens that we 
+deal with. So the next kind of block consists of  
+23:02 stage and state. Theoretically we could actually 
+include state like motors positions to the first  
+23:09 block but the reason why we didn't is that this 
+state is quite often noisy especially when robot  
+23:15 starts to moves a little bit out of distribution 
+and so on. This state can be not very reliable  
+23:22 data especially when we want to predict the 
+stage. So we decided to keep it in the second  
+23:27 block together with the stage. And then finally we 
+have FAST and flow matching actions that can look  
+23:34 at everything before them but cannot look at each 
+other. And also FAST token predictions has this  
+23:41 causal attention to each other. So FAST tokens 
+cannot look forward can but they can look at  
+23:48 the previous FAST tokens that are already 
+predicted. When we move to the inference,  
+23:53 this is exactly where our system two starts to 
+work. So what happens during the inference? As I  
+23:59 said, we predict actions by chunks. Approximately 
+every second, we make one prediction and predict  
+24:05 30 actions. At the same time, the model produces 
+this output that we trained it for that tells what  
+24:12 is the current stage. And this prediction 
+of the current stage goes to system two.  
+24:17 Then inside the system two we have a tracker that 
+originally when we start the policy starts from  
+24:25 zero and then it can only increment by one. So 
+you cannot jump from stage zero to stage let's  
+24:32 say nine even if your policy predicts it. So we 
+allow this stage increment only one by one and we  
+24:42 do this increment not at every prediction of VLA 
+but only if we predicted this one step increment  
+24:50 two times out of three latest predictions. Simply 
+speaking, if in the like last three seconds during  
+24:56 the last three predictions, two times VLA told 
+us that we need to increment our stage by one,  
+25:02 then we increment our stage by one. And then 
+this kind of filtered and processed stage is  
+25:10 sent back to VLA during the next predictions and 
+used as an input to predict the final actions.  
+25:18 It's very very simple logic but surprisingly it 
+works pretty well. I hope you remember the radio  
+25:24 task that is the shortest task in this dataset 
+where the robot need to go to the table with radio  
+25:32 then grab it lift it click the button and put it 
+back. And the problem with this task is that when  
+25:38 the robot lifting the radio and when robot putting 
+the radio back they look almost the same. And we  
+25:47 have like this exactly the same problem as the one 
+that we've seen with popcorn task. And this chart  
+25:52 here demonstrates how our system two resolves this 
+problem. On the bottom you can see the original  
+25:60 raw predictions from the model. So this is the 
+stage that model outputted that model predicted  
+26:08 at every step during the rollout. And you can see 
+that it's like changing and jumping and there is  
+26:15 some noise. But the most interesting part of this 
+chart is here. You may see that the robot started  
+26:20 to confuse stages a lot over here. So sometimes 
+it predicts that it's in the very beginning of the  
+26:26 task and sometimes it predicts that it's in the 
+end of the task. Stage one and stage two here is  
+26:33 usually when the robot is lifting the radio. 
+Stage nine is usually the stage where robot puts  
+26:40 the radio back to the table. And as I said, they 
+look very similar. They look almost the same. And  
+26:46 this is why our model confusing them all the time. 
+And without system two, model wouldn't know what  
+26:52 to do. One second it wants to lift it, another 
+second it wants to put it back. And it will make  
+26:57 a lot of mistakes. On the top you can see this 
+blue line that represents the stage predictions  
+27:04 after filtering after system two. And you may see 
+that here our system two didn't let our model to  
+27:13 predict very high numbers for the stage. So it's 
+just locked it on the stage two until it kind of  
+27:20 completed the stage and managed to move forward. 
+So basically you may see from this chart that it  
+27:26 actually works and it helps model by providing 
+this extra information that you are currently  
+27:32 in the very beginning of the task. So you need 
+to lift the radio and not put it down. Look at  
+27:39 the left gripper of the robot when it tries to 
+grab some of these vegetables from the basket.  
+27:45 This example represent another problem that 
+we see in the data and that we solve using  
+27:52 some extra logic on top of the VLA that is part 
+of our system two. So you may see that when the  
+27:58 robot tried to close the gripper and grab the 
+object, it completely closed the gripper but  
+28:03 made a mistake and object is not there and 
+now it doesn't know what to do. So it keeps  
+28:08 the left gripper closed and not reopening it and 
+not retrying again and again. And the reason why  
+28:14 it's doing it is because there is no recovery data 
+in the training. The training data is very perfect  
+28:21 and every grabbing succeeded in the training. 
+So there are actually no data that shows that  
+28:28 if you try to grab some stuff and you failed 
+then you just need to reopen gripper and try  
+28:33 again. And the model didn't manage to learn it.
+And now our solution is very simple. We just added  
+28:42 this rule that if the gripper is closed at any 
+point in time, but it was never closed in the same  
+28:47 task at the same stage, we reopen gripper again. 
+And you can see in this video that it's trying  
+28:52 again and again and again until it actually 
+succeeds and grabs the object. Eventually,  
+28:57 it gave us almost 2x improvement on some of 
+the tasks. The big chunk of changes that we  
+29:03 introduced is related to the actions correlation. 
+So let's first try to understand what it means,  
+29:11 how the correlation between different actions 
+works in our case and then we'll talk about the  
+29:16 problem and our solution in more details. First 
+of all a reminder we predict actions in chunks.  
+29:23 So we predict the 30 actions 30 steps every single 
+time when we make a prediction. And also action in  
+29:32 our case means 23 dimensional vector because 
+our robot has 23 degrees of freedom. So if we  
+29:40 take this action chunk prediction and flatten it, 
+we have 30 timesteps, 23 dimensions per timestep.  
+29:48 And then if you multiply it, we'll get 690. So if 
+we just flatten like one prediction of our model,  
+29:55 we will get 690 dimensional vector. And what 
+we can do we can construct the correlation  
+30:02 matrix for this vector. So basically how different 
+dimensions out of the 690 are correlated with each  
+30:11 other. And this matrix is here on the left based 
+on the actual actions that we have in the training  
+30:18 dataset. This matrix as you may see has some block 
+structure. So first of all you see this bigger  
+30:26 squares like this one or this one or any other 
+square. So you can see this grid and kind of every  
+30:34 step in this grid represents one dimension of like 
+one step of action. We have this 23x23 matrix and  
+30:44 basically any square on this matrix shows the 
+correlation between actions related to like one  
+30:52 degree of freedom and another degree of freedom. 
+Then if you go deeper into each of the square  
+30:59 we will see that this square actually 30 by 30 
+matrix. So it's not the solid square. It's like 30  
+31:05 by 30. And inside the square this like dimensions 
+30 by 30 represent timesteps. So again if you look  
+31:12 deeper into one square you will see how different 
+timesteps for these two dimensions are correlated.  
+31:21 For example, if you look at diagonal and on 
+diagonal we kind of compare the dimension with  
+31:28 itself. Then all this like red diagonal squares 
+they represent the temporal correlation along the  
+31:34 same dimension along the same degree of freedom. 
+So let's say if you have motor that is controlling  
+31:40 some like position of the gripper and then you 
+just look how actions related to this position  
+31:47 of the gripper are correlated in time inside this 
+one action chunk that we're trying to predict.  
+31:54 And if you look at this correlation matrix, you 
+may notice the multiple interesting things. So  
+31:60 first of all, the diagonal elements are very red 
+and they're like very high. So for the most of the  
+32:07 points on this diagonal, the values are very 
+close to one. So it means that there is very  
+32:14 very huge correlation between actions along the 
+time dimension. If your robot is moving forward,  
+32:21 it's probably moving forward with some constant 
+speed, it means that you basically have the same  
+32:26 actions during like any action chunk during 
+this process. If your robot is standing and  
+32:31 like not moving some dimensions at all, then again 
+they're just simply still and correlation is like  
+32:37 100% during this period. Even if there are some 
+movements, these movements are usually smooth and  
+32:43 there can be like some straightforward like linear 
+movement along some dimension. Again when we look  
+32:48 at these chunks so one chunk is 30 actions 
+but this 30 actions just during one second.  
+32:54 So during this one second not so much is actually 
+changing and this is why this correlation is like  
+32:60 very very high. Other things that you may notice 
+here is that there are like some connected blocks.  
+33:06 For example this block 3x3 represent degrees of 
+freedom related to the trunk. So whenever you  
+33:14 move the like body of the robot, you usually move 
+three motors simultaneously. This is why they're  
+33:19 very very correlated. Then maybe not so correlated 
+but still you may see like this block big square  
+33:26 block and this block and these blocks represent 
+motors related to left arm and right arm. So  
+33:35 whenever you move arms usually like you move few 
+motors simultaneously and also you may see like  
+33:41 some correlation that is not very high even like 
+between these blocks and for example like this  
+33:47 one and this one represent grippers positions and 
+there is also some correlation between grippers.  
+33:54 So they mostly like maybe close the same time 
+or open the same time or sometimes you like grab  
+33:60 stuff with two arms. So maybe it's somehow related 
+to it. But anyway you can think about it and there  
+34:06 are reasons why these things can be correlated 
+okay now you understand what it means and the  
+34:14 problem is that this correlation between actions 
+on the one side it's kind of important things and  
+34:21 this is what we want to predict because this kind 
+of represent the structure of the actions that we  
+34:25 want to predict and this is what we want to learn 
+with our model but on the other hand it creates  
+34:31 a lot of problems these problems depend on the 
+type of model that you use and I will not talk  
+34:37 about all of them. I will talk only about one 
+problem. So we use flow matching for our action  
+34:45 predictions and in case of flow matching this 
+high correlation between actions leads to big  
+34:54 imbalance in difficulty of flow matching steps. 
+In the beginning of the flow matching process,  
+35:00 the steps will be very very difficult. In the 
+very end of flow matching process, the steps will  
+35:06 be extremely easy. So the model it's kind of will 
+focus only on some steps and the training process  
+35:13 and prediction process will be much less balanced. 
+I will jump to solution right now. So to avoid it,  
+35:20 we simply change the way how flow matching works 
+in our case and instead of sampling random noise,  
+35:28 we sample the noise that has the same correlation 
+structure as our actions plus some regularization  
+35:34 to resolve some numerical stability problems. I 
+actually don't think that this problem is very  
+35:40 straightforward and it's easy to understand. So 
+this is why I actually want to go through the very  
+35:47 artificial but simplified example to give you some 
+kind of sense why it's important to try to explain  
+35:54 why this problem even exists and how it works. 
+Let's look at this extreme artificial example.  
+36:00 So it's not a real data but I think it's easier to 
+understand the problem and how we solve it using  
+36:07 this example. So let's assume that instead of 23 
+dimensions we have only one dimension. So let's  
+36:14 say our robot has like only one degree of freedom 
+and also let's assume that based on the training  
+36:20 data the correlation between actions in the one 
+chunk is extremely high. So here for this modeling  
+36:28 I use correlation of 0.9999 between any two 
+adjacent actions. In one of my previous videos,  
+36:38 I discussed how flow matching works. So 
+I'm not going to go into details right now,  
+36:42 but let's do like some recap on the very high 
+level what it's doing. Flow matching basically  
+36:47 tries to model a process where we move from 
+random noise to some target distribution using  
+36:53 some conditioning based on for example the images 
+that we see or some other inputs of the model.  
+36:59 So our signal that we want to predict our target 
+distribution is this green line and again as it  
+37:04 has a lot of correlation like very very high 
+correlation. It means that this line is almost  
+37:09 always almost horizontal and then we start from 
+random uncorrelated noise. So these red dots are  
+37:18 simply random noise that we are starting from 
+and the flow matching process at any particular  
+37:26 steps trying to predict the velocity from the 
+noise to the signal. In this case this velocity  
+37:33 is shown by this light purple arrows. So we like 
+we want to learn the like direction and distance  
+37:41 basically that we need to pass from red to green 
+dots along all the dimensions that we are trying  
+37:48 to make predictions for and at each step our flow 
+matching model uses the noisy actions as an input.  
+37:56 Noisy actions during the training is simply 
+weighted average between the signal and noise  
+38:02 and during the prediction. This is the denoised 
+actions that we get so far at the particular  
+38:08 step again. So the blue line here is the input 
+of our model. The red line is original noise  
+38:15 and the green one is where we eventually want 
+to get at and at each step we try to predict  
+38:22 this purple arrows. So when we just start the 
+denoising process. So when we are like in the  
+38:28 very beginning most of our noisy actions most of 
+our input is just a noise then there is like no  
+38:34 problem because there is like no noise. So model 
+really forced to learn something reasonable.  
+38:39 It forced to like look at the observations and 
+really understand what should be the actions,  
+38:45 what should be the signal, what should be the 
+target at this moment and then based on this  
+38:50 like information make some reasonable predictions 
+of actions and it makes like total sense and this  
+38:55 is exactly what we want to learn with our model. 
+And now let's look at the one of the latest steps  
+39:03 of the denoising process. So let's say that we 
+already did like 80% of this movement and we are  
+39:10 already close to our signal and our noisy action 
+this like blue line much closer to the green line  
+39:17 than red one. So it means it's already has a lot 
+of signal a lot of predictions in it and we just  
+39:22 need to denoise it like a little bit more and 
+if everything is independent then at this point  
+39:29 this like blue things should have around 20% of 
+the original noise variance and let's say if we do  
+39:36 like 10 denoising steps then at the next step we 
+need to reduce it from 20 to 10. But we know let's  
+39:42 say that we know that our signal has this huge 
+correlation and it means that the final signal  
+39:47 that we want to predict is almost horizontal. 
+And now what we can do without looking at any  
+39:53 observations any images without relying on like 
+any conditioning data we just can average all the  
+40:01 blue dots and then like scale them by dividing 
+by 0.8 at this point to get a very very good  
+40:08 estimation of our signal. So if we simply do it 
+we will get like this this estimation. So this  
+40:17 denoised flat constant estimation. Again it 
+doesn't use any information except the fact  
+40:23 that we know that green line is almost horizontal. 
+We simply average all the blue dots and then scale  
+40:29 this line up by dividing by 0.8 just to normalize 
+it because we are 80% into the process already.  
+40:36 And you can see this yellow line represents much 
+better noisy actions than the original noisy  
+40:43 actions that we have. So the variance between the 
+green and yellow lines is way way smaller than  
+40:49 the variance between the green and blue lines. 
+So we basically by applying a simple trick by  
+40:57 applying simple averaging we reduce the noise 
+of noisy actions like 20 times or even more in  
+41:03 this case and this is a very strong shortcut. So 
+model again without looking at any images without  
+41:09 knowing anything without trying to predict the 
+correct actions it can simply learn that on the  
+41:15 latest stages of the process to get estimation 
+of the signal you can simply average all the  
+41:22 noisy actions and you will get like very very very 
+good estimation that will allow you to make this  
+41:27 step that is required and it's bad because in 
+deep learning if there is a shortcut model will  
+41:35 learn the shortcut. So if it's much easier for 
+model to learn that it need to average certain  
+41:40 numbers than to learn the actual correct actions 
+at any particular step. It will not completely  
+41:46 break the model in this case but as I said it will 
+make the first denoising steps very very difficult  
+41:52 because model very need to make the very good 
+predictions from the complete noise and the last  
+41:58 steps of the process are very very easy because 
+model just predicts this very simple tricks  
+42:04 instead of actual predictions of the actions but 
+this is like very very simplified example let's  
+42:11 look at example that is a little bit more complex 
+when the correlation is lower So our green line  
+42:16 is not flat anymore. And of course in this case 
+we cannot apply the trick of averaging of all  
+42:22 the blue points. If you do it we will get like 
+some some line but it will be farther away from  
+42:28 the green line rather than the blue one. But in 
+this case what we can do we can apply some other  
+42:33 filtering some like a smoothing whatever you like. 
+And again just knowing the correlation between  
+42:40 different actions between different timesteps we 
+can kind of denoise this blue line a lot and get  
+42:48 very good estimation of our signal. So again even 
+if the correlation is not crazy high but just high  
+42:55 we can get some shortcut and we can significantly 
+reduce the noisiness of the input. And again it's  
+43:01 not what we want from our model. We don't want our 
+model to just remember the correlation structure.  
+43:07 We want our model to remember what actions should 
+be depending on some external factors depending  
+43:15 on some inputs. And as I already mentioned 
+at the beginning, the solution is very very  
+43:20 simple. So instead of starting from completely 
+random uncorrelated noise, we start from the  
+43:26 noise that has the same correlation structure as 
+the original signal. So in this case you may see  
+43:32 that the red line that is our noise is also flat 
+and now whenever we have like some middle ground  
+43:42 some average of this green line and the red 
+line and this is our noisy actions there is no  
+43:48 shortcut for the model. So if model simply average 
+everything it will not get any extra information  
+43:53 it will not get a good approximation of the green 
+line. So at every step model will need to predict  
+44:00 the direction in which we need to move and 
+how much we should move. So should predict  
+44:05 this velocity that is our real target. So in this 
+case if we apply this noise if we start from this  
+44:11 noise then the difficulty of flow matching steps 
+will be evenly distributed across all the steps.  
+44:18 And this is exactly what we want because then 
+the training process is much much more balanced.  
+44:23 And as I mentioned in the beginning, we also 
+regularize our correlation matrix a little bit.  
+44:30 So we don't really use exact correlation as our 
+actions have. We average this correlation with  
+44:37 identity matrix. So kind of no correlation. And it 
+kind of fine again. So it's probably make it a bit  
+44:44 less strict. So we just shown that we should have 
+exactly the same correlation to actually solve it.  
+44:49 But by regularizing we probably not solve it 
+completely. But on the other hand it helps  
+44:54 with numerical stability especially when our 
+robot goes a little bit out of distribution.  
+44:59 If you don't do it it will break some of the 
+steps. And also in the original Pi0.5 there  
+45:06 are already some things that are done to solve 
+this problem. Actually specifically they use  
+45:12 different sampling probability for the first 
+steps of the denoising process or flow matching  
+45:18 process and the last steps. So they already kind 
+of sample the like early flow matching time more  
+45:25 often than later flow matching time. So it's kind 
+of partially already solve this problem. So kind  
+45:29 of we help with our correlation matrix a little 
+bit but also there are already some methods that  
+45:40 add extra help inside Pi0.5. So they're kind of 
+combined and they solve this problem eventually.  
+45:47 The next big topic that I want to discuss is 
+the attention logic between VLM and action head.  
+45:55 I also touched this topic before in my previous 
+videos about VLAs because this is the problem  
+46:03 that solved differently in different VLAs. So I 
+would recommend you to watch my previous videos  
+46:08 to understand it better. But I will give some 
+explanation here. So our model consists of two  
+46:16 transformers kind of. The first one is VLM in 
+this case PaliGemma. The second one is action  
+46:23 head in our case action expert that we will see 
+soon there's not exactly separate transformer but  
+46:30 let's imagine that they are so we have like 
+one transformer that takes as an input a lot of  
+46:37 observations and another transformer that predicts 
+velocities of flow matching process and it kind  
+46:45 of resembles a lot very classic architecture of 
+encoder decoder that was originally introduced  
+46:52 in attention is all you need paper. We have like 
+two transformer based architectures and they need  
+46:60 somehow to be connected. So our action head should 
+somehow consume the information that is encoded by  
+47:07 VLM or encoder. So there are different ways how 
+to do it. The first one again the most classic  
+47:13 that is used in attention is all you need and 
+also is used in some of the VLAs nowadays like  
+47:21 for example GR00T from NVIDIA it's VLM agnostic 
+kind of approach where you take all the inputs  
+47:28 run them through VLM you get some final vector 
+representations of the results and then in your  
+47:35 second transformer you have self attention layers 
+that look at the input of this transformer and  
+47:41 cross attention layers that look at the final 
+output of the VLM and by using this combination  
+47:48 of self-attention and cross-attention layers 
+you kind of encode some information and make  
+47:53 some predictions in this model again very 
+classic approach and also used in VLAs. The  
+47:60 second approach is similar and also common in some 
+applications but slightly different. So the idea  
+48:05 is more or less the same but instead of attending 
+to the final output of VLM we can attend to output  
+48:14 of some internal layers of the VLM. So our cross 
+attention in the second transformers can look at  
+48:22 some layer in the middle of the model and every 
+cross attention layer can look at different layer  
+48:28 of VLM. So sometimes there is also this assumption 
+mainly that the first layers of your LLM they kind  
+48:35 of encode the information and provide like some 
+good representation of the inputs and the latest  
+48:43 layers are usually used to make the actual 
+prediction in case of LLMs or VLMs it's  
+48:47 like next token prediction that can be not so 
+important for robotics this is why some models  
+48:53 for example SmolVLA they completely ignore the 
+latest layers of VLM at all and the action head  
+49:02 the like action transformer attends only 
+to the first few layers using this cross  
+49:08 attention mechanics. So again it's used in some 
+VLAs it's also used in some other applications  
+49:13 of transformers. And finally there is a third 
+approach that is used by Physical Intelligence  
+49:18 in Pi0.5 and Pi0. And in this approach we don't 
+actually have a very separated second transformer.
+49:27 It works similar to a mixture of experts both 
+these parts are treated as kind of one big  
+49:33 layer but you apply one set of weights to the VLM 
+inputs and another set of weights to noisy actions  
+49:42 but again they treated the same in the action 
+expert part we don't have cross attention we apply  
+49:49 self attention but it's applied not only for the 
+noisy actions inputs but instead to concatenated  
+49:56 inputs from both VLM and noisy actions. So we kind 
+of treat it as one big layer of one transformer  
+50:06 instead of having like two separate layers. It has 
+some benefits. For example, you don't need to have  
+50:13 cross attention and self attention. It's kind of 
+done in one go. Also, it's very similar to the  
+50:18 previous one because the attention happens layer 
+by layer. And there are also some optimizations  
+50:24 that you can use during training and inference 
+that allows you to like train it faster and  
+50:29 do inference faster and so on and also as I 
+said they were inspired by the mixture of expert  
+50:35 approach where something similar is done but 
+there also can be like multiple sets of weights  
+50:41 for every expert in case of Pi0.5 it's only like 
+one weight for the noisy actions predictions. And  
+50:49 this is actually the reason why it's called action 
+expert. It's not called action head. It's called  
+50:54 action expert. And expert kind of represent the 
+actual logic that is used to do this attention.  
+50:60 As I mentioned, there are like three fundamentally 
+different approaches and each of them used in some  
+51:05 VLAs and there are like some reasons to believe 
+that they have some benefits each of them and I  
+51:10 personally didn't see any good like ablation study 
+that changes only this attention logic to and  
+51:19 shows that one of them is better than others or 
+so. So there is like no strict reasons to believe  
+51:24 that one of them is much better and we looked 
+at it and decided why do we even need to choose  
+51:31 can we actually make it trainable very parameter 
+efficient but somehow let model to actually decide  
+51:39 what the model wants to do and we came up with 
+this approach that maybe looks a little bit messy  
+51:44 on the schema. So we use logic that is very very 
+similar to the previous one to like Pi0.5 logic  
+51:51 but we kind of decoupled this VLM part and action 
+expert part and in this like action part we still  
+51:59 apply the same like one attention mechanics where 
+you concatenate vectors from VLM and from noisy  
+52:06 actions but instead of concatenating vectors from 
+the same layer of VLM we concatenate the linear  
+52:15 combination of all the layers. So for every 
+layer of action expert, we take a trainable  
+52:23 linear combination of all the layers of VLM. Then 
+we concatenate this noisy actions input and we get  
+52:33 like one long input and on top of this input we 
+apply kind of self attention. And the idea is that  
+52:40 if all these coefficients linear coefficients 
+are trainable it means that every single layer  
+52:46 of action expert can actually decide to what layer 
+of VLM to attend and it also can decide because of  
+52:55 the bias term it can decide whether it's even want 
+to attend to these vectors or it wants to attend  
+53:01 mostly to noisy actions or vice versa can use some 
+bias term that will increase the predictions for  
+53:08 all these vectors relatively to the noisy actions 
+and then it will behave very similar to the cross  
+53:14 attention. It cannot exactly replicate like 
+cross attention, self attention and so on but  
+53:18 it can converge to the state where this attention 
+is very similar to simple cross attention or very  
+53:24 similar to self attention or can decide to what 
+particular layer to attend to. So basically if  
+53:33 there is really a lot of value in attending to 
+the last layer all the layers of action expert  
+53:38 will attend to the last layer. If there is a lot 
+of value to attend to the first layers because  
+53:43 last layers kind of predict some text encoding 
+is not so useful then all these layers will learn  
+53:49 to attend to the first layers and this is another 
+way to kind of show how it works more like on the  
+53:56 technical side. So what we do technically whenever 
+we do like training or prediction the same we  
+54:03 first do all the computations for all the layers 
+for the VLM part then we save all the keys and  
+54:10 values computed for every layer and every input of 
+the VLM. We save them to key value cache and then  
+54:16 we apply linear transformation on top of this key 
+value cache to get like new transformed keys and  
+54:22 values and then we simply kind of replace this key 
+value cache with this transformed cache and action  
+54:30 expert consume this new transformed cache. Also 
+we initialized all our weights with zero bias and  
+54:40 identity matrix for weights. So it means that when 
+we just initialized model it behaved exactly as  
+54:47 Pi0.5. So we could utilize original pre-training 
+very well. But on the other hand this is also the  
+54:53 reason why actually these weights didn't deviate 
+in our finetuning too much from this original  
+54:59 initialization. I believe that this approach 
+can have much better results if we apply it  
+55:05 in the very beginning of the VLA model training. 
+Another small trick that we apply for the training  
+55:11 speedup is following. So we have two parts of the 
+model. One is very very big VLM that has like very  
+55:18 heavy computations to actually apply all the 
+transformers, apply the visual backbone and  
+55:23 so on. It takes like a lot of time to make this 
+computation for the every batch. And then we have  
+55:28 action expert. Action expert uses much smaller 
+transformer and it already uses the key value  
+55:35 cache from VLM. So computing the like forward 
+pass for the action expert is much much faster and  
+55:42 takes less resources than VLM computation. But at 
+the same time action expert depends on two random  
+55:49 numbers. So we need to sample noise and we need 
+to sample time of flow matching process every time  
+55:56 when we do the flow matching training step for 
+the action expert. So the problem is that this  
+56:04 step that is actually relatively easy to compute 
+it's also pretty noisy because it depends on the  
+56:10 random numbers and this kind of noisy step is 
+the closest to the actual loss and it generates  
+56:17 the gradient and then propagated back to VLM. So 
+the problem again that we have like this simple  
+56:22 computation that generates a very noisy gradient. 
+So we want to improve it and what we did in during  
+56:30 the training instead of computing only one step 
+of action expert for every step of VLM we compute  
+56:39 everything for VLM once and then with the same 
+input with the same fixed key value cache we make  
+56:45 15 different action expert forward steps using 
+different sampled noise and time. It doesn't  
+56:54 take too much extra time again because this part 
+is small comparing to this one. But it reduces  
+57:01 the randomness and variance of the gradient 
+that we see from this action expert. Again,  
+57:07 we believe that it makes the gradient more 
+stable and it improves the training dynamics.  
+57:13 This competition was very compute intensive. The 
+dataset contained terabytes of data including  
+57:18 1,200 hours of videos from three different 
+cameras. The same time we used pretty heavy model  
+57:25 that contained around three billion parameters. 
+Just to give you a sense of compute cost, one eval 
+57:33 for each task takes around 10 GPU days and 
+training takes much more. We trained our  
+57:39 model on the machine with eight H200 GPUs and 
+it took around two weeks just for one epoch. It  
+57:47 means that after one month of non-stop training, 
+our model has seen every frame from the dataset  
+57:53 only twice. This would have been pretty expensive 
+for us as a small independent team. So I want to  
+57:58 give shoutout to Nebius who covered significant 
+share of our training cost. Nebius is the cloud  
+58:04 computing platform that allows you to rent GPUs 
+on demand. I personally actively used them during  
+58:09 the competition and had only positive experience. 
+Nebius, thank you one more time. We already talked  
+58:14 about changes in the architecture and the training 
+process, but now let's talk about the inference  
+58:19 one. We already touched the inference process 
+a little bit when we talked about system two,  
+58:24 but we also implemented a couple more tricks that 
+help us to get better results. So let's discuss  
+58:31 them in more details. A reminder that we make 
+predictions in chunks and each chunk contains  
+58:37 30 steps and there is a problem because these 
+two consecutive chunks they are independent.  
+58:43 So inside one chunk the movements are smooth 
+inside another chunk the kind of movements and  
+58:48 trajectory are smooth but when you connect them 
+there can be like a big break between them and  
+58:54 it leads to some problems. So first of all just 
+not nice that trajectories are not so smooth but  
+58:59 in practice it's also creates the moments when 
+model becomes like a little bit undecisive. So  
+59:05 there are like two ways to solve some problem. It 
+can jump between these modes and these options and  
+59:13 it reduces throughput of the model and in real 
+life it's also a problem because the kind of  
+59:20 your robot is kind of jumping and you need to 
+wait until the next prediction is made even so  
+59:25 it's not a problem here in this particular case.
+Here you can see the actual rollout of the policy  
+59:36 without any fixes and you can see that the 
+kind of the arm of the robot is shaking the  
+59:41 camera is shaking because the whole robot 
+is shaking and so on. So all the movements  
+59:47 are not very smooth because we make this 
+independent predictions for every second  
+59:52 and then execute it and the next prediction 
+is not directly connected to the previous one. 
+60:04 And there was a recent paper and I also covered it 
+in my previous video about Pi0.5. So this is the  
+60:10 paper from Physical Intelligence and it's called 
+real-time action chunking where they propose to  
+60:15 use inpainting to actually connect two following 
+chunks. We didn't really use it directly as they  
+60:24 propose but we were inspired by this idea and 
+implemented little bit different way to use  
+60:32 inpainting to connect two chunks and to make the 
+movements more smooth and solve this problem. So  
+60:39 on this chart you can see how it works. We 
+predict 30 actions for the first chunk but  
+60:44 we don't execute all of them. So we execute only 
+first 26 out of 30 and then we keep the last four  
+60:51 and use them as an input to predict the next 
+chunk and we use here inpainting logic to make  
+60:57 sure that the first four steps of the new chunk 
+are very very close to the last four steps of  
+61:03 the previous chunk. Few important things first of 
+all we do soft inpainting. So we don't force them  
+61:10 to actually match. You need to force them when 
+you apply to the real robots to make sure that  
+61:15 you have very consistent movements. But in our 
+case, we don't really execute this force. So we  
+61:20 don't really need the exact match. So we let model 
+to deviate from it a little bit. For example,  
+61:25 if while we were completing this first 
+chunk, model gets extra information,  
+61:32 extra observations and decided to change 
+something, it still can do it. But we still  
+61:36 try to not move too far from these four actions. 
+The next thing is that remember that we have very  
+61:43 strict correlation. We have some structure of our 
+actions and if we inpaint only first four actions  
+61:50 there is a risk that there will be a very big jump 
+between step four and step five. So what we do we  
+61:57 also provide some guidance using inpainting for 
+the rest 26 points on this chart. So they're not  
+62:04 completely independent. They still conditioned by 
+this first four steps and we doing it using our  
+62:12 correlation matrix the same one that we discussed 
+before and we're doing it using this formula. I  
+62:17 will explain it now but you can find more details 
+in our tech report but the high level idea that  
+62:24 we use something very similar to some linear 
+regression to predict the expected values of  
+62:32 these points given these points. It's not 
+exactly what happening is like little bit  
+62:36 more complicated but the idea is like very 
+very similar. So if you have bunch of numbers,  
+62:39 you know the correlation between them, you can 
+make some estimations of some of them having  
+62:44 others as an input. And this is exactly what we 
+are doing here. Another nice trick that we apply  
+62:49 during inference is action compression. So we 
+basically execute actions a little bit faster  
+62:56 than originally predicted. This one is the like 
+originally predicted chunk. What we do, we kind  
+63:01 of squeeze it a little bit and execute it fast. 
+So basically instead of executing this 26 steps in  
+63:10 like 26 actual steps, we kind of go over the 
+same trajectory but executed in 20 steps. So  
+63:19 we run on like 20 actions instead of 26. I in the 
+past used the same logic in my DOT policy when I  
+63:28 experimented with like simple tasks and it worked 
+very very well and it gave like very good boost  
+63:33 because you kind of complete all the tasks faster 
+and you don't lose too much of the like precision  
+63:39 and so on and it's also not a trick that you can 
+use only in simulations you can use it in real  
+63:44 robots for example Figure AI probably one of the 
+biggest startups in the world that is developing  
+63:50 robots right now in their blog post about Helix 
+they also said that they doing something similar  
+63:55 to increase the throughput of the robot that is 
+doing like actual tasks in the real life. They  
+64:00 kind of approximate and like speed up the actions 
+and it really helps in real task. So I think this  
+64:07 is a nice idea. Again we implemented a different 
+in this case by using cubic interpolation but the  
+64:15 conceptually idea is very very similar and I think 
+it's like very strong idea that you can use in  
+64:21 different scenarios. Now it's time to discuss the 
+competition results and let's quickly look at the  
+64:26 leaderboard first. So in this leaderboard you may 
+see different teams and also the public and held  
+64:33 out scores. Public scores or public validation 
+results is something that teams self-report. So in  
+64:40 our case we run all the evals on our side and then 
+recorded all the rollouts computed all the scores  
+64:47 and submitted it as a solution to the competition 
+to the organizers. The held out test is something  
+64:54 that the organizers of the competition run on 
+their side. In most of the cases, you provide the  
+65:00 result as a docker container with your model that 
+they can run on the GPUs on their machines. There  
+65:08 was also an option to submit it using public API. 
+So if you want to keep your model, your submission  
+65:14 kind of private without actually sharing the 
+model itself, you could just serve it somewhere  
+65:20 and provide the API endpoint to the organizers. 
+I'm not sure if anybody really did it. But yeah,  
+65:28 our team used the docker submission option. You 
+can see that our team Robot Learning Collective  
+65:33 got almost 26% Q score. And it's actually just 
+slightly less than 1% higher than the second place  
+65:42 team from NVIDIA Research. So yeah, they were like 
+very very close to us in this competition and less  
+65:48 than 1% is aligned with statistical noise in this 
+case very competitive finish I would say. Three  
+65:56 other teams that get to the this test held out 
+computation they got significantly lower scores  
+66:03 around 16% 12 and nine. You may also find on this 
+table that there is this track column and some of  
+66:10 the teams used the privilege track. It means that 
+they actually used more information more data than  
+66:16 what I provided and what I explained in this 
+video. So the you could use some like extra data  
+66:23 points from the environment. Our team didn't use 
+it so I didn't talk about it in this video. And  
+66:27 also you can go to the BEHAVIOR repository and 
+find the raw data that was used to compute all  
+66:34 this results. So if you want to find the results 
+by task from each team or something like that then  
+66:41 all this information is available in this repo and 
+you can get it there and analyze if you want. Yeah  
+66:48 we already said that our Q score is 26% in this 
+case but Q score contains both full success and  
+66:54 partial success. So if you look at the success 
+rate the like full success rate that we achieved  
+67:01 in this competition is around 11 to 12%. So it's 
+only like half of our Q score and the rest of Q  
+67:07 score came from the partial success. On this chart 
+you can see all the results for all the tasks in  
+67:14 public. So on the horizontal axis is different 
+tasks and vertical axis is 10 episodes in each  
+67:23 task. Red is completely failed episodes and green 
+depending on the shade are partially or fully  
+67:30 successful episodes. So yeah, you can see that 
+there are some tasks where we almost achieved 100%  
+67:36 success rate or like very high. There are some 
+task where we get like zero success rate and in  
+67:42 many tasks we get some partial success rate. And 
+now let's look at the actual rollouts and see how  
+67:47 the policy performs when we run it autonomously. I 
+will show you both successful cases and failures. 
+67:56 In the all upcoming videos, we will see 
+the autonomous behavior of the robot that  
+68:01 is controlled completely by the policy that we 
+trained. As usual, let's start from the radio  
+68:06 task and this is the real rollout speed. 
+So here I don't apply any speedup unlike  
+68:13 in other videos that will follow. Sorry for the 
+video quality. First of all, we are looking at  
+68:17 the lower resolution, the same as robot actually 
+uses. And the second you can see some artifacts,  
+68:24 especially around the light sources because we 
+had a bit of issues with rendering and couldn't  
+68:31 properly use ray tracing capabilities of GPUs. But 
+in our simple tests, it didn't really impact the  
+68:38 performance very much. So we just used it. 
+In this first examples, I want to show you  
+68:44 successful rollouts and problems where we achieved 
+reasonably high success rate. Our policy performed  
+68:52 pretty well for the task where you need to cook 
+something, where you need to interact with fridge,  
+68:58 microwave, and move some food around the kitchen. 
+The popcorn task is the one where we achieve the  
+69:06 highest success rate around 80 to 90%. And I think 
+the reason is because the task is not so hard  
+69:12 itself and it's pretty linear and straightforward 
+in terms of completion. So all the episodes are  
+69:18 more or less the same. So you just need to 
+do the same actions again and again and it's  
+69:22 pretty easy and repetitive task for the policy 
+especially after we implemented our system two. 
+69:31 Washing machine tasks are similar to some extent 
+because you just need to open some door grab  
+69:37 couple of objects bring them to some particular 
+place and click the button. I would say this is  
+69:43 very similar type of tasks and they turned out 
+to be the easiest for our policy in general. 
+70:14 And this is the example where model needs 
+to do a lot of manipulations. It needs to  
+70:18 open this toolbox and then do a lot of pick and 
+place subtasks in the row. And we'll see later  
+70:25 that if you make one mistake then mistakes 
+start to accumulate in similar cases. But  
+70:31 here you can see the successful rollout where 
+the policy managed to solve the task completely. 
+70:42 Another example of successful task is this 
+garbage collection. It involves some kind of  
+70:48 navigation and search because in the beginning 
+you need to find this bin and then you need to  
+70:53 find all these like three pieces of garbage. 
+And in the very beginning of the competition we  
+70:57 actually discussed having some separate logic for 
+navigation because we were not sure that VLA will  
+71:04 be capable of solving it. But it turned out that 
+it's not a problem at all and the model solves  
+71:10 this kind of issues end to end relatively well.
+The policy also managed to solve some outdoor  
+71:18 tasks. So the navigation here can be a bit more 
+tricky because there is like bigger space where  
+71:24 you need to navigate. And you'll see right now 
+that it kind of get a little bit confused and  
+71:31 went to the same plant again and again even so it 
+needs to kind of spray two plants. But eventually  
+71:37 in this case after kind of some retries it managed 
+to get to another plant and complete the task. 
+71:46 And this is the example of the multi room 
+navigation task. So the robot need to go  
+71:50 to another room, grab the box, bring 
+it back and then repeat it again. And  
+71:54 we also achieved relatively good success 
+rate for this problem. So it shows that  
+71:58 VLA policies are capable of this kind of 
+navigation tasks that require like few  
+72:05 minutes of completion and navigation between 
+different rooms in different environments. 
+72:27 And finally, let's look at the 
+long outdoor navigation task. So,  
+72:31 in this task, you need to find a basket 
+with Easter eggs that is pretty far and  
+72:36 you need to navigate through all these 
+like trees and other obstacles. And yeah,  
+72:40 in the end there is like also some simple pick 
+and place, but yeah, the main complexity is to  
+72:45 kind of navigate and find this basket. And again, 
+you can see that robot can do it pretty nicely. 
+73:09 And now let's start looking at the failures. 
+So the most common failure pattern is  
+73:15 dexterity. So the robot is not capable of grabbing 
+some objects or doing some manipulations and so  
+73:22 on. Sometimes this manipulation is just 
+complex but in this case for some reason  
+73:27 it just didn't manage to grab it and it also 
+happens from time to time. Fortunately in this  
+73:33 particular case the robot still finish the 
+task and at least got some partial success. 
+73:49 We already seen the successful completion of the 
+task but now let's look at complete fail. So in  
+73:54 this case robot started to try to open this 
+box from the wrong side and you can see that  
+73:60 it's struggling and later it started to make more 
+and more mistakes and this is what happens pretty  
+74:07 often. So if robot makes one mistake, it keeps 
+making more and more because it goes farther and  
+74:12 farther out of distribution. And again reminder 
+that we don't have any recovery data. So robot has  
+74:18 no idea what to do with this box on the floor. 
+So now it just started to make some mess and  
+74:24 throw objects on the floor or like do some random 
+things that it never seen in the training data. 
+74:33 Another
+example of the manipulation  
+74:38 problem. So in this case, robot needs to grab two 
+bottles of water and bring them to another room.  
+74:44 And even if the robot brings one bottle, it will 
+get partial success. But unlike the example that  
+74:50 we've seen before, after robot make a completely 
+random mistake dropping the bottle on the floor,  
+74:55 it didn't really decide to bring another bottle 
+to the next room. It started to do random stuff  
+75:01 and eventually got zero success rate.
+I also seen that robot is struggling  
+75:08 much more with this overhead manipulation. 
+Maybe it's because we have less data for this  
+75:15 type of manipulation or maybe there was like 
+less data like this in pre-training or maybe  
+75:21 it's just harder. Maybe the kind of point 
+of view is different. On the other hand,  
+75:27 it's also harder for humans to manipulate like 
+this. Yeah. So, if you just move some objects  
+75:32 on the table and you can see them from above, 
+it's much easier for you. But when you need to  
+75:37 put anything on the shelf somewhere on top, you 
+don't see much and you a little bit struggling  
+75:43 and slightly harder. So maybe makes us similar to 
+robots in this sense and the reasons are the same. 
+75:56 Now, this one is a little bit disappointing. So 
+like in this task, we eventually got zero success  
+76:01 rate in both public and private evals. Even so we 
+had some intermediate checkpoints where results  
+76:08 were a little bit better. But the thing is that 
+yeah in this task everything is not so hard. You  
+76:13 need to grab the picture and put it on the wall. 
+But there is this last movements of actually like  
+76:19 putting it on the wall that is not so easy 
+and model didn't really learn how to do it.  
+76:25 And yeah, like in this task you don't have any 
+partial success, but we see a lot of progress  
+76:31 in how our policy recovers and how it actually 
+grabs the picture and how it grabs the picture  
+76:37 when it like falls down and other things. And 
+we'll talk about it a little bit later. Again, 
+76:48 sometimes our system fails and model gets a little 
+bit confused about what it should do right now.  
+76:56 And this is the example. So in this example 
+again as we've seen sometimes model is capable  
+77:01 of getting full success rate. But here 
+policy stopped after collecting two cans.  
+77:09 Because the third one wasn't already in the 
+direct view and probably system two jumped  
+77:14 forward too fast and model decided that the 
+next step is to put this bin on the floor. 
+77:25 I'm not sure what exactly happened in this case. 
+Maybe again system two failed or maybe model just  
+77:31 had this unexplainable confusion that is also 
+a very common failure pattern that we observed  
+77:38 that basically instead of putting this box on the 
+floor model started to do like random stuff then  
+77:42 go around and eventually didn't complete anything. 
+Even the partial success wasn't achieved. It's  
+77:50 happening pretty often. So probably at some moment 
+it just went a little bit out of distribution  
+77:54 get like weird predictions and then it kind of 
+accumulated and now it's just doing random things. 
+78:03 Sometimes model confusion goes even beyond this 
+because in this example the task has nothing  
+78:10 to do with this shelf. So model just randomly 
+decided to open it. It's probably started from  
+78:15 some state where the actual objects that are used 
+in this task are not visible and model somehow  
+78:22 generalized towards some other task and started to 
+do completely wrong things. Of course, it didn't  
+78:28 achieve any success rate. It didn't even start to 
+do things that it was expected to do in this case.  
+78:36 This is one of the problems that can be avoided 
+by training separate models or fine-tuning the  
+78:41 separate models for separate tasks. And it's 
+still one of the open questions whether fine  
+78:47 tuning on the separate task versus fine tuning 
+on all the tasks together is a better approach. 
+78:58 This is the longest task in the dataset. And 
+as I said in the beginning, the complexity of  
+79:03 this task is not in the complexity of the 
+subtasks. Subtasks are very simple in this  
+79:09 case. But the problem is that any small mistakes, 
+they're getting accumulated over time. And you  
+79:16 will see it here. In this case, model spent 
+almost half an hour completing this task. And  
+79:22 you can see that like mistakes they getting 
+accumulated more and more and more over time.  
+79:28 Some things drops then the robot goes to some 
+random place. Then robot moves the table a  
+79:33 little bit. It moves baskets and the basket goes 
+down and so on so forth. So all these mistakes,  
+79:40 all these small mistakes, they're 
+getting more and more serious when they  
+79:44 accumulate. And it's one of the biggest 
+problems for the long horizon tasks. 
+80:25 Another
+example of  
+80:26 the same task. So for some reason instead of 
+starting from the baskets, robot started from  
+80:32 the wrong things and it didn't follow system 
+two suggestions most probably then it like  
+80:39 grab this red things first and then get completely 
+confused because it went out of distribution. And  
+80:46 it decided to wash it in the sink and so 
+on. So I don't know what it's doing here  
+80:52 but it completely stuck and didn't manage 
+to do anything in this particular case. 
+81:04 This is also a short task but pretty tricky. 
+In this task, you need to put this camera on  
+81:10 this tripod and it's pretty hard because 
+it's like small room and robot is a bit  
+81:16 clumsy and you can see that it's in the very 
+beginning just hit this tripod fall down and  
+81:21 there is no way to actually solve it anymore. 
+And then it's also started to do random stuff.  
+81:26 So you can see that at some point it simply grab 
+this tripod with another arm. That also doesn't  
+81:34 make much sense. So, I don't know what it was 
+going to do, but it didn't solve the problem. 
+81:50 This is one of the examples where confusion 
+goes out of control. So, first of all,  
+81:54 robot created some mess when it tried to prepare 
+the like workstation or prepare something. So,  
+82:00 like everything fall down. Everything again went 
+out of distribution and then robot decided that  
+82:07 okay I cannot help with this anymore so I will 
+simply try to escape try to go out try to open  
+82:15 the door and see what's happening outside so 
+in this task there was nothing to do outside  
+82:21 my guess is that if the model goes too much out 
+of distribution then it cannot rely on the task  
+82:27 or stage embeddings anymore and it starts 
+to hallucinate and in this case it sees some  
+82:32 objects. It knows how to deal with this object, 
+in this case, how to open the door, and it's just  
+82:37 going back to these primitives and tries to do it. 
+Some kind of LLM hallucinations, but for robots. 
+82:47 And finally, one more example of this confusion 
+and hallucinations, but this time outdoors. So,  
+82:54 the robot was very close to escaping this time 
+because it was already outside of the house.  
+83:00 So yeah, in this case it's not even trying to 
+complete the task. It's just walking around  
+83:06 and trying to do completely random stuff.
+That's it for the failure analysis and in  
+83:15 the end I just want to show a couple of 
+examples of interesting learned behavior. 
+83:22 Let's go back to this hanging picture problem. In 
+our early experiments where we train model only  
+83:29 on one problem at a time or just few problems at a 
+time, it could do only the things that are present  
+83:35 in the training data. Here the robot dropped the 
+picture on the floor and as I said before there  
+83:42 is no recovery data in the training data. So there 
+was no cases where robot actually dropped anything  
+83:48 in the training data and specifically for this 
+particular problem. It was never learned how to  
+83:54 recover. So when we try to test the policy trained 
+only on this problem or just couple of problems,  
+84:03 it would never try to recover. It would never try 
+to grab the object from the floor if it wasn't the  
+84:09 case in the training data. But now let's see what 
+happens when we use the model that trained on many  
+84:17 different tasks simultaneously. None of these task 
+has recovery behavior. None of these task has kind  
+84:25 of part where you need to grab the picture from 
+the floor. But they have a lot of other objects  
+84:30 that are originally on the floor and you need 
+to grab them. And what you see right now is pure  
+84:36 generalization. So the model learned some abstract 
+subtasks of grabbing object from the floor and  
+84:43 now it's trying to apply this subtask for the task 
+that had never had this case in the training data.  
+84:52 We see this emergent recovery without explicitly 
+teaching the model to do it and it is very very  
+84:57 cool. One more fun example where basically robot 
+doing the same. It actually learn kind of the same  
+85:06 recovery behavior but I would say it's not what 
+I would expect my home robot to do in the real  
+85:14 life. So you can see right now that it dropped 
+this pizza on the floor and then it used the  
+85:19 same kind of recovery pattern to grab it from the 
+floor and put it back to the fridge. Technically  
+85:27 it's success but again I wouldn't like my real 
+robot to do this stuff with my food at home. 
+85:43 I would say that problems and observations that 
+we have when we looked at these rollouts are very  
+85:47 very similar to what the big labs are talking 
+about in their reports when they talk about the  
+85:53 like state-of-the-art models. So it's a very good 
+sign. It means that this benchmark is actually  
+85:59 representing the real life problems that other 
+companies faced when they develop their policies.  
+86:07 Also as I mentioned during these rollouts I 
+believe that most of these problems are actually  
+86:12 solvable. So some of them are very easy to solve 
+by simply training our model longer. As I said the  
+86:18 training process is very slow. It took us like one 
+month to train for just couple of epochs and what  
+86:25 we've seen is that results are keep improving. 
+The more we train the model the better results we  
+86:29 get. So I'm pretty sure that if we simply take our 
+snapshots, take our models and train them longer,  
+86:36 train them, I don't know, a couple more months, 
+then most probably we'll get significantly better  
+86:40 results. On top of it, of course, we can improve 
+architecture, we can try some other tricks, and so  
+86:46 on, that will also lead to the model improvement. 
+And finally, if we add extra recovery data either  
+86:53 through teleoperation or through reinforcement 
+learning or through some mix of human in the  
+86:59 loop teleoperation and reinforcement learning then 
+it will drastically increase the success rate of  
+87:06 our policy. So I think this is the probably most 
+straightforward way to improve it. Even so we won  
+87:13 this competition and achieved the best results 
+out of all other teams. I'm pretty sure that we  
+87:18 are very very far from the limit and there are 
+a lot of space for improvement and there are a  
+87:23 lot of ways how we can get better results. So if 
+you're doing research related to VLAs, I would  
+87:28 definitely recommend you to look at the BEHAVIOR 
+benchmark. From our side we already open sourced  
+87:34 everything we could and I will provide all the 
+links in the description of this video. But now  
+87:40 let's just quickly go through all the materials 
+that we published. We published this blog post  
+87:45 about our solution. It has a lot of video examples 
+more than in this video probably that describing  
+87:53 the challenge itself that describing the problems 
+that we faced our approach some results and a lot  
+88:01 of examples of different rollouts both successful 
+and not. So I would definitely recommend to look  
+88:08 into it because it has extra information on top 
+of what I cover in the video. The code of our  
+88:14 solution is completely open source. So you can 
+find the description of our solution. You can  
+88:21 find the installation instructions, how to prepare 
+your dataset, how to use the smaller dataset that  
+88:27 we've created for training, how to run training, 
+how to run evaluation. We also provide all the  
+88:33 pre-trained checkpoints that you can download 
+from Hugging Face repo and run the evaluation  
+88:39 for our models to verify the results or maybe 
+you want to do some research based on what we  
+88:44 already achieved and don't want to start from the 
+beginning. So yeah, all of these things are open  
+88:48 sourced. We also published our detailed technical 
+report. It covered a lot of things about the like  
+88:56 theory, the logic behind of what we did, some 
+extra like introduction, some extra formulas,  
+89:02 explanation of the different ideas and why 
+we believe they work and also some extra  
+89:08 examples and some extra results. So if you 
+want to kind of go deeper into this logic,  
+89:15 go deeper into formulas and understand everything 
+better, please go and read it. I think it has  
+89:22 some extra information on top of what I covered 
+in this video. Thank you for watching. It was a  
+89:28 very interesting competition and I really enjoyed 
+doing it and I'm very proud of what our small  
+89:35 independent team managed to achieve. Big thanks 
+to my teammates Gleb and Akash and also special  
+89:42 thank you for the organizers. It was very well 
+organized competition with a very nice support  
+89:48 and it was extremely interesting to participate 
+in. And as usual, please like this video,  
+89:54 subscribe to my channel if you like videos about 
+robotics or AI and see you in the next video. Bye.
