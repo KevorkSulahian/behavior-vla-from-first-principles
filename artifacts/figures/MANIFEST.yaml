@@ -1,0 +1,58 @@
+figures:
+- file: artifacts/figures/r1pro_action_map.svg
+  caption: R1Pro action layout, delta mask and FAST-encoded dims.
+  alt: Strip of 23 coloured cells indexed 0-22 grouped into base (0-2), torso (3-6), left arm (7-13), left gripper
+    (14), right arm (15-21) and right gripper (22). Cells 3-5, 7-13 and 15-21 are marked delta; 0-2, 6, 14 and 22
+    absolute. Dim 6 is marked not FAST-encoded.
+  provenance: eval_utils.py::ACTION_QPOS_INDICES; training/config.py delta mask and fast_encoded_dims (claims C-ENV-001,
+    C-ACT-001, C-FAST-001)
+  data_label: SCHEMATIC
+  script: scripts/make_figures.py::fig_action_map
+- file: artifacts/figures/coordinate_frames.svg
+  caption: "A base frame rotated 36\xB0 and translated by (1.5, 0.8) relative to the world frame, with a 2-link\
+    \ arm and a transformed point."
+  alt: Two pairs of axis arrows labelled world and base, an orange two-segment arm drawn from the base origin, and
+    a red point annotated with its base and world coordinates.
+  provenance: original toy (src/behavior_course/robotics/frames.py)
+  data_label: SCHEMATIC
+  script: scripts/make_figures.py::fig_frames
+- file: artifacts/figures/covariate_shift.svg
+  caption: "Behaviour cloning fit on demonstrations that never leave y\u22480 does not return to the line after\
+    \ a push; the expert does."
+  alt: Grey dots along the x-axis show demonstration states. A green path returns diagonally to the goal star after
+    a push upward. A red path stays at the pushed height and ends far from the goal.
+  provenance: original toy (src/behavior_course/robotics/imitation.py); motivated by C-RECOV-001
+  data_label: SYNTHETIC
+  script: scripts/make_figures.py::fig_covariate_shift
+- file: artifacts/figures/covariance_ellipses.svg
+  caption: "Samples from 2-D Gaussians with correlation \u22120.8, 0 and 0.9 and their 1\u03C3/2\u03C3 ellipses."
+  alt: 'Three scatter plots: a cloud tilted down-right, a round cloud, and a narrow cloud tilted up-right, each
+    with two red concentric ellipses.'
+  provenance: original (numpy multivariate_normal)
+  data_label: SYNTHETIC
+  script: scripts/make_figures.py::fig_cov_ellipses
+- file: artifacts/figures/cholesky_transform.svg
+  caption: "Cholesky factor L of \u03A3=[[4,2],[2,3]] turns independent noise into correlated noise with covariance\
+    \ \u03A3."
+  alt: 'Left: round cloud of standard normal samples. Right: the same samples stretched and tilted into an ellipse;
+    the title shows the empirical covariance close to [[4,2],[2,3]].'
+  provenance: original; mirrors PiBehavior.generate_correlated_noise (C-CORR-004)
+  data_label: SYNTHETIC
+  script: scripts/make_figures.py::fig_cholesky_transform
+- file: artifacts/figures/shrinkage_spectrum.svg
+  caption: "Eigenvalue spectra of a 30\xD730 AR(1) correlation (\u03C1=0.995) after shrinkage with several \u03B2\
+    ."
+  alt: Log-scale line plot of 30 sorted eigenvalues for four beta values; with beta=1 the smallest eigenvalues are
+    near 0.001, with smaller beta they flatten at 1 minus beta.
+  provenance: original; formula from PiBehavior.load_correlation_matrix (C-CORR-003)
+  data_label: SYNTHETIC
+  script: scripts/make_figures.py::fig_shrinkage_spectrum
+- file: artifacts/figures/real_action_correlation.svg
+  caption: Real action correlation matrix shipped with PiBehavior checkpoint 2 (690 real dims shown) and its temporal
+    decay for four dims.
+  alt: 'Left: a red-blue heatmap with a strong red diagonal band structure repeating every 23 entries. Right: four
+    curves starting at 1 and decaying slowly over 30 timesteps; grippers stay above 0.95.'
+  provenance: "IliaLarchenko/behavior_submission@89545bc1 checkpoint_2/assets/.../norm_stats.json (sha256 ccd14a02\u2026\
+    ); claims C-CORR-001, C-CORR-006"
+  data_label: REAL
+  script: scripts/make_figures.py::fig_real_correlation
