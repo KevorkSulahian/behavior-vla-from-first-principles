@@ -1,0 +1,12 @@
+# Experiment card: <id>
+- **Hypothesis:**
+- **Source motivation:** (claim ids)
+- **Independent variable:**
+- **Dependent variables:**
+- **Controlled variables:**
+- **Task subset / checkpoint / seeds / sample size:**
+- **Compute estimate & expected duration:**
+- **Stop condition / failure criteria:**
+- **Results:** (link to experiments/results/<run_id>/; raw table)
+- **Uncertainty:** (CI / paired differences)
+- **Interpretation & caveats:**
