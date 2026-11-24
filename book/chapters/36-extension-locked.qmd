@@ -1,0 +1,78 @@
+# Optional: world model / LeWAM extension (LOCKED) {#sec-m36}
+
+## Why this matters for the winning solution
+The authors' own future-work list (transcript 86:53–86:59) points to recovery data, learned progress and memory.
+This module stays **locked** until Modules 00–35 pass their gates, and it is kept entirely separate from the
+historical reproduction [OPTIONAL_EXTENSION]{.claim}.
+
+## Learning objectives
+Scope only: temporal memory, progress prediction, learned System 2, recovery planning, model-predictive evaluation.
+
+## Prerequisites
+Gates A–J.
+
+## Plain-English intuition
+Teach the robot to imagine the next seconds before acting.
+
+## Everyday analogy
+Mentally rehearsing a move before doing it.
+
+## Notation dictionary
+$\hat o_{t+k} = f_\phi(o_{\le t}, a_{t:t+k})$: a learned world model.
+
+## Units and tensor shapes
+To be defined when unlocked.
+
+## Step-by-step
+Unlock conditions are listed in STATUS.md.
+
+## Hand-worked example
+n/a
+
+## Code implementation
+None (locked).
+
+## Mapping to exact PiBehavior source
+None. This is not part of the winning solution.
+
+## Interactive visual
+n/a
+
+## Common mistakes
+Mixing extension results into reproduction tables.
+
+## Debugging
+n/a
+
+## Checks for understanding
+Why must extensions be kept separate from historical results?
+
+## Starter exercise
+Draft an experiment card for a learned stage tracker.
+
+## Progressive exercise
+n/a
+
+## Challenge exercise
+n/a
+
+## Hints
+n/a
+
+## Public tests
+n/a
+
+## Instructor / reference tests
+n/a
+
+## Solution
+n/a
+
+## Short quiz
+n/a
+
+## Source citations
+@transcript.
+
+## Acceptance criteria
+- Locked, by design (brief).

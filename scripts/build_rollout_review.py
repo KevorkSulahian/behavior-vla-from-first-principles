@@ -41,7 +41,7 @@ def episodes():
 def main():
     eps = list(episodes())
     cards = []
-    for i, e in enumerate(eps):
+    for e in eps:
         q = e["metrics"].get("q_score", {})
         vid = f'<video controls width="672" src="../../{html.escape(e["video"])}"></video>' if e["video"] else "<p><i>video not stored locally</i></p>"
         opts = "".join(f"<option>{c}</option>" for c in CATEGORIES)

@@ -1,0 +1,93 @@
+# Failure taxonomy {#sec-m32}
+
+## Why this matters for the winning solution
+The paper labelled failures on 15 tasks. Dexterity was about one third, followed by order/progress and OOD
+confusion [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. Knowing *why* episodes fail decides what to fix next
+(the transcript proposes recovery data via teleoperation or RL).
+
+## Learning objectives
+1. Apply the paper's 13 categories to real rollouts with evidence and confidence.
+2. Use the local review UI.
+3. Aggregate labels honestly.
+
+## Prerequisites
+@sec-m27, @sec-m28.
+
+## Plain-English intuition
+Watch each failed episode like a referee: name the foul, give the timestamp, say how sure you are.
+
+## Everyday analogy
+An aviation incident report: the cause, the evidence, and the earlier event that set it up.
+
+## Notation dictionary
+Categories: dexterity, order/progress, OOD confusion, robot fell, reasoning, search, stuck, head camera visibility,
+navigation/task confusion, reachability, catastrophic error, whole-body coordination, unknown.
+
+## Units and tensor shapes
+One record per failed episode: {video time, category, evidence, confidence, prior event, recoverable, System-2 state, q contribution}.
+
+## Step-by-step
+1. `python scripts/build_rollout_review.py` writes `artifacts/tables/rollout_review.html`.
+2. Open it, watch each video, fill the form, and export JSON to `research/failure_annotations.json`.
+3. This chapter aggregates whatever is in that file.
+
+## Hand-worked example
+"Gripper closed at 01:42 with no object; rule reopened; second grasp also missed; timeout." Category: dexterity. Confidence: high. Recoverable: yes.
+
+## Code implementation
+```{python}
+import json, collections
+from behavior_course.data.provenance import REPO_ROOT
+p = REPO_ROOT / "research/failure_annotations.json"
+if p.exists():
+    ann = json.loads(p.read_text()); print(collections.Counter(v.get("category") for v in ann.values()))
+else:
+    print("No annotations yet. Labels require watching the videos; none are invented here.")
+```
+
+## Mapping to exact PiBehavior source
+Correction rules (Module 16) are the authors' targeted answer to the dexterity failures.
+
+## Interactive visual
+The review page itself (`artifacts/tables/rollout_review.html`).
+
+## Common mistakes
+* Labelling without watching.
+* One label per episode when several failures chain. Record the *first* irrecoverable event.
+
+## Debugging
+Cross-check the label against the stage events in the server log.
+
+## Checks for understanding
+1. Why does missing recovery data show up as "dexterity"?
+
+## Starter exercise
+Label one episode.
+
+## Progressive exercise
+Have two people label the same videos and compute agreement.
+
+## Challenge exercise
+Propose one fix per top category with an experiment card.
+
+## Hints
+Use the "prior event" field for causal chains.
+
+## Public tests
+JSON schema produced by the UI.
+
+## Instructor / reference tests
+`scripts/build_rollout_review.py`
+
+## Solution
+n/a (judgement task).
+
+## Short quiz
+1. Dominant category in the paper? *(Dexterity.)*
+
+## Source citations
+@larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- [x] Review UI exists and lists all recorded episodes.
+- Labels: human task. Status is recorded in STATUS.md, and none are fabricated.

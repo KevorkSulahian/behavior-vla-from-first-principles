@@ -41,9 +41,16 @@ book:
     - part: "Historical reproduction (Work Packages 4-6)"
       chapters:
         - chapters/24-checkpoint-reproduction.qmd
+        - chapters/25-simulator-smoke.qmd
+        - chapters/27-first-rollout.qmd
+        - chapters/28-radio-popcorn.qmd
         - chapters/30-baselines.qmd
         - chapters/31-metrics.qmd
+        - chapters/32-failure-taxonomy.qmd
+        - chapters/33-ablations.qmd
         - chapters/34-leakage-audit.qmd
+        - chapters/35-capstone.qmd
+        - chapters/36-extension-locked.qmd
   appendices:
     - glossary.qmd
     - reproducibility.qmd

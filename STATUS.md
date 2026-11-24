@@ -53,3 +53,23 @@ make test && make test-slow && make book
 | Animations | DEFERRED_WITH_REASON | plotly slider animations embedded in book; MP4/GIF only if needed later |
 | `optional-gpu.yml` tests | OPTIONAL | no GPU tests exist yet |
 | GPU PyTorch for Track A | DEFERRED_WITH_REASON | CPU sufficient for M00–M06 |
+
+---
+## UPDATE 2026-11-25 (WP2–WP4 in progress; PAUSED for user's GPU use)
+Done since WP1 (all tested): Modules 07–24, 30, 31, 34 written; 25/27/28/32/33/35/36 written as data-driven
+chapters (they show only saved results). Library + 121 tests incl. parity against ORIGINAL upstream source
+(tracker, attention mask, interpolation, normalisation, correction rules, official TaskMetric q_score).
+GPU toy experiments exp17a/17b/18/19/22/23 saved under experiments/results/.
+Historical: policy env (py3.11, time-pinned to 2025-12-01 after drift) ✓; checkpoints 2 and 4 downloaded,
+sha256-verified, load + dummy inference PASS (≈7 GB VRAM, 0.2–0.3 s/call); real KV coefficients extracted.
+Simulator: WSL2 cannot run Isaac Sim (no NVIDIA Vulkan, C-SIM-004) → Windows-native env built in
+C:\b1k + %USERPROFILE%\miniforge3 (user-level). Assets (36 GB) extracting to C:\b1k\BEHAVIOR-1K\datasets.
+New conflicts: q_score code ≠ docs (C-METRIC-004), dependency drift (C-ENV-007, C-SIM-003).
+
+### Paused (user is gaming — no GPU jobs until resumed)
+Next exact steps on resume:
+1. Check Windows setup tail error (TypeError in setup_windows_sim_2.log, likely torch-cluster step) and
+   `C:\...\behavior\python.exe -c "import omnigibson"`.
+2. Run simulator smoke on Windows; then `python3 historical/commands/run_rollout.py --task make_microwave_popcorn --instances 0`.
+3. Radio + popcorn small eval (Gate H), paired eval-tricks ablation (Gate I), render book, final report.
+Full 50-task eval: ~11.9 M sim steps (~9 days locally); cloud ≈ $330–$850 (RunPod 4090 $0.34–0.89/h) → needs explicit approval (> $50 cap).

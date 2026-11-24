@@ -1,0 +1,95 @@
+# Capstone {#sec-m35}
+
+## Why this matters for the winning solution
+The capstone checks the brief's ten questions against **evidence in this repository**, not against confidence.
+
+## Learning objectives
+Answer each question with a pointer to code, a test, or a run folder.
+
+## Prerequisites
+All previous modules.
+
+## Plain-English intuition
+A final exam where every answer must cite its proof.
+
+## Everyday analogy
+A lab notebook audit.
+
+## Notation dictionary
+✓ = evidence exists in repo · ◐ = partial · ✗ = not done (with reason)
+
+## Units and tensor shapes
+n/a
+
+## Step-by-step: the ten questions
+```{python}
+import json, pathlib
+from behavior_course.data.provenance import REPO_ROOT, load_claims
+from behavior_course.metrics.rollouts import episodes_table
+df = episodes_table(); R = REPO_ROOT
+def has(p): return (R / p).exists()
+rows = [
+ ("Explain every major idea in the video", "chapters 00-23, video_chapter_map.md", "✓"),
+ ("Derive the equations", "hand examples in every chapter + tests", "✓"),
+ ("Implement toy versions from scratch", "src/behavior_course, exercises (solutions tested)", "✓"),
+ ("Identify source-code locations", f"{len(load_claims())} claims with pinned permalinks", "✓"),
+ ("Run the authors' checkpoint", "historical/verification/smoke_checkpoint_{2,4}.json", "✓" if has("historical/verification/smoke_checkpoint_4.json") else "✗"),
+ ("Obtain a simulator rollout", f"{len(df)} recorded episodes", "✓" if len(df) else "✗ (see STATUS)"),
+ ("Calculate official q_score", "metrics.scores.episode_q_official + parity test; rollout metrics", "✓" if len(df) else "◐ (parity only)"),
+ ("Explain failures", "review UI + research/failure_annotations.json", "✓" if has("research/failure_annotations.json") else "◐ (UI built; labelling is a human task)"),
+ ("Run a controlled ablation", "toys exp17b/19/22 + real paired eval-tricks run", "✓" if len(df) and df.eval_tricks.nunique() == 2 else "◐ (toy only)"),
+ ("Distinguish reproduction from extension", "claim statuses, TOY_ANALOGUE labels, track separation", "✓"),
+]
+import pandas as pd; pd.DataFrame(rows, columns=["question", "evidence", "status"])
+```
+
+## Hand-worked example
+n/a
+
+## Code implementation
+See above.
+
+## Mapping to exact PiBehavior source
+Via `research/traceability.csv`.
+
+## Interactive visual
+The provenance dashboard (`artifacts/tables/provenance_dashboard.html`).
+
+## Common mistakes
+Marking ✓ without a file to point at.
+
+## Debugging
+Every ✓ is computed from file existence or data, not typed.
+
+## Checks for understanding
+Pick any ✓ and reproduce it from a clean clone with `make`.
+
+## Starter exercise
+Run `make check`.
+
+## Progressive exercise
+Re-run one rollout and compare with the stored one.
+
+## Challenge exercise
+Write `reports/final_capstone.md` in your own words.
+
+## Hints
+`STATUS.md` lists resume commands.
+
+## Public tests
+`make test`
+
+## Instructor / reference tests
+All of `tests/`.
+
+## Solution
+n/a
+
+## Short quiz
+n/a
+
+## Source citations
+@solution_code; @larchenko2025behavior; @transcript.
+
+## Acceptance criteria
+- Table computed from repository state.

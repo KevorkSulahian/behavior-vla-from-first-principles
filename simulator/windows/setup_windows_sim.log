@@ -1516,3 +1516,13 @@ warning: The package `huggingface-hub==1.1.6` does not have an extra named `cli`
   downloading isaacsim_ros1-4.5.0.0-cp310-none-win_amd64.whl
   downloading isaacsim_cortex-4.5.0.0-cp310-none-win_amd64.whl
   downloading isaacsim_example-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_replicator-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_rl-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_robot_setup-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_ros2-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_template-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_test-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_extscache_physics-4.5.0.0-cp310-none-win_amd64.whl
+  downloading isaacsim_extscache_kit-4.5.0.0-cp310-none-win_amd64.whl
+EXIT 255

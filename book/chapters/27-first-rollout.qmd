@@ -1,0 +1,104 @@
+# Policy server, first rollouts and evaluation expansion (Modules 26, 27, 29) {#sec-m27}
+
+## Why this matters for the winning solution
+This is Gate F: the authors' policy, unmodified, controls R1Pro in the official evaluator, and the official
+metrics come out. It also covers Module 26 (server and simulator) and Module 29 (expanding evaluation).
+
+## Learning objectives
+1. Run the policy server (WSL2, JAX) and the evaluator (Windows, Isaac Sim) together.
+2. Check the observation contract end to end.
+3. Read the official metrics JSON and keep every episode traceable.
+
+## Prerequisites
+@sec-m24, @sec-m25, @sec-m31.
+
+## Plain-English intuition
+The robot (simulator) sends what it sees. The brain (policy server) sends back 23 numbers. Repeat about 30 times per second.
+
+## Everyday analogy
+A remote-controlled car with the controller in another room, connected by a cable (the websocket).
+
+## Notation dictionary
+| Term | Meaning |
+|---|---|
+| `serve_b1k.py` | authors' websocket server wrapping `B1KPolicyWrapper` |
+| `eval.py policy=websocket` | official evaluator acting as the client |
+| instance | one of 10 public test configurations per task |
+
+## Units and tensor shapes
+One request per env step. The wrapper calls the model once every 20 steps (compressed chunks).
+
+## Step-by-step: the exact commands
+`historical/commands/run_rollout.py` launches:
+
+1. `serve_b1k.py --task-id <id> --apply-eval-tricks policy:checkpoint --policy.config=pi_behavior_b1k_fast --policy.dir=~/models/checkpoint_N`
+2. On Windows: `eval.py policy=websocket task.name=<task> eval_instance_ids=[k] partial_scene_load=true model.host=127.0.0.1 model.port=8000`
+
+Then it copies metrics, video and logs into `experiments/results/rollout_*`.
+
+**Observation contract (verified in code, Module 34):** the evaluator sends `robot_r1::proprio` (256-D), three `...Camera:0::rgb` images, and `task_id`. The wrapper uses exactly these.
+
+## Hand-worked example
+One model call covers 20 env steps (26 actions compressed). At ≈0.2–0.3 s per call, the policy adds ≈0.01–0.015 s per step. The simulator dominates wall-clock time.
+
+## Code implementation
+```{python}
+from behavior_course.metrics.rollouts import episodes_table
+df = episodes_table()
+if len(df):
+    display(df[["run", "task", "instance", "eval_tricks", "q_score", "success", "sim_steps", "normalized_time", "stage_moves", "gripper_corrections", "wall_s", "peak_vram_mib"]])
+else:
+    print("No rollouts recorded yet.")
+```
+
+## Mapping to exact PiBehavior source
+`scripts/serve_b1k.py` (unchanged), `eval_b1k_wrapper.py`, `correction_rules.py`, and BEHAVIOR's `eval.py`, `policies.WebsocketPolicy`, `network_utils`.
+
+## Interactive visual
+```{python}
+#| fig-cap: "Per-episode q_score (REAL rollouts, official TaskMetric)."
+#| fig-alt: "Bar chart of q_score per recorded episode, coloured by task."
+import plotly.express as px
+if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_data=["run", "sim_steps"], height=320).update_yaxes(range=[0, 1]))
+```
+
+## Common mistakes
+* Evaluating on training instances and reporting it as test (`eval_on_train_instances` stays false here).
+* Forgetting that the policy server must know the task. Both `--task-id` and the obs `task_id` are used.
+
+## Debugging
+Server log: model calls, stage events and correction rules. Simulator log: step counter every 1000 steps and the exit state.
+
+## Checks for understanding
+1. Which process owns the action-compression logic? *(The policy server's wrapper.)*
+2. Where are metrics computed? *(Simulator side, `TaskMetric`.)*
+
+## Starter exercise
+Run one radio episode on instance 0.
+
+## Progressive exercise
+Run the same instance twice and quantify stochasticity.
+
+## Challenge exercise
+Run a second task on the other checkpoint (task switching).
+
+## Hints
+`run_rollout.py --help`
+
+## Public tests
+Each run folder has `metrics.json`, `summary.json`, logs and `git_commits.json`.
+
+## Instructor / reference tests
+`scripts/build_rollout_review.py` must list every episode.
+
+## Solution
+Commands above.
+
+## Short quiz
+1. Which split do these rollouts use? *(Public test instances.)*
+
+## Source citations
+@solution_code; @behavior1k.
+
+## Acceptance criteria
+- Gate F/H status is reported in `reports/reproduction_status.md` from these run folders only.

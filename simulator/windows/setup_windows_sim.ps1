@@ -8,6 +8,7 @@
 #   Miniforge -> %USERPROFILE%\miniforge3 ; repo -> C:\b1k\BEHAVIOR-1K ; env 'behavior'.
 # =============================================================================
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"  # Invoke-WebRequest is extremely slow with the progress bar
 $env:OMNI_KIT_ACCEPT_EULA = "YES"
 $Root = "C:\b1k"
 $Repo = "$Root\BEHAVIOR-1K"
@@ -52,7 +53,7 @@ if ($have -ne "True") {
         $name = ($parts[0..($parts.Length - 2)] -join "-").Replace("_", "-")
         $fn = "$pkg-cp310-none-win_amd64.whl"
         $fp = Join-Path $wheelDir $fn
-        if (-not (Test-Path $fp)) { Write-Host "  downloading $fn"; Invoke-WebRequest -Uri "https://pypi.nvidia.com/$name/$fn" -OutFile $fp -UseBasicParsing }
+        if (-not (Test-Path $fp)) { Write-Host "  downloading $fn"; & curl.exe -sSfL -o $fp "https://pypi.nvidia.com/$name/$fn"; if ($LASTEXITCODE -ne 0) { throw "download failed: $fn" } }
         $files += $fp
     }
     & $Py -m pip install $files

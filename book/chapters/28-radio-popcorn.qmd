@@ -1,0 +1,103 @@
+# Radio and popcorn case studies {#sec-m28}
+
+## Why this matters for the winning solution
+Radio (task 0, 5 stages) is the canonical **temporal-ambiguity** task, where lifting and putting back look the same.
+Popcorn (task 40, 5 stages, its own checkpoint) is a **linear long-horizon** task. Together they exercise System 2,
+correction rules, compression and inpainting in the real loop.
+
+## Learning objectives
+1. Read the real stage trajectory from the policy log.
+2. Relate stage events, gripper corrections and q_score per episode.
+3. Avoid over-interpreting a handful of episodes.
+
+## Prerequisites
+@sec-m14, @sec-m16, @sec-m27.
+
+## Plain-English intuition
+Follow the robot's "bookmark" through the recipe and see where it gets stuck.
+
+## Everyday analogy
+A replay with a running commentary track: what the robot thought it was doing, and what it actually did.
+
+## Notation dictionary
+| Term | Meaning |
+|---|---|
+| stage move | an advance, skip or back event from `update_current_stage` |
+| correction | a gripper or stage override from `correction_rules.py` |
+
+## Units and tensor shapes
+Stage ∈ {0..4} for both tasks (`TASK_NUM_STAGES[0] = TASK_NUM_STAGES[40] = 5`).
+
+## Step-by-step
+1. Run instances via `run_rollout.py`.
+2. Parse `policy_server.log` (`stage_trace`).
+3. Join with the official metrics (`episodes_table`).
+4. Label failures in the review page (Module 32).
+
+## Hand-worked example
+Radio has 5 stages, so its final stage is 4. Each time the tracker reaches 4, the radio rule sends it back to 2 (C-STAGE-006). Expect repeated 3 → 4 → 2 patterns in failed radio episodes.
+
+## Code implementation
+```{python}
+from behavior_course.metrics.rollouts import episodes_table, runs, stage_trace
+df = episodes_table()
+for task in ("turning_on_radio", "make_microwave_popcorn"):
+    sub = df[df.task == task] if len(df) else df
+    print(task, "episodes:", len(sub), "mean q:", round(sub.q_score.mean(), 3) if len(sub) else None, "binary:", round(sub.success.mean(), 3) if len(sub) else None)
+```
+
+## Mapping to exact PiBehavior source
+`update_current_stage`, `task0_stage4_reset_to_stage2`, `general_gripper_correction` (MIN_STAGE_FOR_CLOSURE: radio {left: 2, right: 2}, popcorn {right: 4}).
+
+## Interactive visual
+```{python}
+#| fig-cap: "Tracker stage over env steps for each recorded episode (REAL, parsed from server logs)."
+#| fig-alt: "Step plots of tracked stage against simulator step for each recorded rollout."
+import plotly.graph_objects as go
+f = go.Figure()
+for r in runs():
+    st = stage_trace(r)
+    if len(st): f.add_scatter(x=[0, *st.step], y=[0, *st.to], mode="lines", line_shape="hv", name=r.name[-24:])
+f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
+```
+
+## Common mistakes
+* Reporting one episode's q as "the" task score.
+* Reading radio rollbacks as tracker noise. They come from the correction rule.
+
+## Debugging
+Line up the stage events with the video using the step counter (30 steps = 1 s).
+
+## Checks for understanding
+1. Why can't the radio tracker roll back on its own at stage 4?
+2. Which popcorn stage first allows a right-gripper closure?
+
+## Starter exercise
+Plot the cumulative gripper corrections per episode.
+
+## Progressive exercise
+Compute the q contribution per stage reached.
+
+## Challenge exercise
+Re-run one radio instance with the radio rule disabled (patched copy of `correction_rules.py` in `historical/patches/`) and compare paired.
+
+## Hints
+`stage_trace(run)` gives a DataFrame of events.
+
+## Public tests
+Data-driven (no fabricated values).
+
+## Instructor / reference tests
+`tests/unit/test_tracker.py`
+
+## Solution
+Cells above.
+
+## Short quiz
+1. Radio's checkpoint? *(2)* 2. Popcorn's? *(4)*
+
+## Source citations
+@solution_code; @transcript.
+
+## Acceptance criteria
+- Results shown only from saved runs. Sample size stated with every number.
