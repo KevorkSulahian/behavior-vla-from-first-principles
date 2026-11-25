@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Which part of encoding loses information?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -56,6 +58,21 @@ FAST embeddings are 1024 → 2048 and live in the prefix (training only).
 
 A constant chunk $\tilde a_t = 0.5$ for $T = 4$. The orthonormal DCT gives $c_0 = 0.5\cdot\sqrt4 = 1$ and $c_{k>0} = 0$. With $\gamma = 10$ the tokens are [10, 0, 0, 0], and BPE merges 0,0 into one token.
 
+### Which part of encoding loses information?
+
+Pertsch and colleagues encode short trajectories in the frequency domain so that smooth motions admit compact token sequences. In the example below, change the sinusoid into a sudden reversal halfway through the sequence. Compare the number of nonzero coefficients and the largest reconstruction error. A jump needs a broader range of frequencies than a smooth drift. [FAST: Efficient Action Tokenization for Vision-Language-Action Models](https://arxiv.org/abs/2501.09747) [@fast]
+
+```{python}
+import numpy as np
+from behavior_course.flow import fast_toy
+for signal in (np.linspace(-1, 1, 30), np.repeat([-1., 1.], 15)):
+    coeff = fast_toy.encode_coeffs(signal[:, None])
+    recovered = fast_toy.decode_coeffs(coeff)[:, 0]
+    print(np.count_nonzero(coeff), np.max(abs(signal - recovered)))
+```
+
+Quantization rounds the coefficients before the token sequence is formed. Lossless merging of frequent symbol pairs cannot restore those discarded fractions. Write the two training labels for a single example in words: the token predictor sees a next-symbol ID, while the continuous head regresses a velocity vector at a sampled flow time.
+
 ## In code
 
 ```{python}
@@ -76,7 +93,9 @@ import plotly.express as px
 px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="frequency k", y="dim"), height=220)
 ```
 
-### In the authors' code
+### Implementation notes
+
+[TokenizeFASTActions](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L268-L295)
 
 * `TokenizeFASTActions` (transforms.py L268+): undo per-timestamp normalisation, then global q01/q99 clip-and-map, then the trained `UniversalActionProcessor` [VERIFIED_CODE · C-FAST-001]{.claim}.
 * `embed_prefix`: FAST tokens use their own `nnx.Embed(1024, 2048)`, are teacher-forced (BOS shift), and have `ar_mask=True` (causal).
@@ -93,7 +112,7 @@ px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="freque
 
 ## Practice
 
-**Starter.** `exercises/starter/ex11_fast.py`: implement global quantile normalisation.
+**Starter.** [ex11_fast.py](../downloads/exercises/starter/ex11_fast.py): implement global quantile normalisation.
 
 **Progressive.** Measure tokens per chunk against $\gamma$ and against reconstruction error.
 
@@ -111,17 +130,14 @@ px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="freque
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex11.md`
+**Hints.** [ex11.md](../downloads/exercises/hints/ex11.md)
 
-**Solution.** `exercises/solutions/ex11_fast.py`
+**Solution.** [ex11_fast.py](../downloads/exercises/solutions/ex11_fast.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex11.py`
+**Public tests.** [test_ex11.py](../downloads/exercises/tests/test_ex11.py)
 
 **Reference tests.** `tests/unit/test_actions_inpaint_metrics.py::test_fast_toy_roundtrip_and_compression`
 
@@ -130,3 +146,5 @@ px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="freque
 - [x] Toy tokenizer labelled TOY_ANALOGUE and tested.
 - [x] Production FAST path mapped to source lines.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/flow_matching/11-pi0-fast.ipynb)

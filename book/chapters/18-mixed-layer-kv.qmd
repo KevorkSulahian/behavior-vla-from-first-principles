@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Which axis chooses the source layer?
+
 In π0.5, action-expert layer $\ell$ reads VLM layer $\ell$ only. PiBehavior lets every expert layer read a
 **learned linear mixture** of all 18 VLM layers' keys and values, initialised to the identity so training starts
 exactly at π0.5 behaviour [VERIFIED_CODE · C-KV-001]{.claim}.
@@ -46,6 +48,23 @@ A sound engineer who starts every track from the original mix and only gently re
 
 3 layers with $K_s = s$ (scalars 0, 1, 2) and $W = \begin{bmatrix}0&0&1\\0&1&0\\1&0&0\end{bmatrix}$ give $K' = (2, 1, 0)$, a reversed layer order. The test `test_kvmix_mixes_layers` checks this.
 
+### Which axis chooses the source layer?
+
+An attention value carries information retrieved at a layer. Mixing layers adds a second choice: which source layer supplies that value to a particular destination. Give three sources distinct scalar signatures. Identity initialization must return them unchanged. Now make destination zero copy source two while leaving the other destinations alone. [Attention Is All You Need](https://arxiv.org/abs/1706.03762) [@attention]
+
+```{python}
+import numpy as np
+cache = np.array([10., 20., 30.])
+mix = np.eye(3)
+np.testing.assert_array_equal(np.einsum("ds,s->d", mix, cache), cache)
+mix[0] = [0., 0., 1.]
+expected = np.array([30., 20., 30.])
+np.testing.assert_array_equal(mix @ cache, expected)
+print("Destination rows:", mix @ cache, "transposed:", mix.T @ cache)
+```
+
+The transpose gives zero at destination zero and forty at destination two. Identity and symmetric permutations conceal this bug because transposing them does nothing. Inspect a learned off-diagonal coefficient by naming its destination first, then its source. These layer coefficients can be negative and need not sum to one.
+
 ## In code
 
 ```{python}
@@ -58,13 +77,14 @@ print("identity init exact:", torch.equal(k2, k) and torch.equal(v2, v), " param
 
 ![Learned K/V mixing coefficients in the toy (SYNTHETIC, exp18).](../figures/exp_kvmix_coeffs.svg){fig-alt="Two 3 by 3 heatmaps of learned mixing coefficients, close to identity with small off-diagonal weights."}
 
-Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Learned coefficients stay near the identity, mirroring the transcript's remark. The real checkpoint's coefficients can be read from `params` (`kv_transform`) in the historical env. See the challenge exercise.
+Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Learned coefficients stay near the identity. The real checkpoint's coefficients can be read from `params` (`kv_transform`) in the historical env. See the challenge exercise.
 
-### In the authors' code
+### Implementation notes
+
+[KVCacheTransform](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L35-L90) · [pi_behavior_b1k_fast.model.use_knowledge_insulation](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L350)
 
 * `class KVCacheTransform` (pi_behavior.py L35–90). The einsum string is identical (tested by a source assertion).
 * Applied in `compute_detailed_loss` (L803) and `sample_actions` (L1025–1026) to the full prefix cache.
-* Transcript 54:22–54:53: identity init, and "these weights didn't deviate … too much".
 
 ## Pitfalls
 
@@ -75,7 +95,7 @@ Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Lear
 
 ## Practice
 
-**Starter.** `exercises/starter/ex18_kvmix.py`: implement the forward pass with `einsum`.
+**Starter.** [ex18_kvmix.py](../downloads/exercises/starter/ex18_kvmix.py): implement the forward pass with `einsum`.
 
 **Progressive.** Prove the no-op property algebraically for any input.
 
@@ -92,17 +112,14 @@ Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Lear
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex18.md`
+**Hints.** [ex18.md](../downloads/exercises/hints/ex18.md)
 
-**Solution.** `exercises/solutions/ex18_kvmix.py`
+**Solution.** [ex18_kvmix.py](../downloads/exercises/solutions/ex18_kvmix.py)
 :::
 
-## References
-
-@solution_code; @transcript; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex18.py`
+**Public tests.** [test_ex18.py](../downloads/exercises/tests/test_ex18.py)
 
 **Reference tests.** `tests/unit/test_attention.py::test_kvmix_identity_is_noop`, `tests/regression/test_upstream_parity.py::test_kv_einsum_string`
 
@@ -110,3 +127,5 @@ Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Lear
 
 - [x] Identity regression test. Toy trained and coefficients plotted.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/flow_matching/18-mixed-layer-kv.ipynb)

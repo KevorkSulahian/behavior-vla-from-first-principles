@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** At what tick does evidence change the stage?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -9,7 +11,7 @@ plotly_template()  # theme-neutral Plotly styling (transparent background, mid-g
 ```
 
 Long tasks contain moments that look identical but need different actions. Lifting the radio near the start
-looks like putting it back near the end (transcript 17:11–17:51). PiBehavior predicts its own **stage**,
+looks like putting it back near the end. PiBehavior predicts its own **stage**,
 filters that prediction with a voting tracker, and feeds the filtered stage back as input.
 
 ::: {.callout-note title="At a glance"}
@@ -73,6 +75,24 @@ Task 2 (15 stages), starting at $s = 0$:
 * Then 3, 3, 3: three votes for $s+2$, so skip to $s = 2$ (not 3).
 * Then 1, 1, 2: only two votes for $s-1$, so no change.
 
+### At what tick does evidence change the stage?
+
+The embedding lookup makes stage an explicit conditioning input. A wrong stage can therefore alter an action even if the images stay fixed. Reconstruct the voting history for three predictions two stages ahead. Predict the first tick on which the skip branch can fire and the stage it will emit. [Embedding](https://docs.pytorch.org/docs/stable/generated/torch.nn.Embedding.html) [@embed]
+
+```{python}
+import numpy as np
+from behavior_course.system2.tracker import StageTracker, simplified_spoken_tracker
+votes = [2, 2, 2, 1, 2, 2]
+tracker = StageTracker(2)
+simple = simplified_spoken_tracker(votes, tracker.max_stage)
+for tick, vote in enumerate(votes):
+    before = list(tracker.history)
+    stage = tracker.update(np.eye(15)[vote])
+    print(tick, before, vote, stage, simple[tick])
+```
+
+At zero-based tick two the history is full. Three matching votes two stages ahead justify one step forward; the tracker then clears its history. Replace just the second vote with zero. Explain why the same final instantaneous prediction now gives a different stage.
+
 ## In code
 
 ```{python}
@@ -108,7 +128,9 @@ stateDiagram-v2
   sMax --> sMax: no transitions at the final stage
 ```
 
-### In the authors' code
+### Implementation notes
+
+[ComputeSubtaskStateFromMeta](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L102-L185) · [compute_detailed_loss (stage head)](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L715-L731) · [fuse_task_and_subtask / embed_prefix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L452-L590) · [B1KPolicyWrapper.update_current_stage](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L126-L161)
 
 * A: `src/b1k/transforms.py::ComputeSubtaskStateFromMeta`. B, C: `pi_behavior.py` L148, L452–517, L577–590, L715–731.
 * D: `eval_b1k_wrapper.py::update_current_stage` L126–161. **Our `StageTracker` is checked against the original method source on 300 random task/prediction sequences** (`tests/regression/test_tracker_parity.py`).
@@ -124,7 +146,7 @@ stateDiagram-v2
 
 ## Practice
 
-**Starter.** `exercises/starter/ex14_tracker.py`: implement `update`.
+**Starter.** [ex14_tracker.py](../downloads/exercises/starter/ex14_tracker.py): implement `update`.
 
 **Progressive.** Write the 7 regression cases (advance, noise, jump, skip, rollback, final-stage, reset) yourself.
 
@@ -142,17 +164,14 @@ stateDiagram-v2
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex14.md`
+**Hints.** [ex14.md](../downloads/exercises/hints/ex14.md)
 
-**Solution.** `exercises/solutions/ex14_tracker.py`
+**Solution.** [ex14_tracker.py](../downloads/exercises/solutions/ex14_tracker.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex14.py`
+**Public tests.** [test_ex14.py](../downloads/exercises/tests/test_ex14.py)
 
 **Reference tests.** `tests/unit/test_tracker.py`, `tests/regression/test_tracker_parity.py`
 
@@ -162,3 +181,5 @@ stateDiagram-v2
 - [x] All named regression cases tested.
 - [x] Spoken vs code variants both documented.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/system2/14-system2.ipynb)

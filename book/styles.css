@@ -21,3 +21,12 @@ body.quarto-dark .js-plotly-plot .plotly .modebar { filter: invert(.85); }
 
 /* ---- tables: wide tables scroll instead of overflowing ------------------------------------------------------- */
 main.content table { display: block; overflow-x: auto; max-width: 100%; }
+
+main.content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  main.content { min-width: 0; overflow-wrap: anywhere; }
+  main.content .claim { white-space: normal; overflow-wrap: anywhere; }
+  main.content .math.display,
+  main.content .cell-output-display { max-width: 100%; overflow-x: auto; }
+}

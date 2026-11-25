@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** What physical command does each entry in an R1Pro action represent?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -68,6 +70,26 @@ That puts `True` at indices 3,4,5 then 7–13 then 15–21. So the **torso's 4th
 The checkpoint shows why that is harmless: dim 6 never moves in the data (std = 0)
 [VERIFIED_CHECKPOINT · C-ACT-002]{.claim}.
 
+### Decode one control tick
+
+Imagine a radio just beyond reach. A head-camera image helps locate it, a wrist view helps judge the approach, and the joint readings describe the current configuration. These are observations. The policy output describes what the controller should do next. Stanford’s BEHAVIOR overview illustrates why household activities demand both navigation and manipulation. Here we isolate a single tick of the 2025 interface. [BEHAVIOR benchmark overview](https://behavior.stanford.edu/) [@behavior_overview]
+
+```{python}
+import numpy as np
+from behavior_course.robotics.r1pro import ACTION_DIM, DELTA_MASK
+state = np.zeros(ACTION_DIM)
+state[7] = 0.40
+target = state.copy()
+target[[0, 7, 14]] = [0.20, 0.55, 1.0]
+encoded = target.copy()
+mask = np.asarray(DELTA_MASK)
+encoded[mask] -= state[mask]
+print("Base speed, arm increment, gripper target:", encoded[[0, 7, 14]])
+np.testing.assert_allclose(encoded[[0, 7, 14]], [0.20, 0.15, 1.0])
+```
+
+At 0.20 metres per second, an ideal base moves 0.02 metres in a tenth of a second. The arm target asks for a 0.15-radian change. The gripper receives a normalized opening target. Change the measured arm angle to 0.50 while keeping its target at 0.55. Predict the three outputs and update the check. Two identical absolute targets can give different training labels because the arm increment depends on the starting observation.
+
 ## In code
 
 ```{python}
@@ -87,7 +109,9 @@ df["one"] = 1
 px.bar(df, x="index", y="one", color="group", hover_data=["name", "is_delta", "fast_encoded"], height=250).update_yaxes(visible=False)
 ```
 
-### In the authors' code
+### Pinned implementation
+
+[ACTION_QPOS_INDICES['R1Pro']](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L42-L59) · [extract_state_from_proprio](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/policies/b1k_policy.py#L28-L58) · [LeRobotB1KDataConfig.create](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L190-L195)
 
 | Concept | Pinned location | Claim |
 |---|---|---|
@@ -111,7 +135,7 @@ If torso commands drift, check that you did not delta-convert dim 6 twice.
 
 ## Practice
 
-**Starter.** `exercises/starter/ex01_action_table.py`: implement `make_bool_mask` and `delta_dims()`.
+**Starter.** [ex01_action_table.py](../downloads/exercises/starter/ex01_action_table.py): implement `make_bool_mask` and `delta_dims()`.
 
 **Progressive.** Implement `extract_state` from a fake 256-D proprio vector using the index slices.
 
@@ -131,17 +155,14 @@ If torso commands drift, check that you did not delta-convert dim 6 twice.
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex01.md`
+**Hints.** [ex01.md](../downloads/exercises/hints/ex01.md)
 
-**Solution.** `exercises/solutions/ex01_action_table.py`
+**Solution.** [ex01_action_table.py](../downloads/exercises/solutions/ex01_action_table.py)
 :::
 
-## References
-
-@behavior1k; @solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex01.py`
+**Public tests.** [test_ex01.py](../downloads/exercises/tests/test_ex01.py)
 
 **Reference tests.** `tests/unit/test_r1pro.py`, `tests/regression/test_r1pro_contract.py`
 
@@ -152,3 +173,5 @@ If torso commands drift, check that you did not delta-convert dim 6 twice.
 - [x] Radio and popcorn task ids verified.
 - [ ] Simulator-side confirmation of the action space (Module 25, gated).
 :::
+
+[Download the chapter notebook](../downloads/notebooks/foundations/01-behavior-r1pro.ipynb)

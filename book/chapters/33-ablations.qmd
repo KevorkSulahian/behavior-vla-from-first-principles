@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** How much does the measured loss change within each seed?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -61,38 +63,35 @@ on the same task and instances. Toy ablations (A, B in the brief's list) are alr
 
 q_A = [0.5, 0.2, 1.0] and q_B = [0.25, 0.2, 0.5] give d = [0.25, 0, 0.5], with mean 0.25. With n = 3 the bootstrap CI is wide. Report it, don't claim significance.
 
+### Recover a paired comparison from the saved training run
+
+A controlled toy experiment is available even while the full rollout ablation remains blocked. Read the run configuration to check its noise settings, seed order, training steps and batch size. Compare the same seed across conditions before averaging; pooling all rows first would discard this pairing. Henderson and colleagues demonstrate that choices such as seed and implementation affect reported learning outcomes. Use the seed as a pairing key in this saved experiment and state which other settings were controlled. [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]
+
+```{python}
+import json, yaml
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+case = REPO_ROOT / "experiments/results/exp17b_beta_ablation_20261124T225528Z"
+config = yaml.safe_load((case / "config.yaml").read_text())
+by_noise = json.loads((case / "metrics.json").read_text())["per_seed"]
+print(config)
+delta = [b["sample_mse_to_true_mean"] - a["sample_mse_to_true_mean"]
+         for a, b in zip(by_noise["independent"], by_noise["0.5"], strict=True)]
+print(list(zip(config["seeds"], delta, strict=True)), "mean change:", np.mean(delta))
+```
+
+State the direction of improvement for MSE before interpreting the sign. The measured effect concerns this toy loss at the recorded budget. A matched, renderer-valid rollout with identical checkpoint, instance, seed and protocol would be required for an analogous task-success claim.
+
 ## In code
 
 ```{python}
 from behavior_course.metrics.rollouts import episodes_table
-from behavior_course.metrics.scores import paired_difference
 df = episodes_table()
-if len(df) and df.eval_tricks.nunique() == 2:
-    piv = df.pivot_table(index=["task", "instance"], columns="eval_tricks", values="q_score", aggfunc="first").dropna()
-    display(piv)
-    if len(piv) >= 2:
-        print("paired mean diff (tricks ON - OFF), 95% CI:", paired_difference(piv[True], piv[False]))
-else:
-    print("Paired ablation not yet recorded.")
+display(df[["run", "task", "instance", "protocol", "eval_tricks", "q_score"]])
+print("Renderer-valid paired performance estimate: unavailable (C-SIM-006).")
 ```
 
-```{python}
-#| fig-cap: "Paired ablation: one line per instance from tricks OFF to tricks ON (REAL, when recorded)."
-#| fig-alt: "Slope chart: each instance is a line joining its q_score without and with eval tricks."
-import plotly.graph_objects as go
-if len(df) and df.eval_tricks.nunique() == 2 and len(piv):
-    f = go.Figure()
-    for (task, inst), r in piv.iterrows():
-        f.add_trace(go.Scatter(x=["tricks OFF", "tricks ON"], y=[r[False], r[True]], mode="lines+markers",
-                               line=dict(color="#2a78d6", width=2), marker=dict(size=9), name=f"{task} #{inst}",
-                               hovertemplate="%{x}: q=%{y:.2f}<extra>" + f"{task} #{inst}" + "</extra>"))
-    f.update_layout(height=320, showlegend=False, yaxis=dict(range=[0, 1], title="q_score"))
-    display(f)
-else:
-    print("No paired runs yet. The slope chart appears here once both arms exist (blocked by C-SIM-006).")
-```
-
-### In the authors' code
+### Implementation notes
 
 `serve_b1k.py --apply-eval-tricks / --no-apply-eval-tricks` toggles `B1KWrapperConfig.apply_eval_tricks`. That covers correction rules and the gripper-variation check. Compression itself stays on (it is independent of the flag).
 
@@ -109,7 +108,7 @@ else:
 
 **Progressive.** Run it on 3 instances.
 
-**Challenge.** Budget the full 50-task version (see `reports/ablations.md`).
+**Challenge.** Budget the full 50-task version (see [ablations.md](../downloads/reports/ablations.md)).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why pair by instance?
@@ -121,12 +120,9 @@ else:
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `experiments/cards/TEMPLATE.md`
+**Hints.** [TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md)
 :::
 
-## References
-
-@larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** Data-driven.
@@ -135,5 +131,7 @@ else:
 
 **Acceptance criteria**
 
-- Gate I: at least one paired controlled ablation with raw table. Status is in `reports/ablations.md`.
+- Gate I: at least one paired controlled ablation with raw table. Status is in [ablations.md](../downloads/reports/ablations.md).
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/33-ablations.ipynb)

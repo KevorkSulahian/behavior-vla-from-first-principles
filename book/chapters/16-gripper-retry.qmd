@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Where does a gripper override begin?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -59,16 +61,40 @@ Toy model: with grasp success probability $p$ and $n$ retries, $P(\text{success}
 
 Task 1 (picking_up_trash, left in ALWAYS_OPEN), state $g_L = -1.0$: closed, so reopen. The output actions are `tile(state)` with column 14 set to 1.0, and the stage is unchanged.
 
+### Where does a gripper override begin?
+
+An action chunk commits several future commands at once. A recovery rule can replace the whole pending chunk, so inspect both the triggering tick and the next command. Hold task and stage fixed below and move only the measured gripper across its closure threshold. [Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware](https://arxiv.org/abs/2304.13705) [@act]
+
+```{python}
+import numpy as np
+from behavior_course.system2.gripper import load_production_rules
+from behavior_course.system2.gripper import UPSTREAM
+have_rules = (UPSTREAM / "src/b1k/shared/correction_rules.py").is_file()
+rules = load_production_rules() if have_rules else None
+if rules is None:
+    print("Run make freeze to inspect the pinned implementation.")
+else:
+    for tick, width in enumerate([-0.95, -0.99, -0.94]):
+        state = np.zeros(23)
+        state[14] = width
+        proposed = np.full((30, 23), 0.25)
+        output, stage = rules.apply_correction_rules(1, 3, state, proposed)
+        print(tick, width, stage, output[0, 14], np.sum(output[:, 14] != 0.25))
+```
+
+Identify the tick where all 30 left-gripper commands change. Then vary the stage and look for a case where the same width is permitted. The controller observes a width and a task-specific rule; a threshold crossing alone cannot tell whether the fingers hold an object.
+
 ## In code
 
 ```{python}
 import numpy as np
 from behavior_course.system2.gripper import load_production_rules, GraspRetryToy
-R = load_production_rules()  # the ORIGINAL pinned file, imported directly (pure numpy)
-state = np.zeros(23); state[14] = -1.0
-out, stage = R.apply_correction_rules(1, 3, state, np.random.randn(30, 23))
-print("stage", stage, "left gripper cmd", out[0, 14], "others zeroed to state:", np.allclose(out[:, :14], 0))
-print("radio stage 4 ->", R.apply_correction_rules(0, 4, np.zeros(23), np.zeros((30, 23)))[1])
+if have_rules:
+    R = load_production_rules()  # the ORIGINAL pinned file, imported directly (pure numpy)
+    state = np.zeros(23); state[14] = -1.0
+    out, stage = R.apply_correction_rules(1, 3, state, np.random.randn(30, 23))
+    print("stage", stage, "left gripper cmd", out[0, 14], "others zeroed to state:", np.allclose(out[:, :14], 0))
+    print("radio stage 4 ->", R.apply_correction_rules(0, 4, np.zeros(23), np.zeros((30, 23)))[1])
 toy = GraspRetryToy(0.4, np.random.default_rng(0))
 print("toy success: no retry %.2f, retry %.2f" % (toy.success_rate(False), toy.success_rate(True)))
 ```
@@ -81,7 +107,9 @@ p = np.linspace(0.05, 0.95, 50)
 go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in (1, 2, 5)]).update_layout(height=300, xaxis_title="single-grasp success p", yaxis_title="P(success)")
 ```
 
-### In the authors' code
+### Implementation notes
+
+[task0_stage4_reset_to_stage2](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L79-L148) · [general_gripper_correction](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L23-L213)
 
 * `src/b1k/shared/correction_rules.py` (whole file). It runs inside `B1KPolicyWrapper.act` when `apply_eval_tricks=True` (the default in `serve_b1k.py`).
 * Spoken (28:42) and paper (§7.4.1) say the rule is data-driven ("never closed in the same task at the same stage"). The code uses static, hand-written tables. The derivation script is not in the repo [CONFLICT · C-GRIP-001]{.claim}.
@@ -95,7 +123,7 @@ go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in 
 
 ## Practice
 
-**Starter.** `exercises/starter/ex16_gripper.py`: implement the ALWAYS_OPEN branch.
+**Starter.** [ex16_gripper.py](../downloads/exercises/starter/ex16_gripper.py): implement the ALWAYS_OPEN branch.
 
 **Progressive.** Implement `derive_closure_table` on synthetic demos and compare it with a hand-written table.
 
@@ -112,17 +140,14 @@ go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in 
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex16.md`
+**Hints.** [ex16.md](../downloads/exercises/hints/ex16.md)
 
-**Solution.** `exercises/solutions/ex16_gripper.py`
+**Solution.** [ex16_gripper.py](../downloads/exercises/solutions/ex16_gripper.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex16.py`
+**Public tests.** [test_ex16.py](../downloads/exercises/tests/test_ex16.py)
 
 **Reference tests.** `tests/regression/test_upstream_parity.py::test_correction_rules_behaviour`
 
@@ -130,3 +155,5 @@ go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in 
 
 - [x] Original rules executed directly and tested. Toy shows dependence on p. Scope stated before the number.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/system2/16-gripper-retry.ipynb)

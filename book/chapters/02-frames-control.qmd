@@ -2,16 +2,15 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** How do you tell which frame a target belongs to?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-PiBehavior predicts **delta** joint positions for the arms and torso, but **absolute** base velocities
-and grippers [VERIFIED_CODE · C-ACT-001]{.claim}. That split follows from frames. A base velocity is a
-command in the robot's *own* frame, so subtracting a "current base pose" makes no sense. A joint target
-is a position in joint space, so expressing it relative to the current joint position does make sense.
+A camera can describe a target in metres, a joint encoder reports an angle, and a base controller can accept a velocity. To convert one quantity into a command, identify its frame, units, and reference time. Subtracting two joint angles gives a joint displacement. Subtracting a base position from a velocity mixes incompatible units.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
@@ -60,6 +59,23 @@ corner of Main and 5th" is an absolute position in the world frame.
 $\theta = 90°$, $t = (1, 2)$, $p_B = (1, 0)$. $R p_B = (0, 1)$, plus $t$ gives $p_W = (1, 3)$.
 Inverse: $R^\top (p_W - t) = R^\top (0, 1) = (1, 0)$ ✓.
 
+### Find a camera point in robot coordinates
+
+Place a camera one metre forward of the robot origin in a planar example. Rotate its axes a quarter turn so camera x points along robot y. Before multiplying anything, locate a point two metres along camera x. Travel first to the camera at (1, 0), then two metres along robot y. You should land at (1, 2). Lynch and Park’s illustrated lesson shows how naming the source and destination frames makes the same reasoning work in three dimensions. [Modern Robotics: Homogeneous Transformation Matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) [@lynch_frames]
+
+```{python}
+import numpy as np
+robot_from_camera = np.array([[0., -1., 1.], [1., 0., 0.], [0., 0., 1.]])
+point = np.array([2., 0., 1.])
+robot_point = robot_from_camera @ point
+camera_from_robot = np.linalg.inv(robot_from_camera)
+print("Correct and reversed-direction guesses:", robot_point, camera_from_robot @ point)
+np.testing.assert_allclose(robot_point, [1, 2, 1])
+np.testing.assert_allclose(camera_from_robot @ robot_point, point)
+```
+
+Both products accept the same three numbers. The hand-placed landmark detects a direction error even if you reverse both transforms and pass a round-trip test. Change the last component of the input to zero. You now have a displacement along camera x. Translation disappears because a displacement has no fixed origin. Predict its robot coordinates before trying it.
+
 ## In code
 
 ```{python}
@@ -86,7 +102,9 @@ fig.update_layout(xaxis=dict(range=[-2.2, 2.2]), yaxis=dict(range=[-2.2, 2.2], s
 fig
 ```
 
-### In the authors' code
+### Pinned implementation
+
+[LeRobotB1KDataConfig.create](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L190-L195) · [_interpolate_actions / act](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L176-L275)
 
 * `extract_state_from_proprio` reads **base_qvel** (velocities) for dims 0–2 and **qpos** for joints [VERIFIED_CODE · C-ENV-003]{.claim}.
 * The delta mask leaves base dims absolute [VERIFIED_CODE · C-ACT-001]{.claim}.
@@ -103,7 +121,7 @@ fig
 
 ## Practice
 
-**Starter.** `exercises/starter/ex02_frames.py`: implement `invert_homogeneous_2d`.
+**Starter.** [ex02_frames.py](../downloads/exercises/starter/ex02_frames.py): implement `invert_homogeneous_2d`.
 
 **Progressive.** Convert a base-frame velocity (0.5, 0) at yaw 30° to world frame.
 
@@ -121,17 +139,14 @@ fig
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex02.md`
+**Hints.** [ex02.md](../downloads/exercises/hints/ex02.md)
 
-**Solution.** `exercises/solutions/ex02_frames.py`
+**Solution.** [ex02_frames.py](../downloads/exercises/solutions/ex02_frames.py)
 :::
 
-## References
-
-@solution_code; @behavior1k.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex02.py`
+**Public tests.** [test_ex02.py](../downloads/exercises/tests/test_ex02.py)
 
 **Reference tests.** `tests/unit/test_frames.py` (including a finite-difference Jacobian check).
 
@@ -141,3 +156,5 @@ fig
 - [x] FK and Jacobian verified by finite differences.
 - [x] Velocity vs position mapped to the pinned delta mask.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/foundations/02-frames-control.ipynb)

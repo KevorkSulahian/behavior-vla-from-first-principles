@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Where does the observation enter the velocity estimate?
+
 PiBehavior inherits π0.5's design: a vision-language model processes images, task and state, and a smaller
 **action expert** produces actions. The two are not connected by classic cross-attention. Instead they share
 every attention layer, with separate weights per token group. Module 18's mixed-layer KV only makes sense
@@ -44,13 +46,32 @@ layer by layer, rather than waiting for a written summary at the end (final-laye
 :::
 
 1. **Classic cross-attention:** decoder layer $\ell$ attends to the encoder's **final** layer: $\mathrm{Attn}(Q^{(\ell)}_{dec}, K^{(L)}_{enc}, V^{(L)}_{enc})$.
-2. **Intermediate access** (the SmolVLA-style pattern mentioned in the transcript): the decoder reads a chosen subset of encoder layers.
+2. **Intermediate access**: the decoder reads a chosen subset of encoder layers.
 3. **π0/π0.5 action expert:** at layer $\ell$, the action tokens' queries attend to $[K^{(\ell)}_{VLM}; K^{(\ell)}_{act}]$. Each layer sees the *same-index* VLM layer. Weights are separate: action tokens use expert projections, prefix tokens use VLM projections.
 4. **PiBehavior:** replace $K^{(\ell)}_{VLM}$ with $\sum_s w_{\ell s}K^{(s)}_{VLM} + b_\ell$, a learned mixture of all VLM layers (Module 18).
 
 ### Worked example
 
 With 3 VLM layers, π0.5 uses the identity mapping, so layer $\ell$ reads layer $\ell$. Setting $w = \begin{bmatrix}0&0&1\\0&0&1\\0&0&1\end{bmatrix}$ would turn it into "final-layer cross-attention". A learned $w$ interpolates between these extremes.
+
+### Where does the observation enter the velocity estimate?
+
+Black and colleagues describe an action expert conditioned on a vision-language backbone. To trace the interface, treat a visual feature and a language feature as two scalar context tokens. A noisy action produces a query; context supplies keys and values. The toy output projection maps the combined representation to one velocity component. [A Vision-Language-Action Flow Model for General Robot Control](https://arxiv.org/abs/2410.24164) [@pi0]
+
+```{python}
+import numpy as np
+def velocity(image, language, noisy_action):
+    context = np.array([image, language])
+    scores = noisy_action * context
+    mass = np.exp(scores - scores.max())
+    summary = (mass / mass.sum()) @ context
+    return 0.5 * (summary + noisy_action)
+
+for image in (-1., 1.):
+    print(image, velocity(image, language=0., noisy_action=0.5))
+```
+
+Keep the action fixed and explain the two routes by which changing the image affects the answer: the attention weight and the retrieved value. A real expert repeats these operations across heads and layers and conditions on flow time. Its output still occupies action space, so one integration step can update the noisy action directly.
 
 ## In code
 
@@ -77,12 +98,11 @@ flowchart LR
   end
 ```
 
-### In the authors' code
+### Implementation notes
 
 * `PiBehavior.__init__`: `_gemma.Module(configs=[paligemma_config, action_expert_config], adarms=True)`. This is one module holding two weight sets [VERIFIED_CODE]{.claim}.
 * Prefix (VLM) tokens are processed with `PaliGemma.llm([prefix_tokens, None])`, and the action expert with `[None, suffix_tokens]` plus `kv_cache`.
 * `adarms_cond=[None, time_emb]`: flow time modulates only the expert's RMSNorm (AdaRMS, π0.5 style).
-* Transcript 49:33: "you apply one set of weights to the VLM inputs and another set of weights to noisy actions".
 
 ## Pitfalls
 
@@ -94,7 +114,7 @@ flowchart LR
 
 ## Practice
 
-**Starter.** `exercises/starter/ex09_expert.py`: build the [prefix + suffix] mask for 3 prefix and 2 suffix tokens.
+**Starter.** [ex09_expert.py](../downloads/exercises/starter/ex09_expert.py): build the [prefix + suffix] mask for 3 prefix and 2 suffix tokens.
 
 **Progressive.** Implement a two-weight-set attention layer (separate QKV per token group, joint softmax).
 
@@ -112,17 +132,14 @@ flowchart LR
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex09.md`
+**Hints.** [ex09.md](../downloads/exercises/hints/ex09.md)
 
-**Solution.** `exercises/solutions/ex09_expert.py`
+**Solution.** [ex09_expert.py](../downloads/exercises/solutions/ex09_expert.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex09.py`
+**Public tests.** [test_ex09.py](../downloads/exercises/tests/test_ex09.py)
 
 **Reference tests.** `tests/unit/test_attention.py::test_pibehavior_isolation_rules`
 
@@ -131,3 +148,5 @@ flowchart LR
 - [x] Four architectures contrasted without claiming equivalence.
 - [x] Sizes taken from pinned config code.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/transformers/09-vlm-action-expert.ipynb)

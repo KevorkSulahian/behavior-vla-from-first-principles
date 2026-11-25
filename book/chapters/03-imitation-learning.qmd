@@ -2,23 +2,22 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Why can a policy fit its demonstrations and still fail to recover?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-PiBehavior is trained by imitation on 10,000 human teleoperation demos [VERIFIED_PRIMARY_DOC · C-DATA-001]{.claim}.
-The authors identify missing **recovery behaviour** as a core failure source. Failed sub-steps were rolled back
-during data collection, so the demos are idealised [VERIFIED_TRANSCRIPT · C-RECOV-001]{.claim}. The gripper-retry
-rule (Module 16) and System 2 (Module 14) both patch around this.
+A policy trained from demonstrations chooses an action at each observed state. Once deployed, its actions determine which states it sees next. A small mistake can carry it into a situation where the dataset offers little guidance.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
 1. Write behaviour cloning (BC) as supervised regression $\pi_\theta(s) \approx a^*$.
 2. Explain covariate shift: train states and test states come from different distributions.
-3. Show compounding error in a toy and connect it to the paper's failure analysis.
+3. Show compounding error in a toy and measure recovery outside the demonstrations.
 
 **Before you start:** @sec-m02. Least squares (recalled below).
 :::
@@ -62,6 +61,25 @@ giving $a^* = (0.05, 0)$. Now push to $(-0.5, 0.4)$. The expert would step $0.05
 (0.0483, -0.0129)$, which moves back toward the line. BC outputs $\approx (0.05, 0)$, because its
 $y$-weights are 0 and it never learned to come back.
 
+### Separate imitation error from recovery ability
+
+Consider two teachers who agree everywhere along a demonstrated path. One always moves forward. The other also steers back after a sideways push. A dataset confined to the path gives identical labels under both teachers. Collecting more points along that line cannot identify the recovery rule. Ross, Gordon, and Bagnell develop DAgger around this dependence of future inputs on the learner’s actions. Their approach collects expert labels at states visited during learner-influenced rollouts. [A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning](https://proceedings.mlr.press/v15/ross11a.html) [@ross_dagger]
+
+```{python}
+import numpy as np
+from behavior_course.robotics import imitation as IM
+states, labels = IM.collect_demos(30, np.random.default_rng(6))
+policy = IM.LinearBCPolicy.fit(states, labels)
+held_states, held_labels = IM.collect_demos(8, np.random.default_rng(7))
+predictions = np.stack([policy(state) for state in held_states])
+print("Held-out action RMSE:", np.sqrt(np.mean((predictions - held_labels)**2)))
+for offset in (0.0, 0.2, 0.4):
+    path = IM.rollout(policy, [-0.8, offset])
+    print(offset, "final sideways error:", round(path[-1, 1], 3))
+```
+
+The held-out demonstrations test new starting points along the same line. Inspect the second column of the training labels. Every lateral target is zero, so the fitted policy retains its initial sideways offset. If you could afford only one more expert label, which state would you choose? Compare the expert and learner commands at that state and explain which missing behavior the new label reveals.
+
 ## In code
 
 ```{python}
@@ -86,11 +104,12 @@ d = [IM.final_distance(IM.rollout(IM.LinearBCPolicy.fit(*IM.collect_demos(30, np
 px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverage)", "y": "final distance after push"}, height=320)
 ```
 
-### In the authors' code
+### Pinned implementation
+
+[general_gripper_correction](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L23-L213)
 
 * The training objective is supervised flow matching on demonstrations (`compute_detailed_loss`; Modules 10 and 17). BC in this chapter is the simplest member of the same family.
-* There is no recovery data in the demonstrations (transcript 28:14; paper §9.2.2).
-* `correction_rules.py::general_gripper_correction` is a hand-coded recovery behaviour, needed *because* demonstrations lack it [CONFLICT · C-GRIP-001]{.claim}.
+* `correction_rules.py::general_gripper_correction` is a hand-coded recovery behaviour, triggered under task-specific conditions [CONFLICT · C-GRIP-001]{.claim}.
 * This toy is a [TOY_ANALOGUE · C-TOY-002]{.claim}. It says nothing quantitative about PiBehavior.
 
 ## Pitfalls
@@ -102,7 +121,7 @@ px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverag
 
 ## Practice
 
-**Starter.** `exercises/starter/ex03_bc.py`: implement `fit_bc` (ridge least squares).
+**Starter.** [ex03_bc.py](../downloads/exercises/starter/ex03_bc.py): implement `fit_bc` (ridge least squares).
 
 **Progressive.** Add DAgger: roll out, query the expert at visited states, refit, and measure the improvement.
 
@@ -116,21 +135,18 @@ px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverag
 **Quick quiz**
 
 1. Name the distribution mismatch at the heart of BC failures. *(Covariate shift.)*
-2. Dominant failure category in the paper's analysis? *(Dexterity, ~one third.)* [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}
+2. Which evaluation reveals a missing recovery action? *(Roll out from a displaced state and measure the remaining displacement.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex03.md`
+**Hints.** [ex03.md](../downloads/exercises/hints/ex03.md)
 
-**Solution.** `exercises/solutions/ex03_bc.py`
+**Solution.** [ex03_bc.py](../downloads/exercises/solutions/ex03_bc.py)
 :::
 
-## References
-
-@larchenko2025behavior; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex03.py`
+**Public tests.** [test_ex03.py](../downloads/exercises/tests/test_ex03.py)
 
 **Reference tests.** `tests/unit/test_imitation.py`
 
@@ -139,3 +155,5 @@ px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverag
 - [x] Toy shows on-distribution success and post-push failure (tested).
 - [x] Explicitly labelled TOY_ANALOGUE and linked to C-RECOV-001.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/foundations/03-imitation-learning.ipynb)

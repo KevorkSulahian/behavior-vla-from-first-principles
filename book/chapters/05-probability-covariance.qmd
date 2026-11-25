@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** What information about movement disappears when you shuffle paired observations?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -69,6 +71,24 @@ $x = [1, 2, 3]$, $y = [2, 4, 6]$.
 * $\mathrm{Var}(x) = (1 + 0 + 1)/3 = 2/3$ and $\mathrm{Var}(y) = (4 + 0 + 4)/3 = 8/3$.
 * $\rho = (4/3)/\sqrt{(2/3)(8/3)} = (4/3)/(4/3) = 1$. They are perfectly correlated, because $y = 2x$.
 
+### Destroy a pairing while keeping both histograms
+
+Take four action chunks. In each row record the same joint at two adjacent time steps. Each column tells you how widely the joint varies across chunks. Only the pairing tells you whether a high value at the first step tends to accompany a high value at the second. NumPy’s covariance documentation makes the axis choice explicit: use rowvar=False when each column holds a variable. [numpy.cov](https://numpy.org/doc/stable/reference/generated/numpy.cov.html) [@numpy_cov]
+
+```{python}
+import numpy as np
+chunks = np.array([[-3., -6.], [-1., -2.], [1., 2.], [3., 6.]])
+shuffled = chunks.copy()
+shuffled[:, 1] = chunks[[1, 3, 0, 2], 1]
+for sample in (chunks, shuffled):
+    centered = sample - sample.mean(axis=0)
+    covariance = centered.T @ centered / (len(sample) - 1)
+    np.testing.assert_allclose(covariance, np.cov(sample, rowvar=False))
+    print(covariance.round(2))
+```
+
+Predict the diagonal of the second matrix. Reordering four values preserves their mean and sum of squared deviations. The off-diagonal sums products from different pairs. For this permutation the positive and negative contributions cancel exactly. A loader that shuffles one timestamp independently can erase temporal structure while every per-channel histogram still looks correct. Reverse the second column instead and predict the sign of the cross-covariance.
+
 ## In code
 
 ```{python}
@@ -100,11 +120,12 @@ fig
 
 ![Real action correlation from PiBehavior checkpoint 2 (REAL).](../figures/real_action_correlation.svg){fig-alt="Heatmap of the real 690-dimensional correlation matrix with diagonal banding, and curves of correlation between step 0 and step k for four action dims."}
 
-### In the authors' code
+### Pinned implementation
+
+[aggregate_episode_stats](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L262-L372)
 
 * `scripts/compute_norm_stats.py::aggregate_episode_stats` L270–372: pad to 32 dims, flatten, standardise non-constant dims, `np.cov`, rescale to unit diagonal, set constant dims to identity, add $10^{-6}I$, then Cholesky [VERIFIED_CODE · C-CORR-002]{.claim}.
-* The paper's Eq. 7 writes $\hat\Sigma = \frac1N\sum \mathrm{vec}(a)\mathrm{vec}(a)^\top$ on *normalised* sequences. Standardising each flattened dim is the same as per-timestamp normalisation, so the two agree.
-* The paper's "690" vs the code's 960 is the subject of [CONFLICT · C-CORR-001]{.claim}.
+* Flattening 30 steps with 23 physical coordinates gives 690 variables. Padding each step to 32 coordinates gives 960. Record which representation you measured [CONFLICT · C-CORR-001]{.claim}.
 
 ## Pitfalls
 
@@ -116,7 +137,7 @@ fig
 
 ## Practice
 
-**Starter.** `exercises/starter/ex05_covariance.py`: implement `covariance_manual` and `covariance_to_correlation`.
+**Starter.** [ex05_covariance.py](../downloads/exercises/starter/ex05_covariance.py): implement `covariance_manual` and `covariance_to_correlation`.
 
 **Progressive.** Compute the 30×30 temporal correlation of one joint from synthetic chunks, and compare it with `temporal_ar1_correlation`.
 
@@ -134,17 +155,14 @@ fig
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex05.md`
+**Hints.** [ex05.md](../downloads/exercises/hints/ex05.md)
 
-**Solution.** `exercises/solutions/ex05_covariance.py`
+**Solution.** [ex05_covariance.py](../downloads/exercises/solutions/ex05_covariance.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex05.py`
+**Public tests.** [test_ex05.py](../downloads/exercises/tests/test_ex05.py)
 
 **Reference tests.** `tests/unit/test_stats.py`, `tests/regression/test_real_norm_stats.py`
 
@@ -155,3 +173,5 @@ fig
 - [x] Correlation slider present.
 - [x] Real matrix shown, clearly labelled REAL with provenance.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/math/05-probability-covariance.ipynb)

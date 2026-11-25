@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Did the intended checkpoint actually return a command?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -53,6 +55,24 @@ Restoring an old recipe: the 2025 ingredients (package versions) aren't on today
 
 Memory sanity: 7.3 GB of VRAM after loading ≈ 3.3–3.6B bf16 parameters (2.9B for Gemma-2B + SigLIP, 0.3B expert) plus buffers. That's consistent with the loader casting to bf16 on restore, and it leaves ~9 GB for Isaac Sim on a 16 GB GPU.
 
+### Did the intended checkpoint actually return a command?
+
+Identify three different things in the saved run: the immutable release revision, the task-to-checkpoint assignment, and an observed output. A manifest answers the first two questions. Only the inference record can answer the third. Read both before interpreting the pass flag. Hugging Face documents how to fetch a specific revision. Save the revision alongside the checkpoint identifier so the same name resolves to the same release. [Download files from the Hub](https://huggingface.co/docs/huggingface_hub/guides/download) [@hub_download]
+
+```{python}
+import json
+from pathlib import Path
+from behavior_course.data.provenance import REPO_ROOT
+manifest = json.loads((REPO_ROOT / "models/manifests/behavior_submission_89545bc1.json").read_text())
+smoke = json.loads((REPO_ROOT / "historical/verification/smoke_checkpoint_4.json").read_text())
+checkpoint = Path(smoke["ckpt"]).name
+assert smoke["task"] in manifest["task_ids"][checkpoint]
+print(manifest["revision"], checkpoint, smoke["steps"]["B_config"]["action_dim"])
+print(smoke["steps"]["F_dummy_inference"]["action_shape_per_step"])
+```
+
+Explain the difference between 32 internal channels and the 23 entries delivered to the controller. Dummy inputs establish that the interface returns commands. To establish task completion you would also need environment observations, executed actions, and the evaluator’s terminal record.
+
 ## In code
 
 ```{python}
@@ -70,7 +90,9 @@ import plotly.express as px
 px.bar(x=list(r["steps"]), y=[v["s"] for v in r["steps"].values()], labels={"x": "stage", "y": "seconds"}, height=280)
 ```
 
-### In the authors' code
+### Implementation notes
+
+[uv sync --extra dev](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/setup_remote.sh#L49-L52) · [PiBehavior.load_correlation_matrix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355) · [compute_detailed_loss](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L851-L858) · [_CONFIGS['pi_behavior_b1k_fast']](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L337-L374)
 
 * Loader: `policy_config.create_trained_policy` → `restore_params(dtype=bfloat16)` → `load_correlation_matrix(norm_stats)`.
 * Wrapper: `B1KPolicyWrapper` with the `serve_b1k.py` defaults (eval tricks ON).
@@ -107,12 +129,9 @@ px.bar(x=list(r["steps"]), y=[v["s"] for v in r["steps"].values()], labels={"x":
 **Solution.** Commands in this chapter.
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `historical/verification/smoke_checkpoint_4.json` (result must be PASS).
+**Public tests.** [smoke_checkpoint_4.json](../downloads/historical/verification/smoke_checkpoint_4.json) (result must be PASS).
 
 **Reference tests.** `historical/commands/smoke_checkpoint_inference.py`
 
@@ -121,3 +140,5 @@ px.bar(x=list(r["steps"]), y=[v["s"] for v in r["steps"].values()], labels={"x":
 - [x] Gate E: one checkpoint loads and dummy inference succeeds (checkpoint 4).
 - [x] Every command saved with a provenance header. Drift documented, not hidden.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/24-checkpoint-reproduction.ipynb)

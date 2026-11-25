@@ -1,6 +1,6 @@
 # Reproducibility notes {.unnumbered}
 
-* Track A environment: `uv sync` (Python 3.12, CPU PyTorch from the PyTorch CPU index). Locked in `uv.lock`.
+* Track A environment: `uv sync` (Python 3.12, PyTorch from the locked package index; the educational path runs on CPU). Locked in `uv.lock`.
 * Track B: pinned in `research/snapshots/2025-solution-version.txt`. Installed: the policy environment (Python 3.11, JAX) in WSL2 and the simulator
   natively on Windows (`simulator/windows/setup_windows_sim.ps1`, NVIDIA driver 572.83). See `STATUS.md` and C-SIM-004/005/006.
 * Figures: `make figures` regenerates every file listed in `artifacts/figures/MANIFEST.yaml`.

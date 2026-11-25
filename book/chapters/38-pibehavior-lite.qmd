@@ -2,15 +2,17 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Can one training update expose the effect of correlated noise?
+
 ::: {.callout-important}
-## Ported mechanisms, not the authors' runs
+## Class experiment on SmolVLA
 PiBehavior's additions were trained on π0.5 (3B) with BEHAVIOR data. Fine-tuning π0.5 needs more than 22.5 GB,
 so here each addition is **ported onto SmolVLA** and trained on LIBERO, **one change per run**. Results show what a
 mechanism does in this setting. They do not show how much it helped the winning entry. Label: `PIBEHAVIOR_LITE_ABLATION`.
 The runs are class exercises.
 :::
 
-The paper lists about ten additions and says there was no budget to ablate them (§1.4, §9.3). The toy
+The toy
 versions of Modules 13–23 show the mechanics. This chapter puts them on a real (small) VLA, on real robot data,
 in a closed loop.
 
@@ -69,6 +71,28 @@ python3 experiments/lerobot/run.py B8 --from-run experiments/results/phase2/A3_<
 2.7e-5 in float32 (`experiments/lerobot/check_multisample.py`). In bfloat16 the two mathematically equal paths
 differ by up to 0.17 per entry, from rounding alone, which is a useful lesson about mixed precision.
 
+### Can one training update expose the effect of correlated noise?
+
+Use a two-step action chunk and a one-layer velocity predictor. Hold the clean data, base noise, initial weights and learning rate fixed. Replace only the noise transform. This small calculation exercises batching, interpolation, target construction, backward propagation and an optimizer step on CPU. [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]
+
+```{python}
+import torch
+torch.manual_seed(38)
+clean, base = torch.randn(16, 2), torch.randn(16, 2)
+for rho in (0., 0.6):
+    factor = torch.linalg.cholesky(torch.tensor([[1., rho], [rho, 1.]]))
+    noise = base @ factor.T
+    model = torch.nn.Linear(2, 2, bias=False)
+    torch.nn.init.zeros_(model.weight)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    loss = (model((noise + clean)/2) - (noise - clean)).square().mean()
+    loss.backward()
+    optimizer.step()
+    print(rho, loss.item(), model.weight.detach())
+```
+
+Explain why the same base draw now changes both input and regression target. Record the loss and parameter change for each run. A single update verifies the wiring; comparison of trained policies requires multiple seeds and a held-out outcome.
+
 ## In code
 
 `experiments/lerobot/variants.py`. The pure maths is unit-tested in `tests/unit/test_lerobot_variants.py`:
@@ -85,11 +109,11 @@ display(b[["run", "title", "suite", "successes", "episodes", "success", "ci95_lo
 
 ![LIBERO action-chunk correlation used by B1 (REAL, 350 × 350 time-major).](../figures/libero_chunk_correlation.svg){fig-alt="Heatmap with diagonal banding: each action dimension is strongly correlated with itself at nearby time steps; the correlation fades within about one to two seconds."}
 
-### In the authors' code
+### Implementation notes
 
 B1 ↔ `pi_behavior.py` correlated noise + `norm_stats.json action_correlation_cholesky` (β = 0.5); B2 ↔
 `task_embeddings` in `embed_prefix`; B5 ↔ `num_flow_samples` in `compute_detailed_loss`; B8 ↔
-`eval_b1k_wrapper.py` (actions_to_execute = 26, execute_in_n_steps = 20). See `research/traceability.csv`.
+`eval_b1k_wrapper.py` (actions_to_execute = 26, execute_in_n_steps = 20). See [traceability.csv](../downloads/research/traceability.csv).
 
 ## Challenge specifications (implement, then add to `RUNS` in run.py)
 
@@ -135,9 +159,6 @@ B1 ↔ `pi_behavior.py` correlated noise + `norm_stats.json action_correlation_c
 **Solution.** B1/B2/B5/B8: `variants.py`. Challenges: open.
 :::
 
-## References
-
-@larchenko2025behavior; @solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** `tests/unit/test_lerobot_variants.py`.
@@ -148,3 +169,5 @@ B1 ↔ `pi_behavior.py` correlated noise + `norm_stats.json action_correlation_c
 
 - Every Part B run compared with A3 on the same suites and trials, with intervals.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/38-pibehavior-lite.ipynb)

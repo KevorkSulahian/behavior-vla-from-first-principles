@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Does the policy actually read the forbidden field?
+
 The Standard track forbids privileged inputs at evaluation, and evaluation instances must not be used for
 training. A reproduction that leaks is not a reproduction.
 
@@ -52,21 +54,43 @@ An exam audit: calculator allowed, notes not allowed, and no peeking at the exam
 
 At inference, the wrapper's batch `tokenized_prompt = [task_id, current_stage]`. The stage comes from `update_current_stage(output["subtask_logits"])`, the model's own outputs, never from simulator state.
 
+### Does the policy actually read the forbidden field?
+
+A simulator can expose extra state to its evaluator while restricting what reaches a policy. Looking at the list of available fields overstates access, while scanning only keys ending in qpos or qvel misses pose names. Instrument the read boundary in a toy preprocessor. Gebru and colleagues distinguish how data was collected from what it is suitable for. Simulator state can legitimately appear in evaluator records even when policy access would invalidate the experiment. [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]
+
+```{python}
+class ReadLog(dict):
+    def __getitem__(self, key):
+        self.reads.append(key)
+        return super().__getitem__(key)
+
+observation = ReadLog(base_qvel=0.2, robot_pos=12.)
+for requested in (["base_qvel"], ["base_qvel", "robot_pos"]):
+    observation.reads = []
+    features = [observation[key] for key in requested]
+    print(features, "forbidden reads:", set(observation.reads) & {"robot_pos"})
+```
+
+The first pass has access to both fields but consumes only velocity. The second records the injected pose access. Explain which read path this proxy covers. Static inspection of the pinned extractor below complements the toy test; dynamic dispatch, alternate preprocessing paths and derived pose features need separate review.
+
 ## In code
 
 ```{python}
 import ast, pathlib
 from behavior_course.data.provenance import REPO_ROOT
-src = (REPO_ROOT / "historical/upstream/behavior-1k-solution/src/b1k/policies/b1k_policy.py").read_text()
-used = sorted(set(n.slice.value for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str) and n.slice.value.endswith(("qpos", "qvel"))))
+source_file = (REPO_ROOT / "historical/upstream/behavior-1k-solution/src/b1k/policies/b1k_policy.py")
+src = source_file.read_text() if source_file.exists() else ""
+used = sorted(set(n.slice.value for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str)))
 print("proprio fields read by the policy:", used)
 forbidden = {"joint_qpos", "joint_qpos_sin", "joint_qpos_cos", "robot_pos", "robot_ori_cos", "robot_ori_sin", "robot_2d_ori", "base_qpos"}
-print("forbidden fields used:", sorted(set(used) & forbidden) or "none")
+print("forbidden fields used:", (sorted(set(used) & forbidden) or "none among literal keys") if src else "source unavailable; run make freeze")
 ```
 
 (The table above is the deliverable.)
 
-### In the authors' code
+### Implementation notes
+
+[PROPRIOCEPTION_INDICES['R1Pro']](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L78-L96)
 
 `b1k_policy.py::extract_state_from_proprio`, `eval_b1k_wrapper.py::process_obs/prepare_batch_for_pi_behavior`, `policy_config.py` (training-transform filter), `pi_behavior.py::sample_actions` (FAST guard).
 
@@ -100,9 +124,6 @@ print("forbidden fields used:", sorted(set(used) & forbidden) or "none")
 **Solution.** Code cell above.
 :::
 
-## References
-
-@solution_code; @behavior1k.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** (Code cell above.)
@@ -113,3 +134,5 @@ print("forbidden fields used:", sorted(set(used) & forbidden) or "none")
 
 - [x] All inference inputs audited from code. Standard-track compliance: no forbidden proprio field read.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/34-leakage-audit.ipynb)

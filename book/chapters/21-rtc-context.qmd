@@ -2,7 +2,9 @@
 
 <!-- layout: v2 -->
 
-Independent chunks make the robot jerk at every chunk boundary (transcript 59:36: "the arm … is shaking").
+**Chapter question.** Which old action actually meets the replacement?
+
+Independent chunks make the robot jerk at every chunk boundary.
 PiBehavior's rolling inpainting borrows the *idea* of real-time chunking (RTC): condition the new chunk on what
 is already committed. It differs in mechanism (Module 22).
 
@@ -49,6 +51,21 @@ Relay runners hand over the baton while both are running. The next runner matche
 
 Old chunk ends with $a_{26} = 0.40$. An independent new chunk starts at $a_0 = 0.10$, a jump of 0.30. With inpainting at $t \to 0.3$ the start is pinned to about $0.7\cdot0.40 + 0.3 z$. After release it drifts only slightly. Measured mean jump in the toy (exp22): **0.67 → 0.40**.
 
+### Which old action actually meets the replacement?
+
+Black, Galliker, and Levine describe asynchronous generation while a robot continues executing the previous chunk. The observation timestamp and the time the replacement becomes available are different. For a scalar ramp, list the old actions already committed before measuring the handoff. [Real-Time Execution of Action Chunking Flow Policies](https://arxiv.org/abs/2506.07339) [@rtc]
+
+```{python}
+old = [0., 1., 2., 3.]
+replacement = [1., 2., 3., 4.]
+for delay in (1, 2, 3):
+    committed = old[:delay]
+    print("Observation tick 0; ready at", delay, "executed", committed,
+          "boundary jump", abs(replacement[0] - committed[-1]))
+```
+
+At delay two the boundary jump happens to be zero: the first new action repeats the previous one. A small jump alone can therefore reward a stalled trajectory. Inspect the time index and forward progress together before drawing a conclusion about smoothness.
+
 ## In code
 
 ```{python}
@@ -60,7 +77,9 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 
 ![Rolling chunks: independent vs inpainting (SYNTHETIC, exp22).](../figures/exp_inpainting.svg){fig-alt="Three trajectories of dimension 0 over executed steps; the independent-chunk curve shows visible steps at chunk boundaries."}
 
-### In the authors' code
+### Implementation notes
+
+[B1KWrapperConfig](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L21-L31) · [B1KPolicyWrapper.act](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L247-L266)
 
 * `B1KWrapperConfig`: actions_to_execute 26, actions_to_keep 4, execute_in_n_steps 20 [VERIFIED_CODE · C-INP-001]{.claim}.
 * `act()`: `self.next_initial_actions = actions[26:30]` (or `[20:24]` when compression is off) [VERIFIED_CODE · C-INP-004]{.claim}.
@@ -74,7 +93,7 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 
 ## Practice
 
-**Starter.** `exercises/starter/ex21_jump.py`: compute boundary jumps for a list of chunks.
+**Starter.** [ex21_jump.py](../downloads/exercises/starter/ex21_jump.py): compute boundary jumps for a list of chunks.
 
 **Progressive.** Vary the overlap length (2, 4, 8) in exp22 and plot the jump against freedom.
 
@@ -91,17 +110,14 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex21.md`
+**Hints.** [ex21.md](../downloads/exercises/hints/ex21.md)
 
-**Solution.** `exercises/solutions/ex21_jump.py`
+**Solution.** [ex21_jump.py](../downloads/exercises/solutions/ex21_jump.py)
 :::
 
-## References
-
-@solution_code; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex21.py`
+**Public tests.** [test_ex21.py](../downloads/exercises/tests/test_ex21.py)
 
 **Reference tests.** `tests/unit/test_actions_inpaint_metrics.py::test_inpainting_regressions`
 
@@ -109,3 +125,5 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 
 - [x] Discontinuity demonstrated and measured. RTC difference stated; RTC source marked for verification.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/inference/21-rtc-context.ipynb)

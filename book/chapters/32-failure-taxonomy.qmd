@@ -2,9 +2,10 @@
 
 <!-- layout: v2 -->
 
-The paper labelled failures on 15 tasks. Dexterity was about one third, followed by order/progress and OOD
-confusion [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. Knowing *why* episodes fail decides what to fix next
-(the transcript proposes recovery data via teleoperation or RL).
+**Chapter question.** Which failure label does the evidence support?
+
+The [failure analysis (§9.2.2, Figure 10)](https://arxiv.org/abs/2512.06951) labelled failures on 15 tasks. Dexterity was about one third, followed by order/progress and OOD
+confusion [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. Knowing *why* episodes fail decides what to fix next.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
@@ -24,7 +25,7 @@ Watch each failed episode like a referee: name the foul, give the timestamp, say
 An aviation incident report: the cause, the evidence, and the earlier event that set it up.
 :::
 
-![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+![Recorded camera fault during zero-score rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, with repeated dropouts in the policy and control runs."}
 
 ![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
 
@@ -45,6 +46,21 @@ navigation/task confusion, reachability, catastrophic error, whole-body coordina
 
 "Gripper closed at 01:42 with no object; rule reopened; second grasp also missed; timeout." Category: dexterity. Confidence: high. Recoverable: yes.
 
+### Label evidence at the level it supports
+
+Use three cases. First inspect the labelled dropout filmstrip in Chapter 25 and cite a frame with missing room geometry. Next inspect the saved popcorn smoke log. Its process terminated during environment loading, before a policy could attempt a grasp. Finally inspect a zero-score rollout with stage reversals. Does that suffice to label a missed grasp? The documentation questions of Gebru and colleagues also apply to failure labels. Record what the annotator could observe and the conditions under which a label was assigned. Missing wrist footage changes what can be inferred from a failed attempt. [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]
+
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.metrics.rollouts import episodes_table
+log = REPO_ROOT / "simulator/smoke/sim_smoke_popcorn.log"
+print(log.name, log.read_text(errors="replace").splitlines()[-1])
+print(episodes_table()[["run", "stage_moves", "q_score"]].head().to_string(index=False))
+```
+
+Record observation failure for the visible dropout, simulator startup failure for the smoke case, and uncertain physical cause for the final episode. Add a source, confidence, and the next discriminating observation to each row. For the ambiguous case, a wrist frame synchronized with gripper width would help distinguish poor contact from poor visual input.
+
 ## In code
 
 ```{python}
@@ -59,9 +75,9 @@ else:
 
 The review page itself (`artifacts/tables/rollout_review.html`).
 
-### In the authors' code
+### Implementation notes
 
-Correction rules (Module 16) are the authors' targeted answer to the dexterity failures.
+Correction rules (Module 16) are a task-specific response to the dexterity failures.
 
 ## Pitfalls
 
@@ -92,9 +108,6 @@ Correction rules (Module 16) are the authors' targeted answer to the dexterity f
 **Solution.** n/a (judgement task).
 :::
 
-## References
-
-@larchenko2025behavior; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** JSON schema produced by the UI.
@@ -106,3 +119,5 @@ Correction rules (Module 16) are the authors' targeted answer to the dexterity f
 - [x] Review UI exists and lists all recorded episodes.
 - Labels: human task. Status is recorded in STATUS.md, and none are fabricated.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/32-failure-taxonomy.ipynb)

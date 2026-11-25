@@ -6,5 +6,9 @@
 | Tests in `tests/regression` are skipped | upstream clone or norm_stats absent | `make freeze`, `make fetch-normstats` |
 | `quarto: command not found` | Quarto not on PATH | it is installed at `~/.local/bin/quarto`. Add `~/.local/bin` to `PATH` |
 | Book cells fail with `ModuleNotFoundError: behavior_course` | wrong Jupyter kernel | `make book` renders with `QUARTO_PYTHON=.venv/bin/python` |
-| torch says `cuda False` | Track A uses the CPU wheel on purpose | GPU wheel comes with `make setup-gpu` (later work package) |
+| No CUDA device is available | The educational notebooks run on CPU | Continue with the CPU notebook exercises. |
 | Tempted to run `setup_remote.sh` | — | **don't** on this host. See `historical/verification/setup_remote_audit.md` |
+
+## Running a downloaded notebook
+
+Put the file in the matching subdirectory under `notebooks/` and launch Jupyter with `.venv/bin/jupyter lab notebooks` from the repository root after `uv sync --frozen`. Figures are loaded from `artifacts/figures` and saved evidence is loaded through the installed course package. Chapters 16 and 34 offer additional inspection of the pinned source after `make freeze`. Optional checkpoint statistics can be fetched with `make fetch-normstats`.

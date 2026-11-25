@@ -19,3 +19,10 @@
 | **Standard track** | Challenge track that forbids privileged state such as global pose. |
 | **Pin** | A dependency frozen to an exact commit. |
 | **TOY_ANALOGUE** | Our own teaching model. Never a statement about PiBehavior's performance. |
+| **Covariate shift** | States met at rollout differ from the demonstration states a policy was trained on, so small errors compound (@sec-m03). |
+| **Mixed-layer KV** | Each action-expert layer reads a learned linear mixture of all VLM layers' keys and values, initialised to the identity (@sec-m18). |
+| **Committed prefix** | Commands from a previously generated chunk that will already have executed by the time the next chunk becomes available (@sec-m21). |
+| **Grounding** | One assignment of task objects to a goal's predicate arguments. Multiple groundings can satisfy an instruction (@sec-m31). |
+| **Privileged input** | Information unavailable from robot sensors, such as global pose or object states. Forbidden on the Standard track (@sec-m34). |
+| **Wilson interval** | Confidence interval for a success rate that stays inside [0, 1] and behaves well for small n (@sec-m29b). |
+| **Representation collapse** | Distinct inputs map to nearly identical features, making a predictive loss small while discarding information needed for control (@sec-m40). |

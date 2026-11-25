@@ -9,8 +9,12 @@ Status as of 2026-11-26. Every status points to its evidence. `STATUS.md` has th
 | WP3: mechanisms | M18–M23: mixed KV, multi-sample FM, FAST loss, RTC, inpainting, compression | **done** (toy experiments exp18/19/22/23) | C | chapters 18–23, `experiments/results/exp*` |
 | WP4: historical setup | M24–M27: JAX env, checkpoints, simulator smoke, first rollout | **done technically, result blocked.** Checkpoints 2 and 4 load and infer (D, E). The simulator runs on Windows. Official-protocol episodes run end to end (F, technical). All score q = 0 because about half the camera frames lose their geometry on this laptop (C-SIM-006) | D, E, F | chapters 24–27, `simulator/smoke/`, `experiments/results/rollout_*` |
 | WP5: evaluation | M28–M33: radio/popcorn, metrics, failures, first ablation | **blocked** by C-SIM-006. Chapters, metrics and parity tests exist. The BEHAVIOR success numbers (Gate H) and the real paired ablation (Gate I) need a working renderer (a Linux GPU host) | G, H, I | chapters 28, 31–33 |
-| WP5b: warm-up | M29b: π0.5 on LIBERO (base model, NOT PiBehavior) | **done.** 384/400 = 96.0% vs 96.85% published | – | chapter 29b, `experiments/results/libero_*` |
+| WP5b: warm-up | M29b (chapter 29): π0.5 on LIBERO (base model, NOT PiBehavior) | **done.** 384/400 = 96.0% vs 96.85% published | – | chapter 29 (`29-libero-warmup`), `experiments/results/libero_*` |
 | WP6: wrap-up | M30, M34–M36: baselines, leakage audit, capstone, extensions | **written**. The capstone table is computed from repository state. M36 is locked by design | J | chapters 30, 34–36 |
 | Phase 2 | M37–M40: model zoo, PiBehavior-lite, VLA anatomy, JEPA/world models | **built as class exercises.** Code, commands and smoke checks are done (9 of 10 runs pass). The trainings are run in class | – | chapters 37–40, `experiments/lerobot/` |
 
 Full-scale retraining (8×H200, weeks) is **disabled** by default.
+
+Start with @sec-m00. Continue through @sec-m23 for the mechanisms, then inspect saved checkpoint and episode evidence in @sec-m24 through @sec-m35. The original Module 26 (policy server and simulator) and Module 29 (evaluation expansion) are incorporated into @sec-m27. Chapter 29 is the LIBERO warm-up, Module 29b (@sec-m29b). Open the notebook linked from each chapter, including the short design gate in @sec-m36. Extension exercises begin at @sec-m37.
+
+Module IDs are the two-digit prefixes in notebook and exercise filenames. The HTML sidebar numbers chapters by reading order, beginning at 1. Use the chapter title to move between editions.

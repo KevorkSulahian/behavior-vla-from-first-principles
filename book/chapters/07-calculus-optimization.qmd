@@ -2,15 +2,15 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** How can you check both a gradient and the step taken with it?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-Training PiBehavior means following gradients of a noisy loss. Each step samples a random flow time and
-random noise. The authors' "15 flow samples per VLM pass" trick exists only because those stochastic
-gradients are noisy [VERIFIED_CODE · C-FLOW-003]{.claim}. This chapter builds the vocabulary for Module 19.
+A gradient tells us how a small parameter change affects the loss. Training also requires choosing a step size and estimating the gradient from samples. This chapter separates errors in the derivative from noise in the estimate and instability in the update.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
@@ -59,6 +59,28 @@ uneven pebbles under each step. Averaging several footfalls gives a better sense
 $L(w) = (w\cdot2 - 6)^2$ at $w = 1$: $\partial L/\partial w = 2(2 - 6)\cdot2 = -16$. With $\eta = 0.05$, $w \leftarrow 1 + 0.8 = 1.8$.
 Then $L(1.8) = (3.6 - 6)^2 = 5.76$, down from 16 ✓.
 
+### Verify a gradient, then choose a step
+
+A one-weight policy receives an observation of two and should output an action of six. Its loss is $(2w-6)^2$. At $w=1$ the residual is −4. The derivative of the square contributes twice the residual, and the derivative of the prediction contributes another factor of two, giving −16. PyTorch’s autograd tutorial explains how the forward pass records these operations and the backward pass accumulates their derivatives. [Automatic Differentiation with torch.autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) [@torch_autograd]
+
+```{python}
+import torch
+def action_loss(weight):
+    return (2 * weight - 6) ** 2
+
+weight = torch.tensor(1., dtype=torch.float64, requires_grad=True)
+action_loss(weight).backward()
+gradient = weight.grad.item()
+h = 1e-4
+central_difference = (action_loss(1 + h) - action_loss(1 - h)) / (2 * h)
+assert abs(gradient - central_difference) < 1e-8
+for rate in (0.05, 0.125, 0.3):
+    updated = 1 - rate * gradient
+    print(rate, "weight", round(updated, 3), "loss", round(action_loss(updated), 3))
+```
+
+Why does the last step raise the loss even though the gradient is correct? Write the error as $w-3$. One update multiplies it by $1-8η$. Its magnitude shrinks only when that multiplier lies strictly between −1 and 1. At a learning rate of 0.125 the multiplier is zero and one update reaches the minimum. Try 0.25 and predict whether the weight or the loss changes on the second update.
+
 ## In code
 
 ```{python}
@@ -92,7 +114,9 @@ for n, P in paths.items(): fig.add_scatter(x=P[:, 0], y=P[:, 1], mode="lines+mar
 fig.update_layout(height=360); fig
 ```
 
-### In the authors' code
+### Pinned implementation
+
+[process_one_flow_sample](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813)
 
 * The optimiser is AdamW with a cosine schedule: warmup 1000, peak 1e-4, decay to 1e-5 over 20k steps, EMA 0.99 (`training/config.py`). These are config defaults, not a historical log [CONFLICT · C-TRAIN-001]{.claim}.
 * Randomness per training example comes from $t \sim \mathrm{Beta}(1.5, 1)$ and $\varepsilon \sim \mathcal{N}(0, \Sigma_{reg})$ [VERIFIED_CODE · C-FLOW-002]{.claim}.
@@ -107,7 +131,7 @@ fig.update_layout(height=360); fig
 
 ## Practice
 
-**Starter.** `exercises/starter/ex07_grad.py`: implement `numerical_grad(f, x)` with central differences.
+**Starter.** [ex07_grad.py](../downloads/exercises/starter/ex07_grad.py): implement `numerical_grad(f, x)` with central differences.
 
 **Progressive.** Measure `Var[g]` for batch sizes 1, 4, 16, and confirm the $1/B$ trend.
 
@@ -125,17 +149,14 @@ fig.update_layout(height=360); fig
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex07.md`
+**Hints.** [ex07.md](../downloads/exercises/hints/ex07.md)
 
-**Solution.** `exercises/solutions/ex07_grad.py`
+**Solution.** [ex07_grad.py](../downloads/exercises/solutions/ex07_grad.py)
 :::
 
-## References
-
-@solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex07.py`
+**Public tests.** [test_ex07.py](../downloads/exercises/tests/test_ex07.py)
 
 **Reference tests.** `tests/unit/test_flow.py::test_grad_variance_decreases_with_K`
 
@@ -145,3 +166,5 @@ fig.update_layout(height=360); fig
 - [x] SGD/Adam visual.
 - [x] Gradient-variance concept connected to Module 19.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/math/07-calculus-optimization.ipynb)

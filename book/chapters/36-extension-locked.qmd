@@ -1,61 +1,13 @@
 # Optional: world model / LeWAM extension (LOCKED) {#sec-m36}
 
-<!-- layout: v2 -->
+**Before you start:** @sec-m35 and the gate table in the roadmap.
 
-The authors' own future-work list (transcript 86:53–86:59) points to recovery data, learned progress and memory.
-This module stays **locked** until Modules 00–35 pass their gates, and it is kept entirely separate from the
-historical reproduction [OPTIONAL_EXTENSION]{.claim}.
+### Which evidence unlocks a live extension?
 
-::: {.callout-note title="At a glance"}
-**You will learn to**
+Start with the roadmap and check Gates A–J. In particular find reproducible checkpoint inference, a renderer-valid closed-loop result, an interpretable paired comparison and the final audit. A smoke pass supplies evidence about execution; it cannot substitute for a missing goal measurement. Keep the candidate extension on paper while the renderer and paired evaluation remain unresolved. I-JEPA provides a concrete example of the representation-prediction objective you can study while designing an extension. [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture](https://arxiv.org/abs/2301.08243) [@jepa]
 
-Scope only: temporal memory, progress prediction, learned System 2, recovery planning, model-predictive evaluation.
+Record the first gate lacking evidence, the file you inspected and the measurement that would close it. Proceed to Chapter 40 for a CPU illustration of representation prediction and an experiment-design exercise. Live extension training stays gated.
 
-**Before you start:** Gates A–J.
-:::
+Read @sec-m40 for the experiment designs.
 
-## The idea
-
-Teach the robot to imagine the next seconds before acting.
-
-::: {.callout-tip title="Analogy"}
-Mentally rehearsing a move before doing it.
-:::
-
-## How it works
-
-::: {.callout-note collapse="true" title="Notation and shapes"}
-$\hat o_{t+k} = f_\phi(o_{\le t}, a_{t:t+k})$: a learned world model.
-
-**Units and shapes.** To be defined when unlocked.
-:::
-
-Unlock conditions are listed in STATUS.md.
-
-## In code
-
-### In the authors' code
-
-None. This is not part of the winning solution.
-
-## Pitfalls
-
-Mixing extension results into reproduction tables.
-
-## Practice
-
-**Starter.** Draft an experiment card for a learned stage tracker.
-
-::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-Why must extensions be kept separate from historical results?
-:::
-
-## References
-
-@transcript.
-
-::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Acceptance criteria**
-
-- Locked, by design (brief).
-:::
+[Download the chapter notebook](../downloads/notebooks/evaluation/36-extension-locked.ipynb)

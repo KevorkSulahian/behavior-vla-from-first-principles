@@ -2,13 +2,15 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Which failure can we observe first in a recorded episode?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-This is Gate F: the authors' policy, unmodified, controls R1Pro in the official evaluator, and the official
+This is Gate F: the released policy, unmodified, controls R1Pro in the official evaluator, and the official
 metrics come out. It also covers Module 26 (server and simulator) and Module 29 (expanding evaluation).
 
 ::: {.callout-note title="At a glance"}
@@ -33,7 +35,7 @@ A remote-controlled car with the controller in another room, connected by a cabl
 
 ![Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind, the stage head flips between stages 0 and 1 and the tracker keeps rolling back. (REAL)](../figures/rollout_stage_traces.svg){fig-alt="Step-function line charts, one per episode, oscillating between stage 0 and 1 and far below a dashed final-stage line."}
 
-![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+![Recorded camera fault during zero-score rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, with repeated dropouts in the policy and control runs."}
 
 ![GPU memory during each rollout. The policy server takes about 6.8 GB, then Isaac Sim fills the card to about 15.8 of 16 GB, leaving almost no headroom for the renderer. (REAL)](../figures/rollout_vram.svg){fig-alt="Line chart of GPU memory over minutes for each run, climbing in steps to just under a dashed 16 GB line."}
 
@@ -68,11 +70,10 @@ now defaults to the official setting and exposes `--partial-scene-load` only for
 
 ::: {.callout-important}
 ## Known blocker on this machine: render dropouts (C-SIM-006)
-All of our episodes so far score q = 0. The cause is the renderer, not the policy. On this Windows/Isaac Sim 4.5
+The recorded episodes score q = 0. Corrupted camera inputs prevent a clean evaluation of the policy. On this Windows/Isaac Sim 4.5
 setup, about half of the camera frames are missing the opaque scene geometry: walls, floor and even the robot's own
 grippers vanish, while glass and what is seen through it remain. The policy is therefore blind about half
-the time. The same happens with **zero actions and no policy server running**, so it is neither GPU memory pressure
-nor the model. See the figures below and `simulator/smoke/render_probe.py`.
+the time. The same happens with **zero actions and no policy server running**, so policy inference is unnecessary for the fault to occur. A matched clean-render run is needed to measure its effect on task success. See the figures below and [render_probe.py](../downloads/simulator/smoke/render_probe.py).
 :::
 
 **Observation contract (verified in code, Module 34):** the evaluator sends `robot_r1::proprio` (256-D), three `...Camera:0::rgb` images, and `task_id`. The wrapper uses exactly these.
@@ -80,6 +81,23 @@ nor the model. See the figures below and `simulator/smoke/render_probe.py`.
 ### Worked example
 
 One model call covers 20 env steps (26 actions compressed). At ≈0.2–0.3 s per call, the policy adds ≈0.01–0.015 s per step. The simulator dominates wall-clock time.
+
+### Reconstruct a recorded episode
+
+Use the run directory as the join key. A configuration identifies the reset instance, the policy log records calls and stage decisions, and the evaluator records termination. Their clocks differ: one policy call may supply several simulator steps. Look for the earliest evidence of a bad observation in the filmstrip before interpreting a final score. Henderson and colleagues show how experimental setup and implementation choices complicate comparisons in sequential decision systems. For this rollout, keep the evaluator configuration and run identifier attached to every measurement. [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]
+
+```{python}
+import json
+from behavior_course.metrics.rollouts import runs, stage_trace
+case = runs("rollout_turning_on_radio_official_20261125T114235Z")[0]
+cfg = json.loads((case / "config.json").read_text())
+episode, outcome = next(iter(json.loads((case / "metrics.json").read_text()).items()))
+print(case.name, cfg["instances"], episode)
+print(stage_trace(case).head(3))
+print(outcome["time"], outcome["q_score"])
+```
+
+Write three timeline entries: reset, first recorded stage event, termination. Annotate each with its file and clock. A stage prediction is internal policy state. A camera dropout is observable evidence. Neither alone identifies which physical goal predicate failed. For radio instance 242, Chapter 28 measures a flagged head view in video frame zero; the first recorded stage advance is at wrapper step 60. Locate both before assigning a cause. Missing chunk-level timestamps should be marked unknown.
 
 ## In code
 
@@ -99,7 +117,7 @@ import plotly.express as px
 if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_data=["run", "sim_steps"], height=320).update_yaxes(range=[0, 1]))
 ```
 
-### In the authors' code
+### Implementation notes
 
 `scripts/serve_b1k.py` (unchanged), `eval_b1k_wrapper.py`, `correction_rules.py`, and BEHAVIOR's `eval.py`, `policies.WebsocketPolicy`, `network_utils`.
 
@@ -131,9 +149,6 @@ if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_dat
 **Hints.** `run_rollout.py --help`
 :::
 
-## References
-
-@solution_code; @behavior1k.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** Each run folder has `metrics.json`, `summary.json`, logs and `git_commits.json`.
@@ -142,5 +157,7 @@ if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_dat
 
 **Acceptance criteria**
 
-- Gate F/H status is reported in `reports/reproduction_status.md` from these run folders only.
+- Gate F/H status is reported in [reproduction_status.md](../downloads/reports/reproduction_status.md) from these run folders only.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/27-first-rollout.ipynb)

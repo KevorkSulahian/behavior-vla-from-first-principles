@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** At which frame should evaluation pause?
+
 Every reported number comes from closed-loop simulation. Before the policy is involved, the simulator has to
 load a task scene, spawn R1Pro, render three cameras, and accept 23-D actions.
 
@@ -25,7 +27,7 @@ A pre-flight check: each instrument is checked separately before take-off.
 
 ![Training demo vs our simulator on make_microwave_popcorn. At step 0 the simulator renders the kitchen normally. Later, the scene geometry is often missing (sky shows through) while the robot itself still renders. See the render-dropout figure. (REAL)](../figures/train_vs_sim_cameras.png){fig-alt="Two rows of three images: a training kitchen view, our simulator's view of a similar kitchen, and its wrist views."}
 
-![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+![Recorded camera fault during zero-score rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, with repeated dropouts in the policy and control runs."}
 
 ## How it works
 
@@ -43,18 +45,34 @@ A pre-flight check: each instrument is checked separately before take-off.
 
 1. **WSL2 attempt** (`simulator/smoke/sim_smoke_popcorn.log`): import OK, then `gpu.foundation: No device could be created`, a missing `libGLU.so.1`, a PhysX CUDA-context error, and a segfault. WSL2 has no NVIDIA Vulkan ICD (only Mesa ICDs exist), so the RTX renderer cannot start. CUDA itself works, as the JAX policy shows [VERIFIED_PRIMARY_DOC · C-SIM-004]{.claim}.
 2. **Resolution:** the BEHAVIOR docs list Windows 10+ as supported. The simulator env was built natively on Windows (`simulator/windows/setup_windows_sim.ps1`, mirroring `setup.ps1` with the same time-pinned resolution). The policy server stays in WSL2. Both share the RTX 4090 Laptop.
-3. The smoke results below are read from `simulator/smoke/out/*/sim_smoke.json` when present.
+3. The smoke results below are read from `simulator/smoke/out_windows/*/sim_smoke.json` when present.
 
 ### Worked example
 
 Budget: popcorn timeout = 2 × 3237.8 average demo steps = 6475 steps. At 15 FPS that's 7.2 minutes of simulation, plus scene loading (the official benchmark quotes 150–300 s).
+
+### At which frame should evaluation pause?
+
+A smoke run can load a scene successfully while its camera intermittently loses geometry. Inspect the saved zero-action control before assigning a policy failure. A repeated visual change with no learned controller in the loop localizes the problem to an earlier part of the pipeline. Gebru and colleagues ask dataset users to document collection conditions. Treat the camera stream as a collected dataset: record the scene, renderer, control condition, detection threshold, and fraction of frames affected. A static camera image cannot characterize this intermittent fault. [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]
+
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+record = REPO_ROOT / "simulator/smoke/out_windows/turning_on_radio_full_alone/dropout.json"
+probe = json.loads(record.read_text())
+first = next(i for i, fraction in enumerate(probe["sky_fraction"]) if fraction >= 0.4)
+print("First flagged frame:", first, "neighboring sky fractions:", probe["sky_fraction"][first-1:first+2])
+print("Flagged / total:", probe["dropout_frames"], probe["frames"])
+```
+
+Compare the last unflagged frame and the first flagged frame using the saved render diagnostic. The threshold is an indoor-scene heuristic. A real window could contain sky, so use the image sequence to corroborate the count. A completed reset alone cannot validate observation quality throughout a rollout.
 
 ## In code
 
 ```{python}
 import json
 from behavior_course.data.provenance import REPO_ROOT
-found = sorted((REPO_ROOT / "simulator/smoke/out").glob("*/sim_smoke.json"))
+found = sorted((REPO_ROOT / "simulator/smoke/out_windows").glob("*/sim_smoke.json"))
 for f in found:
     r = json.loads(f.read_text())
     print(f.parent.name, {k: {kk: vv for kk, vv in v.items() if kk in ("ok", "t_s", "fps", "vram_mib", "rss_gb")} for k, v in r["milestones"].items()})
@@ -65,12 +83,12 @@ if not found: print("No completed smoke run recorded yet (see STATUS.md).")
 #| fig-cap: "Rendered policy cameras from the smoke run (REAL simulator output, if recorded)."
 #| fig-alt: "Three camera images from the R1Pro head and wrist cameras in the task scene."
 from IPython.display import Image, display
-pngs = sorted((REPO_ROOT / "simulator/smoke/out").glob("*/*.png"))
+pngs = sorted((REPO_ROOT / "simulator/smoke/out_windows").glob("*/*.png"))
 for p in pngs[:3]: display(Image(filename=str(p), width=224))
 if not pngs: print("no frames recorded yet")
 ```
 
-### In the authors' code
+### Implementation notes
 
 The simulator side is entirely BEHAVIOR's: `omnigibson/learning/eval.py` (`Evaluator`, `_preprocess_obs` adds `task_id` and `cam_rel_poses`) and `configs/base_config.yaml` (`RGBLowResWrapper`, `headless: true`).
 
@@ -104,17 +122,16 @@ The simulator side is entirely BEHAVIOR's: `omnigibson/learning/eval.py` (`Evalu
 **Solution.** Commands in this chapter.
 :::
 
-## References
-
-@behavior1k.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** `sim_smoke.json` milestones 1–9 all `ok`.
 
-**Reference tests.** `simulator/smoke/sim_smoke.py`
+**Reference tests.** [sim_smoke.py](../downloads/simulator/smoke/sim_smoke.py)
 
 **Acceptance criteria**
 
 - [x] WSL2 failure diagnosed and documented.
 - [ ] Gate D simulator part: see the table above (filled from saved runs only).
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/25-simulator-smoke.ipynb)

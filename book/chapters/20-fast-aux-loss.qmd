@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Which weights receive the auxiliary signal?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -53,6 +55,22 @@ A recipe that balances salt, sugar and acid. A small amount of a strong flavour 
 
 $L_{act} = 0.40$, $L_{stage} = 0.30$, $L_{FAST} = 2.0$: total $= 0.40 + 0.03 + 0.10 = 0.53$. FAST contributes more than the stage loss despite its smaller weight.
 
+### Which weights receive the auxiliary signal?
+
+Two heads can share an encoder even when their targets use different units. Backpropagate each objective separately to distinguish a shared gradient from a head-specific one. The scalar heads below make the paths inspectable by hand. [Automatic Differentiation with torch.autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) [@torch_autograd]
+
+```{python}
+import torch
+for action_weight, aux_weight in [(1., 0.), (0., 1.), (1., 0.05)]:
+    trunk, action, aux = (torch.tensor(1., requires_grad=True) for _ in range(3))
+    main_loss = (trunk * action - 2).square()
+    aux_loss = (trunk * aux + 1).square()
+    (action_weight * main_loss + aux_weight * aux_loss).backward()
+    print(action_weight, aux_weight, [p.grad.item() for p in (trunk, action, aux)])
+```
+
+The two signals point in opposite directions at the trunk. At weight 0.05 the auxiliary head still updates and the main gradient still dominates. Predict the auxiliary weight that exactly cancels the trunk gradient at this point. Check by adding it to the loop.
+
 ## In code
 
 ```{python}
@@ -79,7 +97,9 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
     xaxis_type="log", height=300, yaxis2=dict(overlaying="y", side="right"))
 ```
 
-### In the authors' code
+### Implementation notes
+
+[_CONFIGS['pi_behavior_b1k_fast']](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L337-L374) · [pi_behavior_b1k_fast.model.use_knowledge_insulation](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L350) · [TokenizeFASTActions](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L268-L295)
 
 * `compute_detailed_loss`: `fast_loss_value = fast_loss_weight * mean(fast_loss)` (L771), `subtask_loss_value = subtask_loss_weight * mean(...)` (L898), `total_loss` (L901).
 * Weights: training config `fast_loss_weight=0.05` (the class default is 0.1) and `subtask_loss_weight=0.1`. The paper says 0.05 was "reduced from 0.1 after initial training".
@@ -94,7 +114,7 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 
 ## Practice
 
-**Starter.** `exercises/starter/ex20_loss.py`: implement `total_loss`.
+**Starter.** [ex20_loss.py](../downloads/exercises/starter/ex20_loss.py): implement `total_loss`.
 
 **Progressive.** Plot the per-term gradient norms at the shared trunk for each weight.
 
@@ -111,22 +131,21 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex20.md`
+**Hints.** [ex20.md](../downloads/exercises/hints/ex20.md)
 
-**Solution.** `exercises/solutions/ex20_loss.py`
+**Solution.** [ex20_loss.py](../downloads/exercises/solutions/ex20_loss.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex20.py`
+**Public tests.** [test_ex20.py](../downloads/exercises/tests/test_ex20.py)
 
-**Reference tests.** smoke check `B_config` in `historical/verification/smoke_checkpoint_4.json`
+**Reference tests.** smoke check `B_config` in [smoke_checkpoint_4.json](../downloads/historical/verification/smoke_checkpoint_4.json)
 
 **Acceptance criteria**
 
 - [x] Values verified from code **and** from the loaded config (smoke test B).
 - [x] Toy multitask trade-off.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/flow_matching/20-fast-aux-loss.ipynb)

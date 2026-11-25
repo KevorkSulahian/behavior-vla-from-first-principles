@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Which direction takes noise back to data?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -65,6 +67,22 @@ $a = 2$, $\varepsilon = -1$, $t = 0.25$: $x_t = 0.25\cdot(-1) + 0.75\cdot2 = 1.2
 Euler with 4 steps from $x = -1$: each step adds $(-0.25)(-3) = +0.75$, giving $-1 \to -0.25 \to 0.5 \to 1.25 \to 2$ ✓.
 The path is straight, so Euler is exact when the velocity is exact.
 
+### Which direction takes noise back to data?
+
+Lipman and colleagues train a vector field against velocities along chosen probability paths. The time convention matters when translating that idea to an implementation. Take data 2 and noise −1. On the path from data at time zero to noise at time one the velocity is −3. Starting at the noise endpoint, a backward step of length one quarter moves the sample to −0.25. [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]
+
+```{python}
+data, noise = 2., -1.
+velocity = noise - data
+for dt in (-0.25, 0.25):
+    point = noise
+    for _ in range(4):
+        point += dt * velocity
+    print(dt, point)
+```
+
+Predict the second endpoint before running the loop. Four backward steps recover 2 exactly because this field is constant. Increasing the number of steps with the wrong sign only resolves the wrong trajectory more finely.
+
 ## In code
 
 ```{python}
@@ -92,7 +110,9 @@ f.update_layout(height=380, xaxis=dict(range=[-2, 3]), yaxis=dict(range=[-1.5, 1
 f
 ```
 
-### In the authors' code
+### Implementation notes
+
+[Args.num_steps](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/serve_b1k.py#L80) · [compute_detailed_loss.process_one_flow_sample](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813-L818) · [process_one_flow_sample](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813)
 
 * `compute_detailed_loss`: `x_t = time_expanded * noise + (1 - time_expanded) * actions` and `u_t = noise - actions` (L817–818) [VERIFIED_CODE · C-FLOW-001]{.claim}.
 * `sample_actions`: `dt = -1.0 / num_steps` and `x_t_new = x_t + dt * v_t`, looping while `time >= -dt/2`.
@@ -109,7 +129,7 @@ f
 
 ## Practice
 
-**Starter.** `exercises/starter/ex10_fm.py`: implement `fm_loss`.
+**Starter.** [ex10_fm.py](../downloads/exercises/starter/ex10_fm.py): implement `fm_loss`.
 
 **Progressive.** Train on a 1-D mixture of two Gaussians. Compare 2, 5 and 20 Euler steps.
 
@@ -127,17 +147,14 @@ f
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex10.md`
+**Hints.** [ex10.md](../downloads/exercises/hints/ex10.md)
 
-**Solution.** `exercises/solutions/ex10_fm.py`
+**Solution.** [ex10_fm.py](../downloads/exercises/solutions/ex10_fm.py)
 :::
 
-## References
-
-@lipman2023flow; @solution_code; @larchenko2025behavior.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex10.py`
+**Public tests.** [test_ex10.py](../downloads/exercises/tests/test_ex10.py)
 
 **Reference tests.** `tests/unit/test_flow.py`
 
@@ -146,3 +163,5 @@ f
 - [x] Scalar example exact. 2-D toy trained. Animated flow.
 - [x] Convention matches pinned code (claims C-FLOW-001/002).
 :::
+
+[Download the chapter notebook](../downloads/notebooks/flow_matching/10-flow-matching.ipynb)

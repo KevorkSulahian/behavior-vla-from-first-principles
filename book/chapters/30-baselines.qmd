@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** When does an adapter support a fair comparison?
+
 A score means little without a reference. The organisers shipped baselines with **verified R1Pro adapters**.
 Other VLAs mentioned in the video are *architectural* references, not drop-in R1Pro controllers.
 
@@ -81,7 +83,23 @@ flowchart TB
   F[No adapter: SmolVLA, GR00T, DOT, RTC] -.adapter contract required.-> G[OPTIONAL_EXTENSION]
 ```
 
-### In the authors' code
+### Decide whether an adapter makes a fair comparison
+
+A benchmark fixes an observation and control interface as well as a task distribution. Compare the two contracts below before reporting a baseline score. A difference in image size admits a concrete resize test. A difference in available cameras may remove information entirely. [LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning](https://arxiv.org/abs/2306.03310) [@libero]
+
+```{python}
+from dataclasses import replace
+# The full contracts are constructed in the preceding example.
+resized = replace(PIBEHAVIOR, image_size=(256, 256))
+for candidate in (resized, LIBERO_LIKE):
+    print(candidate.check_against(PIBEHAVIOR))
+```
+
+For the first candidate, specify a resize operation and a pixel-coordinate test before accepting it. For the second, explain what additional evidence would be needed to map a seven-component command to a mobile bimanual robot. Padding missing coordinates does not establish that their physical meanings match.
+
+### Implementation notes
+
+[ACTION_QPOS_INDICES['R1Pro']](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L42-L59) · [LeRobotB1KDataConfig.create](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L190-L195) · [B1KWrapperConfig](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L21-L31)
 
 The PiBehavior adapter fields come from `process_obs`, `extract_state_from_proprio`, the delta mask, and `B1KWrapperConfig` (claims C-ENV-001…003, C-ACT-001, C-INP-001).
 
@@ -115,9 +133,6 @@ The PiBehavior adapter fields come from `process_obs`, `extract_state_from_propr
 **Solution.** See the code cell above.
 :::
 
-## References
-
-@behavior1k; @solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** (Adapter contract test above, executed when the book renders.)
@@ -130,3 +145,5 @@ The PiBehavior adapter fields come from `process_obs`, `extract_state_from_propr
 - [x] Adapter contract with a failing example.
 - [ ] Baseline rollouts: OPTIONAL (see STATUS).
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/30-baselines.ipynb)

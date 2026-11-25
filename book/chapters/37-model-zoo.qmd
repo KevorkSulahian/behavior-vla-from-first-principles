@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Which model can you evaluate fairly under this budget?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -76,6 +78,20 @@ where only the *instruction* does. **LIBERO-Goal** is built exactly this way: on
 In LIBERO-Spatial and LIBERO-Object the scene layout largely identifies the task. So the reduced protocol
 (spatial + object) flatters language-free policies. Add `--suites libero_goal` to see the gap.
 
+### Select a model under a fixed evaluation budget
+
+Suppose the budget permits ten trials per task and the adapter supports only one camera contract. Filter the saved runs by suite, trial count and interface before comparing accuracy. A one-trial smoke run can establish that batches and actions are accepted, but its sample size gives little information about relative performance. Model cards describe the conditions under which a model was evaluated. Use those conditions as eligibility criteria before placing two scores in the same ranking. [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) [@modelcards]
+
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+for case in sorted((REPO_ROOT / "experiments/results").glob("libero_libero_spatial_*")):
+    result = json.loads((case / "summary.json").read_text())
+    print(case.name, result["episodes"], result["successes"])
+```
+
+Choose the eligible reference run and state why the short run is insufficient to rank architectures. Specify a second model, compatible adapter, matching instances and budget that would make a head-to-head comparison possible.
+
 ## In code
 
 ```{python}
@@ -100,7 +116,7 @@ if len(zoo):
     f.update_layout(height=320, xaxis=dict(range=[0, 1], title="success rate")); display(f)
 ```
 
-### In the authors' code
+### Implementation notes
 
 LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `pi05_libero`. The launcher is
 `experiments/lerobot/run.py`; nothing in LeRobot is modified for Part A.
@@ -139,9 +155,6 @@ LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `
 **Solution.** Commands above. Expected pattern, not a promised result: π0.5 > SmolVLA on every suite; ACT/Diffusion close to SmolVLA on object, far below it on goal.
 :::
 
-## References
-
-@solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** `tests/unit/test_phase2_table.py`.
@@ -152,3 +165,5 @@ LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `
 
 - Every Part A run reported with n, successes and Wilson interval, from run folders only.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/37-model-zoo.ipynb)

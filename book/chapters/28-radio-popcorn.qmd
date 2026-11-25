@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** What can two failed episodes establish?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -54,6 +56,32 @@ A replay with a running commentary track: what the robot thought it was doing, a
 
 Radio has 5 stages, so its final stage is 4. Each time the tracker reaches 4, the radio rule sends it back to 2 (C-STAGE-006). Expect repeated 3 → 4 → 2 patterns in failed radio episodes.
 
+### What can two failed episodes establish?
+
+Use the official radio and popcorn records individually. For each filmstrip row, identify the first displayed frame labelled dropout and record its time. The strip samples eight moments; the first displayed fault is only an upper bound on onset. Read the stage transitions and the final score from the same run. Mitchell and colleagues recommend reporting evaluation conditions and performance across relevant groups. Keep these two tasks separate so a pooled score cannot hide different observable failure modes. [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) [@modelcards]
+
+```{python}
+import json
+from behavior_course.metrics.rollouts import runs, stage_trace
+for task in ("turning_on_radio", "make_microwave_popcorn"):
+    case = runs(f"rollout_{task}_official_20261125T*")[0]
+    episode, outcome = next(iter(json.loads((case / "metrics.json").read_text()).items()))
+    events = stage_trace(case)
+    print(case.name, episode, outcome["q_score"], outcome["time"]["simulator_steps"])
+    print(events.head(4).to_string(index=False))
+```
+
+The first 128 encoded frames of each completed episode yield the following cross-check. Crop the 448×448 head view at x=224, y=0, resize to 64×64 and apply the sky-pixel rule in Chapter 25. Use the video whose stem matches the metrics key.
+
+| Completed episode | First flagged video frame (zero-based) | Sky fraction | First unflagged frame |
+|---|---:|---:|---:|
+| turning_on_radio_242_0 | 0 | 0.514 | 2 |
+| make_microwave_popcorn_59_0 | 1 | 0.498 | 0 |
+
+At 30 frames per second these faults appear within the first 0.034 seconds of encoded video. Compare their timing to the first stage event printed above. This orders the observations at episode scale; encoding timestamps and policy input timestamps can differ.
+
+Submit two rows giving a frame observation, policy event, and terminal goal score. Cite each run name. The records support visual corruption and incomplete goals. Establishing that one particular stage flip was caused by a particular frame needs synchronized policy-input timestamps; these terminal metrics contain no per-frame predicate trace. A matched replay with clean camera inputs would distinguish alternative explanations.
+
 ## In code
 
 ```{python}
@@ -75,7 +103,9 @@ for r in runs():
 f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
 ```
 
-### In the authors' code
+### Implementation notes
+
+[task0_stage4_reset_to_stage2](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L79-L148)
 
 `update_current_stage`, `task0_stage4_reset_to_stage2`, `general_gripper_correction` (MIN_STAGE_FOR_CLOSURE: radio {left: 2, right: 2}, popcorn {right: 4}).
 
@@ -109,9 +139,6 @@ f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
 **Solution.** Cells above.
 :::
 
-## References
-
-@solution_code; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** Data-driven (no fabricated values).
@@ -122,3 +149,5 @@ f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
 
 - Results shown only from saved runs. Sample size stated with every number.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/28-radio-popcorn.ipynb)

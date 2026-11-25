@@ -26,3 +26,5 @@ experiments/lerobot/assets/*.npy
 experiments/results/phase2/*/train/checkpoints/
 experiments/results/phase2/*/eval_*/videos/
 experiments/results/libero_*/videos/
+
+book/downloads/

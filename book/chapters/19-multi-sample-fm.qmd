@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** How much noise survives averaging at fixed data?
+
 The VLM forward pass (≈2.6B parameters, ~1000 tokens) is expensive. The action expert (300M, 30 tokens) is cheap.
 PiBehavior computes the prefix KV cache once and runs the expert **15 times** with fresh $(t, \varepsilon)$,
 averaging the losses [VERIFIED_CODE · C-FLOW-003]{.claim}.
@@ -45,6 +47,21 @@ A teacher grades one essay (expensive reading) with fifteen quick rubric checks 
 
 If $c_{enc} = 10$ and $c_{head} = 0.5$ (arbitrary units): K=1 costs 10.5, and K=15 costs 17.5. That is 15× the flow samples for 1.67× the cost.
 
+### How much noise survives averaging at fixed data?
+
+Repeated time and noise draws change the regression target while keeping the observation and demonstration fixed. Approximate this with a scalar regression gradient. Generate many independent estimates of each batch mean and measure the variance across estimates. [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]
+
+```{python}
+import numpy as np
+rng = np.random.default_rng(19)
+for count in (1, 4, 16):
+    gradient = 2 * (0.3 - rng.normal(size=(4000, count)))
+    estimates = gradient.mean(axis=1)
+    print(count, estimates.mean().round(2), estimates.var().round(2))
+```
+
+The expected gradient stays near 0.6. Conditional variance falls approximately as one over the number of independent draws. If every row used the same random draw repeated sixteen times, the variance reduction would vanish. This averaging also leaves uncertainty about unseen demonstrations intact.
+
 ## In code
 
 ```{python}
@@ -60,11 +77,12 @@ for K, r in m.items():
 
 Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=1) to 1.81e-4 (K=15), a factor of 14.8. Step time rises from 7.7 ms to 25.1 ms (3.3×). Loss after a fixed 600 steps improves up to K≈8.
 
-### In the authors' code
+### Implementation notes
+
+[compute_detailed_loss](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L851-L858)
 
 * `compute_detailed_loss` L851–858: `flow_rngs = jax.random.split(rng, num_flow_samples)`, `jax.vmap(process_one_flow_sample)`, then mean over axis 0.
 * Training config: `num_flow_samples=15` (L370).
-* Transcript 56:30–57:01.
 
 ## Pitfalls
 
@@ -75,7 +93,7 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 
 ## Practice
 
-**Starter.** `exercises/starter/ex19_variance.py`: estimate the variance of a mean of K i.i.d. draws.
+**Starter.** [ex19_variance.py](../downloads/exercises/starter/ex19_variance.py): estimate the variance of a mean of K i.i.d. draws.
 
 **Progressive.** Re-run `exp19` with a cheaper encoder and find where the advantage disappears.
 
@@ -92,17 +110,14 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex19.md`
+**Hints.** [ex19.md](../downloads/exercises/hints/ex19.md)
 
-**Solution.** `exercises/solutions/ex19_variance.py`
+**Solution.** [ex19_variance.py](../downloads/exercises/solutions/ex19_variance.py)
 :::
 
-## References
-
-@solution_code; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex19.py`
+**Public tests.** [test_ex19.py](../downloads/exercises/tests/test_ex19.py)
 
 **Reference tests.** `tests/unit/test_flow.py::test_grad_variance_decreases_with_K`
 
@@ -110,3 +125,5 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 
 - [x] Variance, wall-clock, memory and convergence measured on the local GPU with saved runs.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/flow_matching/19-multi-sample-fm.ipynb)

@@ -2,6 +2,9 @@ project:
   type: book
   output-dir: _site
   execute-dir: project
+  pre-render: ../.venv/bin/python ../scripts/build_notebooks.py --stage
+  resources:
+    - downloads/**
 
 book:
   title: "BEHAVIOR VLA from First Principles"
@@ -62,6 +65,7 @@ book:
     - glossary.qmd
     - reproducibility.qmd
     - troubleshooting.qmd
+    - references.qmd
 
 bibliography: references.bib
 

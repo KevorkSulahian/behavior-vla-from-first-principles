@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Where does a masked token’s weight go?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -63,6 +65,22 @@ Block mask (openpi `make_attn_mask`): with `ar_mask` = [F, F, T, F], the cumulat
 
 See above. Verify: `attention_np` on these numbers gives row-2 weights [0.330, 0.670, 0].
 
+### Where does a masked token’s weight go?
+
+A single query gives three keys scores of 0, log(2), and 0. Exponentiation turns them into masses of 1, 2, and 1. With scalar values of 0, 3, and 8 the weighted output is 3.5. Predict the new output if the middle token becomes invisible. The remaining weights must sum to one. Vaswani and colleagues describe this normalization as the step that turns key matches into a weighted mixture of values. [Attention Is All You Need](https://arxiv.org/abs/1706.03762) [@attention]
+
+```{python}
+import numpy as np
+scores = np.log([1., 2., 1.])
+values = np.array([0., 3., 8.])
+for visible in ([True, True, True], [True, False, True]):
+    mass = np.exp(np.where(visible, scores, -np.inf))
+    weights = mass / mass.sum()
+    print(weights, weights @ values)
+```
+
+The output rises to four even though the removed token had a positive value. Change only its value to 300 and predict which output will move. This distinguishes hiding an input before normalization from zeroing its contribution afterward.
+
 ## In code
 
 ```{python}
@@ -86,7 +104,9 @@ for k, (n, p) in enumerate(pats.items()):
 fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
 ```
 
-### In the authors' code
+### Implementation notes
+
+[embed_prefix / embed_suffix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L520-L673)
 
 * `make_attn_mask` is openpi's (`openpi/src/openpi/models/pi0.py`). Our NumPy port is **tested against the original source** (`tests/regression/test_upstream_parity.py`) [VERIFIED_CODE · C-MASK-001]{.claim}.
 * The KV cache: `compute_detailed_loss` runs the prefix once, keeps `kv_cache`, and runs the action expert 15 times on it.
@@ -101,7 +121,7 @@ fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
 
 ## Practice
 
-**Starter.** `exercises/starter/ex08_attention.py`: implement `attention_np`.
+**Starter.** [ex08_attention.py](../downloads/exercises/starter/ex08_attention.py): implement `attention_np`.
 
 **Progressive.** Add multi-head splitting and check it against `MultiHeadAttention`.
 
@@ -119,17 +139,14 @@ fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex08.md`
+**Hints.** [ex08.md](../downloads/exercises/hints/ex08.md)
 
-**Solution.** `exercises/solutions/ex08_attention.py`
+**Solution.** [ex08_attention.py](../downloads/exercises/solutions/ex08_attention.py)
 :::
 
-## References
-
-@solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex08.py`
+**Public tests.** [test_ex08.py](../downloads/exercises/tests/test_ex08.py)
 
 **Reference tests.** `tests/unit/test_attention.py`, `tests/regression/test_upstream_parity.py::test_make_attn_mask_matches_openpi`
 
@@ -139,3 +156,5 @@ fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
 - [x] Mask port matches the original openpi source.
 - [x] KV-cache equivalence tested.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/transformers/08-transformers.ipynb)

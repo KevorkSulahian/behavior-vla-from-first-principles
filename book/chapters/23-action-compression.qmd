@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Can a shorter command sequence preserve a brief event?
+
 Episodes have a time limit (2× average demo duration). Executing the 26-step trajectory in 20 steps makes the
 robot 1.3× faster, nominally, which leaves more time to finish [VERIFIED_CODE · C-COMP-001]{.claim}.
 
@@ -46,6 +48,24 @@ Watching a video at 1.3× speed.
 Target index $k = 1$ maps to source position $25/19 = 1.316$. Linear interpolation gives $a_1 + 0.316(a_2 - a_1)$.
 A base velocity of 0.2 m/s becomes 0.26 m/s.
 
+### Can a shorter command sequence preserve a brief event?
+
+Timing changes the semantic meaning of an action. A smooth joint target often tolerates interpolation; a one-tick gripper command can mark the instant at which contact should occur. Compare a ramp alone with the same ramp carrying a one-tick gripper pulse. [Real-Time Execution of Action Chunking Flow Policies](https://arxiv.org/abs/2506.07339) [@rtc]
+
+```{python}
+import numpy as np
+from behavior_course.inpainting.correlated import compress, gripper_variation_high
+chunk = np.zeros((30, 23))
+chunk[:, 7] = np.linspace(0, 1, 30)
+for pulse in (0., 1.):
+    chunk[12, 14] = pulse
+    shortened = compress(chunk)
+    print(pulse, "peak after interpolation", shortened[:, 14].max().round(3),
+          "guard fires", gripper_variation_high(chunk))
+```
+
+The guard operates on the original chunk before resampling. Move the pulse to a different tick and predict whether the peak is preserved exactly. Base velocity scaling handles integrated displacement; it cannot recover a missed contact transition.
+
 ## In code
 
 ```{python}
@@ -60,11 +80,12 @@ a[:, 14] = np.linspace(-1, 1, 30); print("gripper moving → compression disable
 
 Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linear 0.0014, cubic 5e-6. Mean |jerk| is 1192, 96 and 91 respectively.
 
-### In the authors' code
+### Implementation notes
+
+[_interpolate_actions / act](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L176-L275)
 
 * `B1KPolicyWrapper._interpolate_actions` (L176–188): parity with ours is tested by executing the original source.
 * `act()` L247–275: `check_gripper_variation` (threshold 0.2, `correction_rules.py`), `compressed_actions[:, :3] *= compression_factor`.
-* Transcript 62:49–64:15 (DOT policy, Figure's Helix mentioned as related practice).
 
 ## Pitfalls
 
@@ -75,7 +96,7 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 
 ## Practice
 
-**Starter.** `exercises/starter/ex23_compress.py`: implement `compress`.
+**Starter.** [ex23_compress.py](../downloads/exercises/starter/ex23_compress.py): implement `compress`.
 
 **Progressive.** Try ratios 1.1–1.6 and plot the deviation.
 
@@ -92,17 +113,14 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex23.md`
+**Hints.** [ex23.md](../downloads/exercises/hints/ex23.md)
 
-**Solution.** `exercises/solutions/ex23_compress.py`
+**Solution.** [ex23_compress.py](../downloads/exercises/solutions/ex23_compress.py)
 :::
 
-## References
-
-@solution_code; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex23.py`
+**Public tests.** [test_ex23.py](../downloads/exercises/tests/test_ex23.py)
 
 **Reference tests.** `tests/regression/test_upstream_parity.py::test_interpolate_matches_wrapper`
 
@@ -110,3 +128,5 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 
 - [x] Parity with original interpolation. Derivative analysis. Guard conditions documented.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/inference/23-action-compression.ipynb)

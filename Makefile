@@ -9,7 +9,7 @@ HF_REV := 89545bc1b7aa7f2e687bc0032d091f132d715d4e
 NORMSTATS := data/samples/norm_stats_ckpt2/norm_stats.json
 NORMSTATS_SHA := ccd14a0210fc59b2d2726ba599cc0c4b81347395dd60d2a15b334b28ed15a80b
 
-.PHONY: help setup doctor freeze fetch-normstats test test-slow test-all lint figures dashboard notebooks book check
+.PHONY: help setup doctor freeze fetch-normstats test test-slow test-all lint figures dashboard notebooks book book-check check
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -51,8 +51,12 @@ dashboard:       ## provenance dashboard -> artifacts/tables/provenance_dashboar
 notebooks:       ## regenerate notebooks from book chapters
 	$(PY) scripts/build_notebooks.py
 
-book: figures    ## render the Quarto book -> book/_site/index.html
+book: notebooks    ## render the Quarto book -> book/_site/index.html
 	mkdir -p book/figures && cp artifacts/figures/*.svg artifacts/figures/*.png book/figures/ 2>/dev/null || true
 	cd book && PATH=$(CURDIR)/.venv/bin:$$PATH QUARTO_PYTHON=$(CURDIR)/.venv/bin/python $(QUARTO) render
+
+book-check:      ## verify configured notebook coverage and local links after rendering
+	$(PY) scripts/build_notebooks.py --check
+	$(PY) scripts/check_book_links.py
 
 check: lint test dashboard  ## everything CI runs

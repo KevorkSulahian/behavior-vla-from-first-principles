@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Where do the gradients go when the action head is removed?
+
 ::: {.callout-note}
 ## Class exercise
 The code, commands and probes are provided. You run the trainings in class. Label: `VLA_ANATOMY`.
@@ -9,8 +11,7 @@ The code, commands and probes are provided. You run the trainings in class. Labe
 
 A VLA has three parts with different origins. The **vision encoder** (eyes) was trained on web images. The
 **language model** (reasoning) was trained on web text and images. The **action expert** (hands) starts almost from
-scratch on robot data. PiBehavior trains all of π0.5 but protects the VLM from the action loss (knowledge insulation,
-@sec-m15, @sec-m20). Which part *needs* to change for a robot task is the most practical question in physical AI.
+scratch on robot data. Attention isolation and gradient blocking act at different places. The recorded checkpoint configuration disables knowledge insulation (@sec-m18, @sec-m24). Which part *needs* to change for a robot task is the most practical question in physical AI.
 It decides compute, data needs and how much web knowledge survives fine-tuning.
 
 ::: {.callout-note title="At a glance"}
@@ -72,6 +73,29 @@ probe on frozen vision features scores 95%. Then the eyes already see the grippe
 there. Suppose progress R² is near 0 on vision features but 0.6 on prefix features after C3. Then the language
 model learned a sense of "how far along am I", which is exactly what PiBehavior's stage head asks for (@sec-m14).
 
+### Follow a shared batch through two training configurations
+
+A model diagram alone cannot show which weights an optimizer will update. Use a shared two-feature batch and identical initial weights. Route the same representation through an action head or directly into a representation loss. Before running the cell, predict which parameter will receive no gradient in the second pass. [Automatic Differentiation with torch.autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) [@torch_autograd]
+
+```{python}
+import torch
+trunk = torch.nn.Linear(2, 2, bias=False)
+head = torch.nn.Linear(2, 1, bias=False)
+with torch.no_grad():
+    trunk.weight.copy_(torch.eye(2))
+    head.weight.fill_(1.)
+batch = torch.tensor([[1., 2.], [3., 1.]])
+for use_head in (True, False):
+    trunk.zero_grad(set_to_none=True)
+    head.zero_grad(set_to_none=True)
+    hidden = trunk(batch)
+    prediction = head(hidden) if use_head else hidden
+    prediction.square().mean().backward()
+    print(hidden.shape, prediction.shape, trunk.weight.grad, head.weight.grad)
+```
+
+The parameter count in memory stays fixed because both modules exist. The gradient destinations depend on which graph produced the loss. Compare a frozen trunk, an unused head, and a head whose gradient happens to be numerically zero. Which cases can you distinguish by inspecting grad alone?
+
 ## In code
 
 ```{python}
@@ -92,7 +116,7 @@ display(pd.DataFrame(rows) if rows else "No probe results yet.")
 
 ![Which blocks each anatomy run trains (SCHEMATIC).](../figures/vla_anatomy_runs.svg){fig-alt="Grid of five runs by three blocks (vision, language model, action expert); filled cells are trainable, hollow cells frozen."}
 
-### In the authors' code
+### Implementation notes
 
 SmolVLA `smolvlm_with_expert.py::set_requires_grad` (`freeze_vision_encoder`, `train_expert_only`);
 `experiments/lerobot/train_variant.py::patch_vision_only` (C2); `probe_features.py`. In PiBehavior: π0.5 trains
@@ -139,9 +163,6 @@ embodied-reasoning data.
 **Solution.** Open by design. The point is the evidence you collect.
 :::
 
-## References
-
-@solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** `tests/unit/test_phase2_table.py`.
@@ -152,3 +173,5 @@ embodied-reasoning data.
 
 - Every C run has success with intervals, the trainable-parameter split and probe scores at three depths.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/39-vla-anatomy.ipynb)

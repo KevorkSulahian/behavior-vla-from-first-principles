@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Can another reader reproduce each row of your evidence table?
+
 The capstone checks the brief's ten questions against **evidence in this repository**, not against confidence.
 
 ::: {.callout-note title="At a glance"}
@@ -51,13 +53,27 @@ rows = [
 import pandas as pd; pd.DataFrame(rows, columns=["question", "evidence", "status"])
 ```
 
+### Build an evidence table someone else can audit
+
+Submit four rows. Give each row a claim, file or pinned symbol, calculation or inspection step, and limitation. For the measurement row, recompute the dropout rate below. For the historical row, trace one action-interface claim to its commit. For the failure row, identify one labelled frame. For the limitation row, identify the missing control that prevents a performance conclusion. Mitchell and colleagues organize a model report around intended use, evaluation conditions, and limitations. Make each result in the capstone auditable under those three headings. [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) [@modelcards]
+
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+path = "simulator/smoke/out_windows/turning_on_radio_full_alone/dropout.json"
+record = json.loads((REPO_ROOT / path).read_text())
+print(path, record["dropout_frames"] / record["frames"])
+```
+
+Example measurement row: the zero-action radio run flags 286 of 600 frames, or about 47.7%, using the recorded sky-fraction threshold. Scope it to that run. Award one point per row when another reader can locate its evidence, reproduce the stated inference, and identify its limit. A complete submission earns four points.
+
 ## In code
 
 The provenance dashboard (`artifacts/tables/provenance_dashboard.html`).
 
-### In the authors' code
+### Implementation notes
 
-Via `research/traceability.csv`.
+Via [traceability.csv](../downloads/research/traceability.csv).
 
 ## Pitfalls
 
@@ -71,7 +87,7 @@ Marking ✓ without a file to point at.
 
 **Progressive.** Re-run one rollout and compare with the stored one.
 
-**Challenge.** Write `reports/final_capstone.md` in your own words.
+**Challenge.** Write [final_capstone.md](../downloads/reports/final_capstone.md) in your own words.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 Pick any ✓ and reproduce it from a clean clone with `make`.
@@ -81,9 +97,6 @@ Pick any ✓ and reproduce it from a clean clone with `make`.
 **Hints.** `STATUS.md` lists resume commands.
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** `make test`
@@ -94,3 +107,5 @@ Pick any ✓ and reproduce it from a clean clone with `make`.
 
 - Table computed from repository state.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/35-capstone.ipynb)

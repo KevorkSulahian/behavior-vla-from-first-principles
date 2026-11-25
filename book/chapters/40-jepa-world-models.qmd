@@ -2,25 +2,26 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Can a context representation predict an unseen target?
+
 ::: {.callout-warning}
 ## A think piece: no runs, no new claims about the winning solution
-This chapter is analysis and experiment design only. Facts about external work marked *(recalled)* come from the
-author's memory of the literature and are **not** verified in `research/claims.yaml`. Check them before citing.
+The CPU example illustrates representation prediction. The proposed robot experiments have no measured results here.
 Implementation stays locked in Module 36 (@sec-m36).
 :::
 
 PiBehavior is a **reactive** policy. It maps the current images, state and a stage number to the next 30 actions. Its
-weaknesses, in the authors' own words and in our analysis, are what a reactive policy cannot do:
+interface raises four questions about partial observability and long-horizon control:
 
 | Weakness | Where it shows | What a reactive VLA lacks |
 |---|---|---|
-| Losing track of progress (radio's lift vs put-back look the same, transcript 17:11, 25:24) | @sec-m14 | **memory** of what already happened |
+| Losing track of progress (radio's lift vs put-back look the same) | @sec-m14 | **memory** of what already happened |
 | Hand-written stage tracker and correction rules | @sec-m14, @sec-m16 | a **learned estimate of progress and success** |
 | No recovery data; errors compound | @sec-m03 | a way to **evaluate an action before taking it** |
 | Every change needs a 12-minute simulator episode to score | @sec-m27 | a **cheap internal simulator** |
 
 A world model offers to fill all four gaps: a learned function that predicts what happens next, given what you do.
-The authors' own future-work list (transcript 86:53–86:59) names recovery data, learned progress and memory.
+
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
@@ -71,7 +72,7 @@ the same misconceptions), so the real gain is smaller. Measuring that correlatio
 | Loss | pixel / diffusion | reconstruction + reward + KL | distance in embedding space (no pixels) |
 | Strength | human-inspectable; trains on any video | built for RL in imagination | ignores unpredictable detail (texture, lighting); cheap to roll out |
 | Weakness for control | spends capacity on irrelevant pixels; slow | needs reward; reconstruction still pixel-bound | latent can collapse; harder to inspect |
-| Robotics example *(recalled)* | video-pretrained policies (GR-1/GR-2), Cosmos, Genie | DreamerV3 | V-JEPA 2-AC: an action-conditioned predictor post-trained on tens of hours of DROID robot video, used for zero-shot planning to goal images with CEM |
+| Example design | Predict the next camera image | Predict state transitions and rewards | Predict a held-out representation from context |
 
 **Why the latent-space choice matters for a VLA.** The simulator's own failure in this course (C-SIM-006) is a
 good example. A pixel model would try to predict which frames lose their walls. A latent model trained on
@@ -104,13 +105,28 @@ next decision, not every pixel. This is the core JEPA argument.
 All three reuse code you already have: probes (`probe_features.py`), multi-sample drawing (B5), evaluation
 (`run.py`). None needs the BEHAVIOR simulator.
 
+### Can a context representation predict an unseen target?
+
+Assran and colleagues train I-JEPA to predict target representations from visible image context. For a tiny action-conditioned analogy, let two coordinates encode position and let a command shift the first coordinate. Use a fixed target encoder to make the representation inspectable. Predict how much a context-only persistence baseline misses when the command changes. [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture](https://arxiv.org/abs/2301.08243) [@jepa]
+
+```{python}
+import numpy as np
+context = np.array([[0., 1.], [1., 1.], [3., 0.]])
+action = np.array([[1., 0.], [-1., 0.], [2., 0.]])
+encoder = np.array([[1.], [2.]])
+target = (context + action) @ encoder
+for prediction in (context @ encoder, context @ encoder + action @ encoder):
+    print("Prediction MSE:", np.mean((prediction - target)**2))
+print("Target spread:", target.std())
+```
+
+A constant encoder would give perfect prediction loss even if the model ignored the action. Compare target variance and performance after shuffling actions. For a proposed learned experiment, split by episode, compare to persistence, and require lower held-out error plus noncollapsed features before spending a rollout budget. This illustration has known linear dynamics; no robot model was trained.
+
 ## In code
 
-None (locked). The experiment cards for D1–D3 belong in `experiments/cards/` when Module 36 unlocks. LeRobot 0.7.0
-already ships a `vla_jepa` policy and several world-action models (`fastwam`, `lawam`, `longwam`, `cosmos3`), so
-the starting points exist. Read their code before trusting their names.
+The live experiments require the evidence gates in @sec-m36. The illustration above runs entirely on CPU.
 
-### In the authors' code
+### Implementation notes
 
 None. This is not part of the winning solution. Its hooks would be the tracker (`eval_b1k_wrapper.py` stage voting),
 the multi-sample path (`num_flow_samples`) and the correction rules (`correction_rules.py`).
@@ -141,15 +157,14 @@ the multi-sample path (`num_flow_samples`) and the correction rules (`correction
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `experiments/cards/TEMPLATE.md`.
+**Hints.** [TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md).
 :::
 
-## References
-
-@transcript (future work 86:53–86:59). External works are *(recalled)* and must be verified before citing.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Acceptance criteria**
 
 - Kept separate from the reproduction; no numbers presented as measured.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/40-jepa-world-models.ipynb)

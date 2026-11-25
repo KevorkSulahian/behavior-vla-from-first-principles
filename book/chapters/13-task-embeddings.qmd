@@ -2,13 +2,15 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Can the observation identify the task?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-The authors removed language entirely. Each of the 50 tasks gets one learned 2048-D vector
+In this configuration each of the 50 tasks gets one learned 2048-D vector
 [VERIFIED_CODE Â· C-TASK-001]{.claim}. This is cheaper (one token) and exact for a closed task set. The cost is
 that the model cannot follow new instructions.
 
@@ -50,6 +52,22 @@ Speed-dial: pressing "3" calls Mum. You can't dial someone new by name, but know
 
 $E = \begin{bmatrix}1&0\\0&1\\2&2\end{bmatrix}$, $\tau = 2$: $e_\tau = (2, 2)$. If $\partial L/\partial e = (0.5, -1)$, only row 2 moves under SGD.
 
+### Can the observation identify the task?
+
+A task embedding is a trainable table row selected by an integer. PyTorchâ€™s embedding interface preserves the input index dimensions and appends a feature dimension. This makes it possible to hold every observed sensor value fixed while changing the instruction. Consider two tasks requiring opposite actions at the same state. [Embedding](https://docs.pytorch.org/docs/stable/generated/torch.nn.Embedding.html) [@embed]
+
+```{python}
+import torch
+table = torch.nn.Embedding.from_pretrained(torch.tensor([[1.], [-1.]]), freeze=False)
+observation = torch.tensor(2.)
+targets = torch.tensor([2., -2.])
+conditioned = table(torch.arange(2)).flatten() * observation
+blind = targets.mean().expand_as(targets)
+print(conditioned.tolist(), "unconditioned MSE:", (blind - targets).square().mean().item())
+```
+
+A predictor without the ID minimizes squared error by returning the average, zero. The resulting command satisfies neither instruction. Replace the two hand-set table entries with the fitted embeddings in the next example and compare the networkâ€™s predictions at a shared input.
+
 ## In code
 
 ```{python}
@@ -74,11 +92,12 @@ E = emb.weight.detach(); E = E - E.mean(0); U, S, V = torch.pca_lowrank(E, q=2)
 P = (E @ V[:, :2]).numpy(); px.scatter(x=P[:, 0], y=P[:, 1], text=[f"task {i} (Ã—{t:.1f})" for i, t in enumerate(targets.tolist())], height=300)
 ```
 
-### In the authors' code
+### Implementation notes
+
+[PiBehavior.task_embeddings](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L140-L144)
 
 * `self.task_embeddings = nnx.Embed(num_embeddings=50, features=2048)`.
 * `embed_prefix`: `task_ids = obs.tokenized_prompt[:, 0]`, and the base task token is followed by 4 stage-fused tokens (Module 14).
-* Language capability is removed (transcript 13:42â€“13:48) [VERIFIED_TRANSCRIPT]{.claim}.
 
 ## Pitfalls
 
@@ -89,7 +108,7 @@ P = (E @ V[:, :2]).numpy(); px.scatter(x=P[:, 0], y=P[:, 1], text=[f"task {i} (Ã
 
 ## Practice
 
-**Starter.** `exercises/starter/ex13_taskemb.py`: one-hot product equals lookup.
+**Starter.** [ex13_taskemb.py](../downloads/exercises/starter/ex13_taskemb.py): one-hot product equals lookup.
 
 **Progressive.** Add a fifth task by training only its row (others frozen). How fast does it learn?
 
@@ -106,17 +125,14 @@ P = (E @ V[:, :2]).numpy(); px.scatter(x=P[:, 0], y=P[:, 1], text=[f"task {i} (Ã
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex13.md`
+**Hints.** [ex13.md](../downloads/exercises/hints/ex13.md)
 
-**Solution.** `exercises/solutions/ex13_taskemb.py`
+**Solution.** [ex13_taskemb.py](../downloads/exercises/solutions/ex13_taskemb.py)
 :::
 
-## References
-
-@solution_code; @transcript.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex13.py`
+**Public tests.** [test_ex13.py](../downloads/exercises/tests/test_ex13.py)
 
 **Reference tests.** `tests/regression/test_r1pro_contract.py::test_task_ids_radio_popcorn`
 
@@ -124,3 +140,5 @@ P = (E @ V[:, :2]).numpy(); px.scatter(x=P[:, 0], y=P[:, 1], text=[f"task {i} (Ã
 
 - [x] Toy multitask network trains. Production lookup mapped.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/data/13-task-embeddings.ipynb)

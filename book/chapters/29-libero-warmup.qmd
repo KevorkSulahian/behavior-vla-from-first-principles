@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** Recalculate success before reading the summary
+
 ::: {.callout-important}
 ## This is NOT the winning solution
 The model here is Physical Intelligence's `pi05_libero` checkpoint (base π0.5, fine-tuned on LIBERO), served
@@ -77,6 +79,24 @@ This starts `scripts/serve_policy.py --env LIBERO` (openpi `215abfb`) and `examp
 100 successes out of 100 trials does not prove a 100% success rate. The Wilson 95% interval is (0.963, 1.0).
 To tell 98% apart from 96% you need several hundred trials. That is why openpi uses 50 trials × 10 tasks per suite.
 
+### Recalculate success before reading the summary
+
+LIBERO uses task suites to evaluate transfer in manipulation. Start with the saved goal-suite episodes. Count the outcomes and compute the interval treating episodes as Bernoulli trials. Compare that estimate with the printed suite summary below. [LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning](https://arxiv.org/abs/2306.03310) [@libero]
+
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.metrics.scores import wilson_ci
+case = next((REPO_ROOT / "experiments/results").glob("libero_libero_goal_t10_*"))
+episodes = json.loads((case / "episodes.json").read_text())
+wins = sum(e["success"] for e in episodes)
+print(case.name, wins, len(episodes), wilson_ci(wins, len(episodes)))
+```
+
+The NIST handbook describes score-based intervals for proportions. Even an all-success sample has uncertainty at finite trial count. [Confidence intervals for a proportion](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm) [@wilson_nist]
+
+Name the experimental unit. Repeated trials of the same task may share failure modes, so the interval has a narrower interpretation than uncertainty over arbitrary new household tasks. List the BEHAVIOR camera, robot action mapping, and goal evaluator that still require their own integration test.
+
 ## In code
 
 ```{python}
@@ -97,7 +117,7 @@ for r in sorted((REPO_ROOT / "experiments/results").glob("libero_*")):
 pd.DataFrame(rows) if rows else print("No LIBERO runs yet.")
 ```
 
-### In the authors' code
+### Implementation notes
 
 openpi `scripts/serve_policy.py` (`EnvMode.LIBERO` → `pi05_libero`, `gs://openpi-assets/checkpoints/pi05_libero`),
 `examples/libero/main.py` (max steps per suite, replan every 5 steps, 10 settle steps). PiBehavior keeps
@@ -132,9 +152,6 @@ openpi's serving pattern (`serve_b1k.py`), which is why the two eval loops look 
 **Hints.** `examples/libero/main.py --help`.
 :::
 
-## References
-
-@solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** `tests/unit/test_wilson.py`.
@@ -145,3 +162,5 @@ openpi's serving pattern (`serve_b1k.py`), which is why the two eval loops look 
 
 - Every suite reported with n, successes, Wilson 95% interval and the published reference, from run folders only.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/29-libero-warmup.ipynb)

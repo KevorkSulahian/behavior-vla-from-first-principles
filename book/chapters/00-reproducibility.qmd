@@ -2,6 +2,8 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** What evidence connects a released code tree to a particular run?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
@@ -9,7 +11,7 @@ plotly_template()  # theme-neutral Plotly styling (transparent background, mid-g
 ```
 
 The same solution is described in three places: a spoken video, a technical report, and a code repository. They
-**do not fully agree**. Fifteen disagreements are already logged (`research/contradictions.md`). For example, the
+**do not fully agree**. Disagreements are logged ([contradictions.md](../downloads/research/contradictions.md)). For example, the
 paper says the noise covariance is 690×690, and the code builds a 960×960 matrix
 [CONFLICT · C-CORR-001]{.claim}. If you can't tell *which* source describes what actually ran, you will
 reproduce the wrong thing.
@@ -54,8 +56,8 @@ of *why*.
 
 *From statement to verified claim*
 
-1. Find the statement in the transcript (timestamp).
-2. Find the matching paper section or equation.
+1. Write one claim with a scope narrow enough to test.
+2. Locate its primary source. Record a timestamp for a talk, a section for a report, or a revision and symbol for code.
 3. Find the code symbol at the pinned commit.
 4. Record the commit and build a **permalink** that embeds the commit, never `main`.
 5. Record config values.
@@ -66,11 +68,25 @@ of *why*.
 
 Statement (transcript 44:30): *"We average this correlation with identity matrix."*
 
-* Paper: §5.3, Eq. 8, $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$ with $\beta = 0.5$.
+* [Technical report, §5.3, Eq. 8](https://arxiv.org/abs/2512.06951): $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$ with $\beta = 0.5$.
 * Code: `pi_behavior.py` line 342, `Sigma_reg = beta * Sigma + (1 - beta) * jnp.eye(...)`. Config line 74 sets `correlation_beta: float = 0.5`.
-* Permalink: `…/blob/ca556f74…/src/b1k/models/pi_behavior.py#L335-L355`.
+* Permalink: [Correlation regularization at the pinned revision](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355).
 * Test: `tests/unit/test_cholesky.py::test_beta_endpoints` (β=0 gives I, β=1 gives Σ).
 * All three sources agree, so the status is [VERIFIED_CODE · C-CORR-003]{.claim}.
+
+### What can a commit prove?
+
+Suppose two installation guides name different forks of a dependency. Both forks may contain a branch with the same name. The remote URL identifies the repository, and the commit identifies its tree. For a submodule, the URL lives in the parent’s .gitmodules file while the revision is a separate entry in the parent tree. You need both to reconstruct the released dependency. GitHub’s permalink guide shows how pressing **y** on a file replaces the moving branch reference with a commit. [Getting permanent links to files](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files) [@github_permalinks]
+
+```{python}
+from behavior_course.data.provenance import load_claims
+fork = next(row for row in load_claims() if row["id"] == "C-SRC-002")
+print(fork["claim"])
+print(fork["permalink"])
+assert f'/blob/{fork["commit"]}/' in fork["permalink"]
+```
+
+A colleague reports a passing test on the current upstream branch. Open the pinned file above and name the fork you would fetch to repeat the historical setup. What additional evidence would establish that a particular training job used it? The tree establishes the released dependency. A job manifest tying that tree to the job would establish what ran. The passing test today answers a third question about compatibility.
 
 ## In code
 
@@ -94,7 +110,9 @@ cnt = P.status_counts(claims)
 px.bar(x=list(cnt.values()), y=list(cnt.keys()), orientation="h", labels={"x": "claims", "y": ""}, height=320)
 ```
 
-### In the authors' code
+### Pinned implementation
+
+[.gitmodules](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/.gitmodules#L1-L8)
 
 The evidence freeze is in `research/snapshots/2025-solution-version.txt`:
 
@@ -116,19 +134,19 @@ fails the "pinned commit" check, someone pasted a link to a different revision.
 
 ## Practice
 
-**Starter.** `exercises/starter/ex00_trace_claim.py`: implement `trace(claim_id)`. It returns the transcript timestamp,
+**Starter.** [ex00_trace_claim.py](../downloads/exercises/starter/ex00_trace_claim.py): implement `trace(claim_id)`. It returns the transcript timestamp,
 paper section, and permalink for a claim.
 
-**Progressive.** Add a validator rule: a `CONFLICT` claim must also appear in `research/contradictions.md`. (The reference
+**Progressive.** Add a validator rule: a `CONFLICT` claim must also appear in [contradictions.md](../downloads/research/contradictions.md). (The reference
 test already checks this. Re-implement it yourself.)
 
 **Challenge.** Pick an UNVERIFIED item (Gemma licence terms, C-LIC-001). Find the primary source and propose the updated
 record.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why is a code permalink stronger evidence than the paper for "what ran"?
-2. Which openpi repository actually ran?
-3. Name one fact where the transcript is *simplified* rather than wrong.
+1. What can a code permalink establish about the release, and what evidence would connect it to a particular run?
+2. Which openpi fork does the released tree specify?
+3. Which extra detail in the configuration makes the spoken shrinkage rule executable?
 
 **Quick quiz**
 
@@ -138,24 +156,23 @@ record.
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** See `exercises/hints/ex00.md`.
+**Hints.** See [ex00.md](../downloads/exercises/hints/ex00.md).
 
-**Solution.** `exercises/solutions/ex00_trace_claim.py`
+**Solution.** [ex00_trace_claim.py](../downloads/exercises/solutions/ex00_trace_claim.py)
 :::
 
-## References
-
-@solution_code; @larchenko2025behavior; @transcript; @behavior1k.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex00.py`
+**Public tests.** [test_ex00.py](../downloads/exercises/tests/test_ex00.py)
 
 **Reference tests.** `tests/unit/test_provenance.py`, `tests/regression/test_pins.py`
 
 **Acceptance criteria**
 
-- [x] Core source registry populated (`research/sources.yaml`, 13 primary/core entries plus related works registered).
+- [x] Core source registry populated ([sources.yaml](../downloads/research/sources.yaml), 13 primary/core entries plus related works registered).
 - [x] Claim registry validates with zero problems.
 - [x] Every claim appears in `traceability.csv`.
 - [x] Every CONFLICT is in the ledger.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/foundations/00-reproducibility.ipynb)

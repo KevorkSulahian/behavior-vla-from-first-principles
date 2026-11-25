@@ -2,13 +2,15 @@
 
 <!-- layout: v2 -->
 
+**Chapter question.** What changes when the same noise draws are correlated?
+
 ```{python}
 #| include: false
 from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-This is the authors' central argument (transcript 29:01–45:29). Actions within a chunk are extremely
+Actions within a chunk are extremely
 correlated in time. A denoiser fed **independent** noise can recover much of the action by *smoothing* $x_t$,
 without looking at the cameras: a shortcut. Sampling the noise with the actions' own correlation removes
 the shortcut [VERIFIED_CODE · C-CORR-003, C-CORR-004]{.claim}.
@@ -68,6 +70,21 @@ Diagonal blocks are the same-time cross-joint correlations. Off-diagonal block $
 
 $\rho \to 1$, H = 30, $t = 0.5$, white noise: error variance $\approx 0.25/(30\cdot0.25) = 0.033$, against a prior variance of 1. Measured: **0.034** (independent) vs **0.52** (correlated) [`exp17a`].
 
+### What changes when the same noise draws are correlated?
+
+Center each coordinate across demonstrations before estimating its covariance. Identical random draws give a controlled comparison of two noise models. Use two adjacent action times as the coordinates; shrink the empirical correlation toward identity before taking its factor. [numpy.cov](https://numpy.org/doc/stable/reference/generated/numpy.cov.html) [@numpy_cov]
+
+```{python}
+import numpy as np
+chunks = np.array([[0., 0.], [1., 1.2], [2., 2.1], [3., 2.8]])
+target = 0.5 * np.corrcoef(chunks.T) + 0.5 * np.eye(2)
+z = np.random.default_rng(17).normal(size=(10000, 2))
+for draws in (z, z @ np.linalg.cholesky(target).T):
+    print(np.cov(draws, rowvar=False).round(2))
+```
+
+The diagonal stays near one while the off-diagonal changes. Which difference can a network detect by comparing neighboring times? The experiment below measures a shortcut in a controlled learning problem. Its error is a property of that problem; rollout success requires separate evidence.
+
 ## In code
 
 ```{python}
@@ -113,7 +130,9 @@ mid-to-low $t$, consistent with the shortcut argument. Final sample quality is n
 toy's observation is clean and low-dimensional. Nothing in this table is a statement about PiBehavior on BEHAVIOR
 [PROPOSED_ABLATION / TOY_ANALOGUE]{.claim}.
 
-### In the authors' code
+### Implementation notes
+
+[PiBehavior.load_correlation_matrix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355) · [PiBehavior.generate_correlated_noise](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L396-L401) · [aggregate_episode_stats](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L262-L372) · [compute_detailed_loss.process_one_flow_sample](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813-L818)
 
 | Part | Code |
 |---|---|
@@ -133,7 +152,7 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 
 ## Practice
 
-**Starter.** `exercises/starter/ex17_shortcut.py`: compute the shortcut MSE for one setting.
+**Starter.** [ex17_shortcut.py](../downloads/exercises/starter/ex17_shortcut.py): compute the shortcut MSE for one setting.
 
 **Progressive.** Plot the shortcut's error against the theory $t^2/(30(1-t)^2)$ for $\rho \to 1$.
 
@@ -151,17 +170,14 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** `exercises/hints/ex17.md`
+**Hints.** [ex17.md](../downloads/exercises/hints/ex17.md)
 
-**Solution.** `exercises/solutions/ex17_shortcut.py`
+**Solution.** [ex17_shortcut.py](../downloads/exercises/solutions/ex17_shortcut.py)
 :::
 
-## References
-
-@transcript; @larchenko2025behavior; @solution_code.
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `exercises/tests/test_ex17.py`
+**Public tests.** [test_ex17.py](../downloads/exercises/tests/test_ex17.py)
 
 **Reference tests.** `tests/unit/test_flow.py::test_shortcut_weaker_with_correlated_noise`, `tests/regression/test_real_norm_stats.py`
 
@@ -170,3 +186,5 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 - [x] Parts 1–7 covered. Shortcut quantified. Real matrix explored.
 - [x] Controlled toy ablation with seeds, raw results in `experiments/results/exp17b_*`.
 :::
+
+[Download the chapter notebook](../downloads/notebooks/flow_matching/17-correlated-flow-matching.ipynb)
