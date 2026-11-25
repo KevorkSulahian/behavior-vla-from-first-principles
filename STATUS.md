@@ -73,3 +73,14 @@ Next exact steps on resume:
 2. Run simulator smoke on Windows; then `python3 historical/commands/run_rollout.py --task make_microwave_popcorn --instances 0`.
 3. Radio + popcorn small eval (Gate H), paired eval-tricks ablation (Gate I), render book, final report.
 Full 50-task eval: ~11.9 M sim steps (~9 days locally); cloud ≈ $330–$850 (RunPod 4090 $0.34–0.89/h) → needs explicit approval (> $50 cap).
+
+## UPDATE 2026-11-25 (resumed) — simulator BLOCKED on this host (C-SIM-005, contradictions #20)
+1. Setup "TypeError" was a verify-step artifact (cwd shadowed `bddl`); `import omnigibson` works. Script fixed.
+2. Isaac Sim 4.5 on Windows crashed in MSVCP140 14.29 (Kit's bundled copy). Fixed env-locally with
+   `simulator/windows/zz_b1k_msvcp_preload.pth` (also added to setup_windows_sim.ps1).
+3. It then faults in `rtx.scenedb.plugin.dll` at renderer init, even with bare SimulationApp, multiGpu off,
+   d3d12 requested, or a capped instance limit. Most likely cause: driver 621.40 is far newer than the
+   drivers Isaac Sim 4.5 was validated on (570-series). Windows→WSL port 8000 forwarding verified OK.
+**Needs a user decision:** (a) install an older NVIDIA driver (global change; affects games), or
+(b) rent a Linux GPU host (policy + sim together; pilot ≈ a few $), or (c) stop at Gate E.
+Gates F/G/H/I remain open until one of these is chosen.

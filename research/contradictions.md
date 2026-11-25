@@ -41,3 +41,4 @@ paper arXiv 2512.06951**v2**, checkpoints HF `89545bc1`.
 | 17 | **Simulator env reproducibility** | `./setup.sh --new-env --omnigibson --bddl --joylo --eval --dataset` | Mixed numpy 1.26/2.2 install breaks scipy. Fixed by time-pinned re-resolution | C-SIM-003 |
 | 18 | **Baseline list** | report: "ACT, Diffusion Policy, BC-RNN, WB-VIMA, OpenVLA, π0" | source adds 3D Diffusion Policy and names OpenVLA-**OFT** | C-BASE-001 |
 | 19 | **q_score definition** | docs: satisfied/total (evaluation.md L173–175); paper §8.2.1 | code: success→1, else max over groundings of *newly* satisfied/total (task_metric.py L30–45) | C-METRIC-004 |
+| 20 | **Windows-native simulator** | docs: Windows 10+ supported (setup.ps1) | Isaac Sim 4.5 crashes on driver 621.40: MSVCP140 14.29 clash (fixed with preload), then rtx.scenedb fault (blocked: driver) | C-SIM-005 |

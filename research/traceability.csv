@@ -65,5 +65,6 @@ C-SIM-003,sim,,,,,,BEHAVIOR-1K/setup.sh,--joylo --eval install steps,,M25,,,,,,,
 C-CKPT-002,ckpt,,,,,,,,,M24,,,historical/commands/smoke_checkpoint_inference.py,,,,VERIFIED_CHECKPOINT,
 C-BASE-001,base,,,,,,,,,M30,,,,,,,VERIFIED_PRIMARY_DOC,
 C-SIM-004,simulator on WSL2,,,,,,,,,M25;M26,,,,,,,VERIFIED_PRIMARY_DOC,
+C-SIM-005,simulator on Windows (driver/runtime),,,,,,,,,M25;M26,,simulator/windows/setup_windows_sim.ps1,,,,,VERIFIED_PRIMARY_DOC,blocked by driver; see contradictions #20
 C-METRIC-004,q_score executed definition,,,,StanfordVL/BEHAVIOR-1K,684a83050ddd398de231e6aa7fc605bc34458d4b,BEHAVIOR-1K/OmniGibson/omnigibson/metrics/task_metric.py,TaskMetric.end_callback,https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/metrics/task_metric.py#L30-L45,M31,,,tests/unit/test_actions_inpaint_metrics.py::test_official_parity_with_task_metric_source,,,,CONFLICT,"Docs version: satisfied/total. Code version: newly-satisfied/total, max over groundings, success->1. Code is what produced leaderboard numbers. Independent implementation matches original source on 200 random cases."
 C-KV-002,real mixed-layer coefficients,54:47-54:53,4.3.2 (Fig. 3),2-3,,,,,,M18,,,,,artifacts/figures/real_kv_and_task_embeddings.svg,,VERIFIED_CHECKPOINT,

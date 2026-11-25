@@ -1,0 +1,1 @@
+import os, sys, ctypes; os.name == "nt" and os.path.exists(os.path.join(sys.prefix, "Library", "bin", "msvcp140.dll")) and ctypes.WinDLL(os.path.join(sys.prefix, "Library", "bin", "msvcp140.dll"))

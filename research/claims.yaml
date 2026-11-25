@@ -1372,6 +1372,34 @@ claims:
   - M26
   tests: []
   open_questions: []
+- id: C-SIM-005
+  claim: 'Windows-native Isaac Sim 4.5 on this host (RTX 4090 Laptop, NVIDIA driver 621.40, Windows build 26300) fails
+    twice. (1) Kit ships omni/msvcp140.dll 14.29 and loads it first; newer native modules crash in MSVCP140 (0xc0000005
+    @0x13020). Fixed by preloading the env''s 14.51 runtime (simulator/windows/zz_b1k_msvcp_preload.pth). (2) Then
+    rtx.scenedb.plugin.dll faults (0xc0000005 @0xd6d4b) right after "TLAS limit : valid true, within: false",
+    reproducible with bare SimulationApp (no OmniGibson), with multiGpu off, d3d12 requested, and maxInstancesLimit
+    capped. Interpretation: Kit 106.5 RTX vs a driver far newer than Isaac Sim 4.5 was validated on (570-series).'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: simulator/smoke/isaac_min_windows*.log, simulator/smoke/sim_smoke_windows_popcorn.log, Windows
+    Application event log Id 1000 (observed 2026-11-25)
+  verified_date: '2026-11-25'
+  verifier_notes: 'Observed local failure, not a claim about the solution. The driver-incompatibility reading is an
+    inference (fault inside the renderer at init; no OmniGibson code involved); untested until an older driver or a
+    Linux host is tried. A driver change is a global system change that needs user approval.'
+  lesson_ids:
+  - M25
+  - M26
+  tests: []
+  open_questions:
+  - Does a 570-series driver or a Linux cloud host (driver 535/570) start Isaac Sim 4.5 cleanly?
 - id: C-METRIC-004
   claim: 'Executed q_score (TaskMetric.end_callback): 1.0 if the task succeeded, else the MAX over goal groundings
     of (#predicates false at episode start and true at end)/|grounding|. Predicates already true at start earn nothing.

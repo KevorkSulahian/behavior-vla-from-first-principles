@@ -60,6 +60,11 @@ if ($have -ne "True") {
 }
 Write-Host "== torch-cluster"
 & $Py -m pip install torch-cluster -f https://data.pyg.org/whl/torch-2.6.0+cu124.html
+Write-Host "== MSVCP140 preload (C-SIM-005)"
+# omni\msvcp140.dll (14.29) is loaded first by Kit; newer native modules then crash in std::mutex.
+# Preload the env's own (newer) runtime at interpreter start. Env-local; delete the .pth to revert.
+Copy-Item "$PSScriptRoot\zz_b1k_msvcp_preload.pth" "$Conda\envs\behavior\Lib\site-packages\" -Force
 Write-Host "== verify"
+Set-Location $Root  # NOT $Repo: the repo-level bddl\ folder would shadow the package (namespace pkg, __file__=None)
 & $Py -c "import numpy, scipy.special, torch; print('numpy', numpy.__version__, 'torch', torch.__version__, torch.cuda.is_available()); import omnigibson; print('omnigibson OK')"
 Write-Host "SETUP_WINDOWS_SIM DONE"
