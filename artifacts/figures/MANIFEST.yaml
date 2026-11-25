@@ -189,10 +189,11 @@ figures:
   script: scripts/figs_extra.py::fig_libero_filmstrips
 - file: artifacts/figures/libero_chunk_correlation.svg
   caption: "The correlation structure behind PiBehavior's correlated noise, measured on LIBERO: 20,000 normalised\
-    \ 50-step action chunks. Like BEHAVIOR's, each action dimension is strongly correlated with its own past (adjacent-step\
-    \ correlation 0.97\u20130.99)."
-  alt: 'Left: heatmap with bright bands every 7 entries parallel to the diagonal. Right: seven decay curves starting
-    at 1 and falling slowly over 50 lags; the gripper (dashed) stays highest.'
+    \ 50-step action chunks. Adjacent steps are almost identical (correlation 0.97\u20130.99), so iid noise is unlike\
+    \ real chunks. Correlation decays within about 1\u20132 s, and the position deltas turn negative near a 30-step\
+    \ lag (reach out, then come back)."
+  alt: "Left: a 350 by 350 heatmap with diagonal banding. Right: seven curves starting at 1; most fall to near zero\
+    \ by lag 20\u201330, the x, z and pitch deltas dip below zero around lag 30, and yaw and gripper decay slowest."
   provenance: experiments/lerobot/prepare_assets.py on HuggingFaceVLA/libero (normalised with dataset mean/std)
   data_label: REAL
   script: scripts/figs_extra.py::fig_libero_chunk_correlation

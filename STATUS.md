@@ -136,3 +136,6 @@ Gates F/G/H/I remain open until one of these is chosen.
 2. Rebuild the book (`make book`) and commit.
 3. Optional, user-run from Windows while WSL is shut down: compact ext4.vhdx (~290 GB back to C:).
 Smoke status: A1 A3 B1 B2 B5 C2 C3 C4 pass; C5 stopped (now batch 8, untested); A2 pending (above).
+**Done 2026-11-26:** steps 1–2 above. Eval now renders 256x256 for every run; A2 smoke passes. Book rebuilt
+(chapters 29b, 37–40 included, no warnings). Step 3 (vhdx compaction) dropped by the user.
+Smoke status: A1 A2 A3 B1 B2 B5 C2 C3 C4 pass; C5 (batch 8) untested.

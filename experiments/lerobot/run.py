@@ -114,7 +114,10 @@ def main():
         cmds.append((f"eval_{s}", [str(PY), str(HERE / "eval_variant.py"), *eargs, "--", f"--policy.path={ckpt}",
                                    *([RENAME] if uses_rename else []),
                                    *([] if a.run == "B8" else [f"--policy.n_action_steps={EXEC_STEPS}"]),
-                                   "--env.type=libero", f"--env.task={s}", f"--eval.n_episodes={trials}",
+                                   # render at the dataset's 256x256 (LiberoEnv default is 360x360): Diffusion's
+                                   # spatial-softmax encoder is size-fixed, and every policy then sees training-size images
+                                   "--env.type=libero", "--env.observation_height=256", "--env.observation_width=256",
+                                   f"--env.task={s}", f"--eval.n_episodes={trials}",
                                    "--eval.batch_size=1", *(["--env.task_ids=[0]"] if a.smoke else []),
                                    f"--output_dir={run / f'eval_{s}'}"]))
     if a.dry_run:
