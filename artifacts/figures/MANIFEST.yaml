@@ -8,6 +8,7 @@ figures:
     C-ACT-001, C-FAST-001)
   data_label: SCHEMATIC
   script: scripts/make_figures.py::fig_action_map
+  dark_variant: artifacts/figures/r1pro_action_map-dark.svg
 - file: artifacts/figures/coordinate_frames.svg
   caption: "A base frame rotated 36\xB0 and translated by (1.5, 0.8) relative to the world frame, with a 2-link\
     \ arm and a transformed point."
@@ -16,6 +17,7 @@ figures:
   provenance: original toy (src/behavior_course/robotics/frames.py)
   data_label: SCHEMATIC
   script: scripts/make_figures.py::fig_frames
+  dark_variant: artifacts/figures/coordinate_frames-dark.svg
 - file: artifacts/figures/covariate_shift.svg
   caption: "Behaviour cloning fit on demonstrations that never leave y\u22480 does not return to the line after\
     \ a push; the expert does."
@@ -24,6 +26,7 @@ figures:
   provenance: original toy (src/behavior_course/robotics/imitation.py); motivated by C-RECOV-001
   data_label: SYNTHETIC
   script: scripts/make_figures.py::fig_covariate_shift
+  dark_variant: artifacts/figures/covariate_shift-dark.svg
 - file: artifacts/figures/covariance_ellipses.svg
   caption: "Samples from 2-D Gaussians with correlation \u22120.8, 0 and 0.9 and their 1\u03C3/2\u03C3 ellipses."
   alt: 'Three scatter plots: a cloud tilted down-right, a round cloud, and a narrow cloud tilted up-right, each
@@ -31,6 +34,7 @@ figures:
   provenance: original (numpy multivariate_normal)
   data_label: SYNTHETIC
   script: scripts/make_figures.py::fig_cov_ellipses
+  dark_variant: artifacts/figures/covariance_ellipses-dark.svg
 - file: artifacts/figures/cholesky_transform.svg
   caption: "Cholesky factor L of \u03A3=[[4,2],[2,3]] turns independent noise into correlated noise with covariance\
     \ \u03A3."
@@ -39,6 +43,7 @@ figures:
   provenance: original; mirrors PiBehavior.generate_correlated_noise (C-CORR-004)
   data_label: SYNTHETIC
   script: scripts/make_figures.py::fig_cholesky_transform
+  dark_variant: artifacts/figures/cholesky_transform-dark.svg
 - file: artifacts/figures/shrinkage_spectrum.svg
   caption: "Eigenvalue spectra of a 30\xD730 AR(1) correlation (\u03C1=0.995) after shrinkage with several \u03B2\
     ."
@@ -47,6 +52,7 @@ figures:
   provenance: original; formula from PiBehavior.load_correlation_matrix (C-CORR-003)
   data_label: SYNTHETIC
   script: scripts/make_figures.py::fig_shrinkage_spectrum
+  dark_variant: artifacts/figures/shrinkage_spectrum-dark.svg
 - file: artifacts/figures/real_action_correlation.svg
   caption: Real action correlation matrix shipped with PiBehavior checkpoint 2 (690 real dims shown) and its temporal
     decay for four dims.
@@ -56,6 +62,7 @@ figures:
     ); claims C-CORR-001, C-CORR-006"
   data_label: REAL
   script: scripts/make_figures.py::fig_real_correlation
+  dark_variant: artifacts/figures/real_action_correlation-dark.svg
 - file: artifacts/figures/real_kv_and_task_embeddings.svg
   caption: Learned mixed-layer KV coefficients (deviation from identity) and task-embedding similarities from released
     checkpoint 4.
@@ -65,6 +72,7 @@ figures:
     (claim C-KV-002)
   data_label: REAL
   script: scripts/make_figures.py::fig_real_kv
+  dark_variant: artifacts/figures/real_kv_and_task_embeddings-dark.svg
 - file: artifacts/figures/flow_euler_snapshots.svg
   caption: Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Thin lines are the paths travelled
     so far. The velocity is the exact marginal field of a two-moons mixture, so no network is involved.
@@ -73,6 +81,7 @@ figures:
   provenance: "behavior_course convention x_t=(1-t)a+t\xB7eps, u=eps-a (pi_behavior.py); analytic mixture posterior"
   data_label: SYNTHETIC
   script: scripts/figs_extra.py::fig_flow_snapshots
+  dark_variant: artifacts/figures/flow_euler_snapshots-dark.svg
 - file: artifacts/figures/flow_time_schedule.svg
   caption: How flow time is used. Training draws t from Beta(1.5, 1), which puts more weight on the noisy end. Inference
     walks 20 equal steps from t=1 down to t=0.
@@ -80,6 +89,7 @@ figures:
   provenance: pi_behavior.py:813 `jax.random.beta(time_rng, 1.5, 1) * 0.999 + 0.001`; num_steps=20 (serve_b1k defaults)
   data_label: SYNTHETIC
   script: scripts/figs_extra.py::fig_time_schedule
+  dark_variant: artifacts/figures/flow_time_schedule-dark.svg
 - file: artifacts/figures/chunk_execution_timeline.svg
   caption: Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last
     4 are not executed; they are passed to the next call as a fixed prefix (inpainting).
@@ -88,6 +98,7 @@ figures:
   provenance: 'serve_b1k defaults: actions_to_execute=26, actions_to_keep=4, execute_in_n_steps=20 (claims C-CMP-*)'
   data_label: SCHEMATIC
   script: scripts/figs_extra.py::fig_chunk_timeline
+  dark_variant: artifacts/figures/chunk_execution_timeline-dark.svg
 - file: artifacts/figures/noise_samples_indep_vs_corr.svg
   caption: "Six noise draws for one action dimension (both panels have unit variance per entry). Independent noise\
     \ jumps every step. In noise shaped by the real action correlation (960\xD7960 stored, checkpoint 2) each draw\
@@ -96,6 +107,7 @@ figures:
   provenance: norm_stats.json action_correlation_cholesky (checkpoint 2, claim C-NOISE-*); layout time-major [t*32+d]
   data_label: REAL
   script: scripts/figs_extra.py::fig_noise_samples
+  dark_variant: artifacts/figures/noise_samples_indep_vs_corr-dark.svg
 - file: artifacts/figures/stage_labels_vs_skills.svg
   caption: The same real popcorn demo, labelled two ways. The stage head is trained on equal-time slices, not on
     the human skill boundaries, so a 'stage' is a progress bucket, not a skill.
@@ -104,6 +116,7 @@ figures:
   provenance: IliaLarchenko/behavior_224_rgb episode_00400010 annotations; behavior_course.system2.tracker.stage_label
   data_label: REAL
   script: scripts/figs_extra.py::fig_stage_labels_vs_skills
+  dark_variant: artifacts/figures/stage_labels_vs_skills-dark.svg
 - file: artifacts/figures/train_episode_gallery.png
   caption: "One real training demonstration (make_microwave_popcorn), shown through the three 224\xD7224 cameras\
     \ the policy receives. Each column is the middle of one annotated skill."
@@ -112,6 +125,7 @@ figures:
   provenance: HF IliaLarchenko/behavior_224_rgb, task-0040/episode_00400010
   data_label: REAL
   script: scripts/figs_extra.py::fig_train_gallery
+  dark_variant: artifacts/figures/train_episode_gallery-dark.png
 - file: artifacts/figures/train_episode_actions.svg
   caption: "All 23 action dimensions of the same real demo, grouped by body part. Shaded bands mark alternate skills.\
     \ The base moves only during 'move to'; the grippers switch between open (+1) and closed (\u22121) around pick\
@@ -121,6 +135,7 @@ figures:
   provenance: HF IliaLarchenko/behavior_224_rgb, task-0040/episode_00400010 parquet `action`
   data_label: REAL
   script: scripts/figs_extra.py::fig_train_actions
+  dark_variant: artifacts/figures/train_episode_actions-dark.svg
 - file: artifacts/figures/action_ranges_q01_q99.svg
   caption: "What the model was trained to output: the 1st\u201399th percentile range of each action dimension over\
     \ the training set, in the model's action space. Torso and arm joints are deltas from the current joint state;\
@@ -130,6 +145,7 @@ figures:
   provenance: data/samples/norm_stats_ckpt2/norm_stats.json actions.q01/q99/mean (claim C-NORM-*)
   data_label: REAL
   script: scripts/figs_extra.py::fig_action_ranges
+  dark_variant: artifacts/figures/action_ranges_q01_q99-dark.svg
 - file: artifacts/figures/train_vs_sim_cameras.png
   caption: Training demo vs our simulator on make_microwave_popcorn. At step 0 the simulator renders the kitchen
     normally. Later, the scene geometry is often missing (sky shows through) while the robot itself still renders.
@@ -139,6 +155,7 @@ figures:
   provenance: 'training: episode_00400010; simulator: experiments/results/rollout_make_microwave_popcorn_official_20261125T115614Z/eval/videos/make_microwave_popcorn_59_0.mp4'
   data_label: REAL
   script: scripts/figs_extra.py::fig_train_vs_sim
+  dark_variant: artifacts/figures/train_vs_sim_cameras-dark.png
 - file: artifacts/figures/render_dropout.png
   caption: Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames
     are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without
@@ -149,6 +166,7 @@ figures:
     rule)
   data_label: REAL
   script: scripts/figs_extra.py::fig_render_dropout
+  dark_variant: artifacts/figures/render_dropout-dark.png
 - file: artifacts/figures/rollout_stage_traces.svg
   caption: Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind,
     the stage head flips between stages 0 and 1 and the tracker keeps rolling back.
@@ -157,6 +175,7 @@ figures:
   provenance: experiments/results/rollout_*official*/policy_server.log ('Stage advanced/went back' lines)
   data_label: REAL
   script: scripts/figs_extra.py::fig_stage_traces
+  dark_variant: artifacts/figures/rollout_stage_traces-dark.svg
 - file: artifacts/figures/rollout_filmstrips.png
   caption: Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the
     scene geometry (render fault), not a robot fall.
@@ -164,6 +183,7 @@ figures:
   provenance: experiments/results/rollout_*official*/eval/videos
   data_label: REAL
   script: scripts/figs_extra.py::fig_filmstrips
+  dark_variant: artifacts/figures/rollout_filmstrips-dark.png
 - file: artifacts/figures/rollout_vram.svg
   caption: GPU memory during each rollout. The policy server takes about 6.8 GB, then Isaac Sim fills the card to
     about 15.8 of 16 GB, leaving almost no headroom for the renderer.
@@ -171,6 +191,7 @@ figures:
   provenance: experiments/results/rollout_*/vram_samples.json (nvidia-smi every 5 s)
   data_label: REAL
   script: scripts/figs_extra.py::fig_vram
+  dark_variant: artifacts/figures/rollout_vram-dark.svg
 - file: artifacts/figures/libero_results.svg
   caption: 'Warm-up on an easy benchmark: openpi''s pi05_libero checkpoint, evaluated locally (10 trials per task).
     This is the base pi0.5 family, NOT the winning BEHAVIOR model. Ticks are the published success rates.'
@@ -180,6 +201,7 @@ figures:
     examples/libero/README.md'
   data_label: REAL
   script: scripts/figs_extra.py::fig_libero_results
+  dark_variant: artifacts/figures/libero_results-dark.svg
 - file: artifacts/figures/libero_filmstrips.png
   caption: One successful LIBERO episode per suite (third-person camera, 10 fps), with the instruction the model
     received.
@@ -187,6 +209,7 @@ figures:
   provenance: experiments/results/libero_*/videos
   data_label: REAL
   script: scripts/figs_extra.py::fig_libero_filmstrips
+  dark_variant: artifacts/figures/libero_filmstrips-dark.png
 - file: artifacts/figures/libero_chunk_correlation.svg
   caption: "The correlation structure behind PiBehavior's correlated noise, measured on LIBERO: 20,000 normalised\
     \ 50-step action chunks. Adjacent steps are almost identical (correlation 0.97\u20130.99), so iid noise is unlike\
@@ -197,6 +220,7 @@ figures:
   provenance: experiments/lerobot/prepare_assets.py on HuggingFaceVLA/libero (normalised with dataset mean/std)
   data_label: REAL
   script: scripts/figs_extra.py::fig_libero_chunk_correlation
+  dark_variant: artifacts/figures/libero_chunk_correlation-dark.svg
 - file: artifacts/figures/vla_anatomy_runs.svg
   caption: What each anatomy run trains. Block sizes were measured on lerobot/smolvla_base. C6 first adapts the
     VLM without any action head (auxiliary targets), then freezes it and trains only the action expert.
@@ -205,6 +229,7 @@ figures:
   provenance: SmolVLA smolvlm_with_expert.set_requires_grad; experiments/lerobot/train_variant.py; run.py registry
   data_label: SCHEMATIC
   script: scripts/figs_extra.py::fig_vla_anatomy_runs
+  dark_variant: artifacts/figures/vla_anatomy_runs-dark.svg
 - file: artifacts/figures/exp_shortcut.svg
   caption: 'Shortcut MSE across rho and t: independent vs correlated noise (exp17a).'
   alt: Three panels of MSE versus flow time; independent-noise curves sit far below correlated-noise curves at small

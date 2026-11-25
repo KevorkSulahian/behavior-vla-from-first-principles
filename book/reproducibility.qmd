@@ -1,8 +1,13 @@
 # Reproducibility notes {.unnumbered}
 
 * Track A environment: `uv sync` (Python 3.12, CPU PyTorch from the PyTorch CPU index). Locked in `uv.lock`.
-* Track B: pinned in `research/snapshots/2025-solution-version.txt`. **Not installed** (approval gate WP4).
+* Track B: pinned in `research/snapshots/2025-solution-version.txt`. Installed: the policy environment (Python 3.11, JAX) in WSL2 and the simulator
+  natively on Windows (`simulator/windows/setup_windows_sim.ps1`, NVIDIA driver 572.83). See `STATUS.md` and C-SIM-004/005/006.
 * Figures: `make figures` regenerates every file listed in `artifacts/figures/MANIFEST.yaml`.
-* Real data used so far: one file, `checkpoint_2/.../norm_stats.json` (18,009,212 B, sha256 `ccd14a02…`), fetched by `make fetch-normstats` from HF revision `89545bc1`.
+* Real data: `checkpoint_2/.../norm_stats.json` (18,009,212 B, sha256 `ccd14a02…`, `make fetch-normstats`, HF revision `89545bc1`);
+  checkpoints 2 and 4; one training episode of `IliaLarchenko/behavior_224_rgb`; `HuggingFaceVLA/libero` (rev `86958911`);
+  openpi `pi05_libero`. Every run folder in `experiments/results/` records its own inputs.
 * Random seeds: every stochastic example passes an explicit `np.random.default_rng(seed)` or `torch.Generator().manual_seed(seed)`.
 * Determinism caveat: GPU and simulator runs (later modules) may not be bit-reproducible even with fixed seeds.
+* Book: Quarto **≥ 1.7** (built with 1.11.9) for light/dark figure pairs and theme-following; `make book` renders every
+  figure in both themes (`name.svg` + `name-dark.svg`), paired by `book/filters/theme-figures.lua`.

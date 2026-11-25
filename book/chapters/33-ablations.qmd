@@ -1,33 +1,45 @@
 # Controlled ablations {#sec-m33}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 The paper states it had no budget for full ablations (§1.4, §9.3). Small, paired, honest ablations are the
 first step toward knowing which trick matters.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Design a paired ablation: same instances, same checkpoint, one change.
 2. Report raw episodes, paired differences and a bootstrap CI.
 3. Refuse to call a tiny-N difference "significant".
 
-## Prerequisites
-@sec-m31, @sec-m27.
+**Before you start:** @sec-m31, @sec-m27.
+:::
 
-## Plain-English intuition
+## The idea
+
 Change one thing, keep everything else fixed, repeat, and be humble about the result.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A/B testing a recipe with the same oven, same ingredients, same tasters, and one changed spice.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $d_i = q_i^{A} - q_i^{B}$ | paired difference on instance $i$ |
 | CI | bootstrap 95% confidence interval of $\bar d$ |
 
-## Units and tensor shapes
-Per-episode q in [0, 1].
+**Units and shapes.** Per-episode q in [0, 1].
+:::
 
-## Step-by-step
 Run on the local GPU: **A** = eval tricks ON (default; correction rules + compression guard) vs **B** = `--no-eval-tricks`,
 on the same task and instances. Toy ablations (A, B in the brief's list) are already reported in Modules 17 and 19.
 
@@ -45,10 +57,12 @@ on the same task and instances. Toy ablations (A, B in the brief's list) are alr
 | K compression | covered by F's switch (part of eval tricks) |
 | L FAST loss | requires retraining: DEFERRED |
 
-## Hand-worked example
+### Worked example
+
 q_A = [0.5, 0.2, 1.0] and q_B = [0.25, 0.2, 0.5] give d = [0.25, 0, 0.5], with mean 0.25. With n = 3 the bootstrap CI is wide. Report it, don't claim significance.
 
-## Code implementation
+## In code
+
 ```{python}
 from behavior_course.metrics.rollouts import episodes_table
 from behavior_course.metrics.scores import paired_difference
@@ -62,10 +76,6 @@ else:
     print("Paired ablation not yet recorded.")
 ```
 
-## Mapping to exact PiBehavior source
-`serve_b1k.py --apply-eval-tricks / --no-apply-eval-tricks` toggles `B1KWrapperConfig.apply_eval_tricks`. That covers correction rules and the gripper-variation check. Compression itself stays on (it is independent of the flag).
-
-## Interactive visual
 ```{python}
 #| fig-cap: "Paired ablation: one line per instance from tricks OFF to tricks ON (REAL, when recorded)."
 #| fig-alt: "Slope chart: each instance is a line joining its q_score without and with eval tricks."
@@ -82,43 +92,48 @@ else:
     print("No paired runs yet. The slope chart appears here once both arms exist (blocked by C-SIM-006).")
 ```
 
-## Common mistakes
+### In the authors' code
+
+`serve_b1k.py --apply-eval-tricks / --no-apply-eval-tricks` toggles `B1KWrapperConfig.apply_eval_tricks`. That covers correction rules and the gripper-variation check. Compression itself stays on (it is independent of the flag).
+
+## Pitfalls
+
 * Unpaired comparisons on different instances.
 * Changing two things at once (e.g. the tricks flag *and* the checkpoint).
 
-## Debugging
-Check `config.json` in each run: only `eval_tricks` may differ.
+**Debugging.** Check `config.json` in each run: only `eval_tricks` may differ.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Write an experiment card for ablation I (inpainting threshold).
+
+**Progressive.** Run it on 3 instances.
+
+**Challenge.** Budget the full 50-task version (see `reports/ablations.md`).
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why pair by instance?
 2. Why is a 95% CI that includes 0 not evidence of "no effect"?
 
-## Starter exercise
-Write an experiment card for ablation I (inpainting threshold).
+**Quick quiz**
 
-## Progressive exercise
-Run it on 3 instances.
-
-## Challenge exercise
-Budget the full 50-task version (see `reports/ablations.md`).
-
-## Hints
-`experiments/cards/TEMPLATE.md`
-
-## Public tests
-Data-driven.
-
-## Instructor / reference tests
-`tests/unit/test_actions_inpaint_metrics.py::test_metrics_hand_example`
-
-## Solution
-n/a.
-
-## Short quiz
 1. Which ablations need retraining? *(A real, C, G, L.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `experiments/cards/TEMPLATE.md`
+:::
+
+## References
+
 @larchenko2025behavior.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** Data-driven.
+
+**Reference tests.** `tests/unit/test_actions_inpaint_metrics.py::test_metrics_hand_example`
+
+**Acceptance criteria**
+
 - Gate I: at least one paired controlled ablation with raw table. Status is in `reports/ablations.md`.
+:::

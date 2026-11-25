@@ -1,34 +1,56 @@
 # Policy server, first rollouts and evaluation expansion (Modules 26, 27, 29) {#sec-m27}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 This is Gate F: the authors' policy, unmodified, controls R1Pro in the official evaluator, and the official
 metrics come out. It also covers Module 26 (server and simulator) and Module 29 (expanding evaluation).
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Run the policy server (WSL2, JAX) and the evaluator (Windows, Isaac Sim) together.
 2. Check the observation contract end to end.
 3. Read the official metrics JSON and keep every episode traceable.
 
-## Prerequisites
-@sec-m24, @sec-m25, @sec-m31.
+**Before you start:** @sec-m24, @sec-m25, @sec-m31.
+:::
 
-## Plain-English intuition
+## The idea
+
 The robot (simulator) sends what it sees. The brain (policy server) sends back 23 numbers. Repeat about 30 times per second.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A remote-controlled car with the controller in another room, connected by a cable (the websocket).
+:::
 
-## Notation dictionary
+![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
+
+![Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind, the stage head flips between stages 0 and 1 and the tracker keeps rolling back. (REAL)](../figures/rollout_stage_traces.svg){fig-alt="Step-function line charts, one per episode, oscillating between stage 0 and 1 and far below a dashed final-stage line."}
+
+![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+
+![GPU memory during each rollout. The policy server takes about 6.8 GB, then Isaac Sim fills the card to about 15.8 of 16 GB, leaving almost no headroom for the renderer. (REAL)](../figures/rollout_vram.svg){fig-alt="Line chart of GPU memory over minutes for each run, climbing in steps to just under a dashed 16 GB line."}
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Term | Meaning |
 |---|---|
 | `serve_b1k.py` | authors' websocket server wrapping `B1KPolicyWrapper` |
 | `eval.py policy=websocket` | official evaluator acting as the client |
 | instance | one of 10 public test configurations per task |
 
-## Units and tensor shapes
-One request per env step. The wrapper calls the model once every 20 steps (compressed chunks).
+**Units and shapes.** One request per env step. The wrapper calls the model once every 20 steps (compressed chunks).
+:::
 
-## Step-by-step: the exact commands
+*The exact commands*
+
 `historical/commands/run_rollout.py` launches:
 
 1. `serve_b1k.py --task-id <id> --apply-eval-tricks policy:checkpoint --policy.config=pi_behavior_b1k_fast --policy.dir=~/models/checkpoint_N`
@@ -55,10 +77,12 @@ nor the model. See the figures below and `simulator/smoke/render_probe.py`.
 
 **Observation contract (verified in code, Module 34):** the evaluator sends `robot_r1::proprio` (256-D), three `...Camera:0::rgb` images, and `task_id`. The wrapper uses exactly these.
 
-## Hand-worked example
+### Worked example
+
 One model call covers 20 env steps (26 actions compressed). At ≈0.2–0.3 s per call, the policy adds ≈0.01–0.015 s per step. The simulator dominates wall-clock time.
 
-## Code implementation
+## In code
+
 ```{python}
 from behavior_course.metrics.rollouts import episodes_table
 df = episodes_table()
@@ -68,10 +92,6 @@ else:
     print("No rollouts recorded yet.")
 ```
 
-## Mapping to exact PiBehavior source
-`scripts/serve_b1k.py` (unchanged), `eval_b1k_wrapper.py`, `correction_rules.py`, and BEHAVIOR's `eval.py`, `policies.WebsocketPolicy`, `network_utils`.
-
-## Interactive visual
 ```{python}
 #| fig-cap: "Per-episode q_score (REAL rollouts, official TaskMetric)."
 #| fig-alt: "Bar chart of q_score per recorded episode, coloured by task."
@@ -79,54 +99,48 @@ import plotly.express as px
 if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_data=["run", "sim_steps"], height=320).update_yaxes(range=[0, 1]))
 ```
 
-<!-- figs_extra -->
-## Figures
+### In the authors' code
 
-![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
+`scripts/serve_b1k.py` (unchanged), `eval_b1k_wrapper.py`, `correction_rules.py`, and BEHAVIOR's `eval.py`, `policies.WebsocketPolicy`, `network_utils`.
 
-![Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind, the stage head flips between stages 0 and 1 and the tracker keeps rolling back. (REAL)](../figures/rollout_stage_traces.svg){fig-alt="Step-function line charts, one per episode, oscillating between stage 0 and 1 and far below a dashed final-stage line."}
+## Pitfalls
 
-![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
-
-![GPU memory during each rollout. The policy server takes about 6.8 GB, then Isaac Sim fills the card to about 15.8 of 16 GB, leaving almost no headroom for the renderer. (REAL)](../figures/rollout_vram.svg){fig-alt="Line chart of GPU memory over minutes for each run, climbing in steps to just under a dashed 16 GB line."}
-
-## Common mistakes
 * Evaluating on training instances and reporting it as test (`eval_on_train_instances` stays false here).
 * Forgetting that the policy server must know the task. Both `--task-id` and the obs `task_id` are used.
 
-## Debugging
-Server log: model calls, stage events and correction rules. Simulator log: step counter every 1000 steps and the exit state.
+**Debugging.** Server log: model calls, stage events and correction rules. Simulator log: step counter every 1000 steps and the exit state.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Run one radio episode on instance 0.
+
+**Progressive.** Run the same instance twice and quantify stochasticity.
+
+**Challenge.** Run a second task on the other checkpoint (task switching).
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Which process owns the action-compression logic? *(The policy server's wrapper.)*
 2. Where are metrics computed? *(Simulator side, `TaskMetric`.)*
 
-## Starter exercise
-Run one radio episode on instance 0.
+**Quick quiz**
 
-## Progressive exercise
-Run the same instance twice and quantify stochasticity.
-
-## Challenge exercise
-Run a second task on the other checkpoint (task switching).
-
-## Hints
-`run_rollout.py --help`
-
-## Public tests
-Each run folder has `metrics.json`, `summary.json`, logs and `git_commits.json`.
-
-## Instructor / reference tests
-`scripts/build_rollout_review.py` must list every episode.
-
-## Solution
-Commands above.
-
-## Short quiz
 1. Which split do these rollouts use? *(Public test instances.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `run_rollout.py --help`
+:::
+
+## References
+
 @solution_code; @behavior1k.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** Each run folder has `metrics.json`, `summary.json`, logs and `git_commits.json`.
+
+**Reference tests.** `scripts/build_rollout_review.py` must list every episode.
+
+**Acceptance criteria**
+
 - Gate F/H status is reported in `reports/reproduction_status.md` from these run folders only.
+:::

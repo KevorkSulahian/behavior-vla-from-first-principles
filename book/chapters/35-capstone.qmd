@@ -1,27 +1,33 @@
 # Capstone {#sec-m35}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 The capstone checks the brief's ten questions against **evidence in this repository**, not against confidence.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 Answer each question with a pointer to code, a test, or a run folder.
 
-## Prerequisites
-All previous modules.
+**Before you start:** All previous modules.
+:::
 
-## Plain-English intuition
+## The idea
+
 A final exam where every answer must cite its proof.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A lab notebook audit.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 ✓ = evidence exists in repo · ◐ = partial · ✗ = not done (with reason)
+:::
 
-## Units and tensor shapes
-n/a
+*The ten questions (plus the Gate H performance check)*
 
-## Step-by-step: the ten questions (plus the Gate H performance check)
 ```{python}
 import json, pathlib
 from behavior_course.data.provenance import REPO_ROOT, load_claims
@@ -45,53 +51,46 @@ rows = [
 import pandas as pd; pd.DataFrame(rows, columns=["question", "evidence", "status"])
 ```
 
-## Hand-worked example
-n/a
+## In code
 
-## Code implementation
-See above.
-
-## Mapping to exact PiBehavior source
-Via `research/traceability.csv`.
-
-## Interactive visual
 The provenance dashboard (`artifacts/tables/provenance_dashboard.html`).
 
-## Common mistakes
+### In the authors' code
+
+Via `research/traceability.csv`.
+
+## Pitfalls
+
 Marking ✓ without a file to point at.
 
-## Debugging
-Every ✓ is computed from file existence or data, not typed.
+**Debugging.** Every ✓ is computed from file existence or data, not typed.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Run `make check`.
+
+**Progressive.** Re-run one rollout and compare with the stored one.
+
+**Challenge.** Write `reports/final_capstone.md` in your own words.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 Pick any ✓ and reproduce it from a clean clone with `make`.
+:::
 
-## Starter exercise
-Run `make check`.
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `STATUS.md` lists resume commands.
+:::
 
-## Progressive exercise
-Re-run one rollout and compare with the stored one.
+## References
 
-## Challenge exercise
-Write `reports/final_capstone.md` in your own words.
-
-## Hints
-`STATUS.md` lists resume commands.
-
-## Public tests
-`make test`
-
-## Instructor / reference tests
-All of `tests/`.
-
-## Solution
-n/a
-
-## Short quiz
-n/a
-
-## Source citations
 @solution_code; @larchenko2025behavior; @transcript.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `make test`
+
+**Reference tests.** All of `tests/`.
+
+**Acceptance criteria**
+
 - Table computed from repository state.
+:::

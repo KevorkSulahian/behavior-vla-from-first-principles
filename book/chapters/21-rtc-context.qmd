@@ -1,26 +1,35 @@
 # Real-time action chunking context {#sec-m21}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 Independent chunks make the robot jerk at every chunk boundary (transcript 59:36: "the arm … is shaking").
 PiBehavior's rolling inpainting borrows the *idea* of real-time chunking (RTC): condition the new chunk on what
 is already committed. It differs in mechanism (Module 22).
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Show the boundary discontinuity of independent chunks.
 2. Explain overlap plus inpainting as a fix.
 3. Contrast RTC's motivation (inference latency on real robots) with PiBehavior's (smoothness in simulation, no latency pressure).
 
-## Prerequisites
-@sec-m10, @sec-m12.
+**Before you start:** @sec-m10, @sec-m12.
+:::
 
-## Plain-English intuition
+## The idea
+
 Each chunk is a sentence written by a different person. Without seeing the end of the previous sentence they
 start mid-thought somewhere else. Show them the last few words and the story flows.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 Relay runners hand over the baton while both are running. The next runner matches speed during the overlap.
+:::
 
-## Notation dictionary
+![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $H = 30$ | predicted |
@@ -28,19 +37,20 @@ Relay runners hand over the baton while both are running. The next runner matche
 | $O = 4$ | kept for the next chunk |
 | jump | $\lVert a^{new}_0 - a^{old}_{E}\rVert$ |
 
-## Units and tensor shapes
-Chunks [30, 23]. Kept tail [4, 23], padded to [4, 32] and normalised before conditioning.
+**Units and shapes.** Chunks [30, 23]. Kept tail [4, 23], padded to [4, 32] and normalised before conditioning.
+:::
 
-## Step-by-step mathematics
 1. Two independent draws from a multimodal policy can pick different modes, so the jump can be large.
 2. Overlap: force the first $O$ steps of the new chunk toward the old chunk's steps $E..E+O-1$.
 3. RTC (Physical Intelligence) does this with a guidance-style correction during denoising, motivated by executing while the next chunk is being computed. Source to verify: S-RTC is registered as UNVERIFIED.
 4. PiBehavior: the simulator waits for the policy, so latency is not the issue. Smoothness and mode consistency are.
 
-## Hand-worked example
+### Worked example
+
 Old chunk ends with $a_{26} = 0.40$. An independent new chunk starts at $a_0 = 0.10$, a jump of 0.30. With inpainting at $t \to 0.3$ the start is pinned to about $0.7\cdot0.40 + 0.3 z$. After release it drifts only slightly. Measured mean jump in the toy (exp22): **0.67 → 0.40**.
 
-## Code implementation
+## In code
+
 ```{python}
 import json, glob
 from behavior_course.data.provenance import REPO_ROOT
@@ -48,56 +58,54 @@ m = json.load(open(sorted(glob.glob(str(REPO_ROOT / "experiments/results/exp22_i
 for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  max {v['max_boundary_jump']:.3f}")
 ```
 
-## Mapping to exact PiBehavior source
+![Rolling chunks: independent vs inpainting (SYNTHETIC, exp22).](../figures/exp_inpainting.svg){fig-alt="Three trajectories of dimension 0 over executed steps; the independent-chunk curve shows visible steps at chunk boundaries."}
+
+### In the authors' code
+
 * `B1KWrapperConfig`: actions_to_execute 26, actions_to_keep 4, execute_in_n_steps 20 [VERIFIED_CODE · C-INP-001]{.claim}.
 * `act()`: `self.next_initial_actions = actions[26:30]` (or `[20:24]` when compression is off) [VERIFIED_CODE · C-INP-004]{.claim}.
 
-## Interactive visual
-![Rolling chunks: independent vs inpainting (SYNTHETIC, exp22).](../figures/exp_inpainting.svg){fig-alt="Three trajectories of dimension 0 over executed steps; the independent-chunk curve shows visible steps at chunk boundaries."}
+## Pitfalls
 
-<!-- figs_extra -->
-## Figures
-
-![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
-
-## Common mistakes
 * Keeping steps 0..3 instead of steps 26..29 of the previous chunk.
 * Forgetting that the kept tail must be re-expressed relative to the **new** state before normalisation. The policy does this by running the full input transform on it.
 
-## Debugging
-Plot executed actions with vertical lines at chunk boundaries and look for steps.
+**Debugging.** Plot executed actions with vertical lines at chunk boundaries and look for steps.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex21_jump.py`: compute boundary jumps for a list of chunks.
+
+**Progressive.** Vary the overlap length (2, 4, 8) in exp22 and plot the jump against freedom.
+
+**Challenge.** Read the RTC paper and write the precise differences as a table, with sources.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does a multimodal policy make independent chunks worse?
 2. Why is latency not the motivation here?
 
-## Starter exercise
-`exercises/starter/ex21_jump.py`: compute boundary jumps for a list of chunks.
+**Quick quiz**
 
-## Progressive exercise
-Vary the overlap length (2, 4, 8) in exp22 and plot the jump against freedom.
-
-## Challenge exercise
-Read the RTC paper and write the precise differences as a table, with sources.
-
-## Hints
-`exercises/hints/ex21.md`
-
-## Public tests
-`exercises/tests/test_ex21.py`
-
-## Instructor / reference tests
-`tests/unit/test_actions_inpaint_metrics.py::test_inpainting_regressions`
-
-## Solution
-`exercises/solutions/ex21_jump.py`
-
-## Short quiz
 1. How many actions are kept? *(4)*
 2. Which indices of the old chunk? *(26–29 when compressing.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex21.md`
+
+**Solution.** `exercises/solutions/ex21_jump.py`
+:::
+
+## References
+
 @solution_code; @transcript.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex21.py`
+
+**Reference tests.** `tests/unit/test_actions_inpaint_metrics.py::test_inpainting_regressions`
+
+**Acceptance criteria**
+
 - [x] Discontinuity demonstrated and measured. RTC difference stated; RTC source marked for verification.
+:::

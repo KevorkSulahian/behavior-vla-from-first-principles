@@ -1,44 +1,52 @@
 # Multi-sample flow matching and gradient variance {#sec-m19}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 The VLM forward pass (≈2.6B parameters, ~1000 tokens) is expensive. The action expert (300M, 30 tokens) is cheap.
 PiBehavior computes the prefix KV cache once and runs the expert **15 times** with fresh $(t, \varepsilon)$,
 averaging the losses [VERIFIED_CODE · C-FLOW-003]{.claim}.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Explain the sources of randomness in the FM loss.
 2. Measure gradient variance, step time, memory and convergence against K.
 3. Explain why K=15 is cheap relative to a 15× larger batch.
 
-## Prerequisites
-@sec-m07, @sec-m10.
+**Before you start:** @sec-m07, @sec-m10.
+:::
 
-## Plain-English intuition
+## The idea
+
 One expensive photo, fifteen cheap guesses about it. You learn more per photo, and the photo was the costly part.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A teacher grades one essay (expensive reading) with fifteen quick rubric checks rather than one. Each extra check is cheap, and the grade is more reliable.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $K$ | flow samples per prefix (`num_flow_samples`) |
 | $g_K$ | gradient of the $K$-averaged loss |
 | $c_{enc}, c_{head}$ | per-step cost of the encoder and of one head pass |
 
-## Units and tensor shapes
-Production: `vmap` over `flow_rngs` of shape [15], giving losses [15, B, 30, 32], averaged over axis 0.
+**Units and shapes.** Production: `vmap` over `flow_rngs` of shape [15], giving losses [15, B, 30, 32], averaged over axis 0.
+:::
 
-## Step-by-step mathematics
 1. $L_K = \frac1K\sum_{k=1}^K\lVert v(x_{t_k}, t_k) - (\varepsilon_k - a)\rVert^2$.
 2. For the head parameters, the $K$ terms are i.i.d. given the batch, so $\mathrm{Var}[g_K] \approx \mathrm{Var}[g_1]/K$.
 3. Cost per step ≈ $c_{enc} + K c_{head}$. With $c_{enc} \gg c_{head}$, raising $K$ is nearly free.
 4. The encoder gradient also gets less noisy, but less than $1/K$, because the batch (images) is fixed.
 
-## Hand-worked example
+### Worked example
+
 If $c_{enc} = 10$ and $c_{head} = 0.5$ (arbitrary units): K=1 costs 10.5, and K=15 costs 17.5. That is 15× the flow samples for 1.67× the cost.
 
-## Code implementation
+## In code
+
 ```{python}
 import json, glob
 from behavior_course.data.provenance import REPO_ROOT
@@ -48,54 +56,57 @@ for K, r in m.items():
     print(f"K={K:>2}  head grad var={r['head_grad_var']:.2e}  ms/step={1000*r['s_per_step']:.1f}  final loss={r['final_loss_ma50']:.3f}  sample MSE={r['eval_sample_mse']:.3f}")
 ```
 
-## Mapping to exact PiBehavior source
-* `compute_detailed_loss` L851–858: `flow_rngs = jax.random.split(rng, num_flow_samples)`, `jax.vmap(process_one_flow_sample)`, then mean over axis 0.
-* Training config: `num_flow_samples=15` (L370).
-* Transcript 56:30–57:01.
-
-## Interactive visual
 ![Gradient variance ~1/K, cost per step and loss vs wall-clock (SYNTHETIC, exp19, RTX 4090 Laptop).](../figures/exp_multisample.svg){fig-alt="Three panels: log-log gradient variance falling along a 1/K line; milliseconds per step rising slowly with K; loss curves against seconds for K=1 to 15."}
 
 Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=1) to 1.81e-4 (K=15), a factor of 14.8. Step time rises from 7.7 ms to 25.1 ms (3.3×). Loss after a fixed 600 steps improves up to K≈8.
 
-## Common mistakes
+### In the authors' code
+
+* `compute_detailed_loss` L851–858: `flow_rngs = jax.random.split(rng, num_flow_samples)`, `jax.vmap(process_one_flow_sample)`, then mean over axis 0.
+* Training config: `num_flow_samples=15` (L370).
+* Transcript 56:30–57:01.
+
+## Pitfalls
+
 * Reusing the same $t$ for all K samples, which defeats the purpose.
 * Comparing at a fixed number of steps only. Always also compare per second of compute.
 
-## Debugging
-If variance doesn't fall, check that the RNG is split per sample.
+**Debugging.** If variance doesn't fall, check that the RNG is split per sample.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex19_variance.py`: estimate the variance of a mean of K i.i.d. draws.
+
+**Progressive.** Re-run `exp19` with a cheaper encoder and find where the advantage disappears.
+
+**Challenge.** Add the stage and FAST losses to the toy and measure their interaction with K.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why is the variance reduction close to 1/K for head parameters?
 2. When would K=15 be wasteful?
 
-## Starter exercise
-`exercises/starter/ex19_variance.py`: estimate the variance of a mean of K i.i.d. draws.
+**Quick quiz**
 
-## Progressive exercise
-Re-run `exp19` with a cheaper encoder and find where the advantage disappears.
-
-## Challenge exercise
-Add the stage and FAST losses to the toy and measure their interaction with K.
-
-## Hints
-`exercises/hints/ex19.md`
-
-## Public tests
-`exercises/tests/test_ex19.py`
-
-## Instructor / reference tests
-`tests/unit/test_flow.py::test_grad_variance_decreases_with_K`
-
-## Solution
-`exercises/solutions/ex19_variance.py`
-
-## Short quiz
 1. Production K? *(15)*
 2. Which forward pass is shared across samples? *(The VLM prefix.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex19.md`
+
+**Solution.** `exercises/solutions/ex19_variance.py`
+:::
+
+## References
+
 @solution_code; @transcript.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex19.py`
+
+**Reference tests.** `tests/unit/test_flow.py::test_grad_variance_decreases_with_K`
+
+**Acceptance criteria**
+
 - [x] Variance, wall-clock, memory and convergence measured on the local GPU with saved runs.
+:::

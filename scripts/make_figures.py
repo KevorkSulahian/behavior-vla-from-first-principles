@@ -27,23 +27,31 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts" / "figures"
 NORM_STATS = ROOT / "data" / "samples" / "norm_stats_ckpt2" / "norm_stats.json"
 MANIFEST: list[dict] = []
-from behavior_course.viz import GROUP_COLORS, apply_style  # noqa: E402
+from behavior_course.viz import GROUP_COLORS, INK, SERIES, apply_style, diverging_cmap, sequential_cmap, set_theme  # noqa: E402,F401
 
 apply_style()
 
 
 def stamp(ax, label):
     ax.text(0.99, 0.01, label, transform=ax.transAxes, ha="right", va="bottom", fontsize=8,
-            color="white", bbox=dict(boxstyle="round", fc="#444" if label != "SYNTHETIC" else "#c0392b", ec="none"))
+            color="white", bbox=dict(boxstyle="round", fc=INK["stamp"] if label != "SYNTHETIC" else INK["stamp_synthetic"], ec="none"))
 
 
 def save(fig, name, caption, alt, provenance, label, fn, ext="svg", script="scripts/make_figures.py"):
     """ext='png' for photo-like figures (camera frames): SVG would embed huge base64 rasters."""
-    path = OUT / f"{name}.{ext}"
+    from behavior_course.viz import THEME
+    dark = THEME["name"] == "dark"
+    stem = f"{name}-dark" if dark else name  # the book's Lua filter pairs name.ext with name-dark.ext
+    path = OUT / f"{stem}.{ext}"
     if os.environ.get("FIG_PREVIEW_DIR"):  # optional PNG previews for reviewing SVG layout
-        fig.savefig(Path(os.environ["FIG_PREVIEW_DIR"]) / f"{name}.png", bbox_inches="tight", dpi=90)
+        fig.savefig(Path(os.environ["FIG_PREVIEW_DIR"]) / f"{stem}.png", bbox_inches="tight", dpi=90)
     fig.savefig(path, bbox_inches="tight", **({"dpi": 130} if ext == "png" else {}))
     plt.close(fig)
+    if dark:
+        for m in MANIFEST:
+            if m["file"] == f"artifacts/figures/{name}.{ext}":
+                m["dark_variant"] = f"artifacts/figures/{stem}.{ext}"
+        return
     MANIFEST.append(dict(file=f"artifacts/figures/{name}.{ext}", caption=caption, alt=alt, provenance=provenance,
                          data_label=label, script=f"{script}::{fn}"))
 
@@ -77,17 +85,21 @@ def fig_action_map():
     rows = action_table()
     fig, ax = plt.subplots(figsize=(11, 2.6))
     for r in rows:
-        ax.add_patch(plt.Rectangle((r.index, 0), 0.95, 1, color=GROUP_COLORS[r.group], alpha=0.9 if r.is_delta else 0.45))
-        ax.text(r.index + 0.47, 0.5, r.name.replace("_", "\n", 1), ha="center", va="center", fontsize=6.5, rotation=90)
+        # filled = delta-converted, outlined = absolute (works on light and dark pages; no alpha tricks)
+        c = GROUP_COLORS[r.group]
+        ax.add_patch(plt.Rectangle((r.index, 0), 0.92, 1, facecolor=c if r.is_delta else INK["surface"], edgecolor=c,
+                                   lw=2))
+        ax.text(r.index + 0.46, 0.5, r.name.replace("_", "\n", 1), ha="center", va="center", fontsize=6.5, rotation=90,
+                color="white" if r.is_delta else INK["primary"])
         ax.text(r.index + 0.47, -0.15, str(r.index), ha="center", va="top", fontsize=8)
         ax.text(r.index + 0.47, 1.08, "Δ" if r.is_delta else "abs", ha="center", fontsize=7)
         if not r.fast_encoded:
-            ax.text(r.index + 0.47, 1.35, "no\nFAST", ha="center", fontsize=6, color="#c0392b")
+            ax.text(r.index + 0.47, 1.35, "no\nFAST", ha="center", fontsize=6, color=INK["stamp_synthetic"])
     for g, c in GROUP_COLORS.items():
         ax.plot([], [], "s", color=c, label=g)
-    ax.legend(ncol=6, loc="upper center", bbox_to_anchor=(0.5, 0.08), frameon=False, fontsize=8)
+    ax.legend(ncol=6, loc="upper center", bbox_to_anchor=(0.42, 0.08), frameon=False, fontsize=8)
     ax.set_xlim(-0.2, 23.2); ax.set_ylim(-0.5, 1.7); ax.axis("off")
-    ax.set_title("R1Pro 23-D action vector (pinned code). Dark = delta-converted, light = absolute")
+    ax.set_title("R1Pro 23-D action vector (pinned code). Filled = delta-converted, outlined = absolute")
     stamp(ax, "SCHEMATIC from VERIFIED_CODE")
     save(fig, "r1pro_action_map", "R1Pro action layout, delta mask and FAST-encoded dims.",
          "Strip of 23 coloured cells indexed 0-22 grouped into base (0-2), torso (3-6), left arm (7-13), left gripper (14), right arm (15-21) and right gripper (22). Cells 3-5, 7-13 and 15-21 are marked delta; 0-2, 6, 14 and 22 absolute. Dim 6 is marked not FAST-encoded.",
@@ -98,17 +110,17 @@ def fig_action_map():
 def fig_frames():
     fig, ax = plt.subplots(figsize=(5, 4.5))
     T = F.homogeneous_2d(np.pi / 5, 1.5, 0.8)
-    for M, name, c in [(np.eye(3), "world", "#444"), (T, "base", "#2a78d6")]:
+    for M, name, c in [(np.eye(3), "world", INK["stamp"]), (T, "base", SERIES[0])]:
         o = M[:2, 2]
         for k, col in [(0, c), (1, c)]:
             ax.arrow(*o, *(M[:2, k] * 0.6), head_width=0.05, color=col, length_includes_head=True)
         ax.text(*(o - 0.15), name, color=c)
     q = np.array([[0.7, 0.3]])
     p = F.transform_points(T, q)[0]
-    ax.plot(*p, "o", color="#eda100"); ax.annotate("p: (0.7,0.3) in base\n= ({:.2f},{:.2f}) in world".format(*p), p, (2.0, 2.2), arrowprops=dict(arrowstyle="->"))
+    ax.plot(*p, "o", color=SERIES[3]); ax.annotate("p: (0.7,0.3) in base\n= ({:.2f},{:.2f}) in world".format(*p), p, (2.0, 2.2), arrowprops=dict(arrowstyle="->"))
     e, h = F.two_link_fk(0.6, 0.9, 0.7, 0.5)
     pts = F.transform_points(T, np.array([[0, 0], e, h]))
-    ax.plot(pts[:, 0], pts[:, 1], "-o", color="#eb6834", label="2-link arm in base frame")
+    ax.plot(pts[:, 0], pts[:, 1], "-o", color=SERIES[1], label="2-link arm in base frame")
     ax.set_aspect("equal"); ax.set_xlim(-0.5, 3.2); ax.set_ylim(-0.5, 3); ax.legend(loc="lower right", fontsize=8)
     ax.set_title("Frames: T_world←base maps base coords to world")
     stamp(ax, "SCHEMATIC")
@@ -123,9 +135,9 @@ def fig_covariate_shift():
     pi = IM.LinearBCPolicy.fit(X, Y)
     push = np.array([0.0, 0.4])
     fig, ax = plt.subplots(figsize=(6, 3.4))
-    ax.plot(X[:, 0], X[:, 1], ".", ms=2, color="#bbb", label="demonstration states")
-    for traj, lab, c in [(IM.rollout(IM.expert_action, [-0.8, 0], push_at=5, push=push), "expert after push", "#e87ba4"),
-                         (IM.rollout(pi, [-0.8, 0], push_at=5, push=push), "BC policy after push", "#eda100")]:
+    ax.plot(X[:, 0], X[:, 1], ".", ms=2, color=INK["muted"], label="demonstration states")
+    for traj, lab, c in [(IM.rollout(IM.expert_action, [-0.8, 0], push_at=5, push=push), "expert after push", SERIES[4]),
+                         (IM.rollout(pi, [-0.8, 0], push_at=5, push=push), "BC policy after push", SERIES[3])]:
         ax.plot(traj[:, 0], traj[:, 1], "-", color=c, label=f"{lab} (final dist {IM.final_distance(traj):.2f})")
     ax.plot(*IM.GOAL, "k*", ms=12, label="goal")
     ax.set_ylim(-0.1, 0.6); ax.legend(fontsize=8, loc="upper left"); ax.set_title("Covariate shift: no recovery data → no recovery")
@@ -146,7 +158,7 @@ def fig_cov_ellipses():
         t = np.linspace(0, 2 * np.pi, 200)
         for k in (1, 2):
             ell = (V @ np.diag(np.sqrt(w)) @ np.stack([np.cos(t), np.sin(t)])) * k
-            ax.plot(*ell, color="#eda100", lw=1)
+            ax.plot(*ell, color=SERIES[3], lw=1)
         ax.set_title(f"ρ = {rho}"); ax.set_aspect("equal")
     stamp(axes[-1], "SYNTHETIC")
     save(fig, "covariance_ellipses", "Samples from 2-D Gaussians with correlation −0.8, 0 and 0.9 and their 1σ/2σ ellipses.",
@@ -162,7 +174,7 @@ def fig_cholesky_transform():
     eps = z @ L.T
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), sharex=True, sharey=True)
     axes[0].plot(z[:, 0], z[:, 1], ".", ms=2, alpha=0.5); axes[0].set_title("z ~ N(0, I)")
-    axes[1].plot(eps[:, 0], eps[:, 1], ".", ms=2, alpha=0.5, color="#eb6834")
+    axes[1].plot(eps[:, 0], eps[:, 1], ".", ms=2, alpha=0.5, color=SERIES[1])
     axes[1].set_title(f"ε = L z,  L = [[2,0],[1,√2]]\nempirical cov ≈ {np.round(np.cov(eps, rowvar=False), 2).tolist()}")
     for ax in axes:
         ax.set_aspect("equal")
@@ -195,7 +207,7 @@ def fig_real_correlation():
     real = [i for i in range(960) if i % 32 < 23]
     Sr = S[np.ix_(real, real)]
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), gridspec_kw={"wspace": 0.45})
-    im = axes[0].imshow(Sr, cmap="RdBu_r", vmin=-1, vmax=1, interpolation="nearest")
+    im = axes[0].imshow(Sr, cmap=diverging_cmap(), vmin=-1, vmax=1, interpolation="nearest")
     axes[0].set_title("Real 690×690 block (30 t × 23 d, t-major)\nfrom 960×960 stored matrix")
     fig.colorbar(im, ax=axes[0], fraction=0.046)
     t = np.arange(30)
@@ -219,10 +231,10 @@ def fig_real_kv():
     emb = next(z[k] for k in z.files if k.startswith("task_embeddings"))
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.4), gridspec_kw={"wspace": 0.35})
     for ax, M, t in [(axes[0], kc - np.eye(18), "K coeffs − I"), (axes[1], vc - np.eye(18), "V coeffs − I")]:
-        im = ax.imshow(M, cmap="RdBu_r", vmin=-0.1, vmax=0.1); ax.set_title(t); ax.set_xlabel("source VLM layer"); ax.set_ylabel("expert layer")
+        im = ax.imshow(M, cmap=diverging_cmap(), vmin=-0.1, vmax=0.1); ax.set_title(t); ax.set_xlabel("source VLM layer"); ax.set_ylabel("expert layer")
         fig.colorbar(im, ax=ax, fraction=0.046); stamp(ax, "REAL: checkpoint_4")
     e = emb / np.linalg.norm(emb, axis=1, keepdims=True); C = e @ e.T
-    im = axes[2].imshow(C, cmap="viridis"); axes[2].set_title("task-embedding cosine similarity (50×50)")
+    im = axes[2].imshow(C, cmap=sequential_cmap()); axes[2].set_title("task-embedding cosine similarity (50×50)")
     axes[2].set_xlabel("task id"); fig.colorbar(im, ax=axes[2], fraction=0.046); stamp(axes[2], "REAL: checkpoint_4")
     save(fig, "real_kv_and_task_embeddings", "Learned mixed-layer KV coefficients (deviation from identity) and task-embedding similarities from released checkpoint 4.",
          "Two 18 by 18 heatmaps with mostly near-zero deviations from identity and a few small off-diagonal entries, and a 50 by 50 similarity matrix with a bright diagonal.",
@@ -231,16 +243,19 @@ def fig_real_kv():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in [fig_action_map, fig_frames, fig_covariate_shift, fig_cov_ellipses, fig_cholesky_transform,
-              fig_shrinkage_spectrum, fig_real_correlation, fig_real_kv]:
-        f()
     import figs_extra  # noqa: PLC0415  (scripts/ is on sys.path when run as a script)
 
-    for f in figs_extra.ALL:
-        try:
-            f(lambda *a, **k: save(*a, **{"script": "scripts/figs_extra.py", **k}), stamp)
-        except FileNotFoundError as e:  # optional inputs (dataset sample, run folders) may be absent on a clean clone
-            print(f"skip {f.__name__}: {e}")
+    for theme in ("light", "dark"):  # every figure gets its own selected rendering per page theme
+        set_theme(theme)
+        for f in [fig_action_map, fig_frames, fig_covariate_shift, fig_cov_ellipses, fig_cholesky_transform,
+                  fig_shrinkage_spectrum, fig_real_correlation, fig_real_kv]:
+            f()
+        for f in figs_extra.ALL:
+            try:
+                f(lambda *a, **k: save(*a, **{"script": "scripts/figs_extra.py", **k}), stamp)
+            except FileNotFoundError as e:  # optional inputs (dataset sample, run folders) may be absent
+                print(f"skip {f.__name__}: {e}")
+    set_theme("light")
     register_exp_figures()
     (OUT / "MANIFEST.yaml").write_text(yaml.safe_dump({"figures": MANIFEST}, sort_keys=False, width=110))
     print(f"wrote {len(MANIFEST)} figures")

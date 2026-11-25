@@ -1,33 +1,39 @@
 # Data leakage and split audit {#sec-m34}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 The Standard track forbids privileged inputs at evaluation, and evaluation instances must not be used for
 training. A reproduction that leaks is not a reproduction.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Audit every input the policy receives at inference against the Standard-track rules.
 2. Separate training-time supervision (stage labels, FAST tokens, normalisation stats) from inference inputs.
 3. Check the splits: demonstrations, public instances, held-out instances.
 
-## Prerequisites
-@sec-m01, @sec-m14, @sec-m15.
+**Before you start:** @sec-m01, @sec-m14, @sec-m15.
+:::
 
-## Plain-English intuition
+## The idea
+
 List everything the robot "knows" during the test, and prove that each item is allowed.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 An exam audit: calculator allowed, notes not allowed, and no peeking at the exam paper while you study.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Term | Meaning |
 |---|---|
 | privileged | information unavailable from robot sensors (global pose, object states) |
 | teacher forcing | feeding ground-truth labels as inputs during training |
 
-## Units and tensor shapes
-Inference inputs: 3 × [224, 224, 3] RGB, [23] state (padded to 32), [2] = (task_id, tracker stage).
+**Units and shapes.** Inference inputs: 3 × [224, 224, 3] RGB, [23] state (padded to 32), [2] = (task_id, tracker stage).
+:::
 
-## Step-by-step audit (all from pinned code)
 | Item | Used at | Source | Allowed? |
 |---|---|---|---|
 | RGB head + wrists | inference | `process_obs` | ✓ |
@@ -42,10 +48,12 @@ Inference inputs: 3 × [224, 224, 3] RGB, [23] state (padded to 32), [2] = (task
 | `cam_rel_poses` | provided in obs | `_preprocess_obs` adds it | not read by PiBehavior ✓ |
 | evaluation instances | — | demos come from training instances. Public test = first 10 of 20 extra instances. Private = organiser-held | the solution has no training code path that reads test instances ✓ |
 
-## Hand-worked example
+### Worked example
+
 At inference, the wrapper's batch `tokenized_prompt = [task_id, current_stage]`. The stage comes from `update_current_stage(output["subtask_logits"])`, the model's own outputs, never from simulator state.
 
-## Code implementation
+## In code
+
 ```{python}
 import ast, pathlib
 from behavior_course.data.provenance import REPO_ROOT
@@ -56,49 +64,52 @@ forbidden = {"joint_qpos", "joint_qpos_sin", "joint_qpos_cos", "robot_pos", "rob
 print("forbidden fields used:", sorted(set(used) & forbidden) or "none")
 ```
 
-## Mapping to exact PiBehavior source
-`b1k_policy.py::extract_state_from_proprio`, `eval_b1k_wrapper.py::process_obs/prepare_batch_for_pi_behavior`, `policy_config.py` (training-transform filter), `pi_behavior.py::sample_actions` (FAST guard).
-
-## Interactive visual
 (The table above is the deliverable.)
 
-## Common mistakes
+### In the authors' code
+
+`b1k_policy.py::extract_state_from_proprio`, `eval_b1k_wrapper.py::process_obs/prepare_batch_for_pi_behavior`, `policy_config.py` (training-transform filter), `pi_behavior.py::sample_actions` (FAST guard).
+
+## Pitfalls
+
 * Treating the hand-written correction tables as "learned". They encode human task knowledge (allowed, but worth stating).
 * Evaluating on training instances and reporting it as a test score. Our rollouts record which split was used.
 
-## Debugging
-Log the exact obs keys the policy reads, and diff them against the allowed list.
+**Debugging.** Log the exact obs keys the policy reads, and diff them against the allowed list.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Extend the AST scan to `eval_b1k_wrapper.py`.
+
+**Progressive.** Write a test that fails if any forbidden proprio key is read.
+
+**Challenge.** Audit the evaluator's `test_instances.csv` against the demo episode ids to confirm the splits are disjoint.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why are stage labels not leakage?
 2. Where does `task_id` come from at evaluation?
 
-## Starter exercise
-Extend the AST scan to `eval_b1k_wrapper.py`.
+**Quick quiz**
 
-## Progressive exercise
-Write a test that fails if any forbidden proprio key is read.
-
-## Challenge exercise
-Audit the evaluator's `test_instances.csv` against the demo episode ids to confirm the splits are disjoint.
-
-## Hints
-Proprio slices are accessed as `PROPRIOCEPTION_INDICES["R1Pro"]["..."]`.
-
-## Public tests
-(Code cell above.)
-
-## Instructor / reference tests
-`tests/regression/test_r1pro_contract.py`
-
-## Solution
-Code cell above.
-
-## Short quiz
 1. Is `robot_pos` used? *(No.)* 2. Are FAST tokens used at inference? *(No.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** Proprio slices are accessed as `PROPRIOCEPTION_INDICES["R1Pro"]["..."]`.
+
+**Solution.** Code cell above.
+:::
+
+## References
+
 @solution_code; @behavior1k.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** (Code cell above.)
+
+**Reference tests.** `tests/regression/test_r1pro_contract.py`
+
+**Acceptance criteria**
+
 - [x] All inference inputs audited from code. Standard-track compliance: no forbidden proprio field read.
+:::

@@ -1,29 +1,44 @@
 # Correlated flow matching (flagship) {#sec-m17}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 This is the authors' central argument (transcript 29:01–45:29). Actions within a chunk are extremely
 correlated in time. A denoiser fed **independent** noise can recover much of the action by *smoothing* $x_t$,
 without looking at the cameras: a shortcut. Sampling the noise with the actions' own correlation removes
 the shortcut [VERIFIED_CODE · C-CORR-003, C-CORR-004]{.claim}.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Reproduce the video's synthetic 0.9999-correlation shortcut and quantify it.
 2. Show that correlated noise removes it.
 3. Read the real 690 (960) matrix block by block.
 4. Run a controlled β ablation (toy) and interpret it honestly.
 
-## Prerequisites
-@sec-m05, @sec-m06, @sec-m10.
+**Before you start:** @sec-m05, @sec-m06, @sec-m10.
+:::
 
-## Plain-English intuition
+## The idea
+
 Independent noise is fizz and the action is a smooth swell. To separate them you don't need to know what the
 robot sees, you just blur away the fizz. If the noise is *also* a smooth swell, blurring can't tell the two
 apart, so the model has to look at the observation.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 Hearing a hum under static: easy to pick out. A hum under other hums: you need to know which song you expect.
+:::
 
-## Notation dictionary
+![Four noise draws for one action dimension. Independent noise jumps every step. Noise shaped by the real action correlation (960×960 stored, checkpoint 2) changes slowly, like real actions do. The flow starts from the latter. (REAL)](../figures/noise_samples_indep_vs_corr.svg){fig-alt="Two line charts with four lines each. Left lines zig-zag randomly; right lines are smooth slow curves."}
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $\rho$ | adjacent-step correlation |
@@ -31,11 +46,10 @@ Hearing a hum under static: easy to pick out. A hum under other hums: you need t
 | $\beta$ | shrinkage, production 0.5 |
 | $\hat a_{\text{smooth}}(x_t)$ | the observation-free shortcut estimate |
 
-## Units and tensor shapes
-Flat index $= 32t + d$ (code layout, t-major). $\Sigma$ is [960, 960] with 30×30 blocks of [32, 32].
+**Units and shapes.** Flat index $= 32t + d$ (code layout, t-major). $\Sigma$ is [960, 960] with 30×30 blocks of [32, 32].
 Diagonal blocks are the same-time cross-joint correlations. Off-diagonal block $(t, t')$ is the correlation between time $t$ and $t'$.
+:::
 
-## Step-by-step mathematics
 **Part 1 (video's toy).** 1 dim, H = 30, AR(1) with $\rho = 0.9999$, so the action is nearly constant across the chunk. $x_t = t\varepsilon + (1-t)a$ with white $\varepsilon$. The chunk mean of $x_t$ ≈ $(1-t)\bar a + t\bar\varepsilon$, and $\bar\varepsilon$ has variance $1/30$. So $\hat a = \mathrm{mean}(x_t)/(1-t)$ recovers $a$ with error variance $\approx \frac{t^2}{30(1-t)^2}$, which is small for $t \le 0.5$.
 
 **Part 2.** Lower $\rho$ (0.99, 0.9). The chunk is less constant, but low-pass filtering still extracts the signal.
@@ -50,26 +64,18 @@ Diagonal blocks are the same-time cross-joint correlations. Off-diagonal block $
 
 **Part 7.** $x_t = t\varepsilon + (1-t)a$, with t=1 as noise (verified against the code).
 
-## Hand-worked example
+### Worked example
+
 $\rho \to 1$, H = 30, $t = 0.5$, white noise: error variance $\approx 0.25/(30\cdot0.25) = 0.033$, against a prior variance of 1. Measured: **0.034** (independent) vs **0.52** (correlated) [`exp17a`].
 
-## Code implementation
+## In code
+
 ```{python}
 from behavior_course.flow.fm import shortcut_mse
 for corr in (False, True):
     print("correlated noise" if corr else "independent noise", shortcut_mse(0.9999, 0.5, corr))
 ```
 
-## Mapping to exact PiBehavior source
-| Part | Code |
-|---|---|
-| estimate Σ | `compute_norm_stats.py` L262–372 (C-CORR-002) |
-| shrink, factor | `PiBehavior.load_correlation_matrix` L335–355 (C-CORR-003) |
-| sample | `generate_correlated_noise` L396–401 (C-CORR-004) |
-| interpolate | `process_one_flow_sample` L813–818 (C-FLOW-001) |
-| dims | 960 padded, 660 non-trivial (C-CORR-001, **CONFLICT** with "690") |
-
-## Interactive visual
 ![Shortcut MSE across ρ and t, independent vs correlated noise (SYNTHETIC, exp17a).](../figures/exp_shortcut.svg){fig-alt="Three panels for rho 0.9, 0.99, 0.9999 showing shortcut MSE versus flow time; solid independent-noise curves are far lower than dashed correlated-noise curves at small t."}
 
 ![Real 690-dim correlation, checkpoint 2 (REAL).](../figures/real_action_correlation.svg){fig-alt="Heatmap of real action correlation and temporal decay curves."}
@@ -107,52 +113,60 @@ mid-to-low $t$, consistent with the shortcut argument. Final sample quality is n
 toy's observation is clean and low-dimensional. Nothing in this table is a statement about PiBehavior on BEHAVIOR
 [PROPOSED_ABLATION / TOY_ANALOGUE]{.claim}.
 
-<!-- figs_extra -->
-## Figures
+### In the authors' code
 
-![Four noise draws for one action dimension. Independent noise jumps every step. Noise shaped by the real action correlation (960×960 stored, checkpoint 2) changes slowly, like real actions do. The flow starts from the latter. (REAL)](../figures/noise_samples_indep_vs_corr.svg){fig-alt="Two line charts with four lines each. Left lines zig-zag randomly; right lines are smooth slow curves."}
+| Part | Code |
+|---|---|
+| estimate Σ | `compute_norm_stats.py` L262–372 (C-CORR-002) |
+| shrink, factor | `PiBehavior.load_correlation_matrix` L335–355 (C-CORR-003) |
+| sample | `generate_correlated_noise` L396–401 (C-CORR-004) |
+| interpolate | `process_one_flow_sample` L813–818 (C-FLOW-001) |
+| dims | 960 padded, 660 non-trivial (C-CORR-001, **CONFLICT** with "690") |
 
-## Common mistakes
+## Pitfalls
+
 * Using the code's t-major flat layout as d-major, which scrambles the blocks.
 * Skipping shrinkage on a near-singular empirical matrix.
 * Claiming the 0.9999 number is measured. It is a didactic value [TOY_ANALOGUE · C-TOY-001]{.claim}.
 
-## Debugging
-Sample 10k chunks of $\varepsilon$ and check that `np.corrcoef` ≈ $\Sigma_{reg}$. Off-diagonals should be about half the data's correlations.
+**Debugging.** Sample 10k chunks of $\varepsilon$ and check that `np.corrcoef` ≈ $\Sigma_{reg}$. Off-diagonals should be about half the data's correlations.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex17_shortcut.py`: compute the shortcut MSE for one setting.
+
+**Progressive.** Plot the shortcut's error against the theory $t^2/(30(1-t)^2)$ for $\rho \to 1$.
+
+**Challenge.** Repeat `exp17b` with a high-dimensional, noisy observation where the shortcut should actually hurt sample quality.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does smoothing recover the action under white noise?
 2. Why does β = 0 reduce to independent noise?
 3. Why is the real matrix 960 and not 690 in code?
 
-## Starter exercise
-`exercises/starter/ex17_shortcut.py`: compute the shortcut MSE for one setting.
+**Quick quiz**
 
-## Progressive exercise
-Plot the shortcut's error against the theory $t^2/(30(1-t)^2)$ for $\rho \to 1$.
-
-## Challenge exercise
-Repeat `exp17b` with a high-dimensional, noisy observation where the shortcut should actually hurt sample quality.
-
-## Hints
-`exercises/hints/ex17.md`
-
-## Public tests
-`exercises/tests/test_ex17.py`
-
-## Instructor / reference tests
-`tests/unit/test_flow.py::test_shortcut_weaker_with_correlated_noise`, `tests/regression/test_real_norm_stats.py`
-
-## Solution
-`exercises/solutions/ex17_shortcut.py`
-
-## Short quiz
 1. Production β? *(0.5)*
 2. Real adjacent correlation of a gripper dim? *(≈ 0.999)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex17.md`
+
+**Solution.** `exercises/solutions/ex17_shortcut.py`
+:::
+
+## References
+
 @transcript; @larchenko2025behavior; @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex17.py`
+
+**Reference tests.** `tests/unit/test_flow.py::test_shortcut_weaker_with_correlated_noise`, `tests/regression/test_real_norm_stats.py`
+
+**Acceptance criteria**
+
 - [x] Parts 1–7 covered. Shortcut quantified. Real matrix explored.
 - [x] Controlled toy ablation with seeds, raw results in `experiments/results/exp17b_*`.
+:::

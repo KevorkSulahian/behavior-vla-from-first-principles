@@ -1,30 +1,43 @@
 # Linear algebra for VLAs {#sec-m04}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 Almost every PiBehavior operation is a matrix product. The attention scores are $QK^\top$. The KV
 transform is `einsum('ds,sbtkh->dbtkh')`, a matrix product over the layer axis [VERIFIED_CODE · C-KV-001]{.claim}.
 Noise sampling is `z @ L.T` [VERIFIED_CODE · C-CORR-004]{.claim}. Inpainting needs a positive-definite solve
 [CONFLICT · C-INP-003]{.claim}. And the real 690-D correlation matrix has a smallest eigenvalue of about
 $10^{-6}$ [VERIFIED_CHECKPOINT · C-CORR-005]{.claim}.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Read and predict tensor shapes.
 2. Compute dot products and matrix products by hand.
 3. Explain transpose, identity, inverse, and positive definiteness.
 4. Use eigenvalues to judge whether a matrix is "nearly singular".
 
-## Prerequisites
-@sec-m00. Arithmetic.
+**Before you start:** @sec-m00. Arithmetic.
+:::
 
-## Plain-English intuition
+## The idea
+
 A vector is a list of numbers. A matrix is a machine that turns one list into another: each output
 number is a weighted sum of the inputs.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A recipe matrix: rows are dishes, columns are ingredients. Multiplying by a price vector gives the cost
 of each dish.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning | Shape |
 |---|---|---|
 | $x$ | vector | [n] |
@@ -34,11 +47,10 @@ of each dish.
 | $A^{-1}$ | inverse, $AA^{-1} = I$ | [n, n] |
 | $\lambda_i$ | eigenvalues of a symmetric matrix | — |
 
-## Units and tensor shapes
-Shape rule: $[m, k] @ [k, n] \to [m, n]$. The inner sizes must match.
+**Units and shapes.** Shape rule: $[m, k] @ [k, n] \to [m, n]$. The inner sizes must match.
 PiBehavior example: noise $z$ is [B, 960] and $L^\top$ is [960, 960], so $z L^\top$ is [B, 960], reshaped to [B, 30, 32].
+:::
 
-## Step-by-step mathematics
 1. Dot product: $a\cdot b = \sum_i a_i b_i$.
 2. Matrix product: $C_{ij} = \sum_r A_{ir}B_{rj}$, the dot product of row $i$ of $A$ with column $j$ of $B$.
 3. Identity: $IA = A$.
@@ -47,14 +59,16 @@ PiBehavior example: noise $z$ is [B, 960] and $L^\top$ is [960, 960], so $z L^\t
 6. Positive definite: $x^\top S x > 0$ for all $x \ne 0$, which holds exactly when all $\lambda_i > 0$. Covariance matrices are positive *semi*-definite (all $\lambda_i \ge 0$). Cholesky (Module 06) needs strictly positive.
 7. Condition number $\kappa = \lambda_{\max}/\lambda_{\min}$. Large $\kappa$ means a solve amplifies small errors.
 
-## Hand-worked example
+### Worked example
+
 $\begin{bmatrix}1&2\\3&4\end{bmatrix}\begin{bmatrix}5&6\\7&8\end{bmatrix}$:
 $C_{11} = 1\cdot5 + 2\cdot7 = 19$, $C_{12} = 1\cdot6 + 2\cdot8 = 22$, $C_{21} = 3\cdot5 + 4\cdot7 = 43$, $C_{22} = 3\cdot6 + 4\cdot8 = 50$.
 
 Positive definiteness of $S = \begin{bmatrix}2&1\\1&2\end{bmatrix}$: the eigenvalues solve $(2-\lambda)^2 - 1 = 0$, so $\lambda = 1, 3$. Both are positive, so $S$ is PD ✓.
 For $\begin{bmatrix}1&2\\2&1\end{bmatrix}$: $\lambda = -1, 3$, so it is **not** PD.
 
-## Code implementation
+## In code
+
 ```{python}
 import numpy as np, torch
 from behavior_course.math import linalg as LA
@@ -65,15 +79,6 @@ print("torch :", (torch.tensor(A) @ torch.tensor(B)).tolist())
 print("PD?", LA.is_positive_definite(np.array([[2., 1], [1, 2]])), LA.is_positive_definite(np.array([[1., 2], [2, 1]])))
 ```
 
-## Mapping to exact PiBehavior source
-| Expression in code | Linear-algebra reading | Claim |
-|---|---|---|
-| `standard_normal @ L.T` (pi_behavior.py L399) | batch matrix product | C-CORR-004 |
-| `einsum('ds,sbtkh->dbtkh', k_coeffs, cache_k)` | $[L_{dest}, L_{src}] \times$ stacked caches | C-KV-001 |
-| `jax.scipy.linalg.solve(Sigma_OO_reg, Sigma_UO.T, assume_a='pos')` | PD solve instead of explicit inverse | C-INP-003 |
-| `Sigma_OO + 1e-6*mean(diag)*I` | ridge to improve conditioning | C-INP-003 |
-
-## Interactive visual
 ```{python}
 #| fig-cap: "Matrix multiplication, one output cell at a time. Pick a frame to see which row and column combine."
 #| fig-alt: "Animated heatmaps of A, B and C where the active row of A, column of B and output cell of C are highlighted for each step."
@@ -96,48 +101,60 @@ fig.update_layout(height=300, sliders=[dict(steps=[dict(method="animate", args=[
 fig
 ```
 
-## Common mistakes
+### In the authors' code
+
+| Expression in code | Linear-algebra reading | Claim |
+|---|---|---|
+| `standard_normal @ L.T` (pi_behavior.py L399) | batch matrix product | C-CORR-004 |
+| `einsum('ds,sbtkh->dbtkh', k_coeffs, cache_k)` | $[L_{dest}, L_{src}] \times$ stacked caches | C-KV-001 |
+| `jax.scipy.linalg.solve(Sigma_OO_reg, Sigma_UO.T, assume_a='pos')` | PD solve instead of explicit inverse | C-INP-003 |
+| `Sigma_OO + 1e-6*mean(diag)*I` | ridge to improve conditioning | C-INP-003 |
+
+## Pitfalls
+
 * Confusing `A * B` (element-wise) with `A @ B`.
 * Calling `np.linalg.inv` and then multiplying, instead of `solve`. It is slower and less accurate.
 * Trusting `eigvalsh` on a non-symmetric matrix. It silently uses only one triangle.
 
-## Debugging
-Print `.shape` at every line. Most bugs are shape bugs. Use `np.testing.assert_allclose` instead of `==` for floats.
+**Debugging.** Print `.shape` at every line. Most bugs are shape bugs. Use `np.testing.assert_allclose` instead of `==` for floats.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex04_matmul.py`: implement `matmul_manual`.
+
+**Progressive.** Implement `is_positive_definite` with a Cholesky attempt instead of eigenvalues.
+
+**Challenge.** Compute the condition number of a 30×30 AR(1) correlation as $\rho \to 1$ and plot it.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Shape of `z @ L.T` for z [4, 960]?
 2. Why is `solve` preferred to `inv`?
 3. What does $\lambda_{\min} \approx 10^{-6}$ mean for sampling and for solving?
 
-## Starter exercise
-`exercises/starter/ex04_matmul.py`: implement `matmul_manual`.
+**Quick quiz**
 
-## Progressive exercise
-Implement `is_positive_definite` with a Cholesky attempt instead of eigenvalues.
-
-## Challenge exercise
-Compute the condition number of a 30×30 AR(1) correlation as $\rho \to 1$ and plot it.
-
-## Hints
-`exercises/hints/ex04.md`
-
-## Public tests
-`exercises/tests/test_ex04.py`
-
-## Instructor / reference tests
-`tests/unit/test_linalg.py`
-
-## Solution
-`exercises/solutions/ex04_matmul.py`
-
-## Short quiz
 1. $[3,4] @ [4,2]$ gives? *([3,2])*
 2. Eigenvalues of $I_n$? *(All 1.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex04.md`
+
+**Solution.** `exercises/solutions/ex04_matmul.py`
+:::
+
+## References
+
 @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex04.py`
+
+**Reference tests.** `tests/unit/test_linalg.py`
+
+**Acceptance criteria**
+
 - [x] Manual, NumPy and PyTorch products agree (tested).
 - [x] PD checks tested on PD and non-PD and non-symmetric inputs.
 - [x] Interactive matrix-multiplication visual.
+:::

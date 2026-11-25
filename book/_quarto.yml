@@ -70,11 +70,24 @@ format:
     theme:
       light: cosmo
       dark: darkly
+    respect-user-color-scheme: true   # follow the reader's OS/browser setting; the toggle still works
+    highlight-style: a11y              # adaptive: accessible light and dark code colours
+    lightbox: auto                     # click any figure to zoom
     toc: true
+    toc-depth: 2
+    number-sections: true
+    number-depth: 2
     code-fold: show
     code-tools: true
-    number-sections: true
+    code-copy: true
+    code-overflow: wrap
+    fig-align: center
+    mermaid:
+      theme: neutral                   # readable on both page themes
     css: styles.css
+
+filters:
+  - filters/theme-figures.lua
 
 execute:
   freeze: auto

@@ -1,5 +1,7 @@
 # Warm-up on an easy benchmark: π0.5 on LIBERO (Module 29b) {#sec-m29b}
 
+<!-- layout: v2 -->
+
 ::: {.callout-important}
 ## This is NOT the winning solution
 The model here is Physical Intelligence's `pi05_libero` checkpoint (base π0.5, fine-tuned on LIBERO), served
@@ -8,27 +10,47 @@ LIBERO. This chapter checks the **model family and the eval loop** on a benchmar
 BEHAVIOR reproduction is blocked by the Windows renderer (C-SIM-006). Label: `BASE_MODEL_WARMUP`.
 :::
 
-## Why this matters for the winning solution
 PiBehavior is π0.5 plus the tricks from Modules 13–23. Before blaming the tricks, the base recipe should work
 somewhere easy. Here it is tested on LIBERO: a single Franka arm on a tabletop, short tasks, MuJoCo rendering.
 That takes about 20 s per episode on a laptop, against about 12 min for one BEHAVIOR episode.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Run a π0.5 policy server and a simulator client and compare against a published number.
 2. Report a success rate with an honest interval (Wilson), not a bare percentage.
 3. Explain why LIBERO is so much easier than BEHAVIOR.
 
-## Prerequisites
-@sec-m09, @sec-m10, @sec-m12, @sec-m27.
+**Before you start:** @sec-m09, @sec-m10, @sec-m12, @sec-m27.
+:::
 
-## Plain-English intuition
+## The idea
+
 Same brain family, much easier job. If it fails here, something in our setup is broken. If it succeeds,
 the problems in BEHAVIOR come from the task or the platform.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 Before blaming a new recipe, check that your oven can bake a plain loaf.
+:::
 
-## Notation dictionary
+![Our LIBERO success rates with 95% Wilson intervals vs openpi's published numbers (REAL).](../figures/libero_results.svg){fig-alt="Interval chart: one row per LIBERO suite with our success rate, its interval and the published rate."}
+
+![One successful episode per suite (REAL).](../figures/libero_filmstrips.png){fig-alt="Four rows of frames of a robot arm completing tabletop tasks."}
+
+## Why LIBERO is easy and BEHAVIOR is hard
+
+| | LIBERO | BEHAVIOR 2025 |
+|---|---|---|
+| robot | one fixed 7-DoF arm | mobile base + torso + two 7-DoF arms |
+| action dim | 7 | 23 |
+| episode length | 220–520 steps | 2,000–13,000+ steps |
+| scene | one tabletop | full multi-room houses |
+| success needed | one goal predicate | every BDDL predicate of a long task |
+| best known result | ~97% success (openpi) | winner: 26% q-score, 11–12% full success (C-METRIC-002) |
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Term | Meaning |
 |---|---|
 | suite | LIBERO task group: spatial, object, goal, 10 (long-horizon) |
@@ -36,12 +58,13 @@ Before blaming a new recipe, check that your oven can bake a plain loaf.
 | replan_steps | actions executed from each predicted chunk before asking again (5) |
 | Wilson interval | 95% interval for a success rate, valid at small n and near 100% |
 
-## Units and tensor shapes
-Inputs: two 224×224 RGB images (third-person and wrist), 8-D state (end-effector pose + gripper), the
+**Units and shapes.** Inputs: two 224×224 RGB images (third-person and wrist), 8-D state (end-effector pose + gripper), the
 instruction text. Output: a chunk of 7-D actions (Δ end-effector pose + gripper). Compare with BEHAVIOR's
 three cameras, 256-D state and 23-D actions over two arms, torso and a mobile base.
+:::
 
-## Step-by-step: the exact commands
+*The exact commands*
+
 ```
 python3 historical/commands/run_libero.py --suite libero_spatial --trials 10
 ```
@@ -49,11 +72,13 @@ This starts `scripts/serve_policy.py --env LIBERO` (openpi `215abfb`) and `examp
 `f78abd6`, MuJoCo through GLX on WSLg). It saves the config, both logs, per-episode results and videos to
 `experiments/results/libero_*`.
 
-## Hand-worked example
+### Worked example
+
 100 successes out of 100 trials does not prove a 100% success rate. The Wilson 95% interval is (0.963, 1.0).
 To tell 98% apart from 96% you need several hundred trials. That is why openpi uses 50 trials × 10 tasks per suite.
 
-## Code implementation
+## In code
+
 ```{python}
 import json, pathlib
 import pandas as pd
@@ -72,64 +97,51 @@ for r in sorted((REPO_ROOT / "experiments/results").glob("libero_*")):
 pd.DataFrame(rows) if rows else print("No LIBERO runs yet.")
 ```
 
-## Mapping to exact source
+### In the authors' code
+
 openpi `scripts/serve_policy.py` (`EnvMode.LIBERO` → `pi05_libero`, `gs://openpi-assets/checkpoints/pi05_libero`),
 `examples/libero/main.py` (max steps per suite, replan every 5 steps, 10 settle steps). PiBehavior keeps
 openpi's serving pattern (`serve_b1k.py`), which is why the two eval loops look alike.
 
-## Figures
-![Our LIBERO success rates with 95% Wilson intervals vs openpi's published numbers (REAL).](../figures/libero_results.svg){fig-alt="Interval chart: one row per LIBERO suite with our success rate, its interval and the published rate."}
+## Pitfalls
 
-![One successful episode per suite (REAL).](../figures/libero_filmstrips.png){fig-alt="Four rows of frames of a robot arm completing tabletop tasks."}
-
-## Why LIBERO is easy and BEHAVIOR is hard
-| | LIBERO | BEHAVIOR 2025 |
-|---|---|---|
-| robot | one fixed 7-DoF arm | mobile base + torso + two 7-DoF arms |
-| action dim | 7 | 23 |
-| episode length | 220–520 steps | 2,000–13,000+ steps |
-| scene | one tabletop | full multi-room houses |
-| success needed | one goal predicate | every BDDL predicate of a long task |
-| best known result | ~97% success (openpi) | winner: 26% q-score, 11–12% full success (C-METRIC-002) |
-
-## Common mistakes
 * Treating LIBERO success as evidence about BEHAVIOR. It only shows the base recipe and the plumbing work.
 * Reporting "100%" from 10 episodes without an interval.
 
-## Debugging
-`client.log` gives each episode's success. `policy_server.log` shows the server side. EGL fails under WSL. Use
+**Debugging.** `client.log` gives each episode's success. `policy_server.log` shows the server side. EGL fails under WSL. Use
 `MUJOCO_GL=glx` with WSLg's X server (the launcher does this).
 
-## Checks for understanding
+## Practice
+
+**Starter.** Run one suite with `--trials 1` and look at the videos.
+
+**Progressive.** Run `libero_10` with 50 trials and compare with 92.4%.
+
+**Challenge.** Change `replan_steps` from 5 to 10 or 20 (an "execute more of each chunk" ablation) and measure the effect. Compare with PiBehavior's 26-of-30 execution (@sec-m23).
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why can't PiBehavior's checkpoint be evaluated on LIBERO? *(Different robot, action space and inputs.)*
 2. What does a 10-trial 100% result rule out, and what does it not? *(It rules out a broken setup. It cannot separate 96% from 99%.)*
 
-## Starter exercise
-Run one suite with `--trials 1` and look at the videos.
+**Quick quiz**
 
-## Progressive exercise
-Run `libero_10` with 50 trials and compare with 92.4%.
-
-## Challenge exercise
-Change `replan_steps` from 5 to 10 or 20 (an "execute more of each chunk" ablation) and measure the effect. Compare with PiBehavior's 26-of-30 execution (@sec-m23).
-
-## Hints
-`examples/libero/main.py --help`.
-
-## Public tests
-`tests/unit/test_wilson.py`.
-
-## Instructor / reference tests
-Data-driven: the table above must list every LIBERO run folder.
-
-## Solution
-Commands above.
-
-## Short quiz
 1. Which component is shared between this chapter and the BEHAVIOR rollouts? *(The π0.5 architecture and openpi's websocket serving.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `examples/libero/main.py --help`.
+:::
+
+## References
+
 @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `tests/unit/test_wilson.py`.
+
+**Reference tests.** Data-driven: the table above must list every LIBERO run folder.
+
+**Acceptance criteria**
+
 - Every suite reported with n, successes, Wilson 95% interval and the published reference, from run folders only.
+:::

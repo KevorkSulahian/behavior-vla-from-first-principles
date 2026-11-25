@@ -1,5 +1,7 @@
 # PiBehavior-lite: one addition per run (Phase 2, Part B) {#sec-m38}
 
+<!-- layout: v2 -->
+
 ::: {.callout-important}
 ## Ported mechanisms, not the authors' runs
 PiBehavior's additions were trained on π0.5 (3B) with BEHAVIOR data. Fine-tuning π0.5 needs more than 22.5 GB,
@@ -8,26 +10,31 @@ mechanism does in this setting. They do not show how much it helped the winning 
 The runs are class exercises.
 :::
 
-## Why this matters for the winning solution
 The paper lists about ten additions and says there was no budget to ablate them (§1.4, §9.3). The toy
 versions of Modules 13–23 show the mechanics. This chapter puts them on a real (small) VLA, on real robot data,
 in a closed loop.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Map each PiBehavior addition to the exact place in a VLA where it acts (noise, prompt, loss, sampler, executor).
 2. Run a one-variable ablation and read it as a paired comparison against the same baseline (A3).
 3. Implement at least one of the challenge additions from its specification.
 
-## Prerequisites
-@sec-m37, plus the mechanism chapters linked in the table.
+**Before you start:** @sec-m37, plus the mechanism chapters linked in the table.
+:::
 
-## Plain-English intuition
+## The idea
+
 Take one working recipe (SmolVLA on LIBERO). Change one ingredient. Bake again. Compare with the same tasters.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A/B testing, with the same oven and the same tasters for every variant.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Run | Addition | PiBehavior mechanism chapter | Acts on | Status here |
 |---|---|---|---|---|
 | B0 | baseline (= A3) | – | – | reference |
@@ -41,11 +48,12 @@ A/B testing, with the same oven and the same tasters for every variant.
 | B8 | action compression 26→20 | @sec-m23 | executor (infer) | **implemented** |
 | B9 | gripper correction rule | @sec-m16 | executor (infer) | challenge |
 
-## Units and tensor shapes
-SmolVLA: chunk 50 × 7 real action dims (padded to 32). B1's matrix: 350 × 350 (50 time steps × 7 dims,
+**Units and shapes.** SmolVLA: chunk 50 × 7 real action dims (padded to 32). B1's matrix: 350 × 350 (50 time steps × 7 dims,
 time-major), built from 20,000 real chunks.
+:::
 
-## Step-by-step: the exact commands
+*The exact commands*
+
 ```bash
 envs/lerobot/.venv/bin/python experiments/lerobot/prepare_assets.py   # B1 matrix + B2 id map (CPU, ~10 s)
 python3 experiments/lerobot/run.py B1    # correlated noise
@@ -54,13 +62,15 @@ python3 experiments/lerobot/run.py B5    # multi-sample K=8
 python3 experiments/lerobot/run.py B8 --from-run experiments/results/phase2/A3_<stamp>   # eval-only
 ```
 
-## Hand-worked example
+### Worked example
+
 **B5's cost.** With a frozen VLM the prefix pass dominates. One prefix plus K=8 expert passes costs much less than
 8 full forwards. The implementation reuses SmolVLA's own KV-cache path. With K=1 it reproduces the stock loss to
 2.7e-5 in float32 (`experiments/lerobot/check_multisample.py`). In bfloat16 the two mathematically equal paths
 differ by up to 0.17 per entry, from rounding alone, which is a useful lesson about mixed precision.
 
-## Code implementation
+## In code
+
 `experiments/lerobot/variants.py`. The pure maths is unit-tested in `tests/unit/test_lerobot_variants.py`:
 chunk sampling never crosses episodes, the correlation is time-major, the shrunk Cholesky reconstructs, the noise
 has the target covariance, and compression preserves displacement.
@@ -73,15 +83,16 @@ display(b[["run", "title", "suite", "successes", "episodes", "success", "ci95_lo
         else "No Part B runs yet.")
 ```
 
-## Mapping to exact PiBehavior source
+![LIBERO action-chunk correlation used by B1 (REAL, 350 × 350 time-major).](../figures/libero_chunk_correlation.svg){fig-alt="Heatmap with diagonal banding: each action dimension is strongly correlated with itself at nearby time steps; the correlation fades within about one to two seconds."}
+
+### In the authors' code
+
 B1 ↔ `pi_behavior.py` correlated noise + `norm_stats.json action_correlation_cholesky` (β = 0.5); B2 ↔
 `task_embeddings` in `embed_prefix`; B5 ↔ `num_flow_samples` in `compute_detailed_loss`; B8 ↔
 `eval_b1k_wrapper.py` (actions_to_execute = 26, execute_in_n_steps = 20). See `research/traceability.csv`.
 
-## Interactive visual
-![LIBERO action-chunk correlation used by B1 (REAL, 350 × 350 time-major).](../figures/libero_chunk_correlation.svg){fig-alt="Heatmap with diagonal banding: each action dimension is strongly correlated with itself at nearby time steps; the correlation fades within about one to two seconds."}
-
 ## Challenge specifications (implement, then add to `RUNS` in run.py)
+
 * **B3 stage head**: equal-time stage labels (`behavior_course.system2.tracker.stage_label`, 5 stages), a linear head on
   the mean-pooled VLM prefix output, cross-entropy added to the loss with weight 0.1, `StageTracker` at eval time.
   Acceptance: training stage accuracy > 60% on held-out episodes; tracker traces plotted for 5 episodes.
@@ -94,43 +105,46 @@ B1 ↔ `pi_behavior.py` correlated noise + `norm_stats.json action_correlation_c
 * **B9 gripper rule**: reopen the gripper when it is closed and no grasp-relevant object is near. Acceptance: count of rule
   firings per episode and the success change.
 
-## Common mistakes
+## Pitfalls
+
 * Changing the noise at training time but not at inference time (B1 must be applied in both, and the launcher does this).
 * Reading a 2-point difference at n = 100 as an effect. Look at the intervals.
 
-## Debugging
-Every patch prints a `[variants] ...` line in `train.log`. If it is missing, the patch was not applied.
+**Debugging.** Every patch prints a `[variants] ...` line in `train.log`. If it is missing, the patch was not applied.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `python3 experiments/lerobot/run.py B1 --smoke`.
+
+**Progressive.** Run B1, B2, B5 and B8 and fill the table.
+
+**Challenge.** Implement B3 or B7 from the specifications above.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why must B2's id mapping be identical at train and eval time?
 2. Why is B5 cheap only when the VLM is frozen? *(Otherwise every draw also back-propagates through the VLM.)*
 
-## Starter exercise
-`python3 experiments/lerobot/run.py B1 --smoke`.
+**Quick quiz**
 
-## Progressive exercise
-Run B1, B2, B5 and B8 and fill the table.
-
-## Challenge exercise
-Implement B3 or B7 from the specifications above.
-
-## Hints
-Start from `patch_multisample` in `variants.py`. It shows how to reuse the prefix KV cache.
-
-## Public tests
-`tests/unit/test_lerobot_variants.py`.
-
-## Instructor / reference tests
-`experiments/lerobot/check_multisample.py` (K=1 equivalence, float32).
-
-## Solution
-B1/B2/B5/B8: `variants.py`. Challenges: open.
-
-## Short quiz
 1. Which additions need retraining? *(B1–B6.)* Which are inference-only? *(B7–B9; B1 also applies at inference.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** Start from `patch_multisample` in `variants.py`. It shows how to reuse the prefix KV cache.
+
+**Solution.** B1/B2/B5/B8: `variants.py`. Challenges: open.
+:::
+
+## References
+
 @larchenko2025behavior; @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `tests/unit/test_lerobot_variants.py`.
+
+**Reference tests.** `experiments/lerobot/check_multisample.py` (K=1 equivalence, float32).
+
+**Acceptance criteria**
+
 - Every Part B run compared with A3 on the same suites and trials, with intervals.
+:::

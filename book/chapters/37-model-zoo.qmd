@@ -1,5 +1,13 @@
 # Model zoo: ACT, Diffusion Policy, SmolVLA and π0.5 on LIBERO (Phase 2, Part A) {#sec-m37}
 
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 ::: {.callout-note}
 ## Class exercise: you run these
 This chapter provides the code, the exact commands and the analysis. The training runs are done in class
@@ -7,20 +15,22 @@ This chapter provides the code, the exact commands and the analysis. The trainin
 already measured (@sec-m29b). Labels: `BASELINE_MODEL`.
 :::
 
-## Why this matters for the winning solution
 PiBehavior sits at the end of a lineage: **behaviour cloning → action chunking (ACT) → generative action heads
 (Diffusion Policy, flow matching) → VLAs (π0, SmolVLA) → π0.5 → PiBehavior**. Training one model from each step on
 the same data shows what each step added.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Train and evaluate four policy families on one benchmark with one protocol.
 2. Explain, for each family, what it is trained to predict and what it cannot represent.
 3. Read results as intervals, not single numbers.
 
-## Prerequisites
-@sec-m03 (imitation learning), @sec-m10 (flow matching), @sec-m12 (action chunks), @sec-m29b (LIBERO).
+**Before you start:** @sec-m03 (imitation learning), @sec-m10 (flow matching), @sec-m12 (action chunks), @sec-m29b (LIBERO).
+:::
 
-## Plain-English intuition
+## The idea
+
 * **ACT**: "look at the cameras, output the next 100 moves." No language, so it learns the *average* of all 40 tasks.
 * **Diffusion Policy**: "start from noise and clean it into a move sequence." It can represent several valid ways to
   do something, but it has no language either.
@@ -28,11 +38,14 @@ the same data shows what each step added.
   moves."
 * **π0.5**: the same idea, 7× bigger, trained on far more robot data.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A copy-typist (ACT), a sketch artist refining a rough draft (diffusion), and an assistant who reads your note
 before acting (VLA).
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Model | Trained to predict | Loss | Conditioning | Params |
 |---|---|---|---|---|
 | ACT | action chunk $a_{t:t+99}$ | L1 + KL (CVAE) | images, state | ~80M |
@@ -40,11 +53,12 @@ before acting (VLA).
 | SmolVLA | velocity $u = \epsilon - a$ | flow-matching MSE | images, state, **text** | 450M (100M trained) |
 | π0.5 | velocity $u$ (+ discrete tokens) | flow matching (+ FAST) | images, state, text | ~3B |
 
-## Units and tensor shapes
-LIBERO: two 256×256 cameras, state 8 (EE pose + gripper), action 7 (Δ EE pose + gripper), 10 fps in the dataset,
+**Units and shapes.** LIBERO: two 256×256 cameras, state 8 (EE pose + gripper), action 7 (Δ EE pose + gripper), 10 fps in the dataset,
 20 Hz control in simulation. 1,693 demos, 273,465 frames, 40 tasks.
+:::
 
-## Step-by-step: the exact commands
+*The exact commands*
+
 ```bash
 python3 experiments/lerobot/run.py --list          # registry of every Phase 2 run
 python3 experiments/lerobot/run.py A3 --dry-run    # exact lerobot-train / lerobot-eval commands
@@ -53,7 +67,8 @@ python3 experiments/lerobot/run.py A2              # Diffusion Policy
 python3 experiments/lerobot/run.py A3              # SmolVLA  (also serves as B0 and C1)
 ```
 
-## Hand-worked example
+### Worked example
+
 40 tasks share very similar first frames (same tabletops). A language-free policy that sees the "bowl on plate" scene
 cannot tell "put the bowl on the plate" from "put the bowl in the drawer". At best it picks the more common
 demonstration. Expect ACT and Diffusion Policy to do well on tasks whose *scene* identifies the task and badly
@@ -61,7 +76,8 @@ where only the *instruction* does. **LIBERO-Goal** is built exactly this way: on
 In LIBERO-Spatial and LIBERO-Object the scene layout largely identifies the task. So the reduced protocol
 (spatial + object) flatters language-free policies. Add `--suites libero_goal` to see the gap.
 
-## Code implementation
+## In code
+
 ```{python}
 from behavior_course.metrics.phase2 import phase2_table
 df = phase2_table()
@@ -71,11 +87,6 @@ display(zoo[["run", "title", "suite", "successes", "episodes", "success", "ci95_
 ```
 Reference already measured: π0.5 (openpi `pi05_libero`), 10 trials/task: spatial 99/100, object 97/100, goal 98/100, libero_10 90/100. That is 384/400 = 96.0% vs 96.85% published (@sec-m29b).
 
-## Mapping to exact source
-LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `pi05_libero`. The launcher is
-`experiments/lerobot/run.py`; nothing in LeRobot is modified for Part A.
-
-## Interactive visual
 ```{python}
 #| fig-cap: "Success per model and suite with 95% Wilson intervals (REAL, from your runs)."
 #| fig-alt: "Dot-and-interval chart of success rate per model, one colour per suite."
@@ -89,47 +100,55 @@ if len(zoo):
     f.update_layout(height=320, xaxis=dict(range=[0, 1], title="success rate")); display(f)
 ```
 
-## Common mistakes
+### In the authors' code
+
+LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `pi05_libero`. The launcher is
+`experiments/lerobot/run.py`; nothing in LeRobot is modified for Part A.
+
+## Pitfalls
+
 * Comparing a 10k-step ACT with a released 30k-step π0.5 as if the budgets were equal.
 * Forgetting that ACT/Diffusion here have **no language input**, so their failures are partly a conditioning failure.
 * Comparing numbers evaluated with different **actions executed per prediction**. Every run here uses
   `n_action_steps=10` (recorded in `run.json`). LeRobot's default executes all 50 open-loop, and the released
   `HuggingFaceVLA/smolvla_libero` used 1. Published SmolVLA LIBERO results move by several points with this setting alone.
 
-## Debugging
-`train.log` (loss every 50 steps) and `eval_<suite>.log`. If eval crashes with an EGL error, keep the default
+**Debugging.** `train.log` (loss every 50 steps) and `eval_<suite>.log`. If eval crashes with an EGL error, keep the default
 `MUJOCO_GL=glx` under WSLg.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Run `A3 --smoke` and read `run.json`.
+
+**Progressive.** Run A1–A3 with the reduced protocol and fill the table.
+
+**Challenge.** Give ACT a task-id input (one-hot appended to the state) and re-run A1. How much of the gap was language/identity?
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why should ACT do far worse on LIBERO-Goal than on LIBERO-Object as a single multi-task policy?
 2. What can Diffusion Policy represent that an L1-regressed chunk cannot? *(Multimodal action distributions.)*
 
-## Starter exercise
-Run `A3 --smoke` and read `run.json`.
+**Quick quiz**
 
-## Progressive exercise
-Run A1–A3 with the reduced protocol and fill the table.
-
-## Challenge exercise
-Give ACT a task-id input (one-hot appended to the state) and re-run A1. How much of the gap was language/identity?
-
-## Hints
-`python3 experiments/lerobot/run.py A1 --dry-run`.
-
-## Public tests
-`tests/unit/test_phase2_table.py`.
-
-## Instructor / reference tests
-The table must list every non-smoke run folder.
-
-## Solution
-Commands above. Expected pattern, not a promised result: π0.5 > SmolVLA on every suite; ACT/Diffusion close to SmolVLA on object, far below it on goal.
-
-## Short quiz
 1. Which of the four models are trained with a *generative* objective? *(Diffusion Policy, SmolVLA, π0.5.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `python3 experiments/lerobot/run.py A1 --dry-run`.
+
+**Solution.** Commands above. Expected pattern, not a promised result: π0.5 > SmolVLA on every suite; ACT/Diffusion close to SmolVLA on object, far below it on goal.
+:::
+
+## References
+
 @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `tests/unit/test_phase2_table.py`.
+
+**Reference tests.** The table must list every non-smoke run folder.
+
+**Acceptance criteria**
+
 - Every Part A run reported with n, successes and Wilson interval, from run folders only.
+:::

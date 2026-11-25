@@ -1,33 +1,41 @@
 # Official baselines and referenced models {#sec-m30}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 A score means little without a reference. The organisers shipped baselines with **verified R1Pro adapters**.
 Other VLAs mentioned in the video are *architectural* references, not drop-in R1Pro controllers.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. List the official 2025 baselines from source, not from memory.
 2. Define an `EmbodimentAdapter` contract and test it.
 3. Separate "has an official adapter" from "could in principle be adapted".
 
-## Prerequisites
-@sec-m01, @sec-m27.
+**Before you start:** @sec-m01, @sec-m27.
+:::
 
-## Plain-English intuition
+## The idea
+
 A great driver trained on a left-hand-drive car still needs the pedals mapped before they can drive yours.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 Plug adapters: the electricity is fine, but the pins have to match.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Term | Meaning |
 |---|---|
 | EmbodimentAdapter | the contract mapping a model's I/O to R1Pro's observation and action spaces |
 | official baseline | listed in `b1k-baselines/tutorials` at the pinned commit |
 
-## Units and tensor shapes
-R1Pro contract: 3 RGB cameras, a 256-D proprio vector (23-D state extracted), a 23-D action at 30 Hz, absolute gripper commands in [−1, 1].
+**Units and shapes.** R1Pro contract: 3 RGB cameras, a 256-D proprio vector (23-D state extracted), a 23-D action at 30 Hz, absolute gripper commands in [−1, 1].
+:::
 
-## Step-by-step: what the source says
+*What the source says*
+
 `BEHAVIOR-1K/docs/challenge/baselines.md` includes three tutorials from `StanfordVL/b1k-baselines@59cee351`:
 
 | Family | Methods | Notes from tutorial |
@@ -42,10 +50,12 @@ The deep-research report's list ("ACT, Diffusion Policy, BC-RNN, WB-VIMA, OpenVL
 Referenced architectures (π0.5, SmolVLA, GR00T, DOT, RTC) have **no** official R1Pro adapter in the pinned sources.
 Any run of them is an [OPTIONAL_EXTENSION]{.claim} and must pass the adapter contract first.
 
-## Hand-worked example
+### Worked example
+
 A model trained on a 7-DoF single arm (e.g. LIBERO) emits 7 joint deltas + 1 gripper. Mapping it to R1Pro needs at least: 2 arms (15 dims), a base (3), a torso (4), gripper semantics (open = +1?), a camera order, and normalisation stats. That is 8 → 23 dims, so this is **not** a drop-in.
 
-## Code implementation
+## In code
+
 ```{python}
 from dataclasses import dataclass
 @dataclass(frozen=True)
@@ -61,10 +71,6 @@ LIBERO_LIKE = EmbodimentAdapter(("agentview", "wrist"), (224, 224), 8, 7, 20, 10
 print("mismatched fields:", LIBERO_LIKE.check_against(PIBEHAVIOR))
 ```
 
-## Mapping to exact PiBehavior source
-The PiBehavior adapter fields come from `process_obs`, `extract_state_from_proprio`, the delta mask, and `B1KWrapperConfig` (claims C-ENV-001…003, C-ACT-001, C-INP-001).
-
-## Interactive visual
 ```{mermaid}
 %%| fig-cap: "Which models can control R1Pro today (pinned sources)."
 flowchart TB
@@ -75,45 +81,52 @@ flowchart TB
   F[No adapter: SmolVLA, GR00T, DOT, RTC] -.adapter contract required.-> G[OPTIONAL_EXTENSION]
 ```
 
-## Common mistakes
+### In the authors' code
+
+The PiBehavior adapter fields come from `process_obs`, `extract_state_from_proprio`, the delta mask, and `B1KWrapperConfig` (claims C-ENV-001…003, C-ACT-001, C-INP-001).
+
+## Pitfalls
+
 * Assuming a checkpoint for another robot "just works".
 * Comparing a self-evaluated public score with the leaderboard's private score.
 
-## Debugging
-Run the contract check before any rollout. Any mismatched field blocks the run.
+**Debugging.** Run the contract check before any rollout. Any mismatched field blocks the run.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Fill an `EmbodimentAdapter` for the official π0 baseline from its tutorial.
+
+**Progressive.** Write a contract test that fails on gripper sign inversion.
+
+**Challenge.** Run the official WB-VIMA radio checkpoint (Google Drive) through `eval.py` and compare with PiBehavior on the same instances. Tracked as OPTIONAL in STATUS.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Name the five IL_LIB methods.
 2. Which baseline shares the winners' openpi fork?
 
-## Starter exercise
-Fill an `EmbodimentAdapter` for the official π0 baseline from its tutorial.
+**Quick quiz**
 
-## Progressive exercise
-Write a contract test that fails on gripper sign inversion.
-
-## Challenge exercise
-Run the official WB-VIMA radio checkpoint (Google Drive) through `eval.py` and compare with PiBehavior on the same instances. Tracked as OPTIONAL in STATUS.
-
-## Hints
-Look at each tutorial's "Evaluation" section for the server command.
-
-## Public tests
-(Adapter contract test above, executed when the book renders.)
-
-## Instructor / reference tests
-`tests/regression/test_r1pro_contract.py`
-
-## Solution
-See the code cell above.
-
-## Short quiz
 1. Is OpenVLA-OFT an official baseline? *(Yes.)* 2. Is GR00T? *(No adapter in pinned sources.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** Look at each tutorial's "Evaluation" section for the server command.
+
+**Solution.** See the code cell above.
+:::
+
+## References
+
 @behavior1k; @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** (Adapter contract test above, executed when the book renders.)
+
+**Reference tests.** `tests/regression/test_r1pro_contract.py`
+
+**Acceptance criteria**
+
 - [x] Official list verified from pinned source (commit recorded).
 - [x] Adapter contract with a failing example.
 - [ ] Baseline rollouts: OPTIONAL (see STATUS).
+:::

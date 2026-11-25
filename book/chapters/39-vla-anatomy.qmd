@@ -1,33 +1,40 @@
 # VLA anatomy: which part should learn? (Phase 2, Part C) {#sec-m39}
 
+<!-- layout: v2 -->
+
 ::: {.callout-note}
 ## Class exercise
 The code, commands and probes are provided. You run the trainings in class. Label: `VLA_ANATOMY`.
 :::
 
-## Why this matters for the winning solution
 A VLA has three parts with different origins. The **vision encoder** (eyes) was trained on web images. The
 **language model** (reasoning) was trained on web text and images. The **action expert** (hands) starts almost from
 scratch on robot data. PiBehavior trains all of π0.5 but protects the VLM from the action loss (knowledge insulation,
 @sec-m15, @sec-m20). Which part *needs* to change for a robot task is the most practical question in physical AI.
 It decides compute, data needs and how much web knowledge survives fine-tuning.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Train the same VLA with different parts frozen and compare success, speed and memory.
 2. Measure *what each part knows* with linear probes, before and after fine-tuning.
 3. Decide, with evidence, whether a VLM can be trained for robotics without an action head.
 
-## Prerequisites
-@sec-m08, @sec-m09, @sec-m15, @sec-m37.
+**Before you start:** @sec-m08, @sec-m09, @sec-m15, @sec-m37.
+:::
 
-## Plain-English intuition
+## The idea
+
 If the robot fails, is it because it cannot *see* the right things, cannot *understand* the instruction, or cannot
 *move* well? Freeze two parts, train one, and see which change helps.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 Learning to drive: new glasses (vision), a better map (language), or practice with the pedals (action)?
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Run | Vision encoder | Language model | Action expert | Trainable params | Question |
 |---|---|---|---|---|---|
 | C1 (= A3) | frozen | frozen | trained | ~100M (expert 98.2 + proj 1.6) | Is a generic VLM already enough? |
@@ -40,11 +47,12 @@ Learning to drive: new glasses (vision), a better map (language), or practice wi
 (Block sizes measured on `lerobot/smolvla_base`: vision 86.4M, connector 11.8M, LM 251.9M (16 layers kept),
 action expert 98.2M, projections 1.6M. `train_variant.py` prints the exact trainable split at start-up. Report that.)
 
-## Units and tensor shapes
-Probe features: vision 960-D (connector output, mean over patches), prefix 960-D (VLM output), expert 720-D.
+**Units and shapes.** Probe features: vision 960-D (connector output, mean over patches), prefix 960-D (VLM output), expert 720-D.
 Targets: EE position (3, R²), commanded gripper close/open (binary, from the sign of action[6]; LIBERO's finger-position state is one-signed), task (40 classes), progress (scalar, R²).
+:::
 
-## Step-by-step: the exact commands
+*The exact commands*
+
 Every SmolVLA run (A3, B*, C*) uses **batch 16**. That is the largest size at which full fine-tuning (C4) fits on 16 GB. C2 at
 batch 32 ran out of memory because back-propagating through the 512 px vision encoder is expensive. Equal batch keeps the comparison fair.
 ```bash
@@ -57,13 +65,15 @@ envs/lerobot/.venv/bin/python experiments/lerobot/probe_features.py --policy ler
 envs/lerobot/.venv/bin/python experiments/lerobot/probe_features.py --policy experiments/results/phase2/C4_<stamp>/train/checkpoints/last/pretrained_model
 ```
 
-## Hand-worked example
+### Worked example
+
 A linear probe asks: *is this information linearly readable from these features?* Suppose the commanded-gripper
 probe on frozen vision features scores 95%. Then the eyes already see the gripper, and training them (C2) cannot help
 there. Suppose progress R² is near 0 on vision features but 0.6 on prefix features after C3. Then the language
 model learned a sense of "how far along am I", which is exactly what PiBehavior's stage head asks for (@sec-m14).
 
-## Code implementation
+## In code
+
 ```{python}
 import json
 import pandas as pd
@@ -80,15 +90,16 @@ for p in sorted((REPO_ROOT / "experiments/results/phase2").glob("*/probes.json")
 display(pd.DataFrame(rows) if rows else "No probe results yet.")
 ```
 
-## Mapping to exact source
+![Which blocks each anatomy run trains (SCHEMATIC).](../figures/vla_anatomy_runs.svg){fig-alt="Grid of five runs by three blocks (vision, language model, action expert); filled cells are trainable, hollow cells frozen."}
+
+### In the authors' code
+
 SmolVLA `smolvlm_with_expert.py::set_requires_grad` (`freeze_vision_encoder`, `train_expert_only`);
 `experiments/lerobot/train_variant.py::patch_vision_only` (C2); `probe_features.py`. In PiBehavior: π0.5 trains
 the VLM but blocks action-loss gradients into it (@sec-m15). Its FAST loss is what trains the VLM (@sec-m20).
 
-## Interactive visual
-![Which blocks each anatomy run trains (SCHEMATIC).](../figures/vla_anatomy_runs.svg){fig-alt="Grid of five runs by three blocks (vision, language model, action expert); filled cells are trainable, hollow cells frozen."}
-
 ## C6: training the VLM without the action head
+
 This is the question you asked for, as an exercise. **Stage 1:** unfreeze the VLM and train it only on auxiliary
 targets that need no action expert. Use FAST action tokens as text (as π0-FAST / PiBehavior's FAST loss do), stage
 labels, or next-frame features. **Stage 2:** freeze it and train only the action expert (C1 recipe). Compare
@@ -96,45 +107,48 @@ with C1 (never adapted) and C3 (adapted *with* the action loss). If C6 ≈ C3, t
 teach the VLM. This is the idea behind knowledge insulation (@sec-m15) and behind training VLMs on
 embodied-reasoning data.
 
-## Common mistakes
+## Pitfalls
+
 * Probing on frames from episodes that were also used to fit the probe (the script splits by episode).
 * Reading a frozen-vision win as "vision doesn't matter". It only means the generic features already contain what this
   task needs.
 
-## Debugging
-Check the `[train_variant] params(total, trainable)` line. If C2 shows 0 trainable vision parameters, the patch did not load.
+**Debugging.** Check the `[train_variant] params(total, trainable)` line. If C2 shows 0 trainable vision parameters, the patch did not load.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Run the probes on `lerobot/smolvla_base` (no robot fine-tuning) and predict which depth knows the gripper state.
+
+**Progressive.** Run C2–C4, then the probes on each checkpoint. Plot probe score against depth for each run.
+
+**Challenge.** Implement C6 with the FAST tokenizer as the stage-1 target.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does C5 need more data and steps than C1 to be fair?
 2. Why is the expert probed at flow time t = 1? *(Its input is pure noise, so whatever it encodes comes from the
    context it reads from the VLM.)*
 
-## Starter exercise
-Run the probes on `lerobot/smolvla_base` (no robot fine-tuning) and predict which depth knows the gripper state.
+**Quick quiz**
 
-## Progressive exercise
-Run C2–C4, then the probes on each checkpoint. Plot probe score against depth for each run.
-
-## Challenge exercise
-Implement C6 with the FAST tokenizer as the stage-1 target.
-
-## Hints
-`probe_features.py --n 500` gives a quick (noisier) answer.
-
-## Public tests
-`tests/unit/test_phase2_table.py`.
-
-## Instructor / reference tests
-`train.log` must show the expected trainable-parameter split for each C run.
-
-## Solution
-Open by design. The point is the evidence you collect.
-
-## Short quiz
 1. Which run tests the value of internet pre-training? *(C5.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `probe_features.py --n 500` gives a quick (noisier) answer.
+
+**Solution.** Open by design. The point is the evidence you collect.
+:::
+
+## References
+
 @solution_code.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `tests/unit/test_phase2_table.py`.
+
+**Reference tests.** `train.log` must show the expected trainable-parameter split for each C run.
+
+**Acceptance criteria**
+
 - Every C run has success with intervals, the trainable-parameter split and probe scores at three depths.
+:::

@@ -1,42 +1,56 @@
 # OmniGibson / Isaac Sim smoke test {#sec-m25}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 Every reported number comes from closed-loop simulation. Before the policy is involved, the simulator has to
 load a task scene, spawn R1Pro, render three cameras, and accept 23-D actions.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Run the nine smoke milestones with the **official** `Evaluator`.
 2. Record startup time, FPS, RAM and VRAM.
 3. Understand why the simulator runs natively on Windows on this machine.
 
-## Prerequisites
-@sec-m01, @sec-m24.
+**Before you start:** @sec-m01, @sec-m24.
+:::
 
-## Plain-English intuition
+## The idea
+
 Turn on the game, load the level, move the character one step, take a screenshot, quit cleanly.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A pre-flight check: each instrument is checked separately before take-off.
+:::
 
-## Notation dictionary
+![Training demo vs our simulator on make_microwave_popcorn. At step 0 the simulator renders the kitchen normally. Later, the scene geometry is often missing (sky shows through) while the robot itself still renders. See the render-dropout figure. (REAL)](../figures/train_vs_sim_cameras.png){fig-alt="Two rows of three images: a training kitchen view, our simulator's view of a similar kitchen, and its wrist views."}
+
+![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Term | Meaning |
 |---|---|
 | RTX renderer | Isaac Sim's ray-traced renderer. It needs NVIDIA Vulkan |
 | ICD | Vulkan driver manifest |
 | split execution | simulator and policy in different processes or OSes, talking over a websocket |
 
-## Units and tensor shapes
-Default wrapper `RGBLowResWrapper`: RGB 224×224 per camera. Proprio is 256-D. Action is 23-D at 30 Hz.
+**Units and shapes.** Default wrapper `RGBLowResWrapper`: RGB 224×224 per camera. Proprio is 256-D. Action is 23-D at 30 Hz.
+:::
 
-## Step-by-step: what happened on this machine
+*What happened on this machine*
+
 1. **WSL2 attempt** (`simulator/smoke/sim_smoke_popcorn.log`): import OK, then `gpu.foundation: No device could be created`, a missing `libGLU.so.1`, a PhysX CUDA-context error, and a segfault. WSL2 has no NVIDIA Vulkan ICD (only Mesa ICDs exist), so the RTX renderer cannot start. CUDA itself works, as the JAX policy shows [VERIFIED_PRIMARY_DOC · C-SIM-004]{.claim}.
 2. **Resolution:** the BEHAVIOR docs list Windows 10+ as supported. The simulator env was built natively on Windows (`simulator/windows/setup_windows_sim.ps1`, mirroring `setup.ps1` with the same time-pinned resolution). The policy server stays in WSL2. Both share the RTX 4090 Laptop.
 3. The smoke results below are read from `simulator/smoke/out/*/sim_smoke.json` when present.
 
-## Hand-worked example
+### Worked example
+
 Budget: popcorn timeout = 2 × 3237.8 average demo steps = 6475 steps. At 15 FPS that's 7.2 minutes of simulation, plus scene loading (the official benchmark quotes 150–300 s).
 
-## Code implementation
+## In code
+
 ```{python}
 import json
 from behavior_course.data.provenance import REPO_ROOT
@@ -47,10 +61,6 @@ for f in found:
 if not found: print("No completed smoke run recorded yet (see STATUS.md).")
 ```
 
-## Mapping to exact PiBehavior source
-The simulator side is entirely BEHAVIOR's: `omnigibson/learning/eval.py` (`Evaluator`, `_preprocess_obs` adds `task_id` and `cam_rel_poses`) and `configs/base_config.yaml` (`RGBLowResWrapper`, `headless: true`).
-
-## Interactive visual
 ```{python}
 #| fig-cap: "Rendered policy cameras from the smoke run (REAL simulator output, if recorded)."
 #| fig-alt: "Three camera images from the R1Pro head and wrist cameras in the task scene."
@@ -60,51 +70,51 @@ for p in pngs[:3]: display(Image(filename=str(p), width=224))
 if not pngs: print("no frames recorded yet")
 ```
 
-<!-- figs_extra -->
-## Figures
+### In the authors' code
 
-![Training demo vs our simulator on make_microwave_popcorn. At step 0 the simulator renders the kitchen normally. Later, the scene geometry is often missing (sky shows through) while the robot itself still renders. See the render-dropout figure. (REAL)](../figures/train_vs_sim_cameras.png){fig-alt="Two rows of three images: a training kitchen view, our simulator's view of a similar kitchen, and its wrist views."}
+The simulator side is entirely BEHAVIOR's: `omnigibson/learning/eval.py` (`Evaluator`, `_preprocess_obs` adds `task_id` and `cam_rel_poses`) and `configs/base_config.yaml` (`RGBLowResWrapper`, `headless: true`).
 
-![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+## Pitfalls
 
-## Common mistakes
 * Assuming CUDA working means rendering works. They are different driver stacks.
 * Installing Mesa or GL packages with sudo to "fix" WSL rendering. That adds no NVIDIA Vulkan driver.
 
-## Debugging
-Read the first `[Error]` line of the Kit log, not the final segfault.
+**Debugging.** Read the first `[Error]` line of the Kit log, not the final segfault.
 
-## Checks for understanding
+## Practice
+
+**Starter.** Run `sim_smoke.py` for `turning_on_radio`.
+
+**Progressive.** Compare FPS with `DefaultWrapper` (720p + depth + segmentation) and `RGBLowResWrapper`.
+
+**Challenge.** Measure VRAM with the simulator and policy server running together.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why can JAX use the GPU in WSL2 while Isaac Sim cannot?
 2. What does split execution cost? *(Websocket round-trips, which are small next to 0.2 s inference.)*
 
-## Starter exercise
-Run `sim_smoke.py` for `turning_on_radio`.
+**Quick quiz**
 
-## Progressive exercise
-Compare FPS with `DefaultWrapper` (720p + depth + segmentation) and `RGBLowResWrapper`.
-
-## Challenge exercise
-Measure VRAM with the simulator and policy server running together.
-
-## Hints
-Override the wrapper with `env_wrapper._target_=omnigibson.learning.wrappers.DefaultWrapper`.
-
-## Public tests
-`sim_smoke.json` milestones 1–9 all `ok`.
-
-## Instructor / reference tests
-`simulator/smoke/sim_smoke.py`
-
-## Solution
-Commands in this chapter.
-
-## Short quiz
 1. Which renderer requirement fails on WSL2? *(NVIDIA Vulkan with ray tracing.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** Override the wrapper with `env_wrapper._target_=omnigibson.learning.wrappers.DefaultWrapper`.
+
+**Solution.** Commands in this chapter.
+:::
+
+## References
+
 @behavior1k.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `sim_smoke.json` milestones 1–9 all `ok`.
+
+**Reference tests.** `simulator/smoke/sim_smoke.py`
+
+**Acceptance criteria**
+
 - [x] WSL2 failure diagnosed and documented.
 - [ ] Gate D simulator part: see the table above (filled from saved runs only).
+:::

@@ -1,32 +1,45 @@
 # Research reproducibility {#sec-m00}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 The same solution is described in three places: a spoken video, a technical report, and a code repository. They
 **do not fully agree**. Fifteen disagreements are already logged (`research/contradictions.md`). For example, the
 paper says the noise covariance is 690×690, and the code builds a 960×960 matrix
 [CONFLICT · C-CORR-001]{.claim}. If you can't tell *which* source describes what actually ran, you will
 reproduce the wrong thing.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Tell primary sources apart from secondary ones, and documentation from executable evidence.
 2. Pin software by full commit hash and record submodule state.
 3. Write a claim record that someone else can verify in five minutes.
 4. Separate *historical reproduction* from *current compatibility*.
 
-## Prerequisites
-Basic `git` (clone, log). Nothing else.
+**Before you start:** Basic `git` (clone, log). Nothing else.
+:::
 
-## Plain-English intuition
+## The idea
+
 Treat each fact like a court exhibit. Before you use it, you need to know who said it, where it was
 written down, and whether you can check it yourself. Running code is the strongest witness, because it
 can't misremember what it did.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A recipe card says "bake 30 minutes". The chef's video says "about half an hour". The oven's log says
 it ran 34 minutes. If you want *the same cake*, trust the oven log, and keep the card as the explanation
 of *why*.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol / term | Meaning |
 |---|---|
 | `SHA` / commit | 40-hex-character identity of one exact repository state |
@@ -35,11 +48,12 @@ of *why*.
 | status | one of the nine tags (see Welcome) |
 | drift | the upstream has moved past the pin |
 
-## Units and tensor shapes
-None. The "shapes" here are records: one claim has 17 fields (`CLAIM_FIELDS` in
+**Units and shapes.** None. The "shapes" here are records: one claim has 17 fields (`CLAIM_FIELDS` in
 `src/behavior_course/data/provenance.py`), and one traceability row has 19 columns.
+:::
 
-## Step-by-step: from statement to verified claim
+*From statement to verified claim*
+
 1. Find the statement in the transcript (timestamp).
 2. Find the matching paper section or equation.
 3. Find the code symbol at the pinned commit.
@@ -48,7 +62,8 @@ None. The "shapes" here are records: one claim has 17 fields (`CLAIM_FIELDS` in
 6. Write a tiny test.
 7. Only then teach it.
 
-## Hand-worked example
+### Worked example
+
 Statement (transcript 44:30): *"We average this correlation with identity matrix."*
 
 * Paper: §5.3, Eq. 8, $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$ with $\beta = 0.5$.
@@ -57,7 +72,8 @@ Statement (transcript 44:30): *"We average this correlation with identity matrix
 * Test: `tests/unit/test_cholesky.py::test_beta_endpoints` (β=0 gives I, β=1 gives Σ).
 * All three sources agree, so the status is [VERIFIED_CODE · C-CORR-003]{.claim}.
 
-## Code implementation
+## In code
+
 ```{python}
 from behavior_course.data import provenance as P
 claims = P.load_claims()
@@ -67,16 +83,6 @@ c = next(c for c in claims if c["id"] == "C-CORR-003")
 {k: c[k] for k in ("claim", "transcript_timestamp", "paper_section", "symbol", "permalink")}
 ```
 
-## Mapping to exact PiBehavior source
-The evidence freeze is in `research/snapshots/2025-solution-version.txt`:
-
-* solution `ca556f74a455cef7987a2be4537b5ac85cc56dd7`
-* BEHAVIOR-1K `684a83050ddd398de231e6aa7fc605bc34458d4b`
-* openpi `01177e0242a1c7e8fad2547caa0e987def614cda`, from the **wensi-ai** fork, not Physical-Intelligence [CONFLICT · C-SRC-002]{.claim}
-
-`tests/regression/test_pins.py` fails if the local clone ever drifts.
-
-## Interactive visual
 The provenance dashboard (`make dashboard` → `artifacts/tables/provenance_dashboard.html`) is a
 filterable table of every claim. Below is the status breakdown:
 
@@ -88,55 +94,68 @@ cnt = P.status_counts(claims)
 px.bar(x=list(cnt.values()), y=list(cnt.keys()), orientation="h", labels={"x": "claims", "y": ""}, height=320)
 ```
 
-## Common mistakes
+### In the authors' code
+
+The evidence freeze is in `research/snapshots/2025-solution-version.txt`:
+
+* solution `ca556f74a455cef7987a2be4537b5ac85cc56dd7`
+* BEHAVIOR-1K `684a83050ddd398de231e6aa7fc605bc34458d4b`
+* openpi `01177e0242a1c7e8fad2547caa0e987def614cda`, from the **wensi-ai** fork, not Physical-Intelligence [CONFLICT · C-SRC-002]{.claim}
+
+`tests/regression/test_pins.py` fails if the local clone ever drifts.
+
+## Pitfalls
+
 * Linking to `blob/main/...`. The line numbers move later and the link starts lying.
 * Treating the README's CLI defaults (`num_train_steps=200_000`) as the historical schedule [CONFLICT · C-TRAIN-001]{.claim}.
 * Calling q_score a "success rate" [CONFLICT · C-METRIC-002]{.claim}.
 * Copying a secondary report's numbers without re-checking them. The deep-research report's 260 GB vs HF's 248 GB is one example [CONFLICT · C-DATA-002]{.claim}.
 
-## Debugging
-`pytest tests/unit/test_provenance.py -q` prints every schema problem by claim id. If a VERIFIED_CODE claim
+**Debugging.** `pytest tests/unit/test_provenance.py -q` prints every schema problem by claim id. If a VERIFIED_CODE claim
 fails the "pinned commit" check, someone pasted a link to a different revision.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex00_trace_claim.py`: implement `trace(claim_id)`. It returns the transcript timestamp,
+paper section, and permalink for a claim.
+
+**Progressive.** Add a validator rule: a `CONFLICT` claim must also appear in `research/contradictions.md`. (The reference
+test already checks this. Re-implement it yourself.)
+
+**Challenge.** Pick an UNVERIFIED item (Gemma licence terms, C-LIC-001). Find the primary source and propose the updated
+record.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why is a code permalink stronger evidence than the paper for "what ran"?
 2. Which openpi repository actually ran?
 3. Name one fact where the transcript is *simplified* rather than wrong.
 
-## Starter exercise
-`exercises/starter/ex00_trace_claim.py`: implement `trace(claim_id)`. It returns the transcript timestamp,
-paper section, and permalink for a claim.
+**Quick quiz**
 
-## Progressive exercise
-Add a validator rule: a `CONFLICT` claim must also appear in `research/contradictions.md`. (The reference
-test already checks this. Re-implement it yourself.)
-
-## Challenge exercise
-Pick an UNVERIFIED item (Gemma licence terms, C-LIC-001). Find the primary source and propose the updated
-record.
-
-## Hints
-See `exercises/hints/ex00.md`.
-
-## Public tests
-`exercises/tests/test_ex00.py`
-
-## Instructor / reference tests
-`tests/unit/test_provenance.py`, `tests/regression/test_pins.py`
-
-## Solution
-`exercises/solutions/ex00_trace_claim.py`
-
-## Short quiz
 1. (T/F) The paper is the final authority on what the released checkpoints do. *(F: the code and checkpoint are.)*
 2. What does `C-` + `SRC-002` describe? *(The openpi fork conflict.)*
 3. Which status would you give "0.9999 adjacent correlation"? *(TOY_ANALOGUE, C-TOY-001.)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** See `exercises/hints/ex00.md`.
+
+**Solution.** `exercises/solutions/ex00_trace_claim.py`
+:::
+
+## References
+
 @solution_code; @larchenko2025behavior; @transcript; @behavior1k.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex00.py`
+
+**Reference tests.** `tests/unit/test_provenance.py`, `tests/regression/test_pins.py`
+
+**Acceptance criteria**
+
 - [x] Core source registry populated (`research/sources.yaml`, 13 primary/core entries plus related works registered).
 - [x] Claim registry validates with zero problems.
 - [x] Every claim appears in `traceability.csv`.
 - [x] Every CONFLICT is in the ledger.
+:::

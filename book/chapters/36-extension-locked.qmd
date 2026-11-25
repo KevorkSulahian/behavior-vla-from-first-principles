@@ -1,78 +1,61 @@
 # Optional: world model / LeWAM extension (LOCKED) {#sec-m36}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 The authors' own future-work list (transcript 86:53–86:59) points to recovery data, learned progress and memory.
 This module stays **locked** until Modules 00–35 pass their gates, and it is kept entirely separate from the
 historical reproduction [OPTIONAL_EXTENSION]{.claim}.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 Scope only: temporal memory, progress prediction, learned System 2, recovery planning, model-predictive evaluation.
 
-## Prerequisites
-Gates A–J.
+**Before you start:** Gates A–J.
+:::
 
-## Plain-English intuition
+## The idea
+
 Teach the robot to imagine the next seconds before acting.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 Mentally rehearsing a move before doing it.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 $\hat o_{t+k} = f_\phi(o_{\le t}, a_{t:t+k})$: a learned world model.
 
-## Units and tensor shapes
-To be defined when unlocked.
+**Units and shapes.** To be defined when unlocked.
+:::
 
-## Step-by-step
 Unlock conditions are listed in STATUS.md.
 
-## Hand-worked example
-n/a
+## In code
 
-## Code implementation
-None (locked).
+### In the authors' code
 
-## Mapping to exact PiBehavior source
 None. This is not part of the winning solution.
 
-## Interactive visual
-n/a
+## Pitfalls
 
-## Common mistakes
 Mixing extension results into reproduction tables.
 
-## Debugging
-n/a
+## Practice
 
-## Checks for understanding
+**Starter.** Draft an experiment card for a learned stage tracker.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 Why must extensions be kept separate from historical results?
+:::
 
-## Starter exercise
-Draft an experiment card for a learned stage tracker.
+## References
 
-## Progressive exercise
-n/a
-
-## Challenge exercise
-n/a
-
-## Hints
-n/a
-
-## Public tests
-n/a
-
-## Instructor / reference tests
-n/a
-
-## Solution
-n/a
-
-## Short quiz
-n/a
-
-## Source citations
 @transcript.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Acceptance criteria**
+
 - Locked, by design (brief).
+:::

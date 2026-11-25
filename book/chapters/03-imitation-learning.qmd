@@ -1,27 +1,42 @@
 # Teleoperation data and imitation learning {#sec-m03}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 PiBehavior is trained by imitation on 10,000 human teleoperation demos [VERIFIED_PRIMARY_DOC · C-DATA-001]{.claim}.
 The authors identify missing **recovery behaviour** as a core failure source. Failed sub-steps were rolled back
 during data collection, so the demos are idealised [VERIFIED_TRANSCRIPT · C-RECOV-001]{.claim}. The gripper-retry
 rule (Module 16) and System 2 (Module 14) both patch around this.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Write behaviour cloning (BC) as supervised regression $\pi_\theta(s) \approx a^*$.
 2. Explain covariate shift: train states and test states come from different distributions.
 3. Show compounding error in a toy and connect it to the paper's failure analysis.
 
-## Prerequisites
-@sec-m02. Least squares (recalled below).
+**Before you start:** @sec-m02. Least squares (recalled below).
+:::
 
-## Plain-English intuition
+## The idea
+
 You learn to drive only by watching perfect drivers who never drift out of their lane. The first time you
 drift, you have never seen anyone fix it, so you don't know what to do.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A student who only studied the solved examples freezes when the exam problem starts from a slightly different point.
+:::
 
-## Notation dictionary
+![What the model was trained to output: the 1st–99th percentile range of each action dimension over the whole training set (checkpoint 2 normalisation stats). These ranges are used to normalise actions to [−1, 1]. (REAL)](../figures/action_ranges_q01_q99.svg){fig-alt="Horizontal range bars for 23 action dimensions, coloured by body part, each with a hollow dot at the mean."}
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $s$ | state (here a 2-D position $p$) |
@@ -30,10 +45,9 @@ A student who only studied the solved examples freezes when the exam problem sta
 | $d_{\text{demo}}$, $d_\pi$ | state distribution in demos / under the learned policy |
 | $\phi(s)$ | feature vector $[1, x, y, x^2, xy, y^2]$ |
 
-## Units and tensor shapes
-Positions in arbitrary metres. Demo matrix $X$: [N, 2]. Actions $Y$: [N, 2]. Features $\Phi$: [N, 6]. Weights $W$: [6, 2].
+**Units and shapes.** Positions in arbitrary metres. Demo matrix $X$: [N, 2]. Actions $Y$: [N, 2]. Features $\Phi$: [N, 6]. Weights $W$: [6, 2].
+:::
 
-## Step-by-step mathematics
 1. Collect pairs $(s_i, a^*_i)$.
 2. Choose a model $\pi_W(s) = \phi(s)^\top W$.
 3. Minimise $\sum_i \lVert \phi(s_i)^\top W - a^*_i\rVert^2 + \lambda\lVert W\rVert^2$.
@@ -41,13 +55,15 @@ Positions in arbitrary metres. Demo matrix $X$: [N, 2]. Actions $Y$: [N, 2]. Fea
 5. In every demo, $y \equiv 0$. The columns for $y$, $xy$ and $y^2$ are all zero, so the data says **nothing** about how to act when $y \ne 0$. Ridge then sets those weights to ≈ 0.
 6. At test time a push makes $y = 0.4$. The policy keeps the $x$-motion but never corrects $y$.
 
-## Hand-worked example
+### Worked example
+
 Expert at $p = (-0.5, 0)$, goal $(1, 0)$: the direction is $(1.5, 0)/1.5 = (1, 0)$, scaled to step 0.05,
 giving $a^* = (0.05, 0)$. Now push to $(-0.5, 0.4)$. The expert would step $0.05\cdot(1.5, -0.4)/1.552 =
 (0.0483, -0.0129)$, which moves back toward the line. BC outputs $\approx (0.05, 0)$, because its
 $y$-weights are 0 and it never learned to come back.
 
-## Code implementation
+## In code
+
 ```{python}
 import numpy as np
 from behavior_course.robotics import imitation as IM
@@ -59,13 +75,6 @@ for name, pol in [("expert", IM.expert_action), ("BC", pi)]:
     print(name, "final distance after push:", round(IM.final_distance(IM.rollout(pol, [-0.8, 0], push_at=5, push=push)), 3))
 ```
 
-## Mapping to exact PiBehavior source
-* The training objective is supervised flow matching on demonstrations (`compute_detailed_loss`; Modules 10 and 17). BC in this chapter is the simplest member of the same family.
-* There is no recovery data in the demonstrations (transcript 28:14; paper §9.2.2).
-* `correction_rules.py::general_gripper_correction` is a hand-coded recovery behaviour, needed *because* demonstrations lack it [CONFLICT · C-GRIP-001]{.claim}.
-* This toy is a [TOY_ANALOGUE · C-TOY-002]{.claim}. It says nothing quantitative about PiBehavior.
-
-## Interactive visual
 ![Covariate shift toy (SYNTHETIC).](../figures/covariate_shift.svg){fig-alt="Grey demonstration dots along the x axis, a green expert path returning to the goal after a push, and a red BC path staying at the pushed height."}
 
 ```{python}
@@ -77,51 +86,56 @@ d = [IM.final_distance(IM.rollout(IM.LinearBCPolicy.fit(*IM.collect_demos(30, np
 px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverage)", "y": "final distance after push"}, height=320)
 ```
 
-<!-- figs_extra -->
-## Figures
+### In the authors' code
 
-![What the model was trained to output: the 1st–99th percentile range of each action dimension over the whole training set (checkpoint 2 normalisation stats). These ranges are used to normalise actions to [−1, 1]. (REAL)](../figures/action_ranges_q01_q99.svg){fig-alt="Horizontal range bars for 23 action dimensions, coloured by body part, each with a hollow dot at the mean."}
+* The training objective is supervised flow matching on demonstrations (`compute_detailed_loss`; Modules 10 and 17). BC in this chapter is the simplest member of the same family.
+* There is no recovery data in the demonstrations (transcript 28:14; paper §9.2.2).
+* `correction_rules.py::general_gripper_correction` is a hand-coded recovery behaviour, needed *because* demonstrations lack it [CONFLICT · C-GRIP-001]{.claim}.
+* This toy is a [TOY_ANALOGUE · C-TOY-002]{.claim}. It says nothing quantitative about PiBehavior.
 
-## Common mistakes
+## Pitfalls
+
 * Judging a BC policy only by validation loss on demo states. Covariate shift is invisible there.
 * Treating "more demos of the same kind" as a fix. Coverage matters more than count.
 
-## Debugging
-Plot visited states under the policy over the demo state density. Off-support regions are where failures start.
+**Debugging.** Plot visited states under the policy over the demo state density. Off-support regions are where failures start.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex03_bc.py`: implement `fit_bc` (ridge least squares).
+
+**Progressive.** Add DAgger: roll out, query the expert at visited states, refit, and measure the improvement.
+
+**Challenge.** Make the expert sometimes "fail" a grasp-like step and see whether BC learns a retry.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does ridge set the $y$-weights to ≈ 0?
 2. What kind of data would fix it? *(Perturbed or corrected demos, DAgger-style labels, RL.)*
 3. Which two PiBehavior components compensate for missing recovery data?
 
-## Starter exercise
-`exercises/starter/ex03_bc.py`: implement `fit_bc` (ridge least squares).
+**Quick quiz**
 
-## Progressive exercise
-Add DAgger: roll out, query the expert at visited states, refit, and measure the improvement.
-
-## Challenge exercise
-Make the expert sometimes "fail" a grasp-like step and see whether BC learns a retry.
-
-## Hints
-`exercises/hints/ex03.md`
-
-## Public tests
-`exercises/tests/test_ex03.py`
-
-## Instructor / reference tests
-`tests/unit/test_imitation.py`
-
-## Solution
-`exercises/solutions/ex03_bc.py`
-
-## Short quiz
 1. Name the distribution mismatch at the heart of BC failures. *(Covariate shift.)*
 2. Dominant failure category in the paper's analysis? *(Dexterity, ~one third.)* [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex03.md`
+
+**Solution.** `exercises/solutions/ex03_bc.py`
+:::
+
+## References
+
 @larchenko2025behavior; @transcript.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex03.py`
+
+**Reference tests.** `tests/unit/test_imitation.py`
+
+**Acceptance criteria**
+
 - [x] Toy shows on-distribution success and post-push failure (tested).
 - [x] Explicitly labelled TOY_ANALOGUE and linked to C-RECOV-001.
+:::

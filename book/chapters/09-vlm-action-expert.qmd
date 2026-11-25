@@ -1,51 +1,59 @@
 # VLMs, PaliGemma, MoE intuition, action experts {#sec-m09}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
 PiBehavior inherits π0.5's design: a vision-language model processes images, task and state, and a smaller
 **action expert** produces actions. The two are not connected by classic cross-attention. Instead they share
 every attention layer, with separate weights per token group. Module 18's mixed-layer KV only makes sense
 once you know this baseline.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Describe a VLM: SigLIP patches → Gemma tokens.
 2. Contrast classic cross-attention, intermediate-layer access, π0/π0.5 layer-aligned experts, and PiBehavior's mixed-layer KV.
 3. Explain the "mixture-of-experts by token type" idea without over-claiming equivalence with sparse MoE.
 
-## Prerequisites
-@sec-m08.
+**Before you start:** @sec-m08.
+:::
 
-## Plain-English intuition
+## The idea
+
 Two specialists sit at the same table. Each speaks their own language internally (separate weights), but
 every round they listen to the whole table (shared attention). The action specialist can hear the vision
 specialist at every round. The vision specialist is not allowed to listen back.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A simultaneous interpreter (the action expert) listens to the speaker (the VLM) sentence by sentence,
 layer by layer, rather than waiting for a written summary at the end (final-layer cross-attention).
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $h^{(\ell)}_{\text{VLM}}$, $h^{(\ell)}_{\text{act}}$ | hidden states at layer $\ell$ |
 | $K^{(\ell)}, V^{(\ell)}$ | keys/values of layer $\ell$ (prefix tokens) |
 | $L = 18$ | layers in both Gemma-2B and Gemma-300M |
 
-## Units and tensor shapes
-* SigLIP So400m/14 on 224×224 gives 16×16 = 256 tokens per image, 3 images = 768 tokens of width 2048.
+**Units and shapes.** * SigLIP So400m/14 on 224×224 gives 16×16 = 256 tokens per image, 3 images = 768 tokens of width 2048.
 * Gemma-2B: width 2048, MLP 16384, 18 layers, 8 heads, 1 KV head, head dim 256.
 * Gemma-300M expert: width 1024, MLP 4096, 18 layers, same head layout, so the KV tensors are compatible layer by layer.
 (`openpi/src/openpi/models/gemma.py` @ 01177e02, VERIFIED_CODE.)
+:::
 
-## Step-by-step mathematics
 1. **Classic cross-attention:** decoder layer $\ell$ attends to the encoder's **final** layer: $\mathrm{Attn}(Q^{(\ell)}_{dec}, K^{(L)}_{enc}, V^{(L)}_{enc})$.
 2. **Intermediate access** (the SmolVLA-style pattern mentioned in the transcript): the decoder reads a chosen subset of encoder layers.
 3. **π0/π0.5 action expert:** at layer $\ell$, the action tokens' queries attend to $[K^{(\ell)}_{VLM}; K^{(\ell)}_{act}]$. Each layer sees the *same-index* VLM layer. Weights are separate: action tokens use expert projections, prefix tokens use VLM projections.
 4. **PiBehavior:** replace $K^{(\ell)}_{VLM}$ with $\sum_s w_{\ell s}K^{(s)}_{VLM} + b_\ell$, a learned mixture of all VLM layers (Module 18).
 
-## Hand-worked example
+### Worked example
+
 With 3 VLM layers, π0.5 uses the identity mapping, so layer $\ell$ reads layer $\ell$. Setting $w = \begin{bmatrix}0&0&1\\0&0&1\\0&0&1\end{bmatrix}$ would turn it into "final-layer cross-attention". A learned $w$ interpolates between these extremes.
 
-## Code implementation
+## In code
+
 ```{python}
 import torch
 from behavior_course.attention.core import KVMix
@@ -55,13 +63,6 @@ with torch.no_grad(): m.k_coeffs.copy_(torch.tensor([[0., 0, 1], [0, 0, 1], [0, 
 print("every expert layer now reads VLM layer:", m(k, k)[0][:, 0, 0, 0, 0].tolist())
 ```
 
-## Mapping to exact PiBehavior source
-* `PiBehavior.__init__`: `_gemma.Module(configs=[paligemma_config, action_expert_config], adarms=True)`. This is one module holding two weight sets [VERIFIED_CODE]{.claim}.
-* Prefix (VLM) tokens are processed with `PaliGemma.llm([prefix_tokens, None])`, and the action expert with `[None, suffix_tokens]` plus `kv_cache`.
-* `adarms_cond=[None, time_emb]`: flow time modulates only the expert's RMSNorm (AdaRMS, π0.5 style).
-* Transcript 49:33: "you apply one set of weights to the VLM inputs and another set of weights to noisy actions".
-
-## Interactive visual
 ```{mermaid}
 %%| fig-cap: "Four ways an action decoder can read a VLM (original diagram)."
 flowchart LR
@@ -76,47 +77,57 @@ flowchart LR
   end
 ```
 
-## Common mistakes
+### In the authors' code
+
+* `PiBehavior.__init__`: `_gemma.Module(configs=[paligemma_config, action_expert_config], adarms=True)`. This is one module holding two weight sets [VERIFIED_CODE]{.claim}.
+* Prefix (VLM) tokens are processed with `PaliGemma.llm([prefix_tokens, None])`, and the action expert with `[None, suffix_tokens]` plus `kv_cache`.
+* `adarms_cond=[None, time_emb]`: flow time modulates only the expert's RMSNorm (AdaRMS, π0.5 style).
+* Transcript 49:33: "you apply one set of weights to the VLM inputs and another set of weights to noisy actions".
+
+## Pitfalls
+
 * Calling π0's action expert a "sparse MoE". There is no router: experts are chosen by token type, deterministically.
 * Assuming the VLM sees the actions. It doesn't: prefix tokens never attend to suffix tokens.
 * Claiming architecture equivalence between SmolVLA, GR00T and π0. They differ in where and how they read the VLM.
 
-## Debugging
-Print the attention mask between prefix and suffix. Prefix rows must be False on all suffix columns.
+**Debugging.** Print the attention mask between prefix and suffix. Prefix rows must be False on all suffix columns.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex09_expert.py`: build the [prefix + suffix] mask for 3 prefix and 2 suffix tokens.
+
+**Progressive.** Implement a two-weight-set attention layer (separate QKV per token group, joint softmax).
+
+**Challenge.** Argue from the code whether FAST tokens influence actions at inference. *(They don't: they are absent at inference and cut from the training cache.)*
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why must both transformers have the same number of layers in π0.5?
 2. What does AdaRMS condition on?
 3. How is the PiBehavior mix different from final-layer cross-attention?
 
-## Starter exercise
-`exercises/starter/ex09_expert.py`: build the [prefix + suffix] mask for 3 prefix and 2 suffix tokens.
+**Quick quiz**
 
-## Progressive exercise
-Implement a two-weight-set attention layer (separate QKV per token group, joint softmax).
-
-## Challenge exercise
-Argue from the code whether FAST tokens influence actions at inference. *(They don't: they are absent at inference and cut from the training cache.)*
-
-## Hints
-`exercises/hints/ex09.md`
-
-## Public tests
-`exercises/tests/test_ex09.py`
-
-## Instructor / reference tests
-`tests/unit/test_attention.py::test_pibehavior_isolation_rules`
-
-## Solution
-`exercises/solutions/ex09_expert.py`
-
-## Short quiz
 1. Image tokens per camera? *(256)*
 2. Expert width? *(1024)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex09.md`
+
+**Solution.** `exercises/solutions/ex09_expert.py`
+:::
+
+## References
+
 @solution_code; @larchenko2025behavior.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex09.py`
+
+**Reference tests.** `tests/unit/test_attention.py::test_pibehavior_isolation_rules`
+
+**Acceptance criteria**
+
 - [x] Four architectures contrasted without claiming equivalence.
 - [x] Sizes taken from pinned config code.
+:::

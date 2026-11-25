@@ -1,28 +1,43 @@
 # Action chunks, delta actions, per-timestamp normalisation {#sec-m12}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 PiBehavior predicts 30×23 chunks of **delta** joint targets, normalised separately for each chunk position.
 Get either wrong and the model's outputs are off by a large, structured error [VERIFIED_CODE · C-ACT-001, C-ACT-003]{.claim}.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Build delta chunks where every step subtracts the *chunk-start* state.
 2. Explain why later steps have wider delta distributions.
 3. Compute per-timestamp $\mu_{t,d}, \sigma_{t,d}$ by hand and apply them.
 4. Know exactly which dims are delta and how the code's normalisation differs from the paper's sentence.
 
-## Prerequisites
-@sec-m01, @sec-m05.
+**Before you start:** @sec-m01, @sec-m05.
+:::
 
-## Plain-English intuition
+## The idea
+
 "Where will my hand be in 1/30 s?" is nearly "right here". "Where in 1 s?" could be anywhere nearby. If you
 measured both with the same ruler, the model would effectively ignore the near future (tiny numbers) and
 over-weight the far future. Per-timestamp normalisation gives each horizon step its own ruler.
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A weather forecast's error bars widen with lead time. Scoring a 1-hour and a 7-day forecast on the same
 absolute scale would be unfair to both.
+:::
 
-## Notation dictionary
+![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $q_\ell$ | state at chunk start $\ell$ |
@@ -30,16 +45,16 @@ absolute scale would be unfair to both.
 | $\delta_{i} = a_{\ell+i} - q_\ell$ | delta (masked dims only) |
 | $\mu_{i,d}, \sigma_{i,d}$ | per-timestamp mean/std over the training chunks |
 
-## Units and tensor shapes
-Chunk [30, 23], padded to [30, 32]. Stats [30, 32]. Joint deltas in rad. Grippers in [−1, 1]. Base in velocity units.
+**Units and shapes.** Chunk [30, 23], padded to [30, 32]. Stats [30, 32]. Joint deltas in rad. Grippers in [−1, 1]. Base in velocity units.
+:::
 
-## Step-by-step mathematics
 1. Delta: $\delta_{i,d} = a_{\ell+i,d} - q_{\ell,d}$ for $d \in \{3,4,5, 7..13, 15..21\}$, else $\delta = a$ (paper Eq. 4).
 2. Stats: $\mu_{i,d} = \mathrm{mean}_n\,\delta^{(n)}_{i,d}$ and $\sigma_{i,d} = \mathrm{std}_n\,\delta^{(n)}_{i,d}$ (Eq. 5).
 3. Normalise: $\tilde\delta = (\delta - \mu)/(\sigma + 10^{-6})$ (Eq. 6, with the code's epsilon).
 4. A random walk gives $\mathrm{Var}(\delta_i) \propto i + 1$, so $\sigma_i$ grows like $\sqrt{i+1}$.
 
-## Hand-worked example
+### Worked example
+
 Four demonstrations, one joint, 3-step delta chunks:
 [0.1, 0.3, 0.6], [0.0, 0.1, 0.2], [0.2, 0.5, 0.9], [−0.1, −0.1, 0.1].
 
@@ -49,7 +64,8 @@ Four demonstrations, one joint, 3-step delta chunks:
 * $\sigma_2$: deviations 0.15, −0.25, 0.45, −0.35, squares 0.0225 + 0.0625 + 0.2025 + 0.1225 = 0.41, /4 = 0.1025, so $\sigma_2 = 0.320$.
 * After normalising, every step has std 1. The far step no longer dominates the squared loss.
 
-## Code implementation
+## In code
+
 ```{python}
 import numpy as np
 from behavior_course.data import actions as A
@@ -58,14 +74,6 @@ mu, sd = A.per_timestamp_stats(ch); print(mu[:, 0], sd[:, 0].round(3))
 print(A.normalize(ch, mu, sd)[..., 0].round(2))
 ```
 
-## Mapping to exact PiBehavior source
-* Delta mask: `make_bool_mask(-3, 3, -1, 7, -1, 7, -1)` (training/config.py L192) [VERIFIED_CODE · C-ACT-001]{.claim}.
-* Chunk statistics: `compute_norm_stats.py` builds each chunk with the **same** `current_state` for all 30 steps.
-* `NormalizeWithPerTimestamp._normalize`: no dim exclusions. Our port matches the original byte for byte in the parity test.
-* **Conflict.** The paper says velocities and grippers are excluded from per-timestamp normalisation. The code doesn't exclude them. In the real checkpoint those dims' σ hardly varies with $t$ (base vel_x σ = 0.1331 at both t=0 and t=29), so the practical effect is small [CONFLICT · C-ACT-003]{.claim}.
-* Attribution: per-timestamp normalisation is credited to a Russ Tedrake talk (transcript 15:48) and cited to TRI LBM (paper [17]) [CONFLICT · C-ACT-004]{.claim}.
-
-## Interactive visual
 ```{python}
 #| fig-cap: "REAL per-timestamp σ from checkpoint 2: delta dims widen with horizon; absolute dims (base, grippers) stay flat."
 #| fig-alt: "Line plot of standard deviation versus chunk step for several action dims; arm and torso dims rise steeply, base and gripper dims are flat."
@@ -80,51 +88,57 @@ if p.exists():
     f.update_layout(height=320, xaxis_title="chunk step", yaxis_title="σ / max σ"); display(f)
 ```
 
-<!-- figs_extra -->
-## Figures
+### In the authors' code
 
-![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
+* Delta mask: `make_bool_mask(-3, 3, -1, 7, -1, 7, -1)` (training/config.py L192) [VERIFIED_CODE · C-ACT-001]{.claim}.
+* Chunk statistics: `compute_norm_stats.py` builds each chunk with the **same** `current_state` for all 30 steps.
+* `NormalizeWithPerTimestamp._normalize`: no dim exclusions. Our port matches the original byte for byte in the parity test.
+* **Conflict.** The paper says velocities and grippers are excluded from per-timestamp normalisation. The code doesn't exclude them. In the real checkpoint those dims' σ hardly varies with $t$ (base vel_x σ = 0.1331 at both t=0 and t=29), so the practical effect is small [CONFLICT · C-ACT-003]{.claim}.
+* Attribution: per-timestamp normalisation is credited to a Russ Tedrake talk (transcript 15:48) and cited to TRI LBM (paper [17]) [CONFLICT · C-ACT-004]{.claim}.
 
-## Common mistakes
+## Pitfalls
+
 * Subtracting the *previous* step's state instead of the chunk-start state.
 * Normalising with global stats and then using per-timestamp unnormalisation.
 * Delta-converting the base velocity or the grippers.
 
-## Debugging
-Round trip: `unnormalize(normalize(x))` must equal `x`. Plot $\sigma_t$: it should be monotone for delta dims.
+**Debugging.** Round trip: `unnormalize(normalize(x))` must equal `x`. Plot $\sigma_t$: it should be monotone for delta dims.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex12_chunks.py`: implement `make_delta_chunks`.
+
+**Progressive.** On synthetic random-walk demos, verify that $\sigma_i \propto \sqrt{i+1}$.
+
+**Challenge.** Quantify C-ACT-003 from the real stats: compute $\max_t|\sigma_{t,d}/\sigma_{0,d} - 1|$ for dims 0–2, 14 and 22.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does $\sigma$ grow with $i$ for delta dims?
 2. What would happen to the loss weighting without per-timestamp normalisation?
 3. Which dims are absolute?
 
-## Starter exercise
-`exercises/starter/ex12_chunks.py`: implement `make_delta_chunks`.
+**Quick quiz**
 
-## Progressive exercise
-On synthetic random-walk demos, verify that $\sigma_i \propto \sqrt{i+1}$.
-
-## Challenge exercise
-Quantify C-ACT-003 from the real stats: compute $\max_t|\sigma_{t,d}/\sigma_{0,d} - 1|$ for dims 0–2, 14 and 22.
-
-## Hints
-`exercises/hints/ex12.md`
-
-## Public tests
-`exercises/tests/test_ex12.py`
-
-## Instructor / reference tests
-`tests/unit/test_actions_inpaint_metrics.py`, `tests/regression/test_upstream_parity.py::test_per_timestamp_normalize_matches`
-
-## Solution
-`exercises/solutions/ex12_chunks.py`
-
-## Short quiz
 1. Horizon length and rate? *(30 steps at 30 Hz, i.e. 1 s.)*
 2. Epsilon in the code's normalisation? *(1e-6)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex12.md`
+
+**Solution.** `exercises/solutions/ex12_chunks.py`
+:::
+
+## References
+
 @solution_code; @larchenko2025behavior; @tri_lbm.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex12.py`
+
+**Reference tests.** `tests/unit/test_actions_inpaint_metrics.py`, `tests/regression/test_upstream_parity.py::test_per_timestamp_normalize_matches`
+
+**Acceptance criteria**
+
 - [x] Hand example tested. Parity with original normaliser. Real σ plot. Conflict documented.
+:::

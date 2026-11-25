@@ -1,43 +1,56 @@
 # Metrics and fair evaluation {#sec-m31}
 
-## Why this matters for the winning solution
+<!-- layout: v2 -->
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 The headline "26%" is q_score, and q_score is defined by code that differs from its own documentation
 [CONFLICT · C-METRIC-004]{.claim}. If you implement the documented formula you will over-credit episodes
 where goals were already true at the start.
 
-## Learning objectives
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
 1. Compute q_score and binary success by hand, using both the documented and the **executed** definitions.
 2. Match the official `TaskMetric` exactly (parity test).
 3. Report results with uncertainty, and never call q_score a "success rate".
 
-## Prerequisites
-@sec-m01, @sec-m05.
+**Before you start:** @sec-m01, @sec-m05.
+:::
 
-## Plain-English intuition
+## The idea
+
 q_score asks: "of the things that needed doing, how many did the robot newly accomplish?" Binary success
 asks: "did it finish everything?"
 
-## Everyday analogy
+::: {.callout-tip title="Analogy"}
 A to-do list where items that were already ticked off before you started don't count toward your score.
+:::
 
-## Notation dictionary
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
 | $g$ | one grounding (an equivalent way to satisfy the goal) |
 | $p^{0}, p^{T}$ | predicate truth at the start and the end |
 | $q_e$ | episode score |
 
-## Units and tensor shapes
-Unitless in [0, 1]. Protocol: 10 public instances × 1 episode × 50 tasks = 500 episodes.
+**Units and shapes.** Unitless in [0, 1]. Protocol: 10 public instances × 1 episode × 50 tasks = 500 episodes.
+:::
 
-## Step-by-step mathematics
 1. If the task succeeded: $q_e = 1$.
 2. Else: $q_e = \max_g \frac{1}{|g|}\sum_{p\in g}\mathbb{1}[\neg p^0 \wedge p^T]$.
 3. Task score: mean of $q_e$ over the task's episodes. q_score: mean over tasks.
 4. Binary: mean over tasks of the per-task fraction of episodes with success.
 5. Secondary metrics: `normalized_time = human_steps / steps`, plus distance and end-effector displacement normalised by human averages (`AgentMetric`).
 
-## Hand-worked example
+### Worked example
+
 One grounding of 4 predicates, start [T, F, F, F], end [T, T, F, F]:
 
 * documented: 2/4 = 0.5
@@ -45,19 +58,14 @@ One grounding of 4 predicates, start [T, F, F, F], end [T, T, F, F]:
 
 Two groundings, end states giving 1/2 and 2/3: the max is 0.667.
 
-## Code implementation
+## In code
+
 ```{python}
 from behavior_course.metrics import scores as S
 print(S.episode_q_official([[True, False, False, False]], [[True, True, False, False]], False), S.episode_q_documented([True, True, False, False]))
 print(S.bootstrap_ci([0.25, 0.5, 0.0, 1.0, 0.75]))
 ```
 
-## Mapping to exact PiBehavior source
-* `OmniGibson/omnigibson/metrics/task_metric.py` (`TaskMetric`), `agent_metric.py`, and the `eval.py` main loop writing `metrics/<task>_<idx>_<epi>.json`.
-* Parity: `tests/unit/test_actions_inpaint_metrics.py::test_official_parity_with_task_metric_source` executes the original `end_callback`.
-* Paper Table 1: q_score 0.2605 / 0.2599, binary 0.1120 / 0.1240 [CONFLICT · C-METRIC-002]{.claim}.
-
-## Interactive visual
 ```{python}
 #| fig-cap: "Documented vs executed partial credit when k of n goal predicates were already true at the start (n = 6, nothing else done)."
 #| fig-alt: "Two lines versus the number of initially-true predicates: the documented score rises linearly, the executed score stays at zero."
@@ -67,44 +75,53 @@ go.Figure([go.Scatter(x=k, y=[x / n for x in k], name="documented: satisfied/tot
            go.Scatter(x=k, y=[0] * len(k), name="executed: newly satisfied")]).update_layout(height=280, xaxis_title="initially-true predicates", yaxis_title="score")
 ```
 
-## Common mistakes
+### In the authors' code
+
+* `OmniGibson/omnigibson/metrics/task_metric.py` (`TaskMetric`), `agent_metric.py`, and the `eval.py` main loop writing `metrics/<task>_<idx>_<epi>.json`.
+* Parity: `tests/unit/test_actions_inpaint_metrics.py::test_official_parity_with_task_metric_source` executes the original `end_callback`.
+* Paper Table 1: q_score 0.2605 / 0.2599, binary 0.1120 / 0.1240 [CONFLICT · C-METRIC-002]{.claim}.
+
+## Pitfalls
+
 * "26% success rate". It is q_score.
 * Averaging over episodes instead of tasks, which over-weights tasks with more episodes.
 * Treating public self-evaluation as the private leaderboard.
 
-## Debugging
-Recompute q from the saved metrics JSONs and compare with the evaluator's printout.
+**Debugging.** Recompute q from the saved metrics JSONs and compare with the evaluator's printout.
 
-## Checks for understanding
+## Practice
+
+**Starter.** `exercises/starter/ex31_qscore.py`
+
+**Progressive.** Add bootstrap CIs per task.
+
+**Challenge.** From a rollout's saved metrics, recompute `normalized_time` from `simulator_steps` and the human average.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why do initially-true predicates earn nothing?
 2. Can q_score be 1 when binary success is 0? *(For a single episode, no.)*
 
-## Starter exercise
-`exercises/starter/ex31_qscore.py`
+**Quick quiz**
 
-## Progressive exercise
-Add bootstrap CIs per task.
-
-## Challenge exercise
-From a rollout's saved metrics, recompute `normalized_time` from `simulator_steps` and the human average.
-
-## Hints
-`exercises/hints/ex31.md`
-
-## Public tests
-`exercises/tests/test_ex31.py`
-
-## Instructor / reference tests
-`tests/unit/test_actions_inpaint_metrics.py`
-
-## Solution
-`exercises/solutions/ex31_qscore.py`
-
-## Short quiz
 1. Winner's private q_score? *(0.2599)* 2. Winner's private binary success? *(0.124)*
+:::
 
-## Source citations
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** `exercises/hints/ex31.md`
+
+**Solution.** `exercises/solutions/ex31_qscore.py`
+:::
+
+## References
+
 @behavior1k; @larchenko2025behavior.
 
-## Acceptance criteria
+::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
+**Public tests.** `exercises/tests/test_ex31.py`
+
+**Reference tests.** `tests/unit/test_actions_inpaint_metrics.py`
+
+**Acceptance criteria**
+
 - [x] Executed definition implemented with a parity test against the original source. Docs-vs-code conflict recorded.
+:::
