@@ -18,3 +18,4 @@ book/**/*.quarto_ipynb
 experiments/results/*/eval/videos/
 simulator/smoke/out/**/*.mp4
 historical/verification/*.npy
+experiments/results/_invalid/

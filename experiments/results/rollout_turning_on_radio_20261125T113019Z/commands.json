@@ -1,0 +1,18 @@
+{
+  "policy_server": [
+    "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/bin/python",
+    "scripts/serve_b1k.py",
+    "--task-id=0",
+    "--port=8000",
+    "--apply-eval-tricks",
+    "policy:checkpoint",
+    "--policy.config=pi_behavior_b1k_fast",
+    "--policy.dir=/home/hero/models/checkpoint_2"
+  ],
+  "simulator": [
+    "powershell.exe",
+    "-NoProfile",
+    "-Command",
+    "$env:OMNI_KIT_ACCEPT_EULA='YES'; Set-Location C:\\b1k\\BEHAVIOR-1K; & 'C:\\Users\\kevor\\miniforge3\\envs\\behavior\\python.exe' OmniGibson\\omnigibson\\learning\\eval.py 'policy=websocket' 'task.name=turning_on_radio' 'eval_instance_ids=[0]' 'partial_scene_load=true' 'write_video=true' 'max_steps=null' 'model.port=8000' 'model.host=127.0.0.1' 'log_path=C:\\b1k\\runs\\rollout_turning_on_radio_20261125T113019Z'"
+  ]
+}

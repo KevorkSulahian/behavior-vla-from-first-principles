@@ -36,7 +36,8 @@ def episodes_table(pattern: str = "rollout_*") -> pd.DataFrame:
             rows.append({
                 "run": r.name, "tag": cfg.get("tag") or ("no_tricks" if cfg.get("eval_tricks") is False else "default"),
                 "task": cfg.get("task"), "episode": ep, "instance": ep.rsplit("_", 2)[-2] if ep.count("_") >= 2 else None,
-                "eval_tricks": cfg.get("eval_tricks"), "q_score": q, "success": (q == 1.0) if q is not None else None,
+                "eval_tricks": cfg.get("eval_tricks"),
+                "protocol": "official" if cfg.get("partial_scene_load") is False else "partial_scene (non-protocol)", "q_score": q, "success": (q == 1.0) if q is not None else None,
                 "sim_steps": t.get("simulator_steps"), "sim_time_s": t.get("simulator_time"), "normalized_time": t.get("normalized_time"),
                 **{f"agent_{k}": v for k, v in m.items() if k not in ("q_score", "time") and not isinstance(v, dict)},
                 "stage_moves": len(STAGE_RE.findall(log)), "gripper_corrections": len(GRIP_RE.findall(log)),

@@ -1,0 +1,150 @@
+INFO:root:Using PI_BEHAVIOR model with task_id: 0
+INFO:root:Using prompt: PI_BEHAVIOR model (task-conditioned)
+INFO:2026-11-25 15:30:30,716:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-11-25 15:30:30,722:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x76f37f679650>
+INFO:absl:Restoring checkpoint from /home/hero/models/hf_behavior_submission/checkpoint_2/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 143.8 MiB/s (total bytes: 6.3 GiB) (time elapsed: 45 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 45.18 seconds from /home/hero/models/hf_behavior_submission/checkpoint_2/params.
+INFO:b1k:FAST auxiliary enabled, vocab_size=1024
+INFO:root:Norm stats not found in /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb, skipping.
+WARNING:root:FAST tokenizer not found at /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb/fast_tokenizer. FAST auxiliary training will be disabled (inference mode).
+INFO:root:Norm stats not found in /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb, skipping.
+INFO:root:Loaded norm stats from /home/hero/models/hf_behavior_submission/checkpoint_2/assets/IliaLarchenko/behavior_224_rgb
+INFO:b1k:Successfully accessed correlation matrix via attribute access
+INFO:b1k:Applying shrinkage regularization with beta=0.50
+INFO:b1k:✓ Loaded correlation matrix with shape (960, 960) (beta=0.50 shrinkage applied)
+INFO:b1k:  Memory usage: 3.52 MB
+INFO:root:Loaded correlation matrix for inference
+INFO:root:Single checkpoint mode - using one checkpoint for all tasks
+INFO:root:Wrapper config: execute=26, keep=4, steps=20, num_steps=20
+INFO:root:Eval tricks ENABLED - correction rules and gripper variation checks active
+INFO:root:Rolling inpainting enabled: will use initial_actions from input batch when provided
+INFO:root:Creating server (host: herooooooooo, ip: 127.0.1.1)
+INFO:omnigibson.learning.utils.network_utils:Starting websocket server on 0.0.0.0:8000...
+INFO:websockets.server:server listening on 0.0.0.0:8000
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+    request_line = yield from parse_line(read_line)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+    line = yield from read_line(MAX_LINE_LENGTH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+    raise EOFError(f"stream ends after {p} bytes, before end of line")
+EOFError: stream ends after 0 bytes, before end of line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+    request = yield from Request.parse(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+    raise EOFError("connection closed while reading HTTP request line") from exc
+EOFError: connection closed while reading HTTP request line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+INFO:websockets.server:connection rejected (200 OK)
+INFO:websockets.server:connection open
+INFO:omnigibson.learning.utils.network_utils:Connection from ('127.0.0.1', 37920) opened
+INFO:b1k.shared.eval_b1k_wrapper:Policy reset - Task ID: 0, Action horizon: 30
+INFO:b1k.shared.eval_b1k_wrapper:Policy reset - Task ID: 0, Action horizon: 30
+INFO:b1k.shared.eval_b1k_wrapper:Policy reset - Task ID: 0, Action horizon: 30
+INFO:b1k:Computing correction matrix for 4 steps, 32 dims...
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 100 | Task: 0 | Stage: 0/4 | Predictions: 5
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #10 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 200 | Task: 0 | Stage: 0/4 | Predictions: 10
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 300 | Task: 0 | Stage: 0/4 | Predictions: 15
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #20 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 400 | Task: 0 | Stage: 0/4 | Predictions: 20
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 500 | Task: 0 | Stage: 0/4 | Predictions: 25
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #30 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 600 | Task: 0 | Stage: 0/4 | Predictions: 30
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 700 | Task: 0 | Stage: 0/4 | Predictions: 35
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #40 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 800 | Task: 0 | Stage: 0/4 | Predictions: 40
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 900 | Task: 0 | Stage: 0/4 | Predictions: 45
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #50 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1000 | Task: 0 | Stage: 0/4 | Predictions: 50
+INFO:b1k.shared.eval_b1k_wrapper:⬆️  Stage advanced: 0 → 1 (task 0, step 1000)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1100 | Task: 0 | Stage: 1/4 | Predictions: 55
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #60 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1200 | Task: 0 | Stage: 1/4 | Predictions: 60
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1300 | Task: 0 | Stage: 1/4 | Predictions: 65
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #70 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1400 | Task: 0 | Stage: 1/4 | Predictions: 70
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1500 | Task: 0 | Stage: 1/4 | Predictions: 75
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #80 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1600 | Task: 0 | Stage: 1/4 | Predictions: 80
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1700 | Task: 0 | Stage: 1/4 | Predictions: 85
+INFO:b1k.shared.eval_b1k_wrapper:⬅️  Stage went back: 1 → 0 (task 0, step 1760)
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #90 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1800 | Task: 0 | Stage: 0/4 | Predictions: 90
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 1900 | Task: 0 | Stage: 0/4 | Predictions: 95
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #100 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2000 | Task: 0 | Stage: 0/4 | Predictions: 100
+INFO:b1k.shared.eval_b1k_wrapper:⬆️  Stage advanced: 0 → 1 (task 0, step 2000)
+INFO:b1k.shared.eval_b1k_wrapper:⬅️  Stage went back: 1 → 0 (task 0, step 2060)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2100 | Task: 0 | Stage: 0/4 | Predictions: 105
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #110 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2200 | Task: 0 | Stage: 0/4 | Predictions: 110
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2300 | Task: 0 | Stage: 0/4 | Predictions: 115
+INFO:b1k.shared.eval_b1k_wrapper:⬆️  Stage advanced: 0 → 1 (task 0, step 2300)
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #120 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2400 | Task: 0 | Stage: 1/4 | Predictions: 120
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2500 | Task: 0 | Stage: 1/4 | Predictions: 125
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #130 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:⬅️  Stage went back: 1 → 0 (task 0, step 2580)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2600 | Task: 0 | Stage: 0/4 | Predictions: 130
+INFO:b1k.shared.eval_b1k_wrapper:⬆️  Stage advanced: 0 → 1 (task 0, step 2660)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2700 | Task: 0 | Stage: 1/4 | Predictions: 135
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #140 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:⬅️  Stage went back: 1 → 0 (task 0, step 2780)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2800 | Task: 0 | Stage: 0/4 | Predictions: 140
+INFO:b1k.shared.eval_b1k_wrapper:⬆️  Stage advanced: 0 → 1 (task 0, step 2840)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 2900 | Task: 0 | Stage: 1/4 | Predictions: 145
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #150 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3000 | Task: 0 | Stage: 1/4 | Predictions: 150
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3100 | Task: 0 | Stage: 1/4 | Predictions: 155
+INFO:b1k.shared.eval_b1k_wrapper:⬅️  Stage went back: 1 → 0 (task 0, step 3160)
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #160 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3200 | Task: 0 | Stage: 0/4 | Predictions: 160
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3300 | Task: 0 | Stage: 0/4 | Predictions: 165
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #170 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:⬆️  Stage advanced: 0 → 1 (task 0, step 3380)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3400 | Task: 0 | Stage: 1/4 | Predictions: 170
+INFO:b1k.shared.eval_b1k_wrapper:⬅️  Stage went back: 1 → 0 (task 0, step 3440)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3500 | Task: 0 | Stage: 0/4 | Predictions: 175
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #180 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3600 | Task: 0 | Stage: 0/4 | Predictions: 180
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3700 | Task: 0 | Stage: 0/4 | Predictions: 185
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.1434, max: 0.5157)
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.8304, max: 0.4434)
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #190 | Actions: uncompressed (20) | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3800 | Task: 0 | Stage: 0/4 | Predictions: 190
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.4443, max: 0.1977)
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.8755, max: 0.2082)
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.3227, max: 0.4389)
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.7136, max: 0.6242)
+INFO:b1k.shared.eval_b1k_wrapper:🔧 Gripper variation: Compression disabled (mean: 0.3920, max: 0.4371)
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 3900 | Task: 0 | Stage: 0/4 | Predictions: 195
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #200 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 4000 | Task: 0 | Stage: 0/4 | Predictions: 200
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 4100 | Task: 0 | Stage: 0/4 | Predictions: 205
+INFO:b1k.shared.eval_b1k_wrapper:🎯 Prediction #210 | Actions: compressed 26→20 | Inpainting: True
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 4200 | Task: 0 | Stage: 0/4 | Predictions: 210
+INFO:b1k.shared.eval_b1k_wrapper:📊 Step 4300 | Task: 0 | Stage: 0/4 | Predictions: 215
+INFO:omnigibson.learning.utils.network_utils:Connection from ('127.0.0.1', 37920) closed

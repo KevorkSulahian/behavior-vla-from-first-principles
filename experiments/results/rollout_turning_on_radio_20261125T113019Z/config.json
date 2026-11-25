@@ -1,0 +1,12 @@
+{
+  "task": "turning_on_radio",
+  "task_id": 0,
+  "checkpoint": "/home/hero/models/checkpoint_2",
+  "instances": "0",
+  "eval_tricks": true,
+  "max_steps": "null",
+  "split": "public test instances (eval_on_train_instances=false)",
+  "port": 8000,
+  "partial_scene_load": true,
+  "note": "Run with partial_scene_load=true (hard-coded in the launcher at the time; see commands.json). NOT the official protocol: only task-relevant rooms were loaded, so cameras see sky where walls/ceilings would be."
+}

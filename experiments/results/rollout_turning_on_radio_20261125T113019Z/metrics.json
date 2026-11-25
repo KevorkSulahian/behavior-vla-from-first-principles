@@ -1,0 +1,22 @@
+{
+  "turning_on_radio_242_0": {
+    "agent_distance": {
+      "base": 8.247895199664129,
+      "left": 19.33407919783781,
+      "right": 22.73731536348032
+    },
+    "normalized_agent_distance": {
+      "base": 0.23862330356478667,
+      "left": 0.16857482410460445,
+      "right": 0.17891547154832255
+    },
+    "q_score": {
+      "final": 0.0
+    },
+    "time": {
+      "simulator_steps": 4300,
+      "simulator_time": 143.33333333333334,
+      "normalized_time": 0.49991627906976743
+    }
+  }
+}

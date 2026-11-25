@@ -73,6 +73,8 @@ def main():
     ap.add_argument("--max-steps", default="null")
     ap.add_argument("--tag", default="")
     ap.add_argument("--write-video", default="true")
+    ap.add_argument("--partial-scene-load", action="store_true",
+                    help="debug speed-up only; official protocol is the default full scene (base_config.yaml: false)")
     ap.add_argument("--sim", choices=["windows", "wsl"], default="windows",
                     help="windows: Isaac Sim on native Windows (WSL2 has no NVIDIA Vulkan, C-SIM-004)")
     a = ap.parse_args()
@@ -82,7 +84,7 @@ def main():
     run = COURSE / "experiments/results" / f"rollout_{a.task}_{a.tag + '_' if a.tag else ''}{ts}"
     run.mkdir(parents=True)
     cfg = {"task": a.task, "task_id": tid, "checkpoint": str(ckpt), "instances": a.instances, "eval_tricks": not a.no_eval_tricks,
-           "max_steps": a.max_steps, "split": "public test instances (eval_on_train_instances=false)", "port": a.port}
+           "max_steps": a.max_steps, "partial_scene_load": a.partial_scene_load, "split": "public test instances (eval_on_train_instances=false)", "port": a.port}
     (run / "config.json").write_text(json.dumps(cfg, indent=2))
     env = dict(os.environ, XLA_PYTHON_CLIENT_MEM_FRACTION="0.5", XLA_PYTHON_CLIENT_ALLOCATOR="platform")
     srv_cmd = [str(POLICY_PY), "scripts/serve_b1k.py", f"--task-id={tid}", f"--port={a.port}",
@@ -98,7 +100,7 @@ def main():
     try:
         timings["server_ready_s"] = wait_port(a.port)
         ids = "[" + a.instances + "]"
-        overrides = ["policy=websocket", f"task.name={a.task}", f"eval_instance_ids={ids}", "partial_scene_load=true",
+        overrides = ["policy=websocket", f"task.name={a.task}", f"eval_instance_ids={ids}", f"partial_scene_load={str(a.partial_scene_load).lower()}",
                      f"write_video={a.write_video}", f"max_steps={a.max_steps}", f"model.port={a.port}", "model.host=127.0.0.1"]
         if a.sim == "wsl":
             sim_cmd = [str(SIM_PY), "OmniGibson/omnigibson/learning/eval.py", *overrides, f"log_path={run / 'eval'}"]
@@ -121,6 +123,10 @@ def main():
     finally:
         stop.set()
         srv.terminate()
+        if a.sim == "windows":  # never leave an orphaned Isaac Sim holding VRAM
+            subprocess.run(["powershell.exe", "-NoProfile", "-Command",
+                            "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { $_.CommandLine -like '*learning\\eval.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"],
+                           cwd="/mnt/c", capture_output=True)
         try:
             srv.wait(30)
         except subprocess.TimeoutExpired:
