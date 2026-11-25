@@ -128,3 +128,11 @@ Gates F/G/H/I remain open until one of these is chosen.
 * Only 20-step plumbing smoke checks are run here. Findings baked into the launcher: rename map for smolvla_base
   cameras, LIBERO config auto-created, `lerobot[diffusion]` needed for A2, SmolVLA batch 16 (C2 OOM at 32),
   eval `n_action_steps=10` for every run.
+
+### Resume here (2026-11-26)
+1. A2 (Diffusion Policy) eval fails: LeRobot's LiberoEnv renders 360x360 but the dataset/training is 256x256, and
+   Diffusion's spatial-softmax encoder is size-fixed. Fix: add `--env.observation_height=256 --env.observation_width=256`
+   to every eval command in `experiments/lerobot/run.py`, then `python3 experiments/lerobot/run.py A2 --smoke`.
+2. Rebuild the book (`make book`) and commit.
+3. Optional, user-run from Windows while WSL is shut down: compact ext4.vhdx (~290 GB back to C:).
+Smoke status: A1 A3 B1 B2 B5 C2 C3 C4 pass; C5 stopped (now batch 8, untested); A2 pending (above).
