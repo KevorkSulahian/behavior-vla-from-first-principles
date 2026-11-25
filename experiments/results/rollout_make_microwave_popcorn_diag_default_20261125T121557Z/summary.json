@@ -1,0 +1,9 @@
+{
+  "run": "experiments/results/rollout_make_microwave_popcorn_diag_default_20261125T121557Z",
+  "episodes": [],
+  "peak_vram_mib": 15844,
+  "server_ready_s": 50.5195996761322,
+  "simulator_wall_s": 564.523282289505,
+  "simulator_returncode": 0,
+  "total_s": 615.5686779022217
+}

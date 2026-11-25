@@ -107,6 +107,11 @@ mid-to-low $t$, consistent with the shortcut argument. Final sample quality is n
 toy's observation is clean and low-dimensional. Nothing in this table is a statement about PiBehavior on BEHAVIOR
 [PROPOSED_ABLATION / TOY_ANALOGUE]{.claim}.
 
+<!-- figs_extra -->
+## Figures
+
+![Four noise draws for one action dimension. Independent noise jumps every step. Noise shaped by the real action correlation (960×960 stored, checkpoint 2) changes slowly, like real actions do. The flow starts from the latter. (REAL)](../figures/noise_samples_indep_vs_corr.svg){fig-alt="Two line charts with four lines each. Left lines zig-zag randomly; right lines are smooth slow curves."}
+
 ## Common mistakes
 * Using the code's t-major flat layout as d-major, which scrambles the blocks.
 * Skipping shrinkage on a near-singular empirical matrix.

@@ -80,6 +80,11 @@ if p.exists():
     f.update_layout(height=320, xaxis_title="chunk step", yaxis_title="σ / max σ"); display(f)
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
+
 ## Common mistakes
 * Subtracting the *previous* step's state instead of the chunk-start state.
 * Normalising with global stats and then using per-timestamp unnormalisation.

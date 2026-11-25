@@ -73,6 +73,8 @@ def main():
     ap.add_argument("--max-steps", default="null")
     ap.add_argument("--tag", default="")
     ap.add_argument("--write-video", default="true")
+    ap.add_argument("--env-wrapper", default=None, help="e.g. omnigibson.learning.wrappers.HeavyRobotWrapper (default: base_config's RGBLowResWrapper)")
+    ap.add_argument("--record", action="store_true", help="serve_b1k --record: save every policy input/output (policy_records/)")
     ap.add_argument("--partial-scene-load", action="store_true",
                     help="debug speed-up only; official protocol is the default full scene (base_config.yaml: false)")
     ap.add_argument("--sim", choices=["windows", "wsl"], default="windows",
@@ -84,11 +86,12 @@ def main():
     run = COURSE / "experiments/results" / f"rollout_{a.task}_{a.tag + '_' if a.tag else ''}{ts}"
     run.mkdir(parents=True)
     cfg = {"task": a.task, "task_id": tid, "checkpoint": str(ckpt), "instances": a.instances, "eval_tricks": not a.no_eval_tricks,
-           "max_steps": a.max_steps, "partial_scene_load": a.partial_scene_load, "split": "public test instances (eval_on_train_instances=false)", "port": a.port}
+           "max_steps": a.max_steps, "partial_scene_load": a.partial_scene_load, "env_wrapper": a.env_wrapper or "RGBLowResWrapper (default)", "record": a.record, "split": "public test instances (eval_on_train_instances=false)", "port": a.port}
     (run / "config.json").write_text(json.dumps(cfg, indent=2))
     env = dict(os.environ, XLA_PYTHON_CLIENT_MEM_FRACTION="0.5", XLA_PYTHON_CLIENT_ALLOCATOR="platform")
     srv_cmd = [str(POLICY_PY), "scripts/serve_b1k.py", f"--task-id={tid}", f"--port={a.port}",
                "--no-apply-eval-tricks" if a.no_eval_tricks else "--apply-eval-tricks",
+               *(["--record"] if a.record else []),
                "policy:checkpoint", "--policy.config=pi_behavior_b1k_fast", f"--policy.dir={ckpt}"]
     srv_log = open(run / "policy_server.log", "w")
     t_start = time.time()
@@ -101,7 +104,8 @@ def main():
         timings["server_ready_s"] = wait_port(a.port)
         ids = "[" + a.instances + "]"
         overrides = ["policy=websocket", f"task.name={a.task}", f"eval_instance_ids={ids}", f"partial_scene_load={str(a.partial_scene_load).lower()}",
-                     f"write_video={a.write_video}", f"max_steps={a.max_steps}", f"model.port={a.port}", "model.host=127.0.0.1"]
+                     f"write_video={a.write_video}", f"max_steps={a.max_steps}", f"model.port={a.port}", "model.host=127.0.0.1",
+                     *([f"env_wrapper._target_={a.env_wrapper}"] if a.env_wrapper else [])]
         if a.sim == "wsl":
             sim_cmd = [str(SIM_PY), "OmniGibson/omnigibson/learning/eval.py", *overrides, f"log_path={run / 'eval'}"]
             cwd, senv = B1K, dict(os.environ, OMNI_KIT_ACCEPT_EULA="YES")
@@ -145,6 +149,8 @@ def main():
     summary = {"run": str(run.relative_to(COURSE)), "episodes": list(metrics), "peak_vram_mib": peak, **timings}
     (run / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
+    if a.record and (UP / "policy_records").exists():
+        shutil.move(str(UP / "policy_records"), str(run / "policy_records"))
     shutil.copy(__file__, run / "run_rollout.py")
 
 

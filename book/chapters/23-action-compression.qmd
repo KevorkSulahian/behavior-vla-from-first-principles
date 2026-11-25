@@ -56,6 +56,11 @@ a[:, 14] = np.linspace(-1, 1, 30); print("gripper moving → compression disable
 
 Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linear 0.0014, cubic 5e-6. Mean |jerk| is 1192, 96 and 91 respectively.
 
+<!-- figs_extra -->
+## Figures
+
+![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
+
 ## Common mistakes
 * Scaling joint positions by 1.3, which overshoots.
 * Compressing during gripper motion, which can mis-time grasps (hence the guard).

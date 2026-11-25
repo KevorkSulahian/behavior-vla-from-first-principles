@@ -77,6 +77,11 @@ d = [IM.final_distance(IM.rollout(IM.LinearBCPolicy.fit(*IM.collect_demos(30, np
 px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverage)", "y": "final distance after push"}, height=320)
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![What the model was trained to output: the 1st–99th percentile range of each action dimension over the whole training set (checkpoint 2 normalisation stats). These ranges are used to normalise actions to [−1, 1]. (REAL)](../figures/action_ranges_q01_q99.svg){fig-alt="Horizontal range bars for 23 action dimensions, coloured by body part, each with a hollow dot at the mean."}
+
 ## Common mistakes
 * Judging a BC policy only by validation loss on demo states. Covariate shift is invisible there.
 * Treating "more demos of the same kind" as a fix. Coverage matters more than count.

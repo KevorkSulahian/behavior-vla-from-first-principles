@@ -21,7 +21,7 @@ A lab notebook audit.
 ## Units and tensor shapes
 n/a
 
-## Step-by-step: the ten questions
+## Step-by-step: the ten questions (plus the Gate H performance check)
 ```{python}
 import json, pathlib
 from behavior_course.data.provenance import REPO_ROOT, load_claims
@@ -35,6 +35,8 @@ rows = [
  ("Identify source-code locations", f"{len(load_claims())} claims with pinned permalinks", "✓"),
  ("Run the authors' checkpoint", "historical/verification/smoke_checkpoint_{2,4}.json", "✓" if has("historical/verification/smoke_checkpoint_4.json") else "✗"),
  ("Obtain a simulator rollout", f"{len(df)} recorded episodes", "✓" if len(df) else "✗ (see STATUS)"),
+ ("Reproduce the authors' performance", "official-protocol episodes with q > 0 (Gate H)",
+  "✓" if len(df) and (df[df.protocol == "official"].q_score > 0).any() else "✗ (all q = 0; render dropouts, C-SIM-006)"),
  ("Calculate official q_score", "metrics.scores.episode_q_official + parity test; rollout metrics", "✓" if len(df) else "◐ (parity only)"),
  ("Explain failures", "review UI + research/failure_annotations.json", "✓" if has("research/failure_annotations.json") else "◐ (UI built; labelling is a human task)"),
  ("Run a controlled ablation", "toys exp17b/19/22 + real paired eval-tricks run", "✓" if len(df) and df.eval_tricks.nunique() == 2 else "◐ (toy only)"),

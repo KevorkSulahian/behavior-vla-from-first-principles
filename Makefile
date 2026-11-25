@@ -52,7 +52,7 @@ notebooks:       ## regenerate notebooks from book chapters
 	$(PY) scripts/build_notebooks.py
 
 book: figures    ## render the Quarto book -> book/_site/index.html
-	mkdir -p book/figures && cp artifacts/figures/*.svg book/figures/
+	mkdir -p book/figures && cp artifacts/figures/*.svg artifacts/figures/*.png book/figures/ 2>/dev/null || true
 	cd book && PATH=$(CURDIR)/.venv/bin:$$PATH QUARTO_PYTHON=$(CURDIR)/.venv/bin/python $(QUARTO) render
 
 check: lint test dashboard  ## everything CI runs

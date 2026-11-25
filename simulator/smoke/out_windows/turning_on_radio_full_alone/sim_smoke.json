@@ -1,0 +1,150 @@
+{
+  "task": "turning_on_radio",
+  "milestones": {
+    "1_import": {
+      "ok": true,
+      "t_s": 6.8
+    },
+    "2_scene_loaded": {
+      "ok": true,
+      "t_s": 114.9,
+      "scene": "house_double_floor_lower",
+      "vram_mib": 10385,
+      "rss_gb": 7.3
+    },
+    "3_r1pro": {
+      "ok": true,
+      "t_s": 114.9,
+      "robot": "R1Pro",
+      "n_joints": 28,
+      "action_dim": 23
+    },
+    "4_obs_dict": {
+      "ok": true,
+      "t_s": 117.1,
+      "n_keys": 6
+    },
+    "5_action_space_23": {
+      "ok": true,
+      "t_s": 117.1,
+      "layout": {
+        "base": {
+          "start": 0,
+          "dim": 3
+        },
+        "trunk": {
+          "start": 3,
+          "dim": 4
+        },
+        "arm_left": {
+          "start": 7,
+          "dim": 7
+        },
+        "gripper_left": {
+          "start": 14,
+          "dim": 1
+        },
+        "arm_right": {
+          "start": 15,
+          "dim": 7
+        },
+        "gripper_right": {
+          "start": 22,
+          "dim": 1
+        }
+      }
+    },
+    "6_zero_steps": {
+      "ok": true,
+      "t_s": 153.8,
+      "steps": 600,
+      "fps": 16.35,
+      "vram_mib": 11830,
+      "rss_gb": 7.32
+    },
+    "7_three_rgb": {
+      "ok": true,
+      "t_s": 153.9,
+      "cams": {
+        "robot_r1::robot_r1:left_realsense_link:Camera:0::rgb": [
+          224,
+          224,
+          4
+        ],
+        "robot_r1::robot_r1:right_realsense_link:Camera:0::rgb": [
+          224,
+          224,
+          4
+        ],
+        "robot_r1::robot_r1:zed_link:Camera:0::rgb": [
+          224,
+          224,
+          4
+        ]
+      }
+    },
+    "8_video": {
+      "ok": true,
+      "t_s": 154.0,
+      "path": "C:\\b1k\\smoke\\out\\turning_on_radio_full_alone\\zero_action.mp4"
+    },
+    "9_shutdown": {
+      "ok": true,
+      "t_s": 154.1
+    }
+  },
+  "vram_mib_before": 0,
+  "obs_keys": {
+    "robot_r1::robot_r1:left_realsense_link:Camera:0::rgb": [
+      224,
+      224,
+      4
+    ],
+    "robot_r1::robot_r1:right_realsense_link:Camera:0::rgb": [
+      224,
+      224,
+      4
+    ],
+    "robot_r1::robot_r1:zed_link:Camera:0::rgb": [
+      224,
+      224,
+      4
+    ],
+    "robot_r1::proprio": [
+      256
+    ],
+    "robot_r1::cam_rel_poses": [
+      21
+    ],
+    "task_id": [
+      1
+    ]
+  },
+  "controller_action_layout": {
+    "base": {
+      "start": 0,
+      "dim": 3
+    },
+    "trunk": {
+      "start": 3,
+      "dim": 4
+    },
+    "arm_left": {
+      "start": 7,
+      "dim": 7
+    },
+    "gripper_left": {
+      "start": 14,
+      "dim": 1
+    },
+    "arm_right": {
+      "start": 15,
+      "dim": 7
+    },
+    "gripper_right": {
+      "start": 22,
+      "dim": 1
+    }
+  },
+  "vram_mib_peak_observed": 11830
+}

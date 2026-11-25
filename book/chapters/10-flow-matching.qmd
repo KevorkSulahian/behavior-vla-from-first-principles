@@ -81,6 +81,13 @@ f.update_layout(height=380, xaxis=dict(range=[-2, 3]), yaxis=dict(range=[-1.5, 1
 f
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Thin lines are the paths travelled so far. The velocity is the exact marginal field of a two-moons mixture, so no network is involved. (SYNTHETIC)](../figures/flow_euler_snapshots.svg){fig-alt="Five scatter panels: a round noise cloud at step 0 gradually bends into two interleaved crescents by step 20, with faint trajectory lines."}
+
+![How flow time is used. Training draws t from Beta(1.5, 1), which puts more weight on the noisy end. Inference walks 20 equal steps from t=1 down to t=0. (SYNTHETIC)](../figures/flow_time_schedule.svg){fig-alt="Left: rising density curve over t from 0 to 1. Right: 21 evenly spaced dots on a line from t=1 to t=0."}
+
 ## Common mistakes
 * Mixing time conventions. The velocity sign flips.
 * Integrating in the wrong direction (from 0 to 1 here).

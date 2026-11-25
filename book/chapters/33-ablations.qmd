@@ -66,7 +66,21 @@ else:
 `serve_b1k.py --apply-eval-tricks / --no-apply-eval-tricks` toggles `B1KWrapperConfig.apply_eval_tricks`. That covers correction rules and the gripper-variation check. Compression itself stays on (it is independent of the flag).
 
 ## Interactive visual
-(Table above, from saved runs.)
+```{python}
+#| fig-cap: "Paired ablation: one line per instance from tricks OFF to tricks ON (REAL, when recorded)."
+#| fig-alt: "Slope chart: each instance is a line joining its q_score without and with eval tricks."
+import plotly.graph_objects as go
+if len(df) and df.eval_tricks.nunique() == 2 and len(piv):
+    f = go.Figure()
+    for (task, inst), r in piv.iterrows():
+        f.add_trace(go.Scatter(x=["tricks OFF", "tricks ON"], y=[r[False], r[True]], mode="lines+markers",
+                               line=dict(color="#2a78d6", width=2), marker=dict(size=9), name=f"{task} #{inst}",
+                               hovertemplate="%{x}: q=%{y:.2f}<extra>" + f"{task} #{inst}" + "</extra>"))
+    f.update_layout(height=320, showlegend=False, yaxis=dict(range=[0, 1], title="q_score"))
+    display(f)
+else:
+    print("No paired runs yet. The slope chart appears here once both arms exist (blocked by C-SIM-006).")
+```
 
 ## Common mistakes
 * Unpaired comparisons on different instances.

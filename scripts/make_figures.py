@@ -8,6 +8,7 @@ data label (SYNTHETIC / REAL / SCHEMATIC) and the generating function.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import matplotlib
@@ -26,9 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts" / "figures"
 NORM_STATS = ROOT / "data" / "samples" / "norm_stats_ckpt2" / "norm_stats.json"
 MANIFEST: list[dict] = []
-plt.rcParams.update({"figure.dpi": 110, "font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
-GROUP_COLORS = {"base": "#4C78A8", "torso": "#72B7B2", "left_arm": "#F58518", "left_gripper": "#E45756",
-                "right_arm": "#54A24B", "right_gripper": "#B279A2"}
+from behavior_course.viz import GROUP_COLORS, apply_style  # noqa: E402
+
+apply_style()
 
 
 def stamp(ax, label):
@@ -36,12 +37,40 @@ def stamp(ax, label):
             color="white", bbox=dict(boxstyle="round", fc="#444" if label != "SYNTHETIC" else "#c0392b", ec="none"))
 
 
-def save(fig, name, caption, alt, provenance, label, fn):
-    path = OUT / f"{name}.svg"
-    fig.savefig(path, bbox_inches="tight")
+def save(fig, name, caption, alt, provenance, label, fn, ext="svg", script="scripts/make_figures.py"):
+    """ext='png' for photo-like figures (camera frames): SVG would embed huge base64 rasters."""
+    path = OUT / f"{name}.{ext}"
+    if os.environ.get("FIG_PREVIEW_DIR"):  # optional PNG previews for reviewing SVG layout
+        fig.savefig(Path(os.environ["FIG_PREVIEW_DIR"]) / f"{name}.png", bbox_inches="tight", dpi=90)
+    fig.savefig(path, bbox_inches="tight", **({"dpi": 130} if ext == "png" else {}))
     plt.close(fig)
-    MANIFEST.append(dict(file=f"artifacts/figures/{name}.svg", caption=caption, alt=alt, provenance=provenance,
-                         data_label=label, script=f"scripts/make_figures.py::{fn}"))
+    MANIFEST.append(dict(file=f"artifacts/figures/{name}.{ext}", caption=caption, alt=alt, provenance=provenance,
+                         data_label=label, script=f"{script}::{fn}"))
+
+
+# figures written by scripts/experiments/exp_wp2_wp3.py (toy experiments); registered here so MANIFEST is complete
+EXP_FIGS = [
+    ("exp_shortcut", "Shortcut MSE across rho and t: independent vs correlated noise (exp17a).",
+     "Three panels of MSE versus flow time; independent-noise curves sit far below correlated-noise curves at small t.", "exp_shortcut"),
+    ("exp_beta_ablation", "Beta shrinkage ablation on the synthetic conditional chunk task (exp17b).",
+     "Bar charts of sample error and conditioning dependence across noise settings.", "exp_beta"),
+    ("exp_multisample", "Multi-sample flow matching: gradient variance ~1/K, cost per step, loss vs wall-clock (exp19).",
+     "Three panels: falling log-log variance, slowly rising ms/step, loss curves for K=1..15.", "exp_gradvar"),
+    ("exp_kvmix_coeffs", "Learned K/V mixing coefficients in the toy (exp18).",
+     "Two 3x3 heatmaps close to identity.", "exp_kvmix"),
+    ("exp_inpainting", "Rolling chunks: independent vs inpainting (exp22).",
+     "Trajectories of one dimension over executed steps; independent chunks show steps at boundaries.", "exp_inpaint"),
+    ("exp_compression", "26 to 20 resampling: nearest vs linear vs cubic, with derivatives (exp23).",
+     "Four panels of position, velocity, acceleration and jerk for three interpolation kinds.", "exp_compress"),
+]
+
+
+def register_exp_figures():
+    for name, cap, alt, fn in EXP_FIGS:
+        if (OUT / f"{name}.svg").exists():
+            MANIFEST.append(dict(file=f"artifacts/figures/{name}.svg", caption=cap, alt=alt,
+                                 provenance="toy experiment, results in experiments/results/exp*", data_label="SYNTHETIC",
+                                 script=f"scripts/experiments/exp_wp2_wp3.py::{fn}"))
 
 
 def fig_action_map():
@@ -69,17 +98,17 @@ def fig_action_map():
 def fig_frames():
     fig, ax = plt.subplots(figsize=(5, 4.5))
     T = F.homogeneous_2d(np.pi / 5, 1.5, 0.8)
-    for M, name, c in [(np.eye(3), "world", "#444"), (T, "base", "#4C78A8")]:
+    for M, name, c in [(np.eye(3), "world", "#444"), (T, "base", "#2a78d6")]:
         o = M[:2, 2]
         for k, col in [(0, c), (1, c)]:
             ax.arrow(*o, *(M[:2, k] * 0.6), head_width=0.05, color=col, length_includes_head=True)
         ax.text(*(o - 0.15), name, color=c)
     q = np.array([[0.7, 0.3]])
     p = F.transform_points(T, q)[0]
-    ax.plot(*p, "o", color="#E45756"); ax.annotate("p: (0.7,0.3) in base\n= ({:.2f},{:.2f}) in world".format(*p), p, (2.0, 2.2), arrowprops=dict(arrowstyle="->"))
+    ax.plot(*p, "o", color="#eda100"); ax.annotate("p: (0.7,0.3) in base\n= ({:.2f},{:.2f}) in world".format(*p), p, (2.0, 2.2), arrowprops=dict(arrowstyle="->"))
     e, h = F.two_link_fk(0.6, 0.9, 0.7, 0.5)
     pts = F.transform_points(T, np.array([[0, 0], e, h]))
-    ax.plot(pts[:, 0], pts[:, 1], "-o", color="#F58518", label="2-link arm in base frame")
+    ax.plot(pts[:, 0], pts[:, 1], "-o", color="#eb6834", label="2-link arm in base frame")
     ax.set_aspect("equal"); ax.set_xlim(-0.5, 3.2); ax.set_ylim(-0.5, 3); ax.legend(loc="lower right", fontsize=8)
     ax.set_title("Frames: T_world←base maps base coords to world")
     stamp(ax, "SCHEMATIC")
@@ -95,8 +124,8 @@ def fig_covariate_shift():
     push = np.array([0.0, 0.4])
     fig, ax = plt.subplots(figsize=(6, 3.4))
     ax.plot(X[:, 0], X[:, 1], ".", ms=2, color="#bbb", label="demonstration states")
-    for traj, lab, c in [(IM.rollout(IM.expert_action, [-0.8, 0], push_at=5, push=push), "expert after push", "#54A24B"),
-                         (IM.rollout(pi, [-0.8, 0], push_at=5, push=push), "BC policy after push", "#E45756")]:
+    for traj, lab, c in [(IM.rollout(IM.expert_action, [-0.8, 0], push_at=5, push=push), "expert after push", "#e87ba4"),
+                         (IM.rollout(pi, [-0.8, 0], push_at=5, push=push), "BC policy after push", "#eda100")]:
         ax.plot(traj[:, 0], traj[:, 1], "-", color=c, label=f"{lab} (final dist {IM.final_distance(traj):.2f})")
     ax.plot(*IM.GOAL, "k*", ms=12, label="goal")
     ax.set_ylim(-0.1, 0.6); ax.legend(fontsize=8, loc="upper left"); ax.set_title("Covariate shift: no recovery data → no recovery")
@@ -117,7 +146,7 @@ def fig_cov_ellipses():
         t = np.linspace(0, 2 * np.pi, 200)
         for k in (1, 2):
             ell = (V @ np.diag(np.sqrt(w)) @ np.stack([np.cos(t), np.sin(t)])) * k
-            ax.plot(*ell, color="#E45756", lw=1)
+            ax.plot(*ell, color="#eda100", lw=1)
         ax.set_title(f"ρ = {rho}"); ax.set_aspect("equal")
     stamp(axes[-1], "SYNTHETIC")
     save(fig, "covariance_ellipses", "Samples from 2-D Gaussians with correlation −0.8, 0 and 0.9 and their 1σ/2σ ellipses.",
@@ -133,7 +162,7 @@ def fig_cholesky_transform():
     eps = z @ L.T
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), sharex=True, sharey=True)
     axes[0].plot(z[:, 0], z[:, 1], ".", ms=2, alpha=0.5); axes[0].set_title("z ~ N(0, I)")
-    axes[1].plot(eps[:, 0], eps[:, 1], ".", ms=2, alpha=0.5, color="#F58518")
+    axes[1].plot(eps[:, 0], eps[:, 1], ".", ms=2, alpha=0.5, color="#eb6834")
     axes[1].set_title(f"ε = L z,  L = [[2,0],[1,√2]]\nempirical cov ≈ {np.round(np.cov(eps, rowvar=False), 2).tolist()}")
     for ax in axes:
         ax.set_aspect("equal")
@@ -205,6 +234,14 @@ def main():
     for f in [fig_action_map, fig_frames, fig_covariate_shift, fig_cov_ellipses, fig_cholesky_transform,
               fig_shrinkage_spectrum, fig_real_correlation, fig_real_kv]:
         f()
+    import figs_extra  # noqa: PLC0415  (scripts/ is on sys.path when run as a script)
+
+    for f in figs_extra.ALL:
+        try:
+            f(lambda *a, **k: save(*a, **{"script": "scripts/figs_extra.py", **k}), stamp)
+        except FileNotFoundError as e:  # optional inputs (dataset sample, run folders) may be absent on a clean clone
+            print(f"skip {f.__name__}: {e}")
+    register_exp_figures()
     (OUT / "MANIFEST.yaml").write_text(yaml.safe_dump({"figures": MANIFEST}, sort_keys=False, width=110))
     print(f"wrote {len(MANIFEST)} figures")
 

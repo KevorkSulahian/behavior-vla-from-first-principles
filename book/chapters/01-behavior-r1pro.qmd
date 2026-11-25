@@ -80,6 +80,13 @@ df["one"] = 1
 px.bar(df, x="index", y="one", color="group", hover_data=["name", "is_delta", "fast_encoded"], height=250).update_yaxes(visible=False)
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![One real training demonstration (make_microwave_popcorn), shown through the three 224×224 cameras the policy receives. Each column is the middle of one annotated skill. (REAL)](../figures/train_episode_gallery.png){fig-alt="A 3 by 8 grid of small photos: the head view walks to a microwave, opens it, picks a bag, places it, closes and starts it; the wrist views show grippers close-up."}
+
+![All 23 action dimensions of the same real demo, grouped by body part. Shaded bands mark alternate skills. The base moves only during 'move to'; the grippers switch between open (+1) and closed (−1) around pick and place. (REAL)](../figures/train_episode_actions.svg){fig-alt="Six stacked line charts sharing a frame axis: base velocities, torso, two 7-joint arms and two gripper traces, with skill names along the top."}
+
 ## Common mistakes
 * Assuming gripper state is one finger's position. The code **sums both fingers**, then maps [0, 0.1] m to [−1, 1].
 * Assuming every non-base dim is delta. Dim 6 and the grippers are absolute.

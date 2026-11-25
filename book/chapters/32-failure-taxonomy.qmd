@@ -51,6 +51,13 @@ Correction rules (Module 16) are the authors' targeted answer to the dexterity f
 ## Interactive visual
 The review page itself (`artifacts/tables/rollout_review.html`).
 
+<!-- figs_extra -->
+## Figures
+
+![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+
+![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
+
 ## Common mistakes
 * Labelling without watching.
 * One label per episode when several failures chain. Record the *first* irrecoverable event.

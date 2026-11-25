@@ -98,6 +98,11 @@ stateDiagram-v2
   sMax --> sMax: no transitions at the final stage
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![The same real popcorn demo, labelled two ways. The stage head is trained on equal-time slices, not on the human skill boundaries, so a 'stage' is a progress bucket, not a skill. (REAL)](../figures/stage_labels_vs_skills.svg){fig-alt="Two stacked timelines over about 3,800 frames: top shows eight unevenly sized skill blocks; bottom shows equal-width stage blocks."}
+
 ## Common mistakes
 * Implementing "skip" as $s+2$.
 * Letting the classifier's raw argmax drive the model directly (oscillation).

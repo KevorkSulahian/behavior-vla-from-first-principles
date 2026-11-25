@@ -84,3 +84,20 @@ Full 50-task eval: ~11.9 M sim steps (~9 days locally); cloud ≈ $330–$850 (R
 **Needs a user decision:** (a) install an older NVIDIA driver (global change; affects games), or
 (b) rent a Linux GPU host (policy + sim together; pilot ≈ a few $), or (c) stop at Gate E.
 Gates F/G/H/I remain open until one of these is chosen.
+
+## UPDATE 2026-11-25 (evening): simulator runs; rollouts fail because of RENDER DROPOUTS (C-SIM-006)
+* Driver decision made by the user: NVIDIA 572.83 Studio installed. Isaac Sim 4.5 + OmniGibson now start on Windows
+  (C-SIM-005 crash resolved). Smoke PASS (`simulator/smoke/sim_smoke_windows_popcorn.log`).
+* Gate F (technical): closed-loop official-protocol episodes run end to end (`experiments/results/rollout_*official*`).
+* **Gate H: FAILED so far.** 3 episodes, all q = 0 (radio ×2, popcorn ×1).
+* **Root cause (diagnosed, not yet fixed):** about 45–48% of camera frames are missing the opaque scene geometry
+  (walls, floor, robot grippers vanish; glass and what is seen through it remain). The same rate appears with
+  **zero actions and no policy server** (`simulator/smoke/out_windows/turning_on_radio_full_alone`, 286/600 frames),
+  so it is not VRAM pressure and not the model. An earlier "robot falls through the floor" reading was WRONG:
+  the camera pose is unchanged across dropout frames.
+  Detector: `scripts/diagnostics/render_dropout.py`. Figure: `artifacts/figures/render_dropout.png`.
+* Ruled out: VRAM contention (sim alone 11.8 GB), turning Fabric off (`--no-flatcache` → GPU crash, camera reads Fabric).
+* `serve_b1k.py --record` is broken upstream (`PolicyRecorder.infer()` lacks `initial_actions`). The two
+  `*_diag_*` runs died after one model call and are diagnostic-only.
+* Visualisation pass: 13 new figures (concepts, real training data, rollouts) in `scripts/figs_extra.py`,
+  all 27 figures in MANIFEST.yaml, embedded in 12 chapters.

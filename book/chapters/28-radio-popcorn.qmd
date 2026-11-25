@@ -61,6 +61,13 @@ for r in runs():
 f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
+
+![Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind, the stage head flips between stages 0 and 1 and the tracker keeps rolling back. (REAL)](../figures/rollout_stage_traces.svg){fig-alt="Step-function line charts, one per episode, oscillating between stage 0 and 1 and far below a dashed final-stage line."}
+
 ## Common mistakes
 * Reporting one episode's q as "the" task score.
 * Reading radio rollbacks as tracker noise. They come from the correction rule.

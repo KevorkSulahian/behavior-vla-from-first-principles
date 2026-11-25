@@ -1,0 +1,11 @@
+{
+  "task": "make_microwave_popcorn",
+  "task_id": 40,
+  "checkpoint": "/home/hero/models/checkpoint_4",
+  "instances": "0,1,2",
+  "eval_tricks": true,
+  "max_steps": "null",
+  "partial_scene_load": false,
+  "split": "public test instances (eval_on_train_instances=false)",
+  "port": 8000
+}

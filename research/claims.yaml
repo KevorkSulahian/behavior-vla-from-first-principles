@@ -1400,6 +1400,28 @@ claims:
   tests: []
   open_questions:
   - Does a 570-series driver or a Linux cloud host (driver 535/570) start Isaac Sim 4.5 cleanly?
+- id: C-RES-005
+  claim: 'Per-task statements in the talk: popcorn (make_microwave_popcorn) is the task with the highest success
+    rate, "around 80 to 90%" (69:06); radio is the shortest task, and its lift and put-back frames look almost
+    identical, causing stage confusion that System 2 is meant to suppress (17:11-18:06, 25:24-27:32).'
+  status: VERIFIED_TRANSCRIPT
+  transcript_timestamp: '69:06; 17:11; 25:24'
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: research/source_docs (talk transcript)
+  verified_date: '2026-11-25'
+  verifier_notes: 'Spoken estimate, not a table. Instance set and N are not stated. Used only as a sanity anchor
+    for our popcorn runs: success far below this suggests a setup problem, not policy weakness.'
+  lesson_ids:
+  - M27
+  - M28
+  tests: []
+  open_questions: []
 - id: C-METRIC-004
   claim: 'Executed q_score (TaskMetric.end_callback): 1.0 if the task succeeded, else the MAX over goal groundings
     of (#predicates false at episode start and true at end)/|grounding|. Predicates already true at start earn nothing.

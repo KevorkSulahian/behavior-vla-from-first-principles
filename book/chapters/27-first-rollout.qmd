@@ -32,9 +32,26 @@ One request per env step. The wrapper calls the model once every 20 steps (compr
 `historical/commands/run_rollout.py` launches:
 
 1. `serve_b1k.py --task-id <id> --apply-eval-tricks policy:checkpoint --policy.config=pi_behavior_b1k_fast --policy.dir=~/models/checkpoint_N`
-2. On Windows: `eval.py policy=websocket task.name=<task> eval_instance_ids=[k] partial_scene_load=true model.host=127.0.0.1 model.port=8000`
+2. On Windows: `eval.py policy=websocket task.name=<task> eval_instance_ids=[k] partial_scene_load=false model.host=127.0.0.1 model.port=8000`
 
 Then it copies metrics, video and logs into `experiments/results/rollout_*`.
+
+::: {.callout-warning}
+## Protocol: full scene, default wrapper
+The official protocol loads the **full** scene (`partial_scene_load=false`) with the default
+`RGBLowResWrapper` and a timeout of 2× the average demo length. Our first radio run used `partial_scene_load=true`.
+Its `config.json` is tagged `partial_scene (non-protocol)` and it is excluded from protocol tables. `run_rollout.py`
+now defaults to the official setting and exposes `--partial-scene-load` only for debugging.
+:::
+
+::: {.callout-important}
+## Known blocker on this machine: render dropouts (C-SIM-006)
+All of our episodes so far score q = 0. The cause is the renderer, not the policy. On this Windows/Isaac Sim 4.5
+setup, about half of the camera frames are missing the opaque scene geometry: walls, floor and even the robot's own
+grippers vanish, while glass and what is seen through it remain. The policy is therefore blind about half
+the time. The same happens with **zero actions and no policy server running**, so it is neither GPU memory pressure
+nor the model. See the figures below and `simulator/smoke/render_probe.py`.
+:::
 
 **Observation contract (verified in code, Module 34):** the evaluator sends `robot_r1::proprio` (256-D), three `...Camera:0::rgb` images, and `task_id`. The wrapper uses exactly these.
 
@@ -61,6 +78,17 @@ else:
 import plotly.express as px
 if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_data=["run", "sim_steps"], height=320).update_yaxes(range=[0, 1]))
 ```
+
+<!-- figs_extra -->
+## Figures
+
+![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
+
+![Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind, the stage head flips between stages 0 and 1 and the tracker keeps rolling back. (REAL)](../figures/rollout_stage_traces.svg){fig-alt="Step-function line charts, one per episode, oscillating between stage 0 and 1 and far below a dashed final-stage line."}
+
+![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+
+![GPU memory during each rollout. The policy server takes about 6.8 GB, then Isaac Sim fills the card to about 15.8 of 16 GB, leaving almost no headroom for the renderer. (REAL)](../figures/rollout_vram.svg){fig-alt="Line chart of GPU memory over minutes for each run, climbing in steps to just under a dashed 16 GB line."}
 
 ## Common mistakes
 * Evaluating on training instances and reporting it as test (`eval_on_train_instances` stays false here).

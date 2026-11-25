@@ -60,6 +60,13 @@ for p in pngs[:3]: display(Image(filename=str(p), width=224))
 if not pngs: print("no frames recorded yet")
 ```
 
+<!-- figs_extra -->
+## Figures
+
+![Training demo vs our simulator on make_microwave_popcorn. At step 0 the simulator renders the kitchen normally. Later, the scene geometry is often missing (sky shows through) while the robot itself still renders. See the render-dropout figure. (REAL)](../figures/train_vs_sim_cameras.png){fig-alt="Two rows of three images: a training kitchen view, our simulator's view of a similar kitchen, and its wrist views."}
+
+![Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls."}
+
 ## Common mistakes
 * Assuming CUDA working means rendering works. They are different driver stacks.
 * Installing Mesa or GL packages with sudo to "fix" WSL rendering. That adds no NVIDIA Vulkan driver.

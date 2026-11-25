@@ -28,8 +28,11 @@ def main():
     ap.add_argument("--task", default="make_microwave_popcorn")
     ap.add_argument("--steps", type=int, default=150)
     ap.add_argument("--instance", type=int, default=0)
+    ap.add_argument("--full-scene", action="store_true", help="official protocol: partial_scene_load=false")
+    ap.add_argument("--tag", default="")
+    ap.add_argument("--no-flatcache", action="store_true", help="diagnostic: render from USD instead of Fabric")
     a = ap.parse_args()
-    out = OUT_ROOT / a.task
+    out = OUT_ROOT / (a.task + a.tag)
     out.mkdir(parents=True, exist_ok=True)
     rep = {"task": a.task, "milestones": {}, "vram_mib_before": vram()}
     t0 = time.perf_counter()
@@ -46,10 +49,13 @@ def main():
     from omnigibson.macros import gm
     ms("1_import")
 
+    if a.no_flatcache:
+        gm.ENABLE_FLATCACHE = False  # eval.py sets True at import; must be overridden before the sim launches
+    rep["flatcache"] = gm.ENABLE_FLATCACHE
     E.register_omegaconf_resolvers()
     with hydra.initialize_config_dir(str(pathlib.Path(E.__file__).parent / "configs"), version_base="1.1"):
         cfg = hydra.compose("base_config.yaml", overrides=["policy=local", f"task.name={a.task}", "log_path=" + str(out),
-                                                            "partial_scene_load=true", f"max_steps={a.steps + 50}"])
+                                                            f"partial_scene_load={str(not a.full_scene).lower()}", f"max_steps={a.steps + 50}"])
     OmegaConf.resolve(cfg)
     gm.HEADLESS = True
     ev = E.Evaluator(cfg)

@@ -65,3 +65,145 @@ figures:
     (claim C-KV-002)
   data_label: REAL
   script: scripts/make_figures.py::fig_real_kv
+- file: artifacts/figures/flow_euler_snapshots.svg
+  caption: Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Thin lines are the paths travelled
+    so far. The velocity is the exact marginal field of a two-moons mixture, so no network is involved.
+  alt: 'Five scatter panels: a round noise cloud at step 0 gradually bends into two interleaved crescents by step
+    20, with faint trajectory lines.'
+  provenance: "behavior_course convention x_t=(1-t)a+t\xB7eps, u=eps-a (pi_behavior.py); analytic mixture posterior"
+  data_label: SYNTHETIC
+  script: scripts/figs_extra.py::fig_flow_snapshots
+- file: artifacts/figures/flow_time_schedule.svg
+  caption: How flow time is used. Training draws t from Beta(1.5, 1), which puts more weight on the noisy end. Inference
+    walks 20 equal steps from t=1 down to t=0.
+  alt: 'Left: rising density curve over t from 0 to 1. Right: 21 evenly spaced dots on a line from t=1 to t=0.'
+  provenance: pi_behavior.py:813 `jax.random.beta(time_rng, 1.5, 1) * 0.999 + 0.001`; num_steps=20 (serve_b1k defaults)
+  data_label: SYNTHETIC
+  script: scripts/figs_extra.py::fig_time_schedule
+- file: artifacts/figures/chunk_execution_timeline.svg
+  caption: Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last
+    4 are not executed; they are passed to the next call as a fixed prefix (inpainting).
+  alt: Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an
+    arrow from each tail to the next bar.
+  provenance: 'serve_b1k defaults: actions_to_execute=26, actions_to_keep=4, execute_in_n_steps=20 (claims C-CMP-*)'
+  data_label: SCHEMATIC
+  script: scripts/figs_extra.py::fig_chunk_timeline
+- file: artifacts/figures/noise_samples_indep_vs_corr.svg
+  caption: "Four noise draws for one action dimension. Independent noise jumps every step. Noise shaped by the real\
+    \ action correlation (960\xD7960 stored, checkpoint 2) changes slowly, like real actions do. The flow starts\
+    \ from the latter."
+  alt: Two line charts with four lines each. Left lines zig-zag randomly; right lines are smooth slow curves.
+  provenance: norm_stats.json action_correlation_cholesky (checkpoint 2, claim C-NOISE-*); layout time-major [t*32+d]
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_noise_samples
+- file: artifacts/figures/stage_labels_vs_skills.svg
+  caption: The same real popcorn demo, labelled two ways. The stage head is trained on equal-time slices, not on
+    the human skill boundaries, so a 'stage' is a progress bucket, not a skill.
+  alt: 'Two stacked timelines over about 3,800 frames: top shows eight unevenly sized skill blocks; bottom shows
+    equal-width stage blocks.'
+  provenance: IliaLarchenko/behavior_224_rgb episode_00400010 annotations; behavior_course.system2.tracker.stage_label
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_stage_labels_vs_skills
+- file: artifacts/figures/train_episode_gallery.png
+  caption: "One real training demonstration (make_microwave_popcorn), shown through the three 224\xD7224 cameras\
+    \ the policy receives. Each column is the middle of one annotated skill."
+  alt: 'A 3 by 8 grid of small photos: the head view walks to a microwave, opens it, picks a bag, places it, closes
+    and starts it; the wrist views show grippers close-up.'
+  provenance: HF IliaLarchenko/behavior_224_rgb, task-0040/episode_00400010
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_train_gallery
+- file: artifacts/figures/train_episode_actions.svg
+  caption: "All 23 action dimensions of the same real demo, grouped by body part. Shaded bands mark alternate skills.\
+    \ The base moves only during 'move to'; the grippers switch between open (+1) and closed (\u22121) around pick\
+    \ and place."
+  alt: 'Six stacked line charts sharing a frame axis: base velocities, torso, two 7-joint arms and two gripper traces,
+    with skill names along the top.'
+  provenance: HF IliaLarchenko/behavior_224_rgb, task-0040/episode_00400010 parquet `action`
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_train_actions
+- file: artifacts/figures/action_ranges_q01_q99.svg
+  caption: "What the model was trained to output: the 1st\u201399th percentile range of each action dimension over\
+    \ the whole training set (checkpoint 2 normalisation stats). These ranges are used to normalise actions to [\u2212\
+    1, 1]."
+  alt: Horizontal range bars for 23 action dimensions, coloured by body part, each with a hollow dot at the mean.
+  provenance: data/samples/norm_stats_ckpt2/norm_stats.json actions.q01/q99/mean (claim C-NORM-*)
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_action_ranges
+- file: artifacts/figures/train_vs_sim_cameras.png
+  caption: Training demo vs our simulator on make_microwave_popcorn. At step 0 the simulator renders the kitchen
+    normally. Later, the scene geometry is often missing (sky shows through) while the robot itself still renders.
+    See the render-dropout figure.
+  alt: 'Two rows of three images: a training kitchen view, our simulator''s view of a similar kitchen, and its wrist
+    views.'
+  provenance: 'training: episode_00400010; simulator: experiments/results/rollout_make_microwave_popcorn_official_20261125T115614Z/eval/videos/make_microwave_popcorn_59_0.mp4'
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_train_vs_sim
+- file: artifacts/figures/render_dropout.png
+  caption: Root cause of the q = 0 rollouts. In every policy-controlled episode about half of the head-camera frames
+    are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without
+    the policy server sharing the GPU.
+  alt: 'Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area
+    charts of the rolling dropout rate for each episode, around 0.5 throughout, and near 0 for the controls.'
+  provenance: experiments/results/rollout_*official*/eval/videos; scripts/diagnostics/render_dropout.py (sky>=40%
+    rule)
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_render_dropout
+- file: artifacts/figures/rollout_stage_traces.svg
+  caption: Tracked task stage over each real episode, parsed from the policy server log. With half the frames blind,
+    the stage head flips between stages 0 and 1 and the tracker keeps rolling back.
+  alt: Step-function line charts, one per episode, oscillating between stage 0 and 1 and far below a dashed final-stage
+    line.
+  provenance: experiments/results/rollout_*official*/policy_server.log ('Stage advanced/went back' lines)
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_stage_traces
+- file: artifacts/figures/rollout_filmstrips.png
+  caption: Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the
+    scene geometry (render fault), not a robot fall.
+  alt: Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects.
+  provenance: experiments/results/rollout_*official*/eval/videos
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_filmstrips
+- file: artifacts/figures/rollout_vram.svg
+  caption: GPU memory during each rollout. The policy server takes about 6.8 GB, then Isaac Sim fills the card to
+    about 15.8 of 16 GB, leaving almost no headroom for the renderer.
+  alt: Line chart of GPU memory over minutes for each run, climbing in steps to just under a dashed 16 GB line.
+  provenance: experiments/results/rollout_*/vram_samples.json (nvidia-smi every 5 s)
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_vram
+- file: artifacts/figures/exp_shortcut.svg
+  caption: 'Shortcut MSE across rho and t: independent vs correlated noise (exp17a).'
+  alt: Three panels of MSE versus flow time; independent-noise curves sit far below correlated-noise curves at small
+    t.
+  provenance: toy experiment, results in experiments/results/exp*
+  data_label: SYNTHETIC
+  script: scripts/experiments/exp_wp2_wp3.py::exp_shortcut
+- file: artifacts/figures/exp_beta_ablation.svg
+  caption: Beta shrinkage ablation on the synthetic conditional chunk task (exp17b).
+  alt: Bar charts of sample error and conditioning dependence across noise settings.
+  provenance: toy experiment, results in experiments/results/exp*
+  data_label: SYNTHETIC
+  script: scripts/experiments/exp_wp2_wp3.py::exp_beta
+- file: artifacts/figures/exp_multisample.svg
+  caption: 'Multi-sample flow matching: gradient variance ~1/K, cost per step, loss vs wall-clock (exp19).'
+  alt: 'Three panels: falling log-log variance, slowly rising ms/step, loss curves for K=1..15.'
+  provenance: toy experiment, results in experiments/results/exp*
+  data_label: SYNTHETIC
+  script: scripts/experiments/exp_wp2_wp3.py::exp_gradvar
+- file: artifacts/figures/exp_kvmix_coeffs.svg
+  caption: Learned K/V mixing coefficients in the toy (exp18).
+  alt: Two 3x3 heatmaps close to identity.
+  provenance: toy experiment, results in experiments/results/exp*
+  data_label: SYNTHETIC
+  script: scripts/experiments/exp_wp2_wp3.py::exp_kvmix
+- file: artifacts/figures/exp_inpainting.svg
+  caption: 'Rolling chunks: independent vs inpainting (exp22).'
+  alt: Trajectories of one dimension over executed steps; independent chunks show steps at boundaries.
+  provenance: toy experiment, results in experiments/results/exp*
+  data_label: SYNTHETIC
+  script: scripts/experiments/exp_wp2_wp3.py::exp_inpaint
+- file: artifacts/figures/exp_compression.svg
+  caption: '26 to 20 resampling: nearest vs linear vs cubic, with derivatives (exp23).'
+  alt: Four panels of position, velocity, acceleration and jerk for three interpolation kinds.
+  provenance: toy experiment, results in experiments/results/exp*
+  data_label: SYNTHETIC
+  script: scripts/experiments/exp_wp2_wp3.py::exp_compress

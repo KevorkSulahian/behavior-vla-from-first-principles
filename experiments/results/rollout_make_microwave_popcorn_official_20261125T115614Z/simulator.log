@@ -1,0 +1,1077 @@
+[0m[00:00:09.016] [INFO] [evaluator] Setting timeout to be 2x the average length of human demos: 6475[0m
+[0m[00:00:09.016] [INFO] [omnigibson.simulator] ----- Starting OmniGibson. This will take 10-30 seconds... -----[0m
+[32m[00:00:10.518] [DEBUG] [asyncio] Using proactor: IocpProactor[0m
+[Info] [carb] Logging to file: C:/b1k/BEHAVIOR-1K/OmniGibson/appdata/local/logs/Kit/OmniGibson/3.7/kit_20261125_155651.log
+2026-11-25 11:56:51 [0ms] [Warning] [omni.kit.app.plugin] No crash reporter present, dumps uploading isn't available.
+[0.325s] [ext: omni.kit.async_engine-0.0.1] startup
+[1.334s] [ext: omni.metrics.core-0.0.1] startup
+[1.335s] [ext: omni.client.lib-1.0.0] startup
+[1.392s] [ext: omni.blobkey-1.1.2] startup
+[1.394s] [ext: omni.stats-1.0.1] startup
+[1.400s] [ext: omni.datastore-0.0.0] startup
+[1.405s] [ext: omni.client-1.2.2] startup
+[1.421s] [ext: omni.ujitso.default-1.0.0] startup
+[1.428s] [ext: omni.hsscclient-1.1.1] startup
+2026-11-25 11:56:52 [1,284ms] [Warning] [omni.datastore] OmniHub is inaccessible
+[1.466s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[1.482s] [ext: omni.assets.plugins-0.0.0] startup
+[1.504s] [ext: omni.gpu_foundation-0.0.0] startup
+[1.615s] [ext: carb.windowing.plugins-1.0.0] startup
+[1.734s] [ext: omni.kit.renderer.init-0.0.0] startup
+[1.737s] [ext: omni.kit.pipapi-0.0.0] startup
+[1.740s] [ext: omni.kit.pip_archive-0.0.0] startup
+[1.742s] [ext: omni.kit.telemetry-0.5.1] startup
+[1.791s] [ext: omni.materialx.libs-1.0.6] startup
+[1.982s] [ext: omni.services.pip_archive-0.13.6] startup
+[1.984s] [ext: omni.kit.loop-isaac-1.2.1] startup
+[2.062s] [ext: omni.kit.test-1.1.2] startup
+[2.214s] [ext: omni.usd.config-1.0.5] startup
+[2.273s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[2.281s] [ext: omni.usd.libs-1.0.1] startup
+[2.653s] [ext: omni.mdl-55.0.1] startup
+[2.731s] [ext: omni.iray.libs-0.0.0] startup
+[2.961s] [ext: omni.mdl.neuraylib-0.2.10] startup
+[2.981s] [ext: omni.kit.usd.mdl-1.0.7] startup
+[3.402s] [ext: omni.appwindow-1.1.9] startup
+[3.424s] [ext: omni.kit.renderer.core-1.0.2] startup
+[3.475s] [ext: omni.kit.renderer.capture-0.0.0] startup
+[3.504s] [ext: omni.kit.renderer.imgui-1.0.2] startup
+2026-11-25 11:56:54 [3,406ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) RaptorLake-S Mobile Graphics Controller
+2026-11-25 11:56:54 [3,406ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: Intel(R) RaptorLake-S Mobile Graphics Controller
+[3.569s] [ext: omni.ui-2.26.5] startup
+[3.627s] [ext: omni.kit.mainwindow-1.0.3] startup
+[3.637s] [ext: carb.audio-0.1.0] startup
+[3.658s] [ext: omni.uiaudio-1.0.0] startup
+[3.668s] [ext: omni.kit.uiapp-0.0.0] startup
+[3.668s] [ext: omni.usd.schema.metrics.assembler-106.5.0] startup
+[3.691s] [ext: omni.usd.schema.physx-106.5.7] startup
+[3.826s] [ext: omni.usd.schema.audio-0.0.0] startup
+[3.851s] [ext: omni.usd.schema.geospatial-0.0.0] startup
+[3.868s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[3.883s] [ext: omni.usd.schema.forcefield-106.5.7] startup
+[3.917s] [ext: omni.usd.schema.omnigraph-1.0.0] startup
+[3.951s] [ext: isaacsim.robot.schema-3.1.2] startup
+[3.988s] [ext: omni.usd.schema.omniscripting-1.0.0] startup
+[4.013s] [ext: omni.usd.schema.isaac-3.0.2] startup
+[4.013s] [ext: omni.usd.schema.anim-0.0.0] startup
+[4.128s] [ext: omni.usd.schema.flow-107.0.0] startup
+[4.130s] [ext: omni.graph.exec-0.9.4] startup
+[4.134s] [ext: omni.kit.usd_undo-0.1.8] startup
+[4.138s] [ext: omni.kit.actions.core-1.0.0] startup
+[4.159s] [ext: omni.kit.exec.core-0.13.4] startup
+[4.184s] [ext: omni.usd_resolver-1.0.0] startup
+[4.209s] [ext: omni.kit.commands-1.4.9] startup
+[4.238s] [ext: omni.activity.core-1.0.1] startup
+[4.250s] [ext: omni.usd.core-1.4.2] startup
+[4.258s] [ext: omni.resourcemonitor-107.0.0] startup
+[4.274s] [ext: omni.kit.window.popup_dialog-2.0.24] startup
+[4.297s] [ext: omni.timeline-1.0.11] startup
+[4.310s] [ext: omni.kit.widget.nucleus_connector-1.1.10] startup
+[4.322s] [ext: usdrt.scenegraph-7.5.1] startup
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 572.83        | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |             [32m[00:00:14.319] [DEBUG] [AutoNode] Defining data type 'any' as 'Any'[0m
+[32m[00:00:14.319] [DEBUG] [AutoNode] Defining data type 'bool' as 'Bool' and array 'BoolArray[0m
+[32m[00:00:14.319] [DEBUG] [AutoNode] Defining data type 'bundle' as 'Bundle'[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'colord[3]' as 'Color3d' and array 'Color3dArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'colorf[3]' as 'Color3f' and array 'Color3fArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'colorh[3]' as 'Color3h' and array 'Color3hArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'colord[4]' as 'Color4d' and array 'Color4dArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'colorf[4]' as 'Color4f' and array 'Color4fArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'colorh[4]' as 'Color4h' and array 'Color4hArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'double' as 'Double' and array 'DoubleArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'double[2]' as 'Double2' and array 'Double2Array[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'double[3]' as 'Double3' and array 'Double3Array[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'double[4]' as 'Double4' and array 'Double4Array[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'execution' as 'Execution'[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'float' as 'Float' and array 'FloatArray[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'float[2]' as 'Float2' and array 'Float2Array[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'float[3]' as 'Float3' and array 'Float3Array[0m
+[32m[00:00:14.320] [DEBUG] [AutoNode] Defining data type 'float[4]' as 'Float4' and array 'Float4Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'frame[4]' as 'Frame' and array 'FrameArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'half' as 'Half' and array 'HalfArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'half[2]' as 'Half2' and array 'Half2Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'half[3]' as 'Half3' and array 'Half3Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'half[4]' as 'Half4' and array 'Half4Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'int' as 'Int' and array 'IntArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'int[2]' as 'Int2' and array 'Int2Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'int[3]' as 'Int3' and array 'Int3Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'int[4]' as 'Int4' and array 'Int4Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'int64' as 'Int64' and array 'Int64Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'matrixd[2]' as 'Matrix2d' and array 'Matrix2dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'matrixd[3]' as 'Matrix3d' and array 'Matrix3dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'matrixd[4]' as 'Matrix4d' and array 'Matrix4dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'normald[3]' as 'Normal3d' and array 'Normal3dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'normalf[3]' as 'Normal3f' and array 'Normal3fArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'normalh[3]' as 'Normal3h' and array 'Normal3hArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'objectId' as 'ObjectId' and array 'ObjectIdArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'path' as 'Path'[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'pointd[3]' as 'Point3d' and array 'Point3dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'pointf[3]' as 'Point3f' and array 'Point3fArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'pointh[3]' as 'Point3h' and array 'Point3hArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'quatd[4]' as 'Quatd' and array 'QuatdArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'quatf[4]' as 'Quatf' and array 'QuatfArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'quath[4]' as 'Quath' and array 'QuathArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'string' as 'String'[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'target' as 'Target'[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'texcoordd[2]' as 'TexCoord2d' and array 'TexCoord2dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'texcoordf[2]' as 'TexCoord2f' and array 'TexCoord2fArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'texcoordh[2]' as 'TexCoord2h' and array 'TexCoord2hArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'texcoordd[3]' as 'TexCoord3d' and array 'TexCoord3dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'texcoordf[3]' as 'TexCoord3f' and array 'TexCoord3fArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'texcoordh[3]' as 'TexCoord3h' and array 'TexCoord3hArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'timecode' as 'Timecode' and array 'TimecodeArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'token' as 'Token' and array 'TokenArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'uchar' as 'UChar' and array 'UCharArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'uint' as 'UInt' and array 'UIntArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'uint64' as 'UInt64' and array 'UInt64Array[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'vectord[3]' as 'Vector3d' and array 'Vector3dArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'vectorf[3]' as 'Vector3f' and array 'Vector3fArray[0m
+[32m[00:00:14.321] [DEBUG] [AutoNode] Defining data type 'vectorh[3]' as 'Vector3h' and array 'Vector3hArray[0m
+                     |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4090 Laptop.. | Yes: 0 |     | 16050   MB | 10de      | 28707a11.. |
+|     |                                  |        |     |            | 2757      | 66763858.. |
+|     |                                  |        |     |            | 1         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | Intel(R) RaptorLake-S Mobile G.. |        |     | 16193   MB | 8086      | c8290100.. |
+|     |                                  |        |     |            | a788      | 868088a7.. |
+|     |                                  |        |     |            | N/A       |            |
+|=============================================================================================|
+| OS: Windows 11 Home, Version: 10.0 (26H2), Build: 26300, Kernel: 10.0.26100.10068
+| Processor: Intel(R) Core(TM) i9-14900HX
+| Cores: 24 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 32386 | Free Memory: 5041
+| Total Page/Swap (MB): 53567 | Free Page/Swap: 2561
+|---------------------------------------------------------------------------------------------|
+[4.621s] [ext: omni.kit.audiodeviceenum-1.0.1] startup
+[4.639s] [ext: omni.hydra.usdrt_delegate-7.5.1] startup
+[4.697s] [ext: omni.hydra.scene_delegate-0.3.3] startup
+[4.714s] [ext: omni.usd-1.12.4] startup
+[4.863s] [ext: omni.inspect-1.0.1] startup
+[4.872s] [ext: omni.kit.notification_manager-1.0.9] startup
+[4.884s] [ext: omni.graph.core-2.181.8] startup
+[4.900s] [ext: isaacsim.core.deprecation_manager-0.2.2] startup
+[4.904s] [ext: omni.kit.asset_converter-2.8.3] startup
+[4.964s] [ext: omni.kit.widget.path_field-2.0.11] startup
+[4.969s] [ext: omni.kit.helper.file_utils-0.1.9] startup
+[4.976s] [ext: omni.kit.menu.core-1.1.2] startup
+[4.980s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[4.985s] [ext: omni.kit.widget.filebrowser-2.10.52] startup
+[5.005s] [ext: omni.kit.widget.context_menu-1.2.4] startup
+[5.011s] [ext: omni.kit.clipboard-1.0.5] startup
+[5.015s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[5.030s] [ext: omni.graph.tools-1.79.1] startup
+[5.149s] [ext: omni.ui.scene-1.11.2] startup
+[5.169s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[5.173s] [ext: omni.kit.property.adapter.core-1.0.2] startup
+[5.186s] [ext: omni.graph-1.140.2] startup
+[5.332s] [ext: omni.kit.window.filepicker-2.11.7] startup
+[5.384s] [ext: omni.kit.property.adapter.usd-1.0.2] startup
+[5.392s] [ext: omni.kit.property.adapter.fabric-1.0.3] startup
+[5.401s] [ext: omni.kit.widget.text_editor-1.0.2] startup
+[5.410s] [ext: omni.kit.hotkeys.core-1.3.10] startup
+[5.431s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[5.435s] [ext: omni.kit.widget.filter-1.1.4] startup
+[5.440s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[5.448s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[5.453s] [ext: omni.ujitso.processor.texture-1.0.0] startup
+[5.458s] [ext: omni.index.libs-380600.1777.0] startup
+[5.458s] [ext: omni.volume-0.5.0] startup
+[5.489s] [ext: omni.ujitso.client-0.0.0] startup
+[5.492s] [ext: omni.index-1.0.1] startup
+[5.497s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[5.505s] [ext: omni.kit.usd.layers-2.2.0] startup
+[5.543s] [ext: omni.hydra.rtx-1.0.0] startup
+[5.658s] [ext: omni.kit.context_menu-1.8.3] startup
+[5.667s] [ext: omni.kit.viewport.scene_camera_model-1.0.5] startup
+[5.674s] [ext: omni.kit.hydra_texture-1.4.0] startup
+[5.687s] [ext: omni.kit.window.file_importer-1.1.14] startup
+[5.703s] [ext: omni.kit.menu.utils-1.7.7] startup
+[5.722s] [ext: omni.kit.viewport.legacy_gizmos-1.0.16] startup
+[5.730s] [ext: omni.kit.raycast.query-1.0.5] startup
+[5.742s] [ext: omni.kit.material.library-1.5.15] startup
+[5.762s] [ext: omni.kit.widget.viewport-107.0.7] startup
+[5.779s] [ext: omni.kit.window.file_exporter-1.0.31] startup
+[5.785s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[5.790s] [ext: omni.kit.window.drop_support-1.0.4] startup
+[5.793s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[5.796s] [ext: omni.hydra.engine.stats-1.0.3] startup
+[5.802s] [ext: omni.kit.window.file-1.3.57] startup
+[5.819s] [ext: omni.kit.viewport.window-107.0.8] startup
+[5.993s] [ext: omni.kit.window.content_browser-2.10.3] startup
+2026-11-25 11:56:57 [5,862ms] [Warning] [omni.ext._impl._internal] Found class `WrappedClass` derived from `omni.ext.IExt` in module: 'omni.kit.window.content_browser', but it was imported from other extension: 'C:\Users\kevor\miniforge3\envs\behavior\Lib\site-packages\omni\kernel\py\omni\kit\app\_impl\__init__.py', which is not a subpath to: 'c:\users\kevor\miniforge3\envs\behavior\lib\site-packages\isaacsim\extscache\omni.kit.window.content_browser-2.10.3+d02c707b'. Do not import `IExt` derived class from other extension in your public namespace.
+[6.038s] [ext: omni.kit.window.property-1.11.5] startup
+[6.055s] [ext: omni.kit.widget.stage-2.11.6] startup
+[6.101s] [ext: omni.kit.viewport.utility-1.0.18] startup
+[6.104s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[6.109s] [ext: omni.kit.property.usd-4.2.16] startup
+[6.145s] [ext: omni.kit.xr.telemetry-106.5.13] startup
+[6.155s] [ext: omni.kit.window.extensions-1.4.25] startup
+[6.181s] [ext: omni.graph.visualization.nodes-2.1.1] startup
+[6.201s] [ext: omni.kit.widget.stage_icons-1.0.6] startup
+[6.209s] [ext: omni.kit.widget.zoombar-1.0.5] startup
+[6.217s] [ext: omni.kit.widget.searchable_combobox-1.0.6] startup
+[6.223s] [ext: omni.kit.window.stage-2.5.11] startup
+[6.239s] [ext: omni.kit.browser.core-2.3.11] startup
+[6.275s] [ext: omni.kit.widget.settings-1.2.2] startup
+[6.286s] [ext: omni.kit.menu.stage-1.2.5] startup
+[6.292s] [ext: omni.kit.browser.folder.core-1.10.1] startup
+[6.320s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[6.324s] [ext: omni.kit.window.preferences-1.7.0] startup
+[6.345s] [ext: omni.kit.xr.configurations-106.5.13] startup
+[6.346s] [ext: omni.convexdecomposition-106.5.7] startup
+[6.355s] [ext: omni.kit.usd.collect-2.2.22] startup
+[6.364s] [ext: omni.rtx.window.settings-0.6.17] startup
+[6.378s] [ext: omni.kit.manipulator.camera-106.0.3] startup
+[6.393s] [ext: omni.kit.xr.core-106.5.13] startup
+[6.598s] [ext: omni.kvdb-106.5.7] startup
+[6.605s] [ext: omni.services.facilities.base-1.0.4] startup
+[6.607s] [ext: omni.usdphysics-106.5.7] startup
+[6.611s] [ext: omni.physx.foundation-106.5.7] startup
+[6.629s] [ext: omni.localcache-106.5.7] startup
+[6.636s] [ext: omni.services.core-1.9.0] startup
+[7.114s] [ext: omni.physx.cooking-106.5.7] startup
+[7.126s] [ext: omni.kit.tool.collect-2.2.16] startup
+[7.136s] [ext: omni.kit.xr.ui.window.viewport-106.5.13] startup
+[7.151s] [ext: omni.services.transport.server.base-1.1.1] startup
+[7.156s] [ext: omni.physx-106.5.7] startup
+[7.187s] [ext: isaacsim.examples.browser-0.1.8] startup
+[7.196s] [ext: omni.graph.action_core-1.1.7] startup
+[7.206s] [ext: omni.ui_query-1.1.7] startup
+[7.209s] [ext: omni.services.transport.server.zeroconf-1.0.9] startup
+[7.251s] [ext: omni.graph.action_nodes-1.40.1] startup
+[7.261s] [ext: omni.kit.ui_test-1.3.3] startup
+[7.269s] [ext: omni.kit.xr.advertise-106.5.13] startup
+[7.276s] [ext: omni.graph.action-1.120.0] startup
+[7.279s] [ext: omni.kit.xr.ui.window.profile-106.5.13] startup
+[7.591s] [ext: omni.kit.xr.system.cloudxr-106.5.13] startup
+[7.604s] [ext: omni.kit.tool.asset_importer-2.12.2] startup
+[7.632s] [ext: isaacsim.gui.components-1.0.9] startup
+[7.642s] [ext: omni.kit.xr.profile.common-106.5.13] startup
+[7.659s] [ext: isaacsim.asset.importer.urdf-2.3.10] startup
+[7.910s] [ext: omni.graph.image.core-0.6.0] startup
+[7.917s] [ext: isaacsim.core.version-2.0.2] startup
+[7.924s] [ext: omni.graph.image.nodes-1.3.0] startup
+[7.928s] [ext: isaacsim.storage.native-1.0.6] startup
+[7.933s] [ext: omni.kit.data2ui.core-1.0.27] startup
+[7.945s] [ext: omni.graph.nodes-1.162.1] startup
+[8.011s] [ext: omni.physx.stageupdate-106.5.7] startup
+[8.026s] [ext: omni.kit.numpy.common-0.1.2] startup
+[8.033s] [ext: omni.kit.data2ui.usd-1.0.27] startup
+[8.073s] [ext: omni.warp.core-1.5.0] startup
+[8.078s] [ext: omni.isaac.dynamic_control-1.3.15] startup
+2026-11-25 11:56:59 [7,949ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+[8.100s] [ext: omni.no_code_ui.bundle-1.0.27] startup
+[8.101s] [ext: omni.kit.xr.scene_view.core-106.5.13] startup
+[8.111s] [ext: isaacsim.core.utils-2.2.8] startup
+[8.120s] [ext: omni.kit.xr.scene_view.utils-106.5.13] startup
+[10.006s] [ext: omni.kit.xr.system.steamvr-106.5.13] startup
+[10.017s] [ext: isaacsim.asset.browser-1.3.4] startup
+[10.041s] [ext: omni.kit.xr.ui.stage-106.5.13] startup
+[10.095s] [ext: omni.kit.xr.system.openxr-106.5.13] startup
+[10.116s] [ext: omni.isaac.asset_browser-1.0.2] startup
+2026-11-25 11:57:01 [9,970ms] [Warning] [omni.isaac.asset_browser] omni.isaac.asset_browser has been deprecated in favor of isaacsim.asset.browser. Please update your code accordingly.
+[10.119s] [ext: omni.kit.xr.profile.vr-106.5.13] startup
+[10.144s] [ext: omni.physics.tensors-106.5.7] startup
+[10.165s] [ext: omni.graph.ui_nodes-1.40.1] startup
+[10.182s] [ext: omni.physx.tensors-106.5.7] startup
+[10.195s] [ext: omni.kit.primitive.mesh-1.0.17] startup
+[10.221s] [ext: isaacsim.core.simulation_manager-0.3.3] startup
+[10.469s] [ext: omni.kit.stage_templates-1.2.6] startup
+[10.483s] [ext: isaacsim.core.prims-0.3.7] startup
+[10.529s] [ext: omni.kit.widget.graph-1.12.17] startup
+[10.552s] [ext: isaacsim.core.api-4.2.16] startup
+[10.607s] [ext: omni.kit.graph.delegate.default-1.2.2] startup
+[10.610s] [ext: omni.graph.scriptnode-1.40.1] startup
+[10.614s] [ext: omni.kit.graph.editor.core-1.5.3] startup
+[10.630s] [ext: isaacsim.core.cloner-1.3.4] startup
+[10.634s] [ext: omni.kit.graph.usd.commands-1.3.1] startup
+[10.642s] [ext: omni.isaac.assets_check-0.3.9] startup
+2026-11-25 11:57:01 [10,496ms] [Warning] [omni.isaac.assets_check] omni.isaac.assets_check has been deprecated in favor of isaacsim.asset.browser. Please update your code accordingly.
+[10.645s] [ext: omni.kit.widget.material_preview-1.0.16] startup
+[10.655s] [ext: omni.kit.viewport.menubar.core-107.1.2] startup
+[10.706s] [ext: omni.isaac.cloner-1.0.2] startup
+2026-11-25 11:57:02 [10,560ms] [Warning] [omni.isaac.cloner] omni.isaac.cloner has been deprecated in favor of isaacsim.core.cloner. Please update your code accordingly.
+[10.710s] [ext: isaacsim.core.throttling-2.0.2] startup
+[10.713s] [ext: omni.flowusd-106.5.2] startup
+2026-11-25 11:57:02 [10,580ms] [Warning] [omni.stageupdate.plugin] Deprecated: direct use of IStageUpdate callbacks is deprecated. Use IStageUpdate::getStageUpdate instead.
+[10.739s] [ext: omni.kit.window.material_graph-1.8.19] startup
+[10.789s] [ext: omni.syntheticdata-0.6.10] startup
+[10.843s] [ext: omni.warp-1.5.0] startup
+[10.867s] [ext: isaacsim.simulation_app-2.4.2] startup
+[10.873s] [ext: isaacsim.robot_motion.lula-4.0.4] startup
+[10.909s] [ext: omni.replicator.core-1.11.35] startup
+2026-11-25 11:57:02 [11,093ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[11.246s] [ext: omni.isaac.kit-2.0.3] startup
+2026-11-25 11:57:02 [11,101ms] [Warning] [omni.isaac.kit] omni.isaac.kit has been deprecated in favor of isaacsim.simulation_app. Please update your code accordingly.
+[11.250s] [ext: omni.isaac.lula-4.0.2] startup
+2026-11-25 11:57:02 [11,103ms] [Warning] [omni.isaac.lula] omni.isaac.lula has been deprecated in favor of isaacsim.robot_motion.lula. Please update your code accordingly.
+[11.256s] [ext: isaacsim.core.nodes-2.1.4] startup
+[11.287s] [ext: isaacsim.robot_motion.motion_generation-8.0.6] startup
+[11.320s] [ext: isaacsim.robot.surface_gripper-2.0.6] startup
+[11.339s] [ext: omni.kit.selection-0.1.5] startup
+[11.351s] [ext: isaacsim.robot_motion.lula_test_widget-1.0.5] startup
+[11.366s] [ext: isaacsim.robot.manipulators-3.0.4] startup
+[11.399s] [ext: isaacsim.gui.menu-2.0.9] startup
+[11.487s] [ext: omni.isaac.lula_test_widget-1.0.2] startup
+2026-11-25 11:57:02 [11,346ms] [Warning] [omni.isaac.lula_test_widget] omni.isaac.lula_test_widget has been deprecated in favor of isaacsim.robot_motion.lula_test_widget. Please update your code accordingly.
+[11.500s] [ext: omni.isaac.manipulators-3.0.3] startup
+2026-11-25 11:57:02 [11,359ms] [Warning] [omni.isaac.manipulators] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,361ms] [Warning] [omni.isaac.manipulators.controllers] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,365ms] [Warning] [omni.isaac.manipulators.controllers.pick_place_controller] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,377ms] [Warning] [omni.isaac.manipulators.controllers.stacking_controller] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,379ms] [Warning] [omni.isaac.manipulators.grippers] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,381ms] [Warning] [omni.isaac.manipulators.grippers.gripper] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,387ms] [Warning] [omni.isaac.manipulators.grippers.parallel_gripper] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,393ms] [Warning] [omni.isaac.manipulators.grippers.surface_gripper] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,394ms] [Warning] [omni.isaac.manipulators.manipulators] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+2026-11-25 11:57:02 [11,396ms] [Warning] [omni.isaac.manipulators.manipulators.single_manipulator] omni.isaac.manipulators has been deprecated in favor of isaacsim.robot.manipulators. Please update your code accordingly.
+[11.545s] [ext: omni.isaac.menu-1.0.2] startup
+2026-11-25 11:57:02 [11,401ms] [Warning] [omni.isaac.menu] omni.isaac.menu has been deprecated in favor of isaacsim.gui.menu. Please update your code accordingly.
+[11.551s] [ext: isaacsim.util.debug_draw-2.0.2] startup
+[11.569s] [ext: omni.isaac.motion_generation-8.0.2] startup
+2026-11-25 11:57:02 [11,424ms] [Warning] [omni.isaac.motion_generation] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,426ms] [Warning] [omni.isaac.motion_generation.articulation_kinematics_solver] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,430ms] [Warning] [omni.isaac.motion_generation.articulation_motion_policy] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,433ms] [Warning] [omni.isaac.motion_generation.articulation_trajectory] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,435ms] [Warning] [omni.isaac.motion_generation.kinematics_interface] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,437ms] [Warning] [omni.isaac.motion_generation.lula] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,439ms] [Warning] [omni.isaac.motion_generation.lula.kinematics] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,440ms] [Warning] [omni.isaac.motion_generation.lula.motion_policies] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,443ms] [Warning] [omni.isaac.motion_generation.lula.path_planners] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,445ms] [Warning] [omni.isaac.motion_generation.lula.trajectory_generator] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,449ms] [Warning] [omni.isaac.motion_generation.motion_policy_controller] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,452ms] [Warning] [omni.isaac.motion_generation.motion_policy_interface] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,454ms] [Warning] [omni.isaac.motion_generation.path_planner_visualizer] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,456ms] [Warning] [omni.isaac.motion_generation.path_planning_interface] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,457ms] [Warning] [omni.isaac.motion_generation.trajectory] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+2026-11-25 11:57:02 [11,458ms] [Warning] [omni.isaac.motion_generation.world_interface] omni.isaac.motion_generation has been deprecated in favor of isaacsim.robot_motion.motion_generation. Please update your code accordingly.
+[11.607s] [ext: isaacsim.sensors.physics-0.3.5] startup
+[11.633s] [ext: omni.sensors.nv.common-2.5.0-coreapi] startup
+[11.769s] [ext: isaacsim.sensors.physx-2.2.4] startup
+[11.790s] [ext: omni.isaac.nucleus-1.0.3] startup
+2026-11-25 11:57:03 [11,645ms] [Warning] [omni.isaac.nucleus] omni.isaac.nucleus has been deprecated in favor of isaacsim.storage.native. Please update your code accordingly.
+2026-11-25 11:57:03 [11,646ms] [Warning] [omni.isaac.nucleus.nucleus] omni.isaac.nucleus.nucleus has been deprecated in favor of isaacsim.storage.native. Please update your code accordingly.
+[11.798s] [ext: isaacsim.robot.policy.examples-4.0.3] startup
+[11.806s] [ext: omni.sensors.nv.materials-1.4.0-coreapi] startup
+[11.826s] [ext: omni.isaac.range_sensor-4.0.2] startup
+[11.831s] [ext: isaacsim.sensors.camera-0.2.9] startup
+[11.843s] [ext: omni.isaac.quadruped-3.0.2] startup
+2026-11-25 11:57:03 [11,697ms] [Warning] [omni.isaac.quadruped] omni.isaac.quadruped has been deprecated in favor of isaacsim.robot.policy.examples. Please update your code accordingly.
+[11.846s] [ext: omni.sensors.nv.ids-1.4.0-coreapi] startup
+[11.858s] [ext: omni.kit.menu.create-1.0.17] startup
+[11.864s] [ext: omni.sensors.nv.wpm-2.4.0-coreapi] startup
+[11.881s] [ext: omni.kit.manipulator.transform-106.0.1] startup
+[11.903s] [ext: omni.kit.widget.toolbar-1.7.3] startup
+[11.946s] [ext: omni.sensors.nv.radar-2.6.1-coreapi] startup
+[11.981s] [ext: omni.sensors.tiled-0.0.6] startup
+[11.988s] [ext: omni.sensors.nv.lidar-2.6.3-coreapi] startup
+[12.010s] [ext: omni.kit.manipulator.tool.snap-1.5.12] startup
+[12.036s] [ext: omni.kit.manipulator.selector-1.1.1] startup
+[12.046s] [ext: isaacsim.sensors.rtx-13.6.3] startup
+[12.070s] [ext: omni.isaac.core-4.0.3] startup
+2026-11-25 11:57:03 [11,928ms] [Warning] [omni.isaac.core.physics_context.physics_context] omni.isaac.core.physics_context.physics_context has been deprecated in favor of isaacsim.core.api.physics_context.physics_context. Please update your code accordingly.
+2026-11-25 11:57:03 [11,930ms] [Warning] [omni.isaac.core.simulation_context.simulation_context] omni.isaac.core.simulation_context.simulation_context has been deprecated in favor of isaacsim.core.api.simulation_context.simulation_context. Please update your code accordingly.
+2026-11-25 11:57:03 [11,933ms] [Warning] [omni.isaac.core.world.world] omni.isaac.core.world.world has been deprecated in favor of isaacsim.core.api.world.world. Please update your code accordingly.
+2026-11-25 11:57:03 [11,933ms] [Warning] [omni.isaac.core] omni.isaac.core has been deprecated in favor of isaacsim.core.api. Please update your code accordingly.
+[12.082s] [ext: omni.kit.scripting-106.5.2] startup
+[12.106s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[12.123s] [ext: omni.isaac.sensor-13.0.3] startup
+2026-11-25 11:57:03 [11,977ms] [Warning] [omni.isaac.sensor] omni.isaac.sensor has been deprecated in favor of isaacsim.sensors.camera, isaacsim.sensors.physics, isaacsim.sensors.physx, and isaacsim.sensors.rtx. Please update your code accordingly.
+2026-11-25 11:57:03 [11,981ms] [Warning] [omni.isaac.sensor.camera] omni.isaac.sensor.camera has been deprecated in favor of isaacsim.sensors.camera.camera. Please update your code accordingly.
+2026-11-25 11:57:03 [11,982ms] [Warning] [omni.isaac.sensor.camera_view] omni.isaac.sensor.camera_view has been deprecated in favor of isaacsim.sensors.camera.camera_view. Please update your code accordingly.
+2026-11-25 11:57:03 [11,984ms] [Warning] [omni.isaac.sensor.commands] omni.isaac.sensor.commands has been deprecated in favor of isaacsim.sensors.physics.commands, isaacsim.sensors.physx.commands, and isaacsim.sensors.rtx.commands. Please update your code accordingly.
+2026-11-25 11:57:03 [11,985ms] [Warning] [omni.isaac.sensor.contact_sensor] omni.isaac.sensor.contact_sensor has been deprecated in favor of isaacsim.sensors.physics.contact_sensor. Please update your code accordingly.
+2026-11-25 11:57:03 [11,986ms] [Warning] [omni.isaac.sensor.imu_sensor] omni.isaac.sensor.imu_sensor has been deprecated in favor of isaacsim.sensors.physics.imu_sensor. Please update your code accordingly.
+2026-11-25 11:57:03 [11,988ms] [Warning] [omni.isaac.sensor.lidar_rtx] omni.isaac.sensor.lidar_rtx has been deprecated in favor of isaacsim.sensors.rtx.lidar_rtx. Please update your code accordingly.
+2026-11-25 11:57:03 [11,989ms] [Warning] [omni.isaac.sensor.rotating_lidar_physX] omni.isaac.sensor.imu_sensor has been deprecated in favor of isaacsim.sensors.physix.rotating_lidar_physX. Please update your code accordingly.
+2026-11-25 11:57:03 [11,992ms] [Warning] [omni.isaac.sensor.scripts.samples.contact_sensor] omni.isaac.sensor.scripts.samples.contact_sensor has been deprecated in favor of isaacsim.sensors.physics.scripts.samples.contact_sensor. Please update your code accordingly.
+2026-11-25 11:57:03 [11,993ms] [Warning] [omni.isaac.sensor.scripts.samples.imu_sensor] omni.isaac.sensor.scripts.samples.imu_sensor has been deprecated in favor of isaacsim.sensors.physics.scripts.samples.imu_sensor. Please update your code accordingly.
+2026-11-25 11:57:03 [11,994ms] [Warning] [omni.isaac.sensor.scripts.samples.lightbeam_sensor] omni.isaac.sensor.scripts.samples.lightbeam_sensor has been deprecated in favor of isaacsim.sensors.physx.scripts.samples.lightbeam_sensor. Please update your code accordingly.
+[12.143s] [ext: omni.isaac.surface_gripper-2.0.2] startup
+2026-11-25 11:57:03 [11,999ms] [Warning] [omni.isaac.surface_gripper] omni.isaac.surface_gripper has been deprecated in favor of isaacsim.robot.surface_gripper. Please update your code accordingly.
+[12.149s] [ext: omni.isaac.core_nodes-2.0.2] startup
+2026-11-25 11:57:03 [12,011ms] [Warning] [omni.isaac.core_nodes] omni.isaac.core_nodes has been deprecated in favor of isaacsim.core.nodes. Please update your code accordingly.
+[12.161s] [ext: isaacsim.replicator.behavior-1.0.8] startup
+[12.166s] [ext: omni.kit.manipulator.prim.core-107.0.7] startup
+[12.197s] [ext: omni.fabric.commands-1.1.5] startup
+[12.211s] [ext: omni.kit.viewport.actions-107.0.0] startup
+[12.222s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[12.229s] [ext: omni.kit.manipulator.prim.fabric-107.0.4] startup
+[12.236s] [ext: isaacsim.app.about-2.0.7] startup
+[12.242s] [ext: omni.kit.manipulator.selection-106.0.1] startup
+[12.250s] [ext: omni.kit.viewport.menubar.display-107.0.3] startup
+[12.256s] [ext: omni.kit.widget.layers-1.8.2] startup
+[12.323s] [ext: omni.kit.manipulator.prim-107.0.0] startup
+[12.324s] [ext: omni.debugdraw-0.1.3] startup
+[12.336s] [ext: omni.isaac.window.about-2.0.2] startup
+2026-11-25 11:57:03 [12,193ms] [Warning] [omni.isaac.window.about] omni.isaac.window.about has been deprecated in favor of isaacsim.app.about. Please update your code accordingly.
+2026-11-25 11:57:03 [12,194ms] [Warning] [omni.isaac.window.about.about] omni.isaac.window.about.about has been deprecated in favor of isaacsim.app.about.about. Please update your code accordingly.
+[12.343s] [ext: omni.kit.property.audio-1.0.16] startup
+[12.350s] [ext: omni.physx.commands-106.5.7] startup
+[12.358s] [ext: omni.usdphysics.ui-106.5.7] startup
+[12.401s] [ext: omni.kit.property.camera-1.0.9] startup
+[12.409s] [ext: omni.kit.property.geometry-1.3.3] startup
+[12.423s] [ext: omni.kit.property.light-1.0.11] startup
+[12.430s] [ext: omni.hydra.scene_api-0.1.2] startup
+[12.441s] [ext: omni.physx.ui-106.5.7] startup
+[12.512s] [ext: omni.kit.property.material-1.10.17] startup
+[12.543s] [ext: omni.kit.property.render-1.1.3] startup
+[12.547s] [ext: isaacsim.robot.manipulators.examples-1.0.3] startup
+[12.550s] [ext: omni.kit.property.transform-1.5.10] startup
+[12.562s] [ext: omni.physx.demos-106.5.7] startup
+[12.674s] [ext: omni.kit.property.physx-106.5.7] startup
+[12.752s] [ext: isaacsim.gui.property-1.0.4] startup
+[12.761s] [ext: omni.isaac.franka-1.0.2] startup
+2026-11-25 11:57:04 [12,614ms] [Warning] [omni.isaac.franka] omni.isaac.franka has been deprecated in favor of isaacsim.robot.manipulators.examples.franka. Please update your code accordingly.
+2026-11-25 11:57:04 [12,616ms] [Warning] [omni.isaac.franka.franka] omni.isaac.franka has been deprecated in favor of isaacsim.robot.manipulators.examples.franka. Please update your code accordingly.
+2026-11-25 11:57:04 [12,619ms] [Warning] [omni.isaac.franka.kinematics_solver] omni.isaac.franka has been deprecated in favor of isaacsim.robot.manipulators.examples.franka. Please update your code accordingly.
+[12.769s] [ext: omni.kit.property.bundle-1.3.2] startup
+[12.777s] [ext: omni.physx.vehicle-106.5.7] startup
+[12.856s] [ext: omni.kit.property.isaac-1.0.2] startup
+2026-11-25 11:57:04 [12,710ms] [Warning] [omni.kit.property.isaac] omni.kit.property.isaac has been deprecated in favor of isaacsim.gui.property. Please update your code accordingly.
+2026-11-25 11:57:04 [12,711ms] [Warning] [omni.kit.property.isaac.widgets] omni.kit.property.isaac.widgets has been deprecated in favor of isaacsim.gui.property.widgets. Please update your code accordingly.
+2026-11-25 11:57:04 [12,711ms] [Warning] [omni.ext._impl._internal] Found class `IsaacPropertyWidgets` derived from `omni.ext.IExt` in module: 'omni.kit.property.isaac', but it was imported from other extension: 'c:/users/kevor/miniforge3/envs/behavior/lib/site-packages/isaacsim/exts/isaacsim.gui.property/isaacsim/gui/property/widgets.py', which is not a subpath to: 'c:\users\kevor\miniforge3\envs\behavior\lib\site-packages\isaacsim\extsdeprecated\omni.kit.property.isaac'. Do not import `IExt` derived class from other extension in your public namespace.
+[12.860s] [ext: omni.kit.viewport.menubar.camera-107.0.2] startup
+[12.880s] [ext: omni.kit.viewport.menubar.lighting-106.0.2] startup
+[12.892s] [ext: omni.kit.viewport.menubar.render-107.0.8] startup
+[12.906s] [ext: isaacsim.replicator.domain_randomization-1.0.2] startup
+[12.918s] [ext: omni.physx.camera-106.5.7] startup
+[12.949s] [ext: omni.kit.window.toolbar-1.6.2] startup
+[12.963s] [ext: omni.physx.cct-106.5.7] startup
+[13.002s] [ext: isaacsim.cortex.framework-1.0.2] startup
+[13.004s] [ext: omni.isaac.universal_robots-1.0.2] startup
+2026-11-25 11:57:04 [12,859ms] [Warning] [omni.isaac.universal_robots] omni.isaac.universal_robots has been deprecated in favor of isaacsim.robot.manipulators.examples.universal_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [12,860ms] [Warning] [omni.isaac.universal_robots.kinematics_solver] omni.isaac.franka has been deprecated in favor of isaacsim.robot.manipulators.examples.universal_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [12,866ms] [Warning] [omni.isaac.universal_robots.ur10] omni.isaac.franka has been deprecated in favor of isaacsim.robot.manipulators.examples.universal_robots. Please update your code accordingly.
+[13.019s] [ext: isaacsim.replicator.writers-1.0.1] startup
+[13.104s] [ext: omni.physx.graph-106.5.7] startup
+[13.135s] [ext: omni.physx.supportui-106.5.7] startup
+[13.173s] [ext: omni.isaac.utils-2.0.2] startup
+[13.177s] [ext: omni.isaac.cortex-1.0.2] startup
+2026-11-25 11:57:04 [13,029ms] [Warning] [omni.isaac.cortex] omni.isaac.cortex has been deprecated in favor of isaacsim.cortex.framework. Please update your code accordingly.
+[13.178s] [ext: omni.physx.telemetry-106.5.7] startup
+[13.184s] [ext: isaacsim.replicator.examples-1.1.2] startup
+[13.190s] [ext: omni.kit.viewport.menubar.settings-107.0.3] startup
+[13.213s] [ext: omni.kit.window.console-0.2.14] startup
+[13.250s] [ext: omni.usd.metrics.assembler-106.5.0] startup
+[13.270s] [ext: omni.kit.window.status_bar-0.1.7] startup
+[13.281s] [ext: omni.physx.bundle-106.5.7] startup
+[13.281s] [ext: omni.replicator.isaac-2.0.3] startup
+2026-11-25 11:57:04 [13,134ms] [Warning] [omni.replicator.isaac] omni.replicator.isaac has been deprecated in favor of isaacsim.replicator.domain_randomization, isaacsim.replicator.examples, isaacsim.replicator.writers. Please update your code accordingly.
+[13.284s] [ext: omni.replicator.replicator_yaml-2.0.10] startup
+[13.303s] [ext: omni.rtx.settings.core-0.6.3] startup
+[13.327s] [ext: omni.usd.metrics.assembler.ui-106.5.0] startup
+[13.351s] [ext: isaacsim.robot.wheeled_robots-4.0.3] startup
+[13.402s] [ext: isaacsim.cortex.behaviors-2.0.3] startup
+[13.407s] [ext: omni.isaac.version-2.0.2] startup
+2026-11-25 11:57:04 [13,264ms] [Warning] [omni.isaac.version] omni.isaac.version has been deprecated in favor of isaacsim.core.version. Please update your code accordingly.
+[13.417s] [ext: semantics.schema.editor-0.3.10] startup
+[13.439s] [ext: omni.kit.ui.actions-1.0.2] startup
+[13.452s] [ext: semantics.schema.property-1.0.5] startup
+[13.462s] [ext: omni.isaac.wheeled_robots-3.0.3] startup
+2026-11-25 11:57:04 [13,316ms] [Warning] [omni.isaac.wheeled_robots] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,317ms] [Warning] [omni.isaac.wheeled_robots.controllers] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,319ms] [Warning] [omni.isaac.wheeled_robots.controllers.ackermann_controller] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,322ms] [Warning] [omni.isaac.wheeled_robots.controllers.differential_controller] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,323ms] [Warning] [omni.isaac.wheeled_robots.controllers.holonomic_controller] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,325ms] [Warning] [omni.isaac.wheeled_robots.controllers.quintic_path_planner] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,327ms] [Warning] [omni.isaac.wheeled_robots.controllers.stanley_control] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,328ms] [Warning] [omni.isaac.wheeled_robots.controllers.wheel_base_pose_controller] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,329ms] [Warning] [omni.isaac.wheeled_robots.impl] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,331ms] [Warning] [omni.isaac.wheeled_robots.robots] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,332ms] [Warning] [omni.isaac.wheeled_robots.robots.holonomic_robot_usd_setup] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+2026-11-25 11:57:04 [13,338ms] [Warning] [omni.isaac.wheeled_robots.robots.wheeled_robot] omni.isaac.wheeled_robots has been deprecated in favor of isaacsim.robot.wheeled_robots. Please update your code accordingly.
+[13.492s] [ext: omni.isaac.cortex.sample_behaviors-2.0.2] startup
+2026-11-25 11:57:04 [13,350ms] [Warning] [omni.isaac.cortex.sample_behaviors] omni.isaac.cortex.sample_behaviors has been deprecated in favor of isaacsim.cortex.behaviors. Please update your code accordingly.
+[13.499s] [ext: omni.anim.curve.core-1.2.0] startup
+[13.542s] [ext: isaacsim.asset.importer.mjcf-2.3.3] startup
+[13.572s] [ext: omni.kit.menu.common-1.1.9] startup
+[13.582s] [ext: isaacsim.exp.base-4.5.0] startup
+[13.584s] [ext: omnigibson_4_5_0-1.5.0] startup
+[13.587s] Simulation App Starting
+[14.266s] app ready
+2026-11-25 11:57:05 [14,434ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit buffer size 7508933632
+2026-11-25 11:57:05 [14,434ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit : valid false, within: false
+2026-11-25 11:57:05 [14,434ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit : decrement: 167690, decrement size: 7433845248
+2026-11-25 11:57:05 [14,434ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : New limit 9574251 (slope: 447, intercept: 13179904)
+2026-11-25 11:57:05 [14,434ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit buffer size 4287216384
+2026-11-25 11:57:05 [14,434ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit : valid true, within: true
+2026-11-25 11:57:08 [17,267ms] [Warning] [omni.usd-abi.plugin] No setting was found for '/rtx-defaults-transient/meshlights/forceDisable'
+2026-11-25 11:57:08 [17,399ms] [Warning] [omni.usd-abi.plugin] No setting was found for '/rtx-defaults/post/dlss/execMode'
+[21.457s] Simulation App Startup Complete
+[21.628s] [ext: omni.kit.window.viewport-0.0.0] startup
+2026-11-25 11:57:12 [21,486ms] [Error] [omni.usd] UsdManager::setFoundationPlugins is mutating internal gpu::foundation::GpuFoundation interface
+[0m[00:00:32.155] [INFO] [omnigibson.simulator] ---------- Welcome to OmniGibson! ----------[0m
+[33m[00:00:33.338] [WARNING] [omnigibson.objects.usd_object] Object bottom_cabinet_qacthv_0 was expected to have USD file hash a786b8fb65f91a047abc582495249a91 but loaded with 82bfd78b51007c1d45bd356691f49424. The saved state might be incompatible.[0m
+[33m[00:00:33.401] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_0 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.433] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_1 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.463] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_10 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.490] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_2 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.521] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_3 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.553] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_4 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.583] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_5 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.612] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_6 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.639] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_7 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+2026-11-25 11:57:12 [21,489ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit buffer size 7508933632
+2026-11-25 11:57:12 [21,489ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit : valid false, within: false
+2026-11-25 11:57:12 [21,489ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit : decrement: 167690, decrement size: 7433845248
+2026-11-25 11:57:12 [21,489ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : New limit 9574251 (slope: 447, intercept: 13179904)
+2026-11-25 11:57:12 [21,489ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit buffer size 4287216384
+2026-11-25 11:57:12 [21,489ms] [Warning] [rtx.scenedb.plugin] SceneDbContext : TLAS limit : valid true, within: true
+2026-11-25 11:57:13 [21,637ms] [Warning] [omni.hydra] GPU memory budget disabled, memory manager RendererMemoryBudgetGPU already exists.
+[22.259s] [ext: omni.physx.fabric-106.5.7] startup
+2026-11-25 11:57:14 [22,637ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-11-25 11:57:14 [22,688ms] [Warning] [omni.fabric.plugin] removePath called on non-existent path /Render/OmniverseKit/HydraTextures/Replicator/PostRender/SDGPipeline/Replicator_GpuInteropEntry 
+
+2026-11-25 11:57:15 [24,000ms] [Warning] [omnigibson.objects.usd_object] Object bottom_cabinet_qacthv_0 was expected to have USD file hash a786b8fb65f91a047abc582495249a91 but loaded with 82bfd78b51007c1d45bd356691f49424. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,063ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_0 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,094ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_1 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,124ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_10 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,151ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_2 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,183ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_3 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,215ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_4 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,244ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_5 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,273ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_6 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,301ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_7 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,329ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_8 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might[33m[00:00:33.668] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_8 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.699] [WARNING] [omnigibson.objects.usd_object] Object bush_cwsigt_9 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.[0m
+[33m[00:00:33.729] [WARNING] [omnigibson.objects.usd_object] Object bush_frqici_0 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.[0m
+[33m[00:00:33.754] [WARNING] [omnigibson.objects.usd_object] Object bush_frqici_1 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.[0m
+[33m[00:00:33.772] [WARNING] [omnigibson.objects.usd_object] Object bush_frqici_2 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.[0m
+[33m[00:00:33.801] [WARNING] [omnigibson.objects.usd_object] Object bush_frqici_3 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.[0m
+[33m[00:00:33.830] [WARNING] [omnigibson.objects.usd_object] Object bush_frqici_4 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.[0m
+[33m[00:00:33.858] [WARNING] [omnigibson.objects.usd_object] Object bush_kjakgd_0 was expected to have USD file hash ddfa92527f28ec6aadeaa23d663178aa but loaded with 33a869e68f8433f9f8ad81397a6ed31d. The saved state might be incompatible.[0m
+[33m[00:00:33.887] [WARNING] [omnigibson.objects.usd_object] Object bush_kjakgd_1 was expected to have USD file hash ddfa92527f28ec6aadeaa23d663178aa but loaded with 33a869e68f8433f9f8ad81397a6ed31d. The saved state might be incompatible.[0m
+[33m[00:00:33.918] [WARNING] [omnigibson.objects.usd_object] Object bush_knspbi_0 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.[0m
+[33m[00:00:33.941] [WARNING] [omnigibson.objects.usd_object] Object bush_knspbi_1 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.[0m
+[33m[00:00:33.967] [WARNING] [omnigibson.objects.usd_object] Object bush_knspbi_2 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.[0m
+[33m[00:00:33.992] [WARNING] [omnigibson.objects.usd_object] Object bush_knspbi_3 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.[0m
+[33m[00:00:34.020] [WARNING] [omnigibson.objects.usd_object] Object bush_knspbi_4 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.[0m
+[33m[00:00:34.046] [WARNING] [omnigibson.objects.usd_object] Object bush_knspbi_5 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.[0m
+[33m[00:00:34.084] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_0 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.103] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_1 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+ be incompatible.
+2026-11-25 11:57:15 [24,361ms] [Warning] [omnigibson.objects.usd_object] Object bush_cwsigt_9 was expected to have USD file hash c0add8dd9dccc3f4ccd9ea80bf2e59b3 but loaded with 43d3d11e621b4af7afdc0816c4f1e069. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,391ms] [Warning] [omnigibson.objects.usd_object] Object bush_frqici_0 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,416ms] [Warning] [omnigibson.objects.usd_object] Object bush_frqici_1 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,434ms] [Warning] [omnigibson.objects.usd_object] Object bush_frqici_2 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,462ms] [Warning] [omnigibson.objects.usd_object] Object bush_frqici_3 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,492ms] [Warning] [omnigibson.objects.usd_object] Object bush_frqici_4 was expected to have USD file hash 0827d6854be7240a09c869caeddf5027 but loaded with 65be04b03c60ab6220423e300ab4f1a7. The saved state might be incompatible.
+2026-11-25 11:57:15 [24,520ms] [Warning] [omnigibson.objects.usd_object] Object bush_kjakgd_0 was expected to have USD file hash ddfa92527f28ec6aadeaa23d663178aa but loaded with 33a869e68f8433f9f8ad81397a6ed31d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,548ms] [Warning] [omnigibson.objects.usd_object] Object bush_kjakgd_1 was expected to have USD file hash ddfa92527f28ec6aadeaa23d663178aa but loaded with 33a869e68f8433f9f8ad81397a6ed31d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,579ms] [Warning] [omnigibson.objects.usd_object] Object bush_knspbi_0 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,603ms] [Warning] [omnigibson.objects.usd_object] Object bush_knspbi_1 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,629ms] [Warning] [omnigibson.objects.usd_object] Object bush_knspbi_2 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,654ms] [Warning] [omnigibson.objects.usd_object] Object bush_knspbi_3 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,682ms] [Warning] [omnigibson.objects.usd_object] Object bush_knspbi_4 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,707ms] [Warning] [omnigibson.objects.usd_object] Object bush_knspbi_5 was expected to have USD file hash bc0ed32a17da0958b11fe0f3c51b9f6d but loaded with f03890f4978291313b5773dd55e2ad6d. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,745ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_0 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,765ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_1 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,788ms] [Warning] [omnigibson.objects.u[33m[00:00:34.126] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_2 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.151] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_3 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.175] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_4 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.202] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_5 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.228] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_6 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.252] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_7 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.273] [WARNING] [omnigibson.objects.usd_object] Object bush_kyghri_8 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.[0m
+[33m[00:00:34.299] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_0 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.329] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_1 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.364] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_2 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.390] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_3 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.421] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_4 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.446] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_5 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.476] [WARNING] [omnigibson.objects.usd_object] Object bush_lfyqkj_6 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.[0m
+[33m[00:00:34.516] [WARNING] [omnigibson.objects.usd_object] Object bush_oedeqi_0 was expected to have USD file hash a82a770d6190d760516639e5b0aece2f but loaded with bccc28b7a68c14a604e017bdbb8358e8. The saved state might be incompatible.[0m
+[33m[00:00:34.543] [WARNING] [omnigibson.objects.usd_object] Object bush_oedeqi_1 was expected to have USD file hash a82a770d6190d760516639e5b0aece2f but loaded with bccc28b7a68c14a604e017bdbb8358e8. The saved state might be incompatible.[0m
+sd_object] Object bush_kyghri_2 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,812ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_3 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,836ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_4 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,863ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_5 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,890ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_6 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,913ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_7 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,934ms] [Warning] [omnigibson.objects.usd_object] Object bush_kyghri_8 was expected to have USD file hash 11b517c3bfca9a656242c5a4639ef9b5 but loaded with 8fa09b11b5002ac67144632ac50c49c5. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,961ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_0 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [24,990ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_1 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,025ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_2 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,051ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_3 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,082ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_4 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,107ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_5 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,137ms] [Warning] [omnigibson.objects.usd_object] Object bush_lfyqkj_6 was expected to have USD file hash 7b34166d6f969fb1895d1fe3a2c1d560 but loaded with 99fac5fbe6206ef28bf1512ec9bfa9b9. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,177ms] [Warning] [omnigibson.objects.usd_object] Object bush_oedeqi_0 was expected to have USD file hash a82a770d6190d760516639e5b0aece2f but loaded with bccc28b7a68c14a604e017bdbb8358e8. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,204ms] [Warning] [omnigibson.objects.usd_object] Object bush_oedeqi_1 was expected to have USD file hash a82a770d6190d760516639e5b0aece2f but loaded with bccc28b7a68c14a604e017bdbb8358e8. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,230ms] [Warning] [omnigibson.objects.usd_object] Object bush_oedeqi_2 was expected to have USD file hash a82a770d6190d[33m[00:00:34.569] [WARNING] [omnigibson.objects.usd_object] Object bush_oedeqi_2 was expected to have USD file hash a82a770d6190d760516639e5b0aece2f but loaded with bccc28b7a68c14a604e017bdbb8358e8. The saved state might be incompatible.[0m
+[33m[00:00:34.598] [WARNING] [omnigibson.objects.usd_object] Object bush_pjhpwk_0 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.[0m
+[33m[00:00:34.622] [WARNING] [omnigibson.objects.usd_object] Object bush_pjhpwk_1 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.[0m
+[33m[00:00:34.647] [WARNING] [omnigibson.objects.usd_object] Object bush_pjhpwk_2 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.[0m
+[33m[00:00:34.674] [WARNING] [omnigibson.objects.usd_object] Object bush_pjhpwk_3 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.[0m
+[33m[00:00:34.703] [WARNING] [omnigibson.objects.usd_object] Object bush_pjhpwk_4 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.[0m
+[33m[00:00:34.741] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_0 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.773] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_1 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.798] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_2 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.821] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_3 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.844] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_4 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.865] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_5 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.887] [WARNING] [omnigibson.objects.usd_object] Object bush_yhjhta_6 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.[0m
+[33m[00:00:34.924] [WARNING] [omnigibson.objects.usd_object] Object car_xxsgpq_0 was expected to have USD file hash 0cd993eadd563bb4d7566d6aa2f67e05 but loaded with b21d975d126db866ca932800a5e04d43. The saved state might be incompatible.[0m
+[33m[00:00:34.984] [WARNING] [omnigibson.objects.usd_object] Object charcoal_grill_crdaeu_0 was expected to have USD file hash 12597746435ceb178b5cc46ca59f16a3 but loaded with 43d584ad5f5d4a23a4989cdc9b7d6cc6. The saved state might be incompatible.[0m
+[33m[00:00:35.052] [WARNING] [omnigibson.objects.usd_object] Object countertop_tpuwys_0 was expected to have USD file hash da4aba690baf7dfca8d81c1bc1b6de83 but loaded with fa88a279198d5582a9c8ffab6450e6ed. The saved state might be incompatible.[0m
+760516639e5b0aece2f but loaded with bccc28b7a68c14a604e017bdbb8358e8. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,260ms] [Warning] [omnigibson.objects.usd_object] Object bush_pjhpwk_0 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,284ms] [Warning] [omnigibson.objects.usd_object] Object bush_pjhpwk_1 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,308ms] [Warning] [omnigibson.objects.usd_object] Object bush_pjhpwk_2 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,335ms] [Warning] [omnigibson.objects.usd_object] Object bush_pjhpwk_3 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,364ms] [Warning] [omnigibson.objects.usd_object] Object bush_pjhpwk_4 was expected to have USD file hash 5bd0269bbebe6f74f669cf89d2b24340 but loaded with 7b40d9ae66d06ba384f51c59ce1b05e3. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,402ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_0 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,435ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_1 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,459ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_2 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,483ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_3 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,505ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_4 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:16 [25,527ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_5 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,548ms] [Warning] [omnigibson.objects.usd_object] Object bush_yhjhta_6 was expected to have USD file hash 941005ad0c8f4c879e196420ba3000b0 but loaded with 8fdc9eeb879e1e7cbb41e5be570e9aa6. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,586ms] [Warning] [omnigibson.objects.usd_object] Object car_xxsgpq_0 was expected to have USD file hash 0cd993eadd563bb4d7566d6aa2f67e05 but loaded with b21d975d126db866ca932800a5e04d43. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,645ms] [Warning] [omnigibson.objects.usd_object] Object charcoal_grill_crdaeu_0 was expected to have USD file hash 12597746435ceb178b5cc46ca59f16a3 but loaded with 43d584ad5f5d4a23a4989cdc9b7d6cc6. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,713ms] [Warning] [omnigibson.objects.usd_object] Object countertop_tpuwys_0 was expected to have USD file hash da4aba690baf7dfca8d81c1bc1b6de83 but loaded with fa88a279198d5582a9c8ffab6450e6ed. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,753ms] [Warning] [omnigibson.objects.usd_object] Object dishwasher_ynrhuk_0 was expected to have USD file hash bf8ebfa4f2eddcbf9df621f5aa74f752 but loaded with de386a22748fc38f68836f4[33m[00:00:35.091] [WARNING] [omnigibson.objects.usd_object] Object dishwasher_ynrhuk_0 was expected to have USD file hash bf8ebfa4f2eddcbf9df621f5aa74f752 but loaded with de386a22748fc38f68836f49d9006129. The saved state might be incompatible.[0m
+[33m[00:00:35.139] [WARNING] [omnigibson.objects.usd_object] Object fridge_petcxr_0 was expected to have USD file hash d83d5bc62bc0e59923984dd17680385c but loaded with 5e1cd8d29a9aa4fbcad48c7ca50f7156. The saved state might be incompatible.[0m
+[33m[00:00:35.191] [WARNING] [omnigibson.objects.usd_object] Object microwave_hjjxmi_0 was expected to have USD file hash d4f14541ccd2e3716e66022ef7a71ae6 but loaded with 5c2589635156d13380562f613e84785f. The saved state might be incompatible.[0m
+[33m[00:00:35.236] [WARNING] [omnigibson.objects.usd_object] Object oven_ffitak_0 was expected to have USD file hash 97058ea0b9027ae350a298f453ed87e8 but loaded with 7a5642ca116c65bd3f3742f0ae704c4f. The saved state might be incompatible.[0m
+[33m[00:00:35.281] [WARNING] [omnigibson.objects.usd_object] Object toilet_udiezm_0 was expected to have USD file hash e23887408f7ae8386550346591a88a49 but loaded with 7ce70f7294bbe321c2c9f184b910ed37. The saved state might be incompatible.[0m
+[33m[00:00:35.313] [WARNING] [omnigibson.objects.usd_object] Object tree_dyymaq_0 was expected to have USD file hash c7cec21fbed88a8afd1e4e62bb7dc741 but loaded with 78e1d7bfe4704d4c6969714e988cafdd. The saved state might be incompatible.[0m
+[33m[00:00:35.338] [WARNING] [omnigibson.objects.usd_object] Object tree_dyymaq_1 was expected to have USD file hash c7cec21fbed88a8afd1e4e62bb7dc741 but loaded with 78e1d7bfe4704d4c6969714e988cafdd. The saved state might be incompatible.[0m
+[33m[00:00:35.363] [WARNING] [omnigibson.objects.usd_object] Object tree_dyymaq_2 was expected to have USD file hash c7cec21fbed88a8afd1e4e62bb7dc741 but loaded with 78e1d7bfe4704d4c6969714e988cafdd. The saved state might be incompatible.[0m
+[33m[00:00:35.396] [WARNING] [omnigibson.objects.usd_object] Object tree_flkzbo_0 was expected to have USD file hash 650416c499a34f8b011c305ddc24f886 but loaded with 979c65c7e0bc0b79b5199f09e64fbd50. The saved state might be incompatible.[0m
+[33m[00:00:35.419] [WARNING] [omnigibson.objects.usd_object] Object tree_flkzbo_1 was expected to have USD file hash 650416c499a34f8b011c305ddc24f886 but loaded with 979c65c7e0bc0b79b5199f09e64fbd50. The saved state might be incompatible.[0m
+[33m[00:00:35.446] [WARNING] [omnigibson.objects.usd_object] Object tree_flkzbo_2 was expected to have USD file hash 650416c499a34f8b011c305ddc24f886 but loaded with 979c65c7e0bc0b79b5199f09e64fbd50. The saved state might be incompatible.[0m
+[33m[00:00:35.476] [WARNING] [omnigibson.objects.usd_object] Object tree_gmzozb_0 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.[0m
+[33m[00:00:35.501] [WARNING] [omnigibson.objects.usd_object] Object tree_gmzozb_1 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.[0m
+[33m[00:00:35.529] [WARNING] [omnigibson.objects.usd_object] Object tree_gmzozb_2 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.[0m
+[33m[00:00:35.557] [WARNING] [omnigibson.objects.usd_object] Object tree_gmzozb_3 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.[0m
+[33m[00:00:35.587] [WARNING] [omnigibson.objects.usd_object] Object tree_gmzozb_4 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.[0m
+[33m[00:00:35.622] [WARNING] [omnigibson.objects.usd_object] Object tree_rrhqpw_0 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.[0m
+9d9006129. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,801ms] [Warning] [omnigibson.objects.usd_object] Object fridge_petcxr_0 was expected to have USD file hash d83d5bc62bc0e59923984dd17680385c but loaded with 5e1cd8d29a9aa4fbcad48c7ca50f7156. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,853ms] [Warning] [omnigibson.objects.usd_object] Object microwave_hjjxmi_0 was expected to have USD file hash d4f14541ccd2e3716e66022ef7a71ae6 but loaded with 5c2589635156d13380562f613e84785f. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,898ms] [Warning] [omnigibson.objects.usd_object] Object oven_ffitak_0 was expected to have USD file hash 97058ea0b9027ae350a298f453ed87e8 but loaded with 7a5642ca116c65bd3f3742f0ae704c4f. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,943ms] [Warning] [omnigibson.objects.usd_object] Object toilet_udiezm_0 was expected to have USD file hash e23887408f7ae8386550346591a88a49 but loaded with 7ce70f7294bbe321c2c9f184b910ed37. The saved state might be incompatible.
+2026-11-25 11:57:17 [25,974ms] [Warning] [omnigibson.objects.usd_object] Object tree_dyymaq_0 was expected to have USD file hash c7cec21fbed88a8afd1e4e62bb7dc741 but loaded with 78e1d7bfe4704d4c6969714e988cafdd. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,000ms] [Warning] [omnigibson.objects.usd_object] Object tree_dyymaq_1 was expected to have USD file hash c7cec21fbed88a8afd1e4e62bb7dc741 but loaded with 78e1d7bfe4704d4c6969714e988cafdd. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,025ms] [Warning] [omnigibson.objects.usd_object] Object tree_dyymaq_2 was expected to have USD file hash c7cec21fbed88a8afd1e4e62bb7dc741 but loaded with 78e1d7bfe4704d4c6969714e988cafdd. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,058ms] [Warning] [omnigibson.objects.usd_object] Object tree_flkzbo_0 was expected to have USD file hash 650416c499a34f8b011c305ddc24f886 but loaded with 979c65c7e0bc0b79b5199f09e64fbd50. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,080ms] [Warning] [omnigibson.objects.usd_object] Object tree_flkzbo_1 was expected to have USD file hash 650416c499a34f8b011c305ddc24f886 but loaded with 979c65c7e0bc0b79b5199f09e64fbd50. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,107ms] [Warning] [omnigibson.objects.usd_object] Object tree_flkzbo_2 was expected to have USD file hash 650416c499a34f8b011c305ddc24f886 but loaded with 979c65c7e0bc0b79b5199f09e64fbd50. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,138ms] [Warning] [omnigibson.objects.usd_object] Object tree_gmzozb_0 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,163ms] [Warning] [omnigibson.objects.usd_object] Object tree_gmzozb_1 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,190ms] [Warning] [omnigibson.objects.usd_object] Object tree_gmzozb_2 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,218ms] [Warning] [omnigibson.objects.usd_object] Object tree_gmzozb_3 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,248ms] [Warning] [omnigibson.objects.usd_object] Object tree_gmzozb_4 was expected to have USD file hash 749113048d1c2fd5b0a941d239ed92cf but loaded with f83439015a0a26c7639448abb38ff24c. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,284ms] [Warning] [omnigibson.objects.usd_object] Object tree_rrhqpw_0 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.
+2026-11-25 11:57:17 [[33m[00:00:35.648] [WARNING] [omnigibson.objects.usd_object] Object tree_rrhqpw_1 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.[0m
+[33m[00:00:35.675] [WARNING] [omnigibson.objects.usd_object] Object tree_rrhqpw_2 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.[0m
+[33m[00:00:35.702] [WARNING] [omnigibson.objects.usd_object] Object tree_rrhqpw_3 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.[0m
+[33m[00:00:35.728] [WARNING] [omnigibson.objects.usd_object] Object tree_rrhqpw_4 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.[0m
+[33m[00:00:35.759] [WARNING] [omnigibson.objects.usd_object] Object tree_rrhqpw_5 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.[0m
+[33m[00:00:35.793] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_0 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.823] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_1 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.851] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_2 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.880] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_3 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.908] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_4 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.931] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_5 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.956] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_6 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:35.984] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_7 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:36.012] [WARNING] [omnigibson.objects.usd_object] Object tree_wtyipq_8 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.[0m
+[33m[00:00:36.053] [WARNING] [omnigibson.objects.usd_object] Object wall_nail_wlnail_0 was expected to have USD file hash b13640ddca0b3570656c5e120a6da059 but loaded with 2fc20581821c1d47fff04bddf4ccf1c5. The saved state might be incompatible.[0m
+[33m[00:00:36.080] [WARNING] [omnigibson.objects.usd_object] Object wall_nail_wlnail_1 was expected to have USD file hash b13640ddca0b3570656c5e120a6da059 but loaded with 2fc20581821c1d47fff04bddf4ccf1c5. The saved state might be incompatible.[0m
+26,310ms] [Warning] [omnigibson.objects.usd_object] Object tree_rrhqpw_1 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,337ms] [Warning] [omnigibson.objects.usd_object] Object tree_rrhqpw_2 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,363ms] [Warning] [omnigibson.objects.usd_object] Object tree_rrhqpw_3 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,389ms] [Warning] [omnigibson.objects.usd_object] Object tree_rrhqpw_4 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,421ms] [Warning] [omnigibson.objects.usd_object] Object tree_rrhqpw_5 was expected to have USD file hash 20bdea452dc69903e10b86b35e9acd82 but loaded with 373e4aa421026c609eebed728dc5b0d9. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,455ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_0 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,484ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_1 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:17 [26,513ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_2 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,542ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_3 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,570ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_4 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,593ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_5 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,617ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_6 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,645ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_7 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,674ms] [Warning] [omnigibson.objects.usd_object] Object tree_wtyipq_8 was expected to have USD file hash 5868d78ff6cb31ec3d9e08f27765c95c but loaded with ce3d91dc2e28c852028e0aa021b77373. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,714ms] [Warning] [omnigibson.objects.usd_object] Object wall_nail_wlnail_0 was expected to have USD file hash b13640ddca0b3570656c5e120a6da059 but loaded with 2fc20581821c1d47fff04bddf4ccf1c5. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,741ms] [Warning] [omnigibson.objects.usd_object] Object wall_nail_wlnail_1 was expected to have USD file hash b13640ddca0b3570656c5e120a6da059 but loaded with 2fc20581821c1d47fff04bddf4ccf1c5. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,766ms] [Warning] [omnigibson.objects.usd_object] Object wall_nail_w[33m[00:00:36.105] [WARNING] [omnigibson.objects.usd_object] Object wall_nail_wlnail_2 was expected to have USD file hash b13640ddca0b3570656c5e120a6da059 but loaded with 2fc20581821c1d47fff04bddf4ccf1c5. The saved state might be incompatible.[0m
+[33m[00:00:36.142] [WARNING] [omnigibson.objects.usd_object] Object wood_fireplace_gpnsij_0 was expected to have USD file hash d797382fdee0780cf9e7cf822d7bc824 but loaded with 4156726f54ba2c5cf87e3b232bd831fc. The saved state might be incompatible.[0m
+[33m[00:00:36.192] [WARNING] [omnigibson.objects.usd_object] Object bar_byvbuc_0 was expected to have USD file hash 095d92fea41b6b33cbb3070538a28b5a but loaded with 7cb62dd68d912efebd29c51a0b099a65. The saved state might be incompatible.[0m
+[33m[00:00:36.229] [WARNING] [omnigibson.objects.usd_object] Object burner_mdanhg_0 was expected to have USD file hash f85e9a7f5de5b91e25341137a775c302 but loaded with 9671ae5bb4fdfc8bc2f4bd5d3adc5036. The saved state might be incompatible.[0m
+[33m[00:00:36.283] [WARNING] [omnigibson.objects.usd_object] Object shelf_vanltx_0 was expected to have USD file hash 647e7dbd099d323784d0490abfae4eac but loaded with 7b58181a20ab3b3d2ab22950429afe06. The saved state might be incompatible.[0m
+[33m[00:00:36.322] [WARNING] [omnigibson.objects.usd_object] Object breakfast_table_xftrki_0 was expected to have USD file hash 3c6a214cdeb686e70120fa3115c65c97 but loaded with 1cfc68e55ef1ae14a2205da4fc6314cc. The saved state might be incompatible.[0m
+[33m[00:00:36.356] [WARNING] [omnigibson.objects.usd_object] Object coffee_table_koagbh_0 was expected to have USD file hash e461f59150bdc5b675a3b025c7b4e7ee but loaded with f8de284489882c2c6467cb39f543909f. The saved state might be incompatible.[0m
+[33m[00:00:36.397] [WARNING] [omnigibson.objects.usd_object] Object garden_chair_cottya_0 was expected to have USD file hash 361863b2b7c149379ec4d07cebc720b4 but loaded with e64c147161c9dc653136c4dc0900d4c6. The saved state might be incompatible.[0m
+[33m[00:00:36.440] [WARNING] [omnigibson.objects.usd_object] Object garden_chair_cottya_1 was expected to have USD file hash 361863b2b7c149379ec4d07cebc720b4 but loaded with e64c147161c9dc653136c4dc0900d4c6. The saved state might be incompatible.[0m
+[33m[00:00:36.479] [WARNING] [omnigibson.objects.usd_object] Object garden_chair_cottya_2 was expected to have USD file hash 361863b2b7c149379ec4d07cebc720b4 but loaded with e64c147161c9dc653136c4dc0900d4c6. The saved state might be incompatible.[0m
+[33m[00:00:36.525] [WARNING] [omnigibson.objects.usd_object] Object garden_chair_lraplz_0 was expected to have USD file hash ec121342bf420f1a13524bde771dda15 but loaded with 34ee14edc2bb5f2c2b201a258f55461f. The saved state might be incompatible.[0m
+[33m[00:00:36.579] [WARNING] [omnigibson.objects.usd_object] Object standing_mirror_wwkuuf_0 was expected to have USD file hash f42a7d4cdb6c160f77faafaed7e6c12d but loaded with df3ee0c460b572663831d6b0378ffcd4. The saved state might be incompatible.[0m
+[33m[00:00:36.625] [WARNING] [omnigibson.objects.usd_object] Object straight_chair_hgunnf_0 was expected to have USD file hash 7b7ec63d953cba350c0d1727bba2421e but loaded with 3e01644654ea4f9ebb2bf6351a6e9b84. The saved state might be incompatible.[0m
+[33m[00:00:36.669] [WARNING] [omnigibson.objects.usd_object] Object straight_chair_uofiqj_0 was expected to have USD file hash 1142004608ed16c041c0c264e6eb74a5 but loaded with aa7e0e526a4ea938c2c0ef621050d531. The saved state might be incompatible.[0m
+[33m[00:00:36.701] [WARNING] [omnigibson.objects.usd_object] Object straight_chair_uofiqj_1 was expected to have USD file hash 1142004608ed16c041c0c264e6eb74a5 but loaded with aa7e0e526a4ea938c2c0ef621050d531. The saved state might be incompatible.[0m
+[33m[00:00:36.751] [WARNING] [omnigibson.objects.usd_object] Object straight_chair_zdhnyg_0 was expected to have USD file hash a1e17c47ea4dd146449fbe05d7bc095a but loaded with 2b3d9436e1ef56a22ac075724db4025f. The saved state might be incompatible.[0m
+[33m[00:00:36.795] [WARNING] [omnigibson.objects.usd_object] Object bar_egwapq_0 was expected to have USD file hash fa31d04ec2beb2ccd5b8f4813360d422 but loaded with 09151c26c9bc573844927022579227ff. The saved state might be incompatible.[0m
+lnail_2 was expected to have USD file hash b13640ddca0b3570656c5e120a6da059 but loaded with 2fc20581821c1d47fff04bddf4ccf1c5. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,803ms] [Warning] [omnigibson.objects.usd_object] Object wood_fireplace_gpnsij_0 was expected to have USD file hash d797382fdee0780cf9e7cf822d7bc824 but loaded with 4156726f54ba2c5cf87e3b232bd831fc. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,854ms] [Warning] [omnigibson.objects.usd_object] Object bar_byvbuc_0 was expected to have USD file hash 095d92fea41b6b33cbb3070538a28b5a but loaded with 7cb62dd68d912efebd29c51a0b099a65. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,890ms] [Warning] [omnigibson.objects.usd_object] Object burner_mdanhg_0 was expected to have USD file hash f85e9a7f5de5b91e25341137a775c302 but loaded with 9671ae5bb4fdfc8bc2f4bd5d3adc5036. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,944ms] [Warning] [omnigibson.objects.usd_object] Object shelf_vanltx_0 was expected to have USD file hash 647e7dbd099d323784d0490abfae4eac but loaded with 7b58181a20ab3b3d2ab22950429afe06. The saved state might be incompatible.
+2026-11-25 11:57:18 [26,984ms] [Warning] [omnigibson.objects.usd_object] Object breakfast_table_xftrki_0 was expected to have USD file hash 3c6a214cdeb686e70120fa3115c65c97 but loaded with 1cfc68e55ef1ae14a2205da4fc6314cc. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,017ms] [Warning] [omnigibson.objects.usd_object] Object coffee_table_koagbh_0 was expected to have USD file hash e461f59150bdc5b675a3b025c7b4e7ee but loaded with f8de284489882c2c6467cb39f543909f. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,058ms] [Warning] [omnigibson.objects.usd_object] Object garden_chair_cottya_0 was expected to have USD file hash 361863b2b7c149379ec4d07cebc720b4 but loaded with e64c147161c9dc653136c4dc0900d4c6. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,102ms] [Warning] [omnigibson.objects.usd_object] Object garden_chair_cottya_1 was expected to have USD file hash 361863b2b7c149379ec4d07cebc720b4 but loaded with e64c147161c9dc653136c4dc0900d4c6. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,140ms] [Warning] [omnigibson.objects.usd_object] Object garden_chair_cottya_2 was expected to have USD file hash 361863b2b7c149379ec4d07cebc720b4 but loaded with e64c147161c9dc653136c4dc0900d4c6. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,187ms] [Warning] [omnigibson.objects.usd_object] Object garden_chair_lraplz_0 was expected to have USD file hash ec121342bf420f1a13524bde771dda15 but loaded with 34ee14edc2bb5f2c2b201a258f55461f. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,241ms] [Warning] [omnigibson.objects.usd_object] Object standing_mirror_wwkuuf_0 was expected to have USD file hash f42a7d4cdb6c160f77faafaed7e6c12d but loaded with df3ee0c460b572663831d6b0378ffcd4. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,287ms] [Warning] [omnigibson.objects.usd_object] Object straight_chair_hgunnf_0 was expected to have USD file hash 7b7ec63d953cba350c0d1727bba2421e but loaded with 3e01644654ea4f9ebb2bf6351a6e9b84. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,330ms] [Warning] [omnigibson.objects.usd_object] Object straight_chair_uofiqj_0 was expected to have USD file hash 1142004608ed16c041c0c264e6eb74a5 but loaded with aa7e0e526a4ea938c2c0ef621050d531. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,363ms] [Warning] [omnigibson.objects.usd_object] Object straight_chair_uofiqj_1 was expected to have USD file hash 1142004608ed16c041c0c264e6eb74a5 but loaded with aa7e0e526a4ea938c2c0ef621050d531. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,412ms] [Warning] [omnigibson.objects.usd_object] Object straight_chair_zdhnyg_0 was expected to have USD file hash a1e17c47ea4dd146449fbe05d7bc095a but loaded with 2b3d9436e1ef56a22ac075724db4025f. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,456ms] [Warning] [omnigibson[33m[00:00:36.827] [WARNING] [omnigibson.objects.usd_object] Object bottom_cabinet_rhdbzv_0 was expected to have USD file hash 895d45486bbe4484676204b9e2da9f9b but loaded with b9e6a1bd26653b9bc401dccf0ee98d28. The saved state might be incompatible.[0m
+[33m[00:00:36.872] [WARNING] [omnigibson.objects.usd_object] Object car_ssxsje_0 was expected to have USD file hash 9ce18e38beba075d38367f101c1a6b82 but loaded with 76b175acc864ee92ce2f33bd1ad96bb8. The saved state might be incompatible.[0m
+[33m[00:00:36.928] [WARNING] [omnigibson.objects.usd_object] Object ceilings_alydei_0 was expected to have USD file hash 86e365b8fb102d702c6505cd28459c6b but loaded with 56e7e62cff18ad6b8e77246499872ea4. The saved state might be incompatible.[0m
+[33m[00:00:36.949] [WARNING] [omnigibson.objects.usd_object] Object ceilings_aoekre_0 was expected to have USD file hash fed445c055bd7da4df963a2455755786 but loaded with 615f1b8cea8223aa4e0d302afd7b01b9. The saved state might be incompatible.[0m
+[33m[00:00:36.964] [WARNING] [omnigibson.objects.usd_object] Object ceilings_feolie_0 was expected to have USD file hash 0c8c59ac8c8af78b9d8eec93e762df12 but loaded with 68e69fbff7f9efa4daa1de44fa21c0ef. The saved state might be incompatible.[0m
+[33m[00:00:36.989] [WARNING] [omnigibson.objects.usd_object] Object ceilings_isizwh_0 was expected to have USD file hash d94c0f06b0244d1f69d59096d0a0ead6 but loaded with a39080e481a83b8c6b5a327eb10a8986. The saved state might be incompatible.[0m
+[33m[00:00:37.020] [WARNING] [omnigibson.objects.usd_object] Object ceilings_kbxtoc_0 was expected to have USD file hash 308be41b758fc0ca3f8ac8e31ce37d86 but loaded with 8f8887b45a7032f0fb8643e83d21619f. The saved state might be incompatible.[0m
+[33m[00:00:37.048] [WARNING] [omnigibson.objects.usd_object] Object ceilings_sbkyof_0 was expected to have USD file hash 46c82d22b374f34f5b527f708c1c355b but loaded with be0d3ca589fd7db95aca7a0dc7c10e54. The saved state might be incompatible.[0m
+[33m[00:00:37.070] [WARNING] [omnigibson.objects.usd_object] Object ceilings_vkfllw_0 was expected to have USD file hash 9a9b27c732cc2d0cee5ece6550efee5b but loaded with b84b5d46b6bfea5e8493c497a71df639. The saved state might be incompatible.[0m
+[33m[00:00:37.092] [WARNING] [omnigibson.objects.usd_object] Object decorative_sign_hgonwj_0 was expected to have USD file hash 97e453ea122521909d3b30c306a76c63 but loaded with b3173bb379725a4e879e71cc29125f1b. The saved state might be incompatible.[0m
+[33m[00:00:37.123] [WARNING] [omnigibson.objects.usd_object] Object decorative_sign_rypeha_0 was expected to have USD file hash 42d69583e4b4152650d990287368132f but loaded with 5514b23d603035a028fcfcfc9e1721bb. The saved state might be incompatible.[0m
+[33m[00:00:37.162] [WARNING] [omnigibson.objects.usd_object] Object decorative_sign_xzsmxq_0 was expected to have USD file hash 50b17dd7bf51dded04a7fef7a5383914 but loaded with e74ebcdc9d86ec87b47a90c50486fd8a. The saved state might be incompatible.[0m
+[33m[00:00:37.207] [WARNING] [omnigibson.objects.usd_object] Object door_bexenl_0 was expected to have USD file hash 7865c16b2356a17e2c56ddca2d9de7dc but loaded with bdc10c9061b7e62f259959de6f8f1196. The saved state might be incompatible.[0m
+[33m[00:00:37.237] [WARNING] [omnigibson.objects.usd_object] Object door_bexenl_1 was expected to have USD file hash 7865c16b2356a17e2c56ddca2d9de7dc but loaded with bdc10c9061b7e62f259959de6f8f1196. The saved state might be incompatible.[0m
+[33m[00:00:37.274] [WARNING] [omnigibson.objects.usd_object] Object door_vudhlc_0 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.[0m
+.objects.usd_object] Object bar_egwapq_0 was expected to have USD file hash fa31d04ec2beb2ccd5b8f4813360d422 but loaded with 09151c26c9bc573844927022579227ff. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,489ms] [Warning] [omnigibson.objects.usd_object] Object bottom_cabinet_rhdbzv_0 was expected to have USD file hash 895d45486bbe4484676204b9e2da9f9b but loaded with b9e6a1bd26653b9bc401dccf0ee98d28. The saved state might be incompatible.
+2026-11-25 11:57:18 [27,534ms] [Warning] [omnigibson.objects.usd_object] Object car_ssxsje_0 was expected to have USD file hash 9ce18e38beba075d38367f101c1a6b82 but loaded with 76b175acc864ee92ce2f33bd1ad96bb8. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,590ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_alydei_0 was expected to have USD file hash 86e365b8fb102d702c6505cd28459c6b but loaded with 56e7e62cff18ad6b8e77246499872ea4. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,610ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_aoekre_0 was expected to have USD file hash fed445c055bd7da4df963a2455755786 but loaded with 615f1b8cea8223aa4e0d302afd7b01b9. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,626ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_feolie_0 was expected to have USD file hash 0c8c59ac8c8af78b9d8eec93e762df12 but loaded with 68e69fbff7f9efa4daa1de44fa21c0ef. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,651ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_isizwh_0 was expected to have USD file hash d94c0f06b0244d1f69d59096d0a0ead6 but loaded with a39080e481a83b8c6b5a327eb10a8986. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,681ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_kbxtoc_0 was expected to have USD file hash 308be41b758fc0ca3f8ac8e31ce37d86 but loaded with 8f8887b45a7032f0fb8643e83d21619f. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,710ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_sbkyof_0 was expected to have USD file hash 46c82d22b374f34f5b527f708c1c355b but loaded with be0d3ca589fd7db95aca7a0dc7c10e54. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,732ms] [Warning] [omnigibson.objects.usd_object] Object ceilings_vkfllw_0 was expected to have USD file hash 9a9b27c732cc2d0cee5ece6550efee5b but loaded with b84b5d46b6bfea5e8493c497a71df639. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,754ms] [Warning] [omnigibson.objects.usd_object] Object decorative_sign_hgonwj_0 was expected to have USD file hash 97e453ea122521909d3b30c306a76c63 but loaded with b3173bb379725a4e879e71cc29125f1b. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,784ms] [Warning] [omnigibson.objects.usd_object] Object decorative_sign_rypeha_0 was expected to have USD file hash 42d69583e4b4152650d990287368132f but loaded with 5514b23d603035a028fcfcfc9e1721bb. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,823ms] [Warning] [omnigibson.objects.usd_object] Object decorative_sign_xzsmxq_0 was expected to have USD file hash 50b17dd7bf51dded04a7fef7a5383914 but loaded with e74ebcdc9d86ec87b47a90c50486fd8a. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,868ms] [Warning] [omnigibson.objects.usd_object] Object door_bexenl_0 was expected to have USD file hash 7865c16b2356a17e2c56ddca2d9de7dc but loaded with bdc10c9061b7e62f259959de6f8f1196. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,898ms] [Warning] [omnigibson.objects.usd_object] Object door_bexenl_1 was expected to have USD file hash 7865c16b2356a17e2c56ddca2d9de7dc but loaded with bdc10c9061b7e62f259959de6f8f1196. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,935ms] [Warning] [omnigibson.objects.usd_object] Object door_vudhlc_0 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.
+2026-11-25 11:57:19 [27,966ms] [Warning] [omnigibson.objects.us[33m[00:00:37.304] [WARNING] [omnigibson.objects.usd_object] Object door_vudhlc_1 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.[0m
+[33m[00:00:37.338] [WARNING] [omnigibson.objects.usd_object] Object door_vudhlc_2 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.[0m
+[33m[00:00:37.372] [WARNING] [omnigibson.objects.usd_object] Object door_vudhlc_3 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.[0m
+[33m[00:00:37.413] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_0 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.452] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_1 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.492] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_10 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.533] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_11 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.568] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_12 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.609] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_13 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.645] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_14 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.684] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_15 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.723] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_16 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.761] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_17 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.797] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_2 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.836] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_3 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.871] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_4 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.906] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_5 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+d_object] Object door_vudhlc_1 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,000ms] [Warning] [omnigibson.objects.usd_object] Object door_vudhlc_2 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,033ms] [Warning] [omnigibson.objects.usd_object] Object door_vudhlc_3 was expected to have USD file hash c7c5eb1d49930dbf60ae89ca35dd84b6 but loaded with cf63bdf9be712e49538234841dc5c231. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,075ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_0 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,114ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_1 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,154ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_10 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,194ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_11 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,229ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_12 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,270ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_13 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,306ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_14 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,346ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_15 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,385ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_16 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,422ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_17 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,458ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_2 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,498ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_3 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:19 [28,532ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_4 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,568ms] [Warning] [omnigibson.objects.usd_objec[33m[00:00:37.938] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_6 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:37.972] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_7 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:38.007] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_8 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:38.047] [WARNING] [omnigibson.objects.usd_object] Object downlight_pawfmw_9 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.[0m
+[33m[00:00:38.096] [WARNING] [omnigibson.objects.usd_object] Object downlight_pxrmnt_0 was expected to have USD file hash 93d84847ab01a9461440afd56a841139 but loaded with 7cb7babf9896cf1c36d03926268a7872. The saved state might be incompatible.[0m
+[33m[00:00:38.121] [WARNING] [omnigibson.objects.usd_object] Object downlight_pxrmnt_1 was expected to have USD file hash 93d84847ab01a9461440afd56a841139 but loaded with 7cb7babf9896cf1c36d03926268a7872. The saved state might be incompatible.[0m
+[33m[00:00:38.145] [WARNING] [omnigibson.objects.usd_object] Object downlight_pxrmnt_2 was expected to have USD file hash 93d84847ab01a9461440afd56a841139 but loaded with 7cb7babf9896cf1c36d03926268a7872. The saved state might be incompatible.[0m
+[33m[00:00:38.172] [WARNING] [omnigibson.objects.usd_object] Object driveway_umalys_0 was expected to have USD file hash 35a2db400ef08c7865f41f5854e7a73e but loaded with 379680636ebfb5bc50fb418e33525b9d. The saved state might be incompatible.[0m
+[33m[00:00:38.196] [WARNING] [omnigibson.objects.usd_object] Object drop_in_sink_hecjnt_0 was expected to have USD file hash e7fc89deecf1a1e3a2e9803531f2f7ec but loaded with ac1c5804c301663f787b4afdf69efa80. The saved state might be incompatible.[0m
+[33m[00:00:38.235] [WARNING] [omnigibson.objects.usd_object] Object drop_in_sink_lkklqs_0 was expected to have USD file hash 2425c55bea6d7dab1be772b6e9a57b7d but loaded with 7fc97a5e2e1d57d927f89e6a8781d887. The saved state might be incompatible.[0m
+[33m[00:00:38.273] [WARNING] [omnigibson.objects.usd_object] Object electric_switch_strbnw_0 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.[0m
+[33m[00:00:38.300] [WARNING] [omnigibson.objects.usd_object] Object electric_switch_strbnw_1 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.[0m
+[33m[00:00:38.322] [WARNING] [omnigibson.objects.usd_object] Object electric_switch_strbnw_2 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.[0m
+[33m[00:00:38.344] [WARNING] [omnigibson.objects.usd_object] Object electric_switch_strbnw_3 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.[0m
+[33m[00:00:38.377] [WARNING] [omnigibson.objects.usd_object] Object fixed_window_kvdqep_0 was expected to have USD file hash 61725e3a9b11c1062ad9959d78f32a2c but loaded with f90c525708efd29641a48b5c872428cf. The saved state might be incompatible.[0m
+t] Object downlight_pawfmw_5 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,600ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_6 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,634ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_7 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,668ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_8 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,709ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pawfmw_9 was expected to have USD file hash d0ce32190cf88078f7a14ffc1224ce50 but loaded with 2ea650ec103bf9bd57bfd7e5aca6dded. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,758ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pxrmnt_0 was expected to have USD file hash 93d84847ab01a9461440afd56a841139 but loaded with 7cb7babf9896cf1c36d03926268a7872. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,783ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pxrmnt_1 was expected to have USD file hash 93d84847ab01a9461440afd56a841139 but loaded with 7cb7babf9896cf1c36d03926268a7872. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,807ms] [Warning] [omnigibson.objects.usd_object] Object downlight_pxrmnt_2 was expected to have USD file hash 93d84847ab01a9461440afd56a841139 but loaded with 7cb7babf9896cf1c36d03926268a7872. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,834ms] [Warning] [omnigibson.objects.usd_object] Object driveway_umalys_0 was expected to have USD file hash 35a2db400ef08c7865f41f5854e7a73e but loaded with 379680636ebfb5bc50fb418e33525b9d. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,858ms] [Warning] [omnigibson.objects.usd_object] Object drop_in_sink_hecjnt_0 was expected to have USD file hash e7fc89deecf1a1e3a2e9803531f2f7ec but loaded with ac1c5804c301663f787b4afdf69efa80. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,897ms] [Warning] [omnigibson.objects.usd_object] Object drop_in_sink_lkklqs_0 was expected to have USD file hash 2425c55bea6d7dab1be772b6e9a57b7d but loaded with 7fc97a5e2e1d57d927f89e6a8781d887. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,934ms] [Warning] [omnigibson.objects.usd_object] Object electric_switch_strbnw_0 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,962ms] [Warning] [omnigibson.objects.usd_object] Object electric_switch_strbnw_1 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.
+2026-11-25 11:57:20 [28,983ms] [Warning] [omnigibson.objects.usd_object] Object electric_switch_strbnw_2 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,005ms] [Warning] [omnigibson.objects.usd_object] Object electric_switch_strbnw_3 was expected to have USD file hash ba2d1bf51e06e657781716bd5c0cffe5 but loaded with b1b1b34ce7477bd37fe754890415067d. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,038ms] [Warning] [omnigibson.objects.usd_object] Object fixed_window_kvdqep_0 was expected to have USD file hash 61725e3a9b11c1062ad9959d78f32a2c but loaded with f90c525708efd29641a48b5c872428cf. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,070ms] [Warnin[33m[00:00:38.409] [WARNING] [omnigibson.objects.usd_object] Object fixed_window_lhzwtz_0 was expected to have USD file hash 5f2a85d70c12c1d850ea555f4ae19873 but loaded with 3bac42594787ee0bbc783076c912e4e8. The saved state might be incompatible.[0m
+[33m[00:00:38.448] [WARNING] [omnigibson.objects.usd_object] Object floors_ghetev_0 was expected to have USD file hash b85488e0da56c02258613c20c2af8773 but loaded with e66a1f5dcae3e53557e9fa8204f5b87a. The saved state might be incompatible.[0m
+[33m[00:00:38.493] [WARNING] [omnigibson.objects.usd_object] Object floors_irvmpb_0 was expected to have USD file hash cb5f262190ac22e0711aa1864372f335 but loaded with ca324b99d9a975bb3fc96387b111a7af. The saved state might be incompatible.[0m
+[33m[00:00:38.522] [WARNING] [omnigibson.objects.usd_object] Object floors_iwsyoz_0 was expected to have USD file hash ddbf55a2d90dc4af5027f92c55b42f7d but loaded with 2ba014c36de5ff50781c9c9fb88a652b. The saved state might be incompatible.[0m
+[33m[00:00:38.540] [WARNING] [omnigibson.objects.usd_object] Object floors_nbxnpk_0 was expected to have USD file hash 206e2a2ca68355137e10cbf2e2be59ce but loaded with 86da83538a6f2e54a429715c1e2371dc. The saved state might be incompatible.[0m
+[33m[00:00:38.555] [WARNING] [omnigibson.objects.usd_object] Object floors_ogynye_0 was expected to have USD file hash 2df6fb7b9e79bcb077df5fcfd767c399 but loaded with 9a82c1e4d3282612b2e30ec7c4372c89. The saved state might be incompatible.[0m
+[33m[00:00:38.581] [WARNING] [omnigibson.objects.usd_object] Object floors_qadhjb_0 was expected to have USD file hash aabcb26a60eef7d3f76c54a75ee11d3b but loaded with 68287cd7aaa9433e80bdb7e07801369e. The saved state might be incompatible.[0m
+[33m[00:00:38.622] [WARNING] [omnigibson.objects.usd_object] Object floors_sdejoi_0 was expected to have USD file hash e7b21ac38ea27b6d696c6c21d14aa7d8 but loaded with 96575fef1fe27608bcc478308aacaccf. The saved state might be incompatible.[0m
+[33m[00:00:38.642] [WARNING] [omnigibson.objects.usd_object] Object floors_slmyas_0 was expected to have USD file hash 386b39948ef68b26229f17d0ec872556 but loaded with 598762944b7237d86f9c44deccbc3e41. The saved state might be incompatible.[0m
+[33m[00:00:38.672] [WARNING] [omnigibson.objects.usd_object] Object floors_ulujpr_0 was expected to have USD file hash da6d83b222d92083f433c257beb7824a but loaded with e73f5e9d1d2a97766e05477ced50cecd. The saved state might be incompatible.[0m
+[33m[00:00:38.690] [WARNING] [omnigibson.objects.usd_object] Object floors_xkkysf_0 was expected to have USD file hash 8589d189d7be55d1cb950d968ca670c9 but loaded with c8468a5a9386a884df5bb8d90fbab2a4. The saved state might be incompatible.[0m
+[33m[00:00:38.710] [WARNING] [omnigibson.objects.usd_object] Object floors_xorxro_0 was expected to have USD file hash 59ccade0e971ccb4d674f4d3e4eef6f0 but loaded with 9e0c691e3c882ac3b0948212bd1cadd4. The saved state might be incompatible.[0m
+[33m[00:00:38.732] [WARNING] [omnigibson.objects.usd_object] Object floors_zqjkvm_0 was expected to have USD file hash 5ef2eea344a85c5dbda9b196082a08b9 but loaded with 9232dc0480ce815a6a6000ac96ac94be. The saved state might be incompatible.[0m
+[33m[00:00:38.754] [WARNING] [omnigibson.objects.usd_object] Object garage_door_prdjyt_0 was expected to have USD file hash c16af5b05cd2f05a92fd4f503eebfc2e but loaded with dd5b61f5eb46d1ef782d636f195f4772. The saved state might be incompatible.[0m
+[33m[00:00:38.800] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_0 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:38.831] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_1 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+g] [omnigibson.objects.usd_object] Object fixed_window_lhzwtz_0 was expected to have USD file hash 5f2a85d70c12c1d850ea555f4ae19873 but loaded with 3bac42594787ee0bbc783076c912e4e8. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,110ms] [Warning] [omnigibson.objects.usd_object] Object floors_ghetev_0 was expected to have USD file hash b85488e0da56c02258613c20c2af8773 but loaded with e66a1f5dcae3e53557e9fa8204f5b87a. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,154ms] [Warning] [omnigibson.objects.usd_object] Object floors_irvmpb_0 was expected to have USD file hash cb5f262190ac22e0711aa1864372f335 but loaded with ca324b99d9a975bb3fc96387b111a7af. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,184ms] [Warning] [omnigibson.objects.usd_object] Object floors_iwsyoz_0 was expected to have USD file hash ddbf55a2d90dc4af5027f92c55b42f7d but loaded with 2ba014c36de5ff50781c9c9fb88a652b. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,202ms] [Warning] [omnigibson.objects.usd_object] Object floors_nbxnpk_0 was expected to have USD file hash 206e2a2ca68355137e10cbf2e2be59ce but loaded with 86da83538a6f2e54a429715c1e2371dc. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,216ms] [Warning] [omnigibson.objects.usd_object] Object floors_ogynye_0 was expected to have USD file hash 2df6fb7b9e79bcb077df5fcfd767c399 but loaded with 9a82c1e4d3282612b2e30ec7c4372c89. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,243ms] [Warning] [omnigibson.objects.usd_object] Object floors_qadhjb_0 was expected to have USD file hash aabcb26a60eef7d3f76c54a75ee11d3b but loaded with 68287cd7aaa9433e80bdb7e07801369e. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,284ms] [Warning] [omnigibson.objects.usd_object] Object floors_sdejoi_0 was expected to have USD file hash e7b21ac38ea27b6d696c6c21d14aa7d8 but loaded with 96575fef1fe27608bcc478308aacaccf. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,303ms] [Warning] [omnigibson.objects.usd_object] Object floors_slmyas_0 was expected to have USD file hash 386b39948ef68b26229f17d0ec872556 but loaded with 598762944b7237d86f9c44deccbc3e41. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,333ms] [Warning] [omnigibson.objects.usd_object] Object floors_ulujpr_0 was expected to have USD file hash da6d83b222d92083f433c257beb7824a but loaded with e73f5e9d1d2a97766e05477ced50cecd. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,352ms] [Warning] [omnigibson.objects.usd_object] Object floors_xkkysf_0 was expected to have USD file hash 8589d189d7be55d1cb950d968ca670c9 but loaded with c8468a5a9386a884df5bb8d90fbab2a4. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,372ms] [Warning] [omnigibson.objects.usd_object] Object floors_xorxro_0 was expected to have USD file hash 59ccade0e971ccb4d674f4d3e4eef6f0 but loaded with 9e0c691e3c882ac3b0948212bd1cadd4. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,393ms] [Warning] [omnigibson.objects.usd_object] Object floors_zqjkvm_0 was expected to have USD file hash 5ef2eea344a85c5dbda9b196082a08b9 but loaded with 9232dc0480ce815a6a6000ac96ac94be. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,416ms] [Warning] [omnigibson.objects.usd_object] Object garage_door_prdjyt_0 was expected to have USD file hash c16af5b05cd2f05a92fd4f503eebfc2e but loaded with dd5b61f5eb46d1ef782d636f195f4772. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,462ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_0 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,493ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_1 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:20 [29,523ms] [Warning] [omnigibson.objects.us[33m[00:00:38.862] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_2 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:38.890] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_3 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:38.919] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_4 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:38.950] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_5 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:38.975] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_6 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:39.001] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_7 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:39.030] [WARNING] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_8 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.[0m
+[33m[00:00:39.067] [WARNING] [omnigibson.objects.usd_object] Object hall_tree_daxzaw_0 was expected to have USD file hash 6064be1b8b994382d0eeb49ca9e72acb but loaded with 00512187dbfb7412c09f4a4eb1966a9f. The saved state might be incompatible.[0m
+[33m[00:00:39.097] [WARNING] [omnigibson.objects.usd_object] Object hall_tree_upkvgr_0 was expected to have USD file hash cfa4111f63bfadaf9af899c2134f5f0a but loaded with 786b74937aa371024926b08f39b7e0eb. The saved state might be incompatible.[0m
+[33m[00:00:39.139] [WARNING] [omnigibson.objects.usd_object] Object hook_akwlam_0 was expected to have USD file hash 97c95f19b6091cbc571ef52ee3fee49d but loaded with fc96dadf4c25d86d96d29834e49f87a1. The saved state might be incompatible.[0m
+[33m[00:00:39.175] [WARNING] [omnigibson.objects.usd_object] Object lawn_aztwla_0 was expected to have USD file hash 31bf51a93ae123f92b43269a0ab631a1 but loaded with d9b7b1d047f1d3795cf43a6242715265. The saved state might be incompatible.[0m
+[33m[00:00:39.209] [WARNING] [omnigibson.objects.usd_object] Object lawn_srfikq_0 was expected to have USD file hash ef7d79805cc8810df19f294f7d722f98 but loaded with c4b50d819578a0ef51b8b580e6aeebff. The saved state might be incompatible.[0m
+[33m[00:00:39.230] [WARNING] [omnigibson.objects.usd_object] Object lawn_tiqndr_0 was expected to have USD file hash 1fec0ea95f2fe7c925acbaf47f22fca1 but loaded with be73c1f58cd54b68d8dc2d7ddb42d5a2. The saved state might be incompatible.[0m
+[33m[00:00:39.254] [WARNING] [omnigibson.objects.usd_object] Object lawn_zjtrpt_0 was expected to have USD file hash 92513f35773c03f56fd000ab6c55801b but loaded with 72edd844faa2fba83c2aa1fc56fffb16. The saved state might be incompatible.[0m
+[33m[00:00:39.272] [WARNING] [omnigibson.objects.usd_object] Object mirror_edxfnt_0 was expected to have USD file hash 21de4e4e23fb0e7167a8708e388c2358 but loaded with f1281e736ec9654f0361c7aaece0d790. The saved state might be incompatible.[0m
+[33m[00:00:39.301] [WARNING] [omnigibson.objects.usd_object] Object motion_sensor_aecflf_0 was expected to have USD file hash 701f8cbd21e9edde80f0feb3e7d17ce6 but loaded with cf0fdfcc5024a44f97305fa87ad2daaa. The saved state might be incompatible.[0m
+d_object] Object garden_light_qyfrwj_2 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,551ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_3 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,580ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_4 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,611ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_5 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,637ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_6 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,663ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_7 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,691ms] [Warning] [omnigibson.objects.usd_object] Object garden_light_qyfrwj_8 was expected to have USD file hash b4bd06ca5b7bdd7d9f9e1ef7df044cf3 but loaded with 89a65546ebd3ded6413bde4ebb484e73. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,728ms] [Warning] [omnigibson.objects.usd_object] Object hall_tree_daxzaw_0 was expected to have USD file hash 6064be1b8b994382d0eeb49ca9e72acb but loaded with 00512187dbfb7412c09f4a4eb1966a9f. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,759ms] [Warning] [omnigibson.objects.usd_object] Object hall_tree_upkvgr_0 was expected to have USD file hash cfa4111f63bfadaf9af899c2134f5f0a but loaded with 786b74937aa371024926b08f39b7e0eb. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,800ms] [Warning] [omnigibson.objects.usd_object] Object hook_akwlam_0 was expected to have USD file hash 97c95f19b6091cbc571ef52ee3fee49d but loaded with fc96dadf4c25d86d96d29834e49f87a1. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,837ms] [Warning] [omnigibson.objects.usd_object] Object lawn_aztwla_0 was expected to have USD file hash 31bf51a93ae123f92b43269a0ab631a1 but loaded with d9b7b1d047f1d3795cf43a6242715265. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,870ms] [Warning] [omnigibson.objects.usd_object] Object lawn_srfikq_0 was expected to have USD file hash ef7d79805cc8810df19f294f7d722f98 but loaded with c4b50d819578a0ef51b8b580e6aeebff. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,891ms] [Warning] [omnigibson.objects.usd_object] Object lawn_tiqndr_0 was expected to have USD file hash 1fec0ea95f2fe7c925acbaf47f22fca1 but loaded with be73c1f58cd54b68d8dc2d7ddb42d5a2. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,916ms] [Warning] [omnigibson.objects.usd_object] Object lawn_zjtrpt_0 was expected to have USD file hash 92513f35773c03f56fd000ab6c55801b but loaded with 72edd844faa2fba83c2aa1fc56fffb16. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,933ms] [Warning] [omnigibson.objects.usd_object] Object mirror_edxfnt_0 was expected to have USD file hash 21de4e4e23fb0e7167a8708e388c2358 but loaded with f1281e736ec9654f0361c7aaece0d790. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,963ms] [Warning] [omnigibson.objects.usd_object] Object motion_sensor_aecflf_0 was expected to have USD file hash 701f8cbd21e9edde80f0feb3e7d17ce6 but loaded with cf0fdfcc5024a44f97305fa87ad2daaa. The saved state might be incompatible.
+2026-11-25 11:57:21 [29,991ms] [Warning] [omnigibson.objects.usd_o[33m[00:00:39.329] [WARNING] [omnigibson.objects.usd_object] Object paver_eskaca_0 was expected to have USD file hash 6acdbe05fbc9d97ad1afadd58b7b8f7a but loaded with 6e026b4db31ca2939e5a431770bce50a. The saved state might be incompatible.[0m
+[33m[00:00:39.358] [WARNING] [omnigibson.objects.usd_object] Object paver_lmdfdn_0 was expected to have USD file hash f26fe536d4ef1fe7bec4a8681475b5b5 but loaded with bfc1ba27e83b098e5b23ddfbf6939803. The saved state might be incompatible.[0m
+[33m[00:00:39.388] [WARNING] [omnigibson.objects.usd_object] Object paver_sekqqq_0 was expected to have USD file hash 9daeb3c1e31780a1e563659a78ac8cb9 but loaded with 85f2354e815d081ac1d1b596c7fcdf00. The saved state might be incompatible.[0m
+[33m[00:00:39.427] [WARNING] [omnigibson.objects.usd_object] Object picture_ekagyj_0 was expected to have USD file hash 931f520415eaa97c3a351f55a9e3f1db but loaded with 8b3262d9bb641cf4929a8926a1b9085d. The saved state might be incompatible.[0m
+[33m[00:00:39.468] [WARNING] [omnigibson.objects.usd_object] Object picture_ggajdz_0 was expected to have USD file hash 90222f7d3d6fd6d98a441a56b8e3da48 but loaded with 5dad6d0602f6eac3b823e7855ea2fd02. The saved state might be incompatible.[0m
+[33m[00:00:39.496] [WARNING] [omnigibson.objects.usd_object] Object picture_hffaxw_0 was expected to have USD file hash 780b9cfc51e20366f6a3e8f7d8d0e450 but loaded with d5deb12db1cd73e572f6875d34338bad. The saved state might be incompatible.[0m
+[33m[00:00:39.535] [WARNING] [omnigibson.objects.usd_object] Object picture_jnecmu_0 was expected to have USD file hash c2e724ef7133aacd92beaf2d153e70ad but loaded with 295587cdd29da5d69fbda4af138be68f. The saved state might be incompatible.[0m
+[33m[00:00:39.569] [WARNING] [omnigibson.objects.usd_object] Object picture_qlkknu_0 was expected to have USD file hash 8943f9338563a7db28b46f04a61e4252 but loaded with 1f43f8232a57f74963f59e5f937ab4ca. The saved state might be incompatible.[0m
+[33m[00:00:39.612] [WARNING] [omnigibson.objects.usd_object] Object picture_qlsyco_0 was expected to have USD file hash 7e7bd70f770fefe441fa4e7f17a72217 but loaded with 52b27462d6d6d69a3c9bc767e0b286df. The saved state might be incompatible.[0m
+[33m[00:00:39.652] [WARNING] [omnigibson.objects.usd_object] Object picture_tveyoh_0 was expected to have USD file hash 82d80e537605d3674f8978b2f64cd38c but loaded with 08930af6d8b0cf4ea6b41b87ea964c99. The saved state might be incompatible.[0m
+[33m[00:00:39.691] [WARNING] [omnigibson.objects.usd_object] Object picture_yzbpie_0 was expected to have USD file hash 94f5176b85ebea7cfba8bbe52a26e90d but loaded with e51bc89bb0a0fdc212df9798e2a2d8cc. The saved state might be incompatible.[0m
+[33m[00:00:39.725] [WARNING] [omnigibson.objects.usd_object] Object playground_xdlcdi_0 was expected to have USD file hash 3d327526d99d098755db635ed6ea2dca but loaded with 59dbb574780ca85b35e6f0642939a865. The saved state might be incompatible.[0m
+[33m[00:00:39.765] [WARNING] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_0 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.[0m
+[33m[00:00:39.787] [WARNING] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_1 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.[0m
+[33m[00:00:39.809] [WARNING] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_2 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.[0m
+[33m[00:00:39.834] [WARNING] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_3 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.[0m
+bject] Object paver_eskaca_0 was expected to have USD file hash 6acdbe05fbc9d97ad1afadd58b7b8f7a but loaded with 6e026b4db31ca2939e5a431770bce50a. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,019ms] [Warning] [omnigibson.objects.usd_object] Object paver_lmdfdn_0 was expected to have USD file hash f26fe536d4ef1fe7bec4a8681475b5b5 but loaded with bfc1ba27e83b098e5b23ddfbf6939803. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,049ms] [Warning] [omnigibson.objects.usd_object] Object paver_sekqqq_0 was expected to have USD file hash 9daeb3c1e31780a1e563659a78ac8cb9 but loaded with 85f2354e815d081ac1d1b596c7fcdf00. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,089ms] [Warning] [omnigibson.objects.usd_object] Object picture_ekagyj_0 was expected to have USD file hash 931f520415eaa97c3a351f55a9e3f1db but loaded with 8b3262d9bb641cf4929a8926a1b9085d. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,130ms] [Warning] [omnigibson.objects.usd_object] Object picture_ggajdz_0 was expected to have USD file hash 90222f7d3d6fd6d98a441a56b8e3da48 but loaded with 5dad6d0602f6eac3b823e7855ea2fd02. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,158ms] [Warning] [omnigibson.objects.usd_object] Object picture_hffaxw_0 was expected to have USD file hash 780b9cfc51e20366f6a3e8f7d8d0e450 but loaded with d5deb12db1cd73e572f6875d34338bad. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,196ms] [Warning] [omnigibson.objects.usd_object] Object picture_jnecmu_0 was expected to have USD file hash c2e724ef7133aacd92beaf2d153e70ad but loaded with 295587cdd29da5d69fbda4af138be68f. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,230ms] [Warning] [omnigibson.objects.usd_object] Object picture_qlkknu_0 was expected to have USD file hash 8943f9338563a7db28b46f04a61e4252 but loaded with 1f43f8232a57f74963f59e5f937ab4ca. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,273ms] [Warning] [omnigibson.objects.usd_object] Object picture_qlsyco_0 was expected to have USD file hash 7e7bd70f770fefe441fa4e7f17a72217 but loaded with 52b27462d6d6d69a3c9bc767e0b286df. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,314ms] [Warning] [omnigibson.objects.usd_object] Object picture_tveyoh_0 was expected to have USD file hash 82d80e537605d3674f8978b2f64cd38c but loaded with 08930af6d8b0cf4ea6b41b87ea964c99. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,353ms] [Warning] [omnigibson.objects.usd_object] Object picture_yzbpie_0 was expected to have USD file hash 94f5176b85ebea7cfba8bbe52a26e90d but loaded with e51bc89bb0a0fdc212df9798e2a2d8cc. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,387ms] [Warning] [omnigibson.objects.usd_object] Object playground_xdlcdi_0 was expected to have USD file hash 3d327526d99d098755db635ed6ea2dca but loaded with 59dbb574780ca85b35e6f0642939a865. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,426ms] [Warning] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_0 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,449ms] [Warning] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_1 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,471ms] [Warning] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_2 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,495ms] [Warning] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_3 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.
+2026-11-25 11:57:21 [30,518ms] [Warning] [omnigibson.objects.usd_object] Object rail_fenc[33m[00:00:39.856] [WARNING] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_4 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.[0m
+[33m[00:00:39.879] [WARNING] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_5 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.[0m
+[33m[00:00:39.922] [WARNING] [omnigibson.objects.usd_object] Object range_hood_xvdfpp_0 was expected to have USD file hash 81bfc056084ea61abdd244371186d8c3 but loaded with 3f997c04aae304f92708e71980b5a945. The saved state might be incompatible.[0m
+[33m[00:00:39.966] [WARNING] [omnigibson.objects.usd_object] Object roof_pgwmer_0 was expected to have USD file hash 16e85fae45365873f88aa2ba4e7e4acc but loaded with db0e557b9f46d3e0e28cca811de1c3e7. The saved state might be incompatible.[0m
+[33m[00:00:40.003] [WARNING] [omnigibson.objects.usd_object] Object room_light_eqbjaz_0 was expected to have USD file hash 41b6772d0ee658d7f567c3aaf18fe00e but loaded with 6ec1f601865f2d7fc43e108d8d63c8c0. The saved state might be incompatible.[0m
+[33m[00:00:40.047] [WARNING] [omnigibson.objects.usd_object] Object room_light_kiuayi_0 was expected to have USD file hash 0a708f17db358d92424529282bde269d but loaded with 2ae6b665db268cf056315694ccabccaa. The saved state might be incompatible.[0m
+[33m[00:00:40.096] [WARNING] [omnigibson.objects.usd_object] Object sofa_frlxgz_0 was expected to have USD file hash 97f053b59fad5686fa81fb917c330d8c but loaded with 0f88501c7abc5a750333d79053674e04. The saved state might be incompatible.[0m
+[33m[00:00:40.137] [WARNING] [omnigibson.objects.usd_object] Object stairs_tikozn_0 was expected to have USD file hash 3a312e0397d4aaf7758006345e2b4ac0 but loaded with 18a6275b9edce27b2130d07db9c90c26. The saved state might be incompatible.[0m
+[33m[00:00:40.178] [WARNING] [omnigibson.objects.usd_object] Object swing_set_yzhrgz_0 was expected to have USD file hash 7a40573dea95f12bc9ec1d298dbb3535 but loaded with bf247a4fb08999d2ed70207d810d3c5e. The saved state might be incompatible.[0m
+[33m[00:00:40.225] [WARNING] [omnigibson.objects.usd_object] Object top_cabinet_tynnnw_0 was expected to have USD file hash bb9e8ae548dea044f81606680c1ddd4a but loaded with 9416692e046297f6dfaf44a7b2e13769. The saved state might be incompatible.[0m
+[33m[00:00:40.255] [WARNING] [omnigibson.objects.usd_object] Object top_cabinet_tynnnw_1 was expected to have USD file hash bb9e8ae548dea044f81606680c1ddd4a but loaded with 9416692e046297f6dfaf44a7b2e13769. The saved state might be incompatible.[0m
+[33m[00:00:40.300] [WARNING] [omnigibson.objects.usd_object] Object track_light_ltnnrc_0 was expected to have USD file hash 5f31529050ee2ff807107ab1848f8290 but loaded with b3b0389c845dc8080fcbbe3f4bf62244. The saved state might be incompatible.[0m
+[33m[00:00:40.343] [WARNING] [omnigibson.objects.usd_object] Object track_light_ltnnrc_1 was expected to have USD file hash 5f31529050ee2ff807107ab1848f8290 but loaded with b3b0389c845dc8080fcbbe3f4bf62244. The saved state might be incompatible.[0m
+[33m[00:00:40.389] [WARNING] [omnigibson.objects.usd_object] Object wall_mounted_light_mbhxbg_0 was expected to have USD file hash d8ab9c3deac7af96a0d70ba688adacda but loaded with 561b484db6d31ba8a42f5a536d07c0d3. The saved state might be incompatible.[0m
+[33m[00:00:40.420] [WARNING] [omnigibson.objects.usd_object] Object wall_mounted_tv_dxyfxf_0 was expected to have USD file hash 1990336656301cdc2627aae5f7318022 but loaded with 4641b595ad963a70ac2049c6146be719. The saved state might be incompatible.[0m
+[33m[00:00:40.448] [WARNING] [omnigibson.objects.usd_object] Object wall_socket_nujxel_0 was expected to have USD file hash 4330b7cb7432ce234b36152b824a146f but loaded with d149ca77cdf32b328c5eee1ba73954d3. The saved state might be incompatible.[0m
+e_owbrvb_4 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,540ms] [Warning] [omnigibson.objects.usd_object] Object rail_fence_owbrvb_5 was expected to have USD file hash a7e2d4d5c8b270a694b7f5b54454787c but loaded with 06bfeaa1ffa368cd90a357c44e022776. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,584ms] [Warning] [omnigibson.objects.usd_object] Object range_hood_xvdfpp_0 was expected to have USD file hash 81bfc056084ea61abdd244371186d8c3 but loaded with 3f997c04aae304f92708e71980b5a945. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,628ms] [Warning] [omnigibson.objects.usd_object] Object roof_pgwmer_0 was expected to have USD file hash 16e85fae45365873f88aa2ba4e7e4acc but loaded with db0e557b9f46d3e0e28cca811de1c3e7. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,665ms] [Warning] [omnigibson.objects.usd_object] Object room_light_eqbjaz_0 was expected to have USD file hash 41b6772d0ee658d7f567c3aaf18fe00e but loaded with 6ec1f601865f2d7fc43e108d8d63c8c0. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,708ms] [Warning] [omnigibson.objects.usd_object] Object room_light_kiuayi_0 was expected to have USD file hash 0a708f17db358d92424529282bde269d but loaded with 2ae6b665db268cf056315694ccabccaa. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,758ms] [Warning] [omnigibson.objects.usd_object] Object sofa_frlxgz_0 was expected to have USD file hash 97f053b59fad5686fa81fb917c330d8c but loaded with 0f88501c7abc5a750333d79053674e04. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,798ms] [Warning] [omnigibson.objects.usd_object] Object stairs_tikozn_0 was expected to have USD file hash 3a312e0397d4aaf7758006345e2b4ac0 but loaded with 18a6275b9edce27b2130d07db9c90c26. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,839ms] [Warning] [omnigibson.objects.usd_object] Object swing_set_yzhrgz_0 was expected to have USD file hash 7a40573dea95f12bc9ec1d298dbb3535 but loaded with bf247a4fb08999d2ed70207d810d3c5e. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,886ms] [Warning] [omnigibson.objects.usd_object] Object top_cabinet_tynnnw_0 was expected to have USD file hash bb9e8ae548dea044f81606680c1ddd4a but loaded with 9416692e046297f6dfaf44a7b2e13769. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,917ms] [Warning] [omnigibson.objects.usd_object] Object top_cabinet_tynnnw_1 was expected to have USD file hash bb9e8ae548dea044f81606680c1ddd4a but loaded with 9416692e046297f6dfaf44a7b2e13769. The saved state might be incompatible.
+2026-11-25 11:57:22 [30,961ms] [Warning] [omnigibson.objects.usd_object] Object track_light_ltnnrc_0 was expected to have USD file hash 5f31529050ee2ff807107ab1848f8290 but loaded with b3b0389c845dc8080fcbbe3f4bf62244. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,004ms] [Warning] [omnigibson.objects.usd_object] Object track_light_ltnnrc_1 was expected to have USD file hash 5f31529050ee2ff807107ab1848f8290 but loaded with b3b0389c845dc8080fcbbe3f4bf62244. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,051ms] [Warning] [omnigibson.objects.usd_object] Object wall_mounted_light_mbhxbg_0 was expected to have USD file hash d8ab9c3deac7af96a0d70ba688adacda but loaded with 561b484db6d31ba8a42f5a536d07c0d3. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,081ms] [Warning] [omnigibson.objects.usd_object] Object wall_mounted_tv_dxyfxf_0 was expected to have USD file hash 1990336656301cdc2627aae5f7318022 but loaded with 4641b595ad963a70ac2049c6146be719. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,110ms] [Warning] [omnigibson.objects.usd_object] Object wall_socket_nujxel_0 was expected to have USD file hash 4330b7cb7432ce234b36152b824a146f but loaded with d149ca77cdf32b328c5eee1ba73954d3. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,141ms] [Warning] [omnigibson.objects.usd_object][33m[00:00:40.480] [WARNING] [omnigibson.objects.usd_object] Object walls_abtbfo_0 was expected to have USD file hash 5b4896a60c91fe6a70dfaf6d3dcdc497 but loaded with da343824e3427da9564837c39414f02c. The saved state might be incompatible.[0m
+[33m[00:00:40.494] [WARNING] [omnigibson.objects.usd_object] Object walls_bjekee_0 was expected to have USD file hash 8cf95618eba09e45afe87c1d59d4a841 but loaded with 47cdf1ccf545d6b7b53bf0e51645924d. The saved state might be incompatible.[0m
+[33m[00:00:40.522] [WARNING] [omnigibson.objects.usd_object] Object walls_buhmrc_0 was expected to have USD file hash 6d240c22e5f36de3ad60ea086569d665 but loaded with 251bb7c2af9720b29c492ae517afbf4e. The saved state might be incompatible.[0m
+[33m[00:00:40.536] [WARNING] [omnigibson.objects.usd_object] Object walls_chmqjn_0 was expected to have USD file hash 332ac54222e17e0377a4004614cf7790 but loaded with 513f3ed86d9803bf611998e5ed36c139. The saved state might be incompatible.[0m
+[33m[00:00:40.557] [WARNING] [omnigibson.objects.usd_object] Object walls_cvdpaq_0 was expected to have USD file hash 61d61f77095a80ff9b5f03c2669df801 but loaded with ebc7a74f0dc1525c2386dbd8c09d7828. The saved state might be incompatible.[0m
+[33m[00:00:40.595] [WARNING] [omnigibson.objects.usd_object] Object walls_cxsmhr_0 was expected to have USD file hash 1b5be077939eeb28fb416785efe26f03 but loaded with 6c4c94df04f8d595960390246858797c. The saved state might be incompatible.[0m
+[33m[00:00:40.615] [WARNING] [omnigibson.objects.usd_object] Object walls_dewyls_0 was expected to have USD file hash fcae1747905d4fed1bdf50e4e2bc6479 but loaded with 7b16924f6707a983442fb2fa496cf84a. The saved state might be incompatible.[0m
+[33m[00:00:40.630] [WARNING] [omnigibson.objects.usd_object] Object walls_dlfarz_0 was expected to have USD file hash 1f18407b01312aa0fd583b93adf96e96 but loaded with 41fec737c35f7de073be56ba25b60654. The saved state might be incompatible.[0m
+[33m[00:00:40.643] [WARNING] [omnigibson.objects.usd_object] Object walls_epketb_0 was expected to have USD file hash d8e9b89b73cd854af80a55322a431a0d but loaded with e40c24c2f6fd6489481121325b0c0157. The saved state might be incompatible.[0m
+[33m[00:00:40.664] [WARNING] [omnigibson.objects.usd_object] Object walls_fwsbwf_0 was expected to have USD file hash 9f3aa2c8d583922ab877f18a3e5a8df9 but loaded with d98c1bba9943b2688842e01df8f56385. The saved state might be incompatible.[0m
+[33m[00:00:40.697] [WARNING] [omnigibson.objects.usd_object] Object walls_gishpf_0 was expected to have USD file hash c972e073ef1ab690da74d37fd2dcb490 but loaded with d96073b063add55e38605a0d94a74d5c. The saved state might be incompatible.[0m
+[33m[00:00:40.717] [WARNING] [omnigibson.objects.usd_object] Object walls_hcbqvq_0 was expected to have USD file hash 4c223a0241e1c7e919f7514767a54b7a but loaded with c3a75a78dd4b52cc16e7b5cfddb94773. The saved state might be incompatible.[0m
+[33m[00:00:40.746] [WARNING] [omnigibson.objects.usd_object] Object walls_jemunw_0 was expected to have USD file hash 3122bb8332fa6ea366a14e86d3e219ce but loaded with a1ed2c445551e915e7d7b6b99a097f6b. The saved state might be incompatible.[0m
+[33m[00:00:40.765] [WARNING] [omnigibson.objects.usd_object] Object walls_jglkyp_0 was expected to have USD file hash 042e510fad798211dad67f4921944b91 but loaded with dd3a4490bfae0f5132a53a3003dbd1c9. The saved state might be incompatible.[0m
+[33m[00:00:40.780] [WARNING] [omnigibson.objects.usd_object] Object walls_jnbgxj_0 was expected to have USD file hash 6cdd3a9f66cf52b3a80bf7f97e725e32 but loaded with 86e7bfe1d95045b6ce29705428edb360. The saved state might be incompatible.[0m
+[33m[00:00:40.794] [WARNING] [omnigibson.objects.usd_object] Object walls_jzwmhx_0 was expected to have USD file hash 261879bc3e684bf2dbd77d26f0c2b12e but loaded with b044e4e34e0bc47d5246f025c2c81860. The saved state might be incompatible.[0m
+ Object walls_abtbfo_0 was expected to have USD file hash 5b4896a60c91fe6a70dfaf6d3dcdc497 but loaded with da343824e3427da9564837c39414f02c. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,156ms] [Warning] [omnigibson.objects.usd_object] Object walls_bjekee_0 was expected to have USD file hash 8cf95618eba09e45afe87c1d59d4a841 but loaded with 47cdf1ccf545d6b7b53bf0e51645924d. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,184ms] [Warning] [omnigibson.objects.usd_object] Object walls_buhmrc_0 was expected to have USD file hash 6d240c22e5f36de3ad60ea086569d665 but loaded with 251bb7c2af9720b29c492ae517afbf4e. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,198ms] [Warning] [omnigibson.objects.usd_object] Object walls_chmqjn_0 was expected to have USD file hash 332ac54222e17e0377a4004614cf7790 but loaded with 513f3ed86d9803bf611998e5ed36c139. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,219ms] [Warning] [omnigibson.objects.usd_object] Object walls_cvdpaq_0 was expected to have USD file hash 61d61f77095a80ff9b5f03c2669df801 but loaded with ebc7a74f0dc1525c2386dbd8c09d7828. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,256ms] [Warning] [omnigibson.objects.usd_object] Object walls_cxsmhr_0 was expected to have USD file hash 1b5be077939eeb28fb416785efe26f03 but loaded with 6c4c94df04f8d595960390246858797c. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,277ms] [Warning] [omnigibson.objects.usd_object] Object walls_dewyls_0 was expected to have USD file hash fcae1747905d4fed1bdf50e4e2bc6479 but loaded with 7b16924f6707a983442fb2fa496cf84a. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,291ms] [Warning] [omnigibson.objects.usd_object] Object walls_dlfarz_0 was expected to have USD file hash 1f18407b01312aa0fd583b93adf96e96 but loaded with 41fec737c35f7de073be56ba25b60654. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,304ms] [Warning] [omnigibson.objects.usd_object] Object walls_epketb_0 was expected to have USD file hash d8e9b89b73cd854af80a55322a431a0d but loaded with e40c24c2f6fd6489481121325b0c0157. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,326ms] [Warning] [omnigibson.objects.usd_object] Object walls_fwsbwf_0 was expected to have USD file hash 9f3aa2c8d583922ab877f18a3e5a8df9 but loaded with d98c1bba9943b2688842e01df8f56385. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,359ms] [Warning] [omnigibson.objects.usd_object] Object walls_gishpf_0 was expected to have USD file hash c972e073ef1ab690da74d37fd2dcb490 but loaded with d96073b063add55e38605a0d94a74d5c. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,379ms] [Warning] [omnigibson.objects.usd_object] Object walls_hcbqvq_0 was expected to have USD file hash 4c223a0241e1c7e919f7514767a54b7a but loaded with c3a75a78dd4b52cc16e7b5cfddb94773. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,408ms] [Warning] [omnigibson.objects.usd_object] Object walls_jemunw_0 was expected to have USD file hash 3122bb8332fa6ea366a14e86d3e219ce but loaded with a1ed2c445551e915e7d7b6b99a097f6b. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,426ms] [Warning] [omnigibson.objects.usd_object] Object walls_jglkyp_0 was expected to have USD file hash 042e510fad798211dad67f4921944b91 but loaded with dd3a4490bfae0f5132a53a3003dbd1c9. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,441ms] [Warning] [omnigibson.objects.usd_object] Object walls_jnbgxj_0 was expected to have USD file hash 6cdd3a9f66cf52b3a80bf7f97e725e32 but loaded with 86e7bfe1d95045b6ce29705428edb360. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,455ms] [Warning] [omnigibson.objects.usd_object] Object walls_jzwmhx_0 was expected to have USD file hash 261879bc3e684bf2dbd77d26f0c2b12e but loaded with b044e4e34e0bc47d5246f025c2c81860. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,469ms] [Warning] [omnigibson.objects.usd_object] Object walls_lblwvg_0 was expected to have USD file hash a95c81[33m[00:00:40.808] [WARNING] [omnigibson.objects.usd_object] Object walls_lblwvg_0 was expected to have USD file hash a95c81ecd20891f1bafe760b47c06420 but loaded with 741405a792f2bf69e723cdbbaba90b55. The saved state might be incompatible.[0m
+[33m[00:00:40.822] [WARNING] [omnigibson.objects.usd_object] Object walls_lovfhw_0 was expected to have USD file hash 1ef27847777cc10a5634cdf9e031485d but loaded with 75989d048163d2eb40de5ff2167e1124. The saved state might be incompatible.[0m
+[33m[00:00:40.847] [WARNING] [omnigibson.objects.usd_object] Object walls_mgumxz_0 was expected to have USD file hash d64ca8201b1ab12b8d30cc5947ae45da but loaded with 122e6728a3da6839ce85ffc9cb03cea3. The saved state might be incompatible.[0m
+[33m[00:00:40.867] [WARNING] [omnigibson.objects.usd_object] Object walls_mgvxov_0 was expected to have USD file hash dde5a8a24f95e81ea67759ba1da85bbe but loaded with 60ba1db8e4af4eecdeb07d9d9ccda794. The saved state might be incompatible.[0m
+[33m[00:00:40.897] [WARNING] [omnigibson.objects.usd_object] Object walls_miltge_0 was expected to have USD file hash 80acf118157114cffb17d2205bd44b6c but loaded with a9ecd956c5ade0e5c9e6d7f8a0f75971. The saved state might be incompatible.[0m
+[33m[00:00:40.929] [WARNING] [omnigibson.objects.usd_object] Object walls_mkgplc_0 was expected to have USD file hash e7d5eb091d9fb1d54402e23050fd5206 but loaded with a196852798cff950f083464a999ea9f4. The saved state might be incompatible.[0m
+[33m[00:00:40.949] [WARNING] [omnigibson.objects.usd_object] Object walls_mwlvfb_0 was expected to have USD file hash 77a32e0830f3660a5ed62483d5cac240 but loaded with 86edea759dd36c7ba6195860fa158970. The saved state might be incompatible.[0m
+[33m[00:00:40.969] [WARNING] [omnigibson.objects.usd_object] Object walls_oiagxk_0 was expected to have USD file hash 657e0d27d79cc93ba85c415d2b42af1f but loaded with 82a34738bcd168e57f68c429882b2cb1. The saved state might be incompatible.[0m
+[33m[00:00:40.987] [WARNING] [omnigibson.objects.usd_object] Object walls_oqrbxo_0 was expected to have USD file hash fa379f9a9c9cd1da7ff648f499198f18 but loaded with 633eb97b0ed37ef6209ae0abd2711598. The saved state might be incompatible.[0m
+[33m[00:00:41.000] [WARNING] [omnigibson.objects.usd_object] Object walls_owxeej_0 was expected to have USD file hash 34bef14a7ea780bf2cd93815746eb459 but loaded with 5f05e8c7dcec3592948fa4db7a6cfc26. The saved state might be incompatible.[0m
+[33m[00:00:41.012] [WARNING] [omnigibson.objects.usd_object] Object walls_paarsl_0 was expected to have USD file hash e9e1b102347c179e7404ac8c63a057a1 but loaded with 48ff684f43aba733cd889d87faf74fab. The saved state might be incompatible.[0m
+[33m[00:00:41.025] [WARNING] [omnigibson.objects.usd_object] Object walls_pmygxs_0 was expected to have USD file hash cfa38d73f5886197dba5e112adfcc07a but loaded with 1ece52452ca79ed684d916c025c63e41. The saved state might be incompatible.[0m
+[33m[00:00:41.039] [WARNING] [omnigibson.objects.usd_object] Object walls_qeofms_0 was expected to have USD file hash de4be4ceec4d1ed48e605abe3782ada8 but loaded with 8ad736c60a2f016b23df0e02fd857867. The saved state might be incompatible.[0m
+[33m[00:00:41.057] [WARNING] [omnigibson.objects.usd_object] Object walls_rrabdp_0 was expected to have USD file hash ce0382609f884e45db5568d574f2e732 but loaded with ad447167e8d01b45cd2d584c9af624bc. The saved state might be incompatible.[0m
+[33m[00:00:41.078] [WARNING] [omnigibson.objects.usd_object] Object walls_uiloru_0 was expected to have USD file hash 0ed21a252059af2ca999e818dfd81cbb but loaded with 9944880a59e90247956933e4973e6044. The saved state might be incompatible.[0m
+[33m[00:00:41.096] [WARNING] [omnigibson.objects.usd_object] Object walls_umqqmh_0 was expected to have USD file hash be4f1289ffe5930678abdd08063eb74a but loaded with b5ce4c273355e2aeeb8e34d4ed38306b. The saved state might be incompatible.[0m
+ecd20891f1bafe760b47c06420 but loaded with 741405a792f2bf69e723cdbbaba90b55. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,483ms] [Warning] [omnigibson.objects.usd_object] Object walls_lovfhw_0 was expected to have USD file hash 1ef27847777cc10a5634cdf9e031485d but loaded with 75989d048163d2eb40de5ff2167e1124. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,509ms] [Warning] [omnigibson.objects.usd_object] Object walls_mgumxz_0 was expected to have USD file hash d64ca8201b1ab12b8d30cc5947ae45da but loaded with 122e6728a3da6839ce85ffc9cb03cea3. The saved state might be incompatible.
+2026-11-25 11:57:22 [31,528ms] [Warning] [omnigibson.objects.usd_object] Object walls_mgvxov_0 was expected to have USD file hash dde5a8a24f95e81ea67759ba1da85bbe but loaded with 60ba1db8e4af4eecdeb07d9d9ccda794. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,559ms] [Warning] [omnigibson.objects.usd_object] Object walls_miltge_0 was expected to have USD file hash 80acf118157114cffb17d2205bd44b6c but loaded with a9ecd956c5ade0e5c9e6d7f8a0f75971. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,591ms] [Warning] [omnigibson.objects.usd_object] Object walls_mkgplc_0 was expected to have USD file hash e7d5eb091d9fb1d54402e23050fd5206 but loaded with a196852798cff950f083464a999ea9f4. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,610ms] [Warning] [omnigibson.objects.usd_object] Object walls_mwlvfb_0 was expected to have USD file hash 77a32e0830f3660a5ed62483d5cac240 but loaded with 86edea759dd36c7ba6195860fa158970. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,630ms] [Warning] [omnigibson.objects.usd_object] Object walls_oiagxk_0 was expected to have USD file hash 657e0d27d79cc93ba85c415d2b42af1f but loaded with 82a34738bcd168e57f68c429882b2cb1. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,648ms] [Warning] [omnigibson.objects.usd_object] Object walls_oqrbxo_0 was expected to have USD file hash fa379f9a9c9cd1da7ff648f499198f18 but loaded with 633eb97b0ed37ef6209ae0abd2711598. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,661ms] [Warning] [omnigibson.objects.usd_object] Object walls_owxeej_0 was expected to have USD file hash 34bef14a7ea780bf2cd93815746eb459 but loaded with 5f05e8c7dcec3592948fa4db7a6cfc26. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,674ms] [Warning] [omnigibson.objects.usd_object] Object walls_paarsl_0 was expected to have USD file hash e9e1b102347c179e7404ac8c63a057a1 but loaded with 48ff684f43aba733cd889d87faf74fab. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,687ms] [Warning] [omnigibson.objects.usd_object] Object walls_pmygxs_0 was expected to have USD file hash cfa38d73f5886197dba5e112adfcc07a but loaded with 1ece52452ca79ed684d916c025c63e41. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,701ms] [Warning] [omnigibson.objects.usd_object] Object walls_qeofms_0 was expected to have USD file hash de4be4ceec4d1ed48e605abe3782ada8 but loaded with 8ad736c60a2f016b23df0e02fd857867. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,719ms] [Warning] [omnigibson.objects.usd_object] Object walls_rrabdp_0 was expected to have USD file hash ce0382609f884e45db5568d574f2e732 but loaded with ad447167e8d01b45cd2d584c9af624bc. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,740ms] [Warning] [omnigibson.objects.usd_object] Object walls_uiloru_0 was expected to have USD file hash 0ed21a252059af2ca999e818dfd81cbb but loaded with 9944880a59e90247956933e4973e6044. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,758ms] [Warning] [omnigibson.objects.usd_object] Object walls_umqqmh_0 was expected to have USD file hash be4f1289ffe5930678abdd08063eb74a but loaded with b5ce4c273355e2aeeb8e34d4ed38306b. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,774ms] [Warning] [omnigibson.objects.usd_object] Object walls_upttgq_0 was expected to have USD file hash 326697987c9faf715f6e6116bc9f3801 but loaded with d06c091e049f369a8dd0c[33m[00:00:41.112] [WARNING] [omnigibson.objects.usd_object] Object walls_upttgq_0 was expected to have USD file hash 326697987c9faf715f6e6116bc9f3801 but loaded with d06c091e049f369a8dd0c5374e42c51c. The saved state might be incompatible.[0m
+[33m[00:00:41.135] [WARNING] [omnigibson.objects.usd_object] Object walls_vxveul_0 was expected to have USD file hash db479ab9cc217e69d2cb0748a8fbe312 but loaded with 00d275ceac4e6aa478c0845aabd332a7. The saved state might be incompatible.[0m
+[33m[00:00:41.157] [WARNING] [omnigibson.objects.usd_object] Object walls_weybsr_0 was expected to have USD file hash 8b98d47f8b384604d4211372b3575ebd but loaded with 35011e637c5edbf6508510943966e994. The saved state might be incompatible.[0m
+[33m[00:00:41.175] [WARNING] [omnigibson.objects.usd_object] Object walls_xsubff_0 was expected to have USD file hash 2b2f42d7ef8fef68f4341a6059f45a0c but loaded with d7905d3ded521b28674c14a9b514ce44. The saved state might be incompatible.[0m
+[33m[00:00:41.194] [WARNING] [omnigibson.objects.usd_object] Object walls_xyrbgy_0 was expected to have USD file hash 948fd822034ea730f10f722b2bb1be1a but loaded with 67c3a438dfe118d83545e28849721d12. The saved state might be incompatible.[0m
+[33m[00:00:41.221] [WARNING] [omnigibson.objects.usd_object] Object walls_ylpkth_0 was expected to have USD file hash d46233dedb1a367be1e2e28627c7b665 but loaded with a85398379f4bf08b212c1667ef914a0b. The saved state might be incompatible.[0m
+[33m[00:00:41.235] [WARNING] [omnigibson.objects.usd_object] Object walls_zdhaff_0 was expected to have USD file hash 33d0d39b4bcb4f8eb883f96e2e614cba but loaded with 3f6185061fd097321eebdf8773e8b4c1. The saved state might be incompatible.[0m
+[33m[00:00:41.258] [WARNING] [omnigibson.objects.usd_object] Object washer_ziomqg_0 was expected to have USD file hash 5104628d69c4e6da491d91832d049d58 but loaded with 62aab2dcc7afe9da98fdfa9adee98bb0. The saved state might be incompatible.[0m
+[33m[00:00:41.311] [WARNING] [omnigibson.objects.usd_object] Object popcorn_bag_73 was expected to have USD file hash 8f40ea1093f6c42f4a837128a11e80ee but loaded with c3c3fc108cc259127e8a5781cf04ef9b. The saved state might be incompatible.[0m
+[0m[00:02:02.028] [INFO] [omnigibson.simulator] Imported scene 0.[0m
+[0m[00:02:30.340] [INFO] [omnigibson.learning.utils.network_utils] Health check passed, attempting websocket connection...[0m
+[0m[00:02:30.362] [INFO] [omnigibson.learning.utils.network_utils] Connected to server![0m
+[0m[00:02:30.363] [INFO] [evaluator] [0m
+[0m[00:02:30.363] [INFO] [evaluator] ==================================================[0m
+[0m[00:02:30.363] [INFO] [evaluator] Loaded policy: websocket[0m
+[0m[00:02:30.363] [INFO] [evaluator] ==================================================[0m
+[0m[00:02:30.363] [INFO] [evaluator] [0m
+5374e42c51c. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,797ms] [Warning] [omnigibson.objects.usd_object] Object walls_vxveul_0 was expected to have USD file hash db479ab9cc217e69d2cb0748a8fbe312 but loaded with 00d275ceac4e6aa478c0845aabd332a7. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,818ms] [Warning] [omnigibson.objects.usd_object] Object walls_weybsr_0 was expected to have USD file hash 8b98d47f8b384604d4211372b3575ebd but loaded with 35011e637c5edbf6508510943966e994. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,836ms] [Warning] [omnigibson.objects.usd_object] Object walls_xsubff_0 was expected to have USD file hash 2b2f42d7ef8fef68f4341a6059f45a0c but loaded with d7905d3ded521b28674c14a9b514ce44. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,855ms] [Warning] [omnigibson.objects.usd_object] Object walls_xyrbgy_0 was expected to have USD file hash 948fd822034ea730f10f722b2bb1be1a but loaded with 67c3a438dfe118d83545e28849721d12. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,883ms] [Warning] [omnigibson.objects.usd_object] Object walls_ylpkth_0 was expected to have USD file hash d46233dedb1a367be1e2e28627c7b665 but loaded with a85398379f4bf08b212c1667ef914a0b. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,897ms] [Warning] [omnigibson.objects.usd_object] Object walls_zdhaff_0 was expected to have USD file hash 33d0d39b4bcb4f8eb883f96e2e614cba but loaded with 3f6185061fd097321eebdf8773e8b4c1. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,919ms] [Warning] [omnigibson.objects.usd_object] Object washer_ziomqg_0 was expected to have USD file hash 5104628d69c4e6da491d91832d049d58 but loaded with 62aab2dcc7afe9da98fdfa9adee98bb0. The saved state might be incompatible.
+2026-11-25 11:57:23 [31,973ms] [Warning] [omnigibson.objects.usd_object] Object popcorn_bag_73 was expected to have USD file hash 8f40ea1093f6c42f4a837128a11e80ee but loaded with c3c3fc108cc259127e8a5781cf04ef9b. The saved state might be incompatible.
+2026-11-25 11:58:42 [111,414ms] [Warning] [omni.syntheticdata.plugin] SdRenderVarPtr missing valid input renderVar LdrColorSDhost
+2026-11-25 11:58:50 [119,492ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::settings::ISettings v1.0] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-11-25 11:58:51 [119,600ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::dictionary::IDictionary v1.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-11-25 11:59:11 [139,608ms] [Warning] [rtx.postprocessing.plugin] DLSS increasing input dimensions: Render resolution of (540, 112) is below minimal input resolution of 300.
+2026-11-25 11:59:11 [139,853ms] [Warning] [carb] Client omni.kit.viewport.legacy_gizmos has acquired [carb::settings::ISettings v1.0] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-11-25 11:59:11 [140,128ms] [Warning] [carb] Client omni.kit.viewport.legacy_gizmos has acquired [carb::dictionary::IDictionary v1.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-11-25 11:59:12 [140,613ms] [Warning] [carb] Client rtx.multigpumanager.plugin has acquired [carb::settings::ISettings v1.0] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-11-25 11:59:13 [142,329ms] [Error] [omni.kit.app._impl] [py stderr]: C:\Users\kevor\miniforge3\envs\behavior\lib\site-packages\gymnasium\spaces\box.py:240: UserWarning: [33mWARN: Casting input x to numpy array.[0m
+  gym.logger.warn("Casting input x to numpy array.")
+[0m[00:02:32.150] [INFO] [evaluator] Starting evaluation...[0m
+[0m[00:02:34.951] [INFO] [evaluator] Starting task instance 59 for evaluation...[0m
+[0m[00:05:17.807] [INFO] [evaluator] Current step: 1000[0m
+[0m[00:07:19.657] [INFO] [evaluator] Current step: 2000[0m
+[0m[00:09:21.922] [INFO] [evaluator] Current step: 3000[0m
+[0m[00:11:27.925] [INFO] [evaluator] Current step: 4000[0m
+[0m[00:13:29.737] [INFO] [evaluator] Current step: 5000[0m
+[0m[00:15:32.904] [INFO] [evaluator] Current step: 6000[0m
+[0m[00:16:30.766] [INFO] [evaluator] Evaluation finished at step 6476.[0m
+[0m[00:16:30.766] [INFO] [evaluator] Evaluation exit state: False, True[0m
+[0m[00:16:30.766] [INFO] [evaluator] Total trials: 1[0m
+[0m[00:16:30.766] [INFO] [evaluator] Total success trials: 0[0m
+[0m[00:16:30.869] [INFO] [evaluator] Saved video to C:\b1k\runs\rollout_make_microwave_popcorn_official_20261125T115614Z\videos/make_microwave_popcorn_59_0.mp4[0m
+[0m[00:16:33.634] [INFO] [evaluator] Starting task instance 222 for evaluation...[0m
+[33m[00:18:45.284] [WARNING] [omnigibson.learning.utils.network_utils] Connection to server lost, attempting to reconnect...[0m
+[0m[00:18:45.288] [INFO] [omnigibson.learning.utils.network_utils] Health check failed, waiting for server...[0m

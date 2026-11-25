@@ -81,7 +81,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 A_ = np.array([[1, 2, 0], [3, 4, 1]]); B_ = np.array([[5, 6], [7, 8], [1, 0]]); C_ = A_ @ B_
 steps = LA.matmul_trace(A_, B_)
-def hl(M, mask): return go.Heatmap(z=mask.astype(float), text=M, texttemplate="%{text}", showscale=False, colorscale=[[0, "#eee"], [1, "#F58518"]])
+def hl(M, mask): return go.Heatmap(z=mask.astype(float), text=M, texttemplate="%{text}", showscale=False, colorscale=[[0, "#eee"], [1, "#eb6834"]])
 frames = []
 for s in steps:
     ma = np.zeros_like(A_); ma[s["i"], :] = 1

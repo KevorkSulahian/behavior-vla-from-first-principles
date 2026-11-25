@@ -105,7 +105,7 @@ def exp_beta():
         xs = list(rows)
         for ax, k in zip(axes, ["sample_mse_to_true_mean", "cond_dependence_t0.9"], strict=True):
             mu = [summ[k][x][0] for x in xs]; sd = [summ[k][x][1] for x in xs]
-            ax.bar(xs, mu, yerr=sd, color="#4C78A8"); ax.set_title(k); ax.set_xlabel("noise (β)"); label(ax)
+            ax.bar(xs, mu, yerr=sd, color="#2a78d6"); ax.set_title(k); ax.set_xlabel("noise (β)"); label(ax)
         fig.savefig(FIG / "exp_beta_ablation.svg", bbox_inches="tight"); plt.close(fig)
         r.artifact(FIG / "exp_beta_ablation.svg")
 

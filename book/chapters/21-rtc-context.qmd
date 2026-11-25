@@ -55,6 +55,11 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 ## Interactive visual
 ![Rolling chunks: independent vs inpainting (SYNTHETIC, exp22).](../figures/exp_inpainting.svg){fig-alt="Three trajectories of dimension 0 over executed steps; the independent-chunk curve shows visible steps at chunk boundaries."}
 
+<!-- figs_extra -->
+## Figures
+
+![Each model call predicts 30 actions. The first 26 are resampled into 20 env steps and executed. The last 4 are not executed; they are passed to the next call as a fixed prefix (inpainting). (SCHEMATIC)](../figures/chunk_execution_timeline.svg){fig-alt="Three staggered horizontal bars, each 20 steps long, offset by 20 steps, with a short orange tail and an arrow from each tail to the next bar."}
+
 ## Common mistakes
 * Keeping steps 0..3 instead of steps 26..29 of the previous chunk.
 * Forgetting that the kept tail must be re-expressed relative to the **new** state before normalisation. The policy does this by running the full input transform on it.

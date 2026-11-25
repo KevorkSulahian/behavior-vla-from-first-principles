@@ -1,0 +1,7 @@
+{
+  "run": "experiments/results/rollout_make_microwave_popcorn_official_20261125T115614Z",
+  "episodes": [
+    "make_microwave_popcorn_59_0"
+  ],
+  "note": "batch killed after instance 59 finished; instance 222 incomplete (no metrics). metrics.json rebuilt from eval/metrics by hand 2026-11-25."
+}
