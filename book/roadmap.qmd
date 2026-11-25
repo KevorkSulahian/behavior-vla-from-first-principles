@@ -1,12 +1,16 @@
 # Roadmap {.unnumbered}
 
-| Work package | Modules | Status | Gate |
-|---|---|---|---|
-| WP1: low-cost foundations | Phase 0 + M00–M06 | **this release** | A (provenance), part of B |
-| WP2 | M07–M17: calculus, transformers, FM, π0/FAST, chunks, task emb., System 2, masks, gripper, correlated FM | planned | B, C |
-| WP3 | M18–M23: mixed KV, multi-sample FM, FAST loss, RTC, inpainting, compression | planned | C |
-| WP4: **needs approval** | M24–M27: historical JAX env, one checkpoint (12.65 GB), simulator smoke, first rollout | blocked on approval | D, E, F |
-| WP5 | M28–M33: radio/popcorn, evaluation, failures, first ablation | planned | G, H, I |
-| WP6 | M30, M34–M36: baselines, leakage audit, capstone, extensions | planned | J |
+Status as of 2026-11-26. Every status points to its evidence. `STATUS.md` has the full log.
+
+| Work package | Modules | Status | Gate | Evidence |
+|---|---|---|---|---|
+| WP1: foundations | Phase 0 + M00–M06 | **done** | A (provenance), B (part) | chapters 00–06, `make test` |
+| WP2: mechanisms | M07–M17: calculus, transformers, flow matching, π0/FAST, chunks, task embeddings, System 2, masks, gripper, correlated FM | **done** (toy implementations, tested) | B, C | chapters 07–17, `src/behavior_course`, `tests/` |
+| WP3: mechanisms | M18–M23: mixed KV, multi-sample FM, FAST loss, RTC, inpainting, compression | **done** (toy experiments exp18/19/22/23) | C | chapters 18–23, `experiments/results/exp*` |
+| WP4: historical setup | M24–M27: JAX env, checkpoints, simulator smoke, first rollout | **done technically, result blocked.** Checkpoints 2 and 4 load and infer (D, E). The simulator runs on Windows. Official-protocol episodes run end to end (F, technical). All score q = 0 because about half the camera frames lose their geometry on this laptop (C-SIM-006) | D, E, F | chapters 24–27, `simulator/smoke/`, `experiments/results/rollout_*` |
+| WP5: evaluation | M28–M33: radio/popcorn, metrics, failures, first ablation | **blocked** by C-SIM-006. Chapters, metrics and parity tests exist. The BEHAVIOR success numbers (Gate H) and the real paired ablation (Gate I) need a working renderer (a Linux GPU host) | G, H, I | chapters 28, 31–33 |
+| WP5b: warm-up | M29b: π0.5 on LIBERO (base model, NOT PiBehavior) | **done.** 384/400 = 96.0% vs 96.85% published | – | chapter 29b, `experiments/results/libero_*` |
+| WP6: wrap-up | M30, M34–M36: baselines, leakage audit, capstone, extensions | **written**. The capstone table is computed from repository state. M36 is locked by design | J | chapters 30, 34–36 |
+| Phase 2 | M37–M40: model zoo, PiBehavior-lite, VLA anatomy, JEPA/world models | **built as class exercises.** Code, commands and smoke checks are done (9 of 10 runs pass). The trainings are run in class | – | chapters 37–40, `experiments/lerobot/` |
 
 Full-scale retraining (8×H200, weeks) is **disabled** by default.

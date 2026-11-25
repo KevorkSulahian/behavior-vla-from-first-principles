@@ -11,7 +11,7 @@ It runs on two separate tracks, and they never share an environment:
 | Goal | Implement each idea yourself, small and readable | Run the authors' real code, checkpoints and simulator |
 | Stack | Python 3.12, NumPy, PyTorch (CPU), this repo's `src/behavior_course` | Python 3.11, JAX 0.5.3, openpi (wensi-ai fork) @ `01177e02`, BEHAVIOR-1K @ `684a8305` |
 | Where | `src/`, `notebooks/`, `exercises/`, this book | `historical/` |
-| Status | Modules 00–06 written | Pinned and audited; nothing installed yet (gated) |
+| Status | Modules 00–23 written and tested; Phase 2 (37–40) built as class exercises | Checkpoints run; simulator runs on Windows; BEHAVIOR success blocked by a renderer fault (C-SIM-006). π0.5 reproduces on LIBERO (96.0%). See the [roadmap](roadmap.qmd) |
 
 ## How to read a claim
 
