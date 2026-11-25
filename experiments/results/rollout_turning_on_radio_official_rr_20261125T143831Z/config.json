@@ -1,0 +1,14 @@
+{
+  "task": "turning_on_radio",
+  "task_id": 0,
+  "checkpoint": "/home/hero/models/checkpoint_2",
+  "instances": "0",
+  "eval_tricks": true,
+  "max_steps": "null",
+  "partial_scene_load": false,
+  "env_wrapper": "RGBLowResWrapper (default)",
+  "record": false,
+  "render_reset": true,
+  "split": "public test instances (eval_on_train_instances=false)",
+  "port": 8000
+}

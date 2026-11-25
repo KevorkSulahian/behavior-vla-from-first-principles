@@ -1,0 +1,11 @@
+{
+  "run": "experiments/results/rollout_turning_on_radio_official_rr_20261125T143831Z",
+  "episodes": [],
+  "peak_vram_mib": 15599,
+  "server_ready_s": 52.89933109283447,
+  "simulator_wall_s": 1029.2320311069489,
+  "simulator_returncode": 1,
+  "total_s": 1082.5794641971588,
+  "note": "GPU device lost at sim step ~960 (Vulkan 'GPU crash' and JAX CUDA_ERROR_ILLEGAL_ADDRESS at the same instant). Episode incomplete: no q_score. Render reset worked: 0/960 dropout frames; stages 0->1 (step 300) -> 2 (step 580).",
+  "incomplete": true
+}

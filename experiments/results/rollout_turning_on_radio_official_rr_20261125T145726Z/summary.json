@@ -1,0 +1,9 @@
+{
+  "run": "experiments/results/rollout_turning_on_radio_official_rr_20261125T145726Z",
+  "episodes": [],
+  "peak_vram_mib": 15744,
+  "server_ready_s": 38.1643009185791,
+  "simulator_wall_s": 420.864040851593,
+  "simulator_returncode": 1,
+  "total_s": 459.5884964466095
+}

@@ -101,3 +101,17 @@ Gates F/G/H/I remain open until one of these is chosen.
   `*_diag_*` runs died after one model call and are diagnostic-only.
 * Visualisation pass: 13 new figures (concepts, real training data, rollouts) in `scripts/figs_extra.py`,
   all 27 figures in MANIFEST.yaml, embedded in 12 chapters.
+
+### Later the same evening: renderer probes (C-SIM-006)
+* Dropouts are random per launch: baseline (same settings) 52%, 0%, 0%, 23%, 53%, 69% across 6 launches.
+* PathTracing is always clean; at 1 spp / 2 bounces it runs 11.7–12 fps (vs 14 default) but looks darker/softer
+  than the training renders.
+* Switching PathTracing → RaytracedLighting ONCE clears a broken process (69% → 0%). Switching to PathTracing a
+  second time crashed the GPU.
+* `simulator/windows/eval_render_reset.py` (official eval.py via runpy + a one-time toggle) gave the first clean
+  episode: 0/960 dropout frames, and the authors' policy walked to the radio and reached for it (stages 0→1→2,
+  no rollbacks). It then lost the GPU (Vulkan device lost + JAX CUDA illegal address simultaneously) at step ~960.
+  An identical rerun lost the GPU before step 1. **The toggle is not a usable fix on this laptop.**
+* Proposed next (awaiting user): (1) LIBERO warm-up with openpi's pi05_libero checkpoint (MuJoCo, runs in WSL,
+  ~5 GB VRAM). This is base π0.5, NOT PiBehavior, and is labelled as such. (2) Linux cloud pilot of popcorn +
+  radio with the authors' exact stack (~$3–10, needs approval).

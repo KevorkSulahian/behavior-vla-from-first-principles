@@ -1,0 +1,67 @@
+INFO:root:Using PI_BEHAVIOR model with task_id: 0
+INFO:root:Using prompt: PI_BEHAVIOR model (task-conditioned)
+INFO:2026-11-25 18:57:34,642:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-11-25 18:57:34,643:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x7f63797fb010>
+INFO:absl:Restoring checkpoint from /home/hero/models/hf_behavior_submission/checkpoint_2/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 277.6 MiB/s (total bytes: 6.3 GiB) (time elapsed: 23 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 23.41 seconds from /home/hero/models/hf_behavior_submission/checkpoint_2/params.
+INFO:b1k:FAST auxiliary enabled, vocab_size=1024
+INFO:root:Norm stats not found in /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb, skipping.
+WARNING:root:FAST tokenizer not found at /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb/fast_tokenizer. FAST auxiliary training will be disabled (inference mode).
+INFO:root:Norm stats not found in /home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/outputs/assets/pi_behavior_b1k_fast/IliaLarchenko/behavior_224_rgb, skipping.
+INFO:root:Loaded norm stats from /home/hero/models/hf_behavior_submission/checkpoint_2/assets/IliaLarchenko/behavior_224_rgb
+INFO:b1k:Successfully accessed correlation matrix via attribute access
+INFO:b1k:Applying shrinkage regularization with beta=0.50
+INFO:b1k:✓ Loaded correlation matrix with shape (960, 960) (beta=0.50 shrinkage applied)
+INFO:b1k:  Memory usage: 3.52 MB
+INFO:root:Loaded correlation matrix for inference
+INFO:root:Single checkpoint mode - using one checkpoint for all tasks
+INFO:root:Wrapper config: execute=26, keep=4, steps=20, num_steps=20
+INFO:root:Eval tricks ENABLED - correction rules and gripper variation checks active
+INFO:root:Rolling inpainting enabled: will use initial_actions from input batch when provided
+INFO:root:Creating server (host: herooooooooo, ip: 127.0.1.1)
+INFO:omnigibson.learning.utils.network_utils:Starting websocket server on 0.0.0.0:8000...
+INFO:websockets.server:server listening on 0.0.0.0:8000
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+    request_line = yield from parse_line(read_line)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+    line = yield from read_line(MAX_LINE_LENGTH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+    raise EOFError(f"stream ends after {p} bytes, before end of line")
+EOFError: stream ends after 0 bytes, before end of line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+    request = yield from Request.parse(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+    raise EOFError("connection closed while reading HTTP request line") from exc
+EOFError: connection closed while reading HTTP request line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+INFO:websockets.server:connection rejected (200 OK)
+INFO:websockets.server:connection open
+INFO:omnigibson.learning.utils.network_utils:Connection from ('127.0.0.1', 43826) opened
+INFO:b1k.shared.eval_b1k_wrapper:Policy reset - Task ID: 0, Action horizon: 30
+INFO:b1k.shared.eval_b1k_wrapper:Policy reset - Task ID: 0, Action horizon: 30
+INFO:b1k.shared.eval_b1k_wrapper:Policy reset - Task ID: 0, Action horizon: 30
+INFO:b1k:Computing correction matrix for 4 steps, 32 dims...
+INFO:omnigibson.learning.utils.network_utils:Connection from ('127.0.0.1', 43826) closed

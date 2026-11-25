@@ -75,6 +75,8 @@ def main():
     ap.add_argument("--write-video", default="true")
     ap.add_argument("--env-wrapper", default=None, help="e.g. omnigibson.learning.wrappers.HeavyRobotWrapper (default: base_config's RGBLowResWrapper)")
     ap.add_argument("--record", action="store_true", help="serve_b1k --record: save every policy input/output (policy_records/)")
+    ap.add_argument("--no-render-reset", action="store_true",
+                    help="Windows only: run eval.py directly, without the one-time renderer reset (C-SIM-006)")
     ap.add_argument("--partial-scene-load", action="store_true",
                     help="debug speed-up only; official protocol is the default full scene (base_config.yaml: false)")
     ap.add_argument("--sim", choices=["windows", "wsl"], default="windows",
@@ -86,7 +88,8 @@ def main():
     run = COURSE / "experiments/results" / f"rollout_{a.task}_{a.tag + '_' if a.tag else ''}{ts}"
     run.mkdir(parents=True)
     cfg = {"task": a.task, "task_id": tid, "checkpoint": str(ckpt), "instances": a.instances, "eval_tricks": not a.no_eval_tricks,
-           "max_steps": a.max_steps, "partial_scene_load": a.partial_scene_load, "env_wrapper": a.env_wrapper or "RGBLowResWrapper (default)", "record": a.record, "split": "public test instances (eval_on_train_instances=false)", "port": a.port}
+           "max_steps": a.max_steps, "partial_scene_load": a.partial_scene_load, "env_wrapper": a.env_wrapper or "RGBLowResWrapper (default)", "record": a.record,
+           "render_reset": a.sim == "windows" and not a.no_render_reset, "split": "public test instances (eval_on_train_instances=false)", "port": a.port}
     (run / "config.json").write_text(json.dumps(cfg, indent=2))
     env = dict(os.environ, XLA_PYTHON_CLIENT_MEM_FRACTION="0.5", XLA_PYTHON_CLIENT_ALLOCATOR="platform")
     srv_cmd = [str(POLICY_PY), "scripts/serve_b1k.py", f"--task-id={tid}", f"--port={a.port}",
@@ -112,7 +115,9 @@ def main():
         else:
             win_log = f"C:\\b1k\\runs\\{run.name}"
             ps = ("$env:OMNI_KIT_ACCEPT_EULA='YES'; Set-Location C:\\b1k\\BEHAVIOR-1K; & "
-                  f"'{WIN_PY}' OmniGibson\\omnigibson\\learning\\eval.py " + " ".join(f"'{o}'" for o in overrides)
+                  f"'{WIN_PY}' "
+                  + ("OmniGibson\\omnigibson\\learning\\eval.py " if a.no_render_reset else "C:\\b1k\\eval_render_reset.py ")
+                  + " ".join(f"'{o}'" for o in overrides)
                   + f" 'log_path={win_log}'")
             sim_cmd = ["powershell.exe", "-NoProfile", "-Command", ps]
             cwd, senv = "/mnt/c", None
@@ -129,7 +134,7 @@ def main():
         srv.terminate()
         if a.sim == "windows":  # never leave an orphaned Isaac Sim holding VRAM
             subprocess.run(["powershell.exe", "-NoProfile", "-Command",
-                            "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { $_.CommandLine -like '*learning\\eval.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"],
+                            "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { $_.CommandLine -like '*learning\\eval.py*' -or $_.CommandLine -like '*eval_render_reset.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"],
                            cwd="/mnt/c", capture_output=True)
         try:
             srv.wait(30)

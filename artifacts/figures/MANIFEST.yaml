@@ -89,9 +89,9 @@ figures:
   data_label: SCHEMATIC
   script: scripts/figs_extra.py::fig_chunk_timeline
 - file: artifacts/figures/noise_samples_indep_vs_corr.svg
-  caption: "Four noise draws for one action dimension. Independent noise jumps every step. Noise shaped by the real\
-    \ action correlation (960\xD7960 stored, checkpoint 2) changes slowly, like real actions do. The flow starts\
-    \ from the latter."
+  caption: "Six noise draws for one action dimension (both panels have unit variance per entry). Independent noise\
+    \ jumps every step. In noise shaped by the real action correlation (960\xD7960 stored, checkpoint 2) each draw\
+    \ picks a level and drifts smoothly from it, as real actions do. The flow starts from this noise."
   alt: Two line charts with four lines each. Left lines zig-zag randomly; right lines are smooth slow curves.
   provenance: norm_stats.json action_correlation_cholesky (checkpoint 2, claim C-NOISE-*); layout time-major [t*32+d]
   data_label: REAL
@@ -123,8 +123,9 @@ figures:
   script: scripts/figs_extra.py::fig_train_actions
 - file: artifacts/figures/action_ranges_q01_q99.svg
   caption: "What the model was trained to output: the 1st\u201399th percentile range of each action dimension over\
-    \ the whole training set (checkpoint 2 normalisation stats). These ranges are used to normalise actions to [\u2212\
-    1, 1]."
+    \ the training set, in the model's action space. Torso and arm joints are deltas from the current joint state;\
+    \ base velocities and grippers are absolute. These ranges map actions to [\u22121, 1] (checkpoint 2 normalisation\
+    \ stats)."
   alt: Horizontal range bars for 23 action dimensions, coloured by body part, each with a hollow dot at the mean.
   provenance: data/samples/norm_stats_ckpt2/norm_stats.json actions.q01/q99/mean (claim C-NORM-*)
   data_label: REAL

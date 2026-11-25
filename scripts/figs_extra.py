@@ -373,7 +373,11 @@ def fig_render_dropout(save, stamp):
     if not eps:
         return
     rows = [(lab, video_frames(v, crop=HEAD_CROP, size=64)) for lab, _, v in eps]
-    rows += [(f"zero-action control ({c.parent.name})", video_frames(c, crop=HEAD_CROP, size=64)) for c in ctrl]
+    for c in ctrl:
+        try:
+            rows.append((f"zero-action control ({c.parent.name})", video_frames(c, crop=HEAD_CROP, size=64)))
+        except subprocess.CalledProcessError:  # e.g. truncated video of a crashed diagnostic run
+            print(f"skip unreadable control video {c}")
     fig, axes = plt.subplots(len(rows) + 1, 1, figsize=(11, 1.5 * len(rows) + 2.6),
                              gridspec_kw={"height_ratios": [1.6] + [1] * len(rows), "hspace": 0.7})
     lab0, _, v0 = eps[-1]

@@ -1,0 +1,84 @@
+{
+  "task": "turning_on_radio",
+  "initial_settings": {
+    "/rtx/rendermode": "RaytracedLighting",
+    "/rtx/post/aa/op": 3,
+    "/rtx/post/dlss/execMode": 0,
+    "/app/asyncRendering": false,
+    "/app/asyncRenderingLowLatency": false,
+    "/rtx/hydra/enableSemanticSchema": null,
+    "/app/renderer/waitIdle": null,
+    "/app/hydraEngine/waitIdle": false,
+    "/rtx/translucency/enabled": true,
+    "/rtx/raytracing/fractionalCutoutOpacity": false,
+    "/rtx/pathtracing/spp": 64,
+    "/rtx/pathtracing/totalSpp": 64,
+    "/rtx/pathtracing/maxBounces": 4,
+    "/rtx/pathtracing/optixDenoiser/enabled": true
+  },
+  "variants": {
+    "baseline": {
+      "dropout_rate": 0.0,
+      "fps": 14.53,
+      "settings": {
+        "/rtx/rendermode": "RaytracedLighting",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false,
+        "/rtx/pathtracing/spp": 64,
+        "/rtx/pathtracing/totalSpp": 64,
+        "/rtx/pathtracing/maxBounces": 4,
+        "/rtx/pathtracing/optixDenoiser/enabled": true
+      },
+      "n_render_iterations": 1
+    },
+    "pt_fast": {
+      "dropout_rate": 0.0,
+      "fps": 12.07,
+      "settings": {
+        "/rtx/rendermode": "PathTracing",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false,
+        "/rtx/pathtracing/spp": 1,
+        "/rtx/pathtracing/totalSpp": 1,
+        "/rtx/pathtracing/maxBounces": 2,
+        "/rtx/pathtracing/optixDenoiser/enabled": true
+      },
+      "n_render_iterations": 1
+    },
+    "pt_fast_4spp": {
+      "dropout_rate": 0.0,
+      "fps": 7.66,
+      "settings": {
+        "/rtx/rendermode": "PathTracing",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false,
+        "/rtx/pathtracing/spp": 4,
+        "/rtx/pathtracing/totalSpp": 4,
+        "/rtx/pathtracing/maxBounces": 2,
+        "/rtx/pathtracing/optixDenoiser/enabled": true
+      },
+      "n_render_iterations": 1
+    }
+  }
+}

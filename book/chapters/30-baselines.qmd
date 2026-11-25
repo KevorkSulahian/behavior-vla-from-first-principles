@@ -10,7 +10,7 @@ Other VLAs mentioned in the video are *architectural* references, not drop-in R1
 3. Separate "has an official adapter" from "could in principle be adapted".
 
 ## Prerequisites
-@sec-m01, @sec-m26.
+@sec-m01, @sec-m27.
 
 ## Plain-English intuition
 A great driver trained on a left-hand-drive car still needs the pedals mapped before they can drive yours.

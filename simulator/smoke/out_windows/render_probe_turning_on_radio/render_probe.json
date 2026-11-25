@@ -1,0 +1,119 @@
+{
+  "task": "turning_on_radio",
+  "initial_settings": {
+    "/rtx/rendermode": "RaytracedLighting",
+    "/rtx/post/aa/op": 3,
+    "/rtx/post/dlss/execMode": 0,
+    "/app/asyncRendering": false,
+    "/app/asyncRenderingLowLatency": false,
+    "/rtx/hydra/enableSemanticSchema": null,
+    "/app/renderer/waitIdle": null,
+    "/app/hydraEngine/waitIdle": false,
+    "/rtx/translucency/enabled": true,
+    "/rtx/raytracing/fractionalCutoutOpacity": false
+  },
+  "variants": {
+    "baseline": {
+      "dropout_rate": 0.525,
+      "fps": 12.16,
+      "settings": {
+        "/rtx/rendermode": "RaytracedLighting",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false
+      },
+      "n_render_iterations": 1
+    },
+    "render_iters_2": {
+      "dropout_rate": 0.48333333333333334,
+      "fps": 10.42,
+      "settings": {
+        "/rtx/rendermode": "RaytracedLighting",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false
+      },
+      "n_render_iterations": 2
+    },
+    "aa_off": {
+      "dropout_rate": 0.5,
+      "fps": 14.35,
+      "settings": {
+        "/rtx/rendermode": "RaytracedLighting",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false
+      },
+      "n_render_iterations": 1
+    },
+    "aa_taa": {
+      "dropout_rate": 0.5333333333333333,
+      "fps": 14.4,
+      "settings": {
+        "/rtx/rendermode": "RaytracedLighting",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": null,
+        "/app/hydraEngine/waitIdle": false,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false
+      },
+      "n_render_iterations": 1
+    },
+    "wait_idle": {
+      "dropout_rate": 0.48333333333333334,
+      "fps": 10.01,
+      "settings": {
+        "/rtx/rendermode": "RaytracedLighting",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": true,
+        "/app/hydraEngine/waitIdle": true,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false
+      },
+      "n_render_iterations": 1
+    },
+    "pathtracing": {
+      "dropout_rate": 0.0,
+      "fps": 0.18,
+      "settings": {
+        "/rtx/rendermode": "PathTracing",
+        "/rtx/post/aa/op": 3,
+        "/rtx/post/dlss/execMode": 0,
+        "/app/asyncRendering": false,
+        "/app/asyncRenderingLowLatency": false,
+        "/rtx/hydra/enableSemanticSchema": null,
+        "/app/renderer/waitIdle": true,
+        "/app/hydraEngine/waitIdle": true,
+        "/rtx/translucency/enabled": true,
+        "/rtx/raytracing/fractionalCutoutOpacity": false
+      },
+      "n_render_iterations": 1
+    }
+  }
+}

@@ -52,7 +52,9 @@ def main():
     S = carb.settings.get_settings()
     keys = ["/rtx/rendermode", "/rtx/post/aa/op", "/rtx/post/dlss/execMode", "/app/asyncRendering",
             "/app/asyncRenderingLowLatency", "/rtx/hydra/enableSemanticSchema", "/app/renderer/waitIdle",
-            "/app/hydraEngine/waitIdle", "/rtx/translucency/enabled", "/rtx/raytracing/fractionalCutoutOpacity"]
+            "/app/hydraEngine/waitIdle", "/rtx/translucency/enabled", "/rtx/raytracing/fractionalCutoutOpacity",
+            "/rtx/pathtracing/spp", "/rtx/pathtracing/totalSpp", "/rtx/pathtracing/maxBounces",
+            "/rtx/pathtracing/optixDenoiser/enabled"]
     rep = {"task": a.task, "initial_settings": {k: S.get(k) for k in keys}, "variants": {}}
     print("INITIAL", rep["initial_settings"], flush=True)
     head = next(k for k in ev.obs if k.endswith("::rgb") and "left" not in k and "right" not in k)
@@ -83,6 +85,13 @@ def main():
         ("wait_idle", lambda: (S.set_int("/rtx/post/aa/op", rep["initial_settings"]["/rtx/post/aa/op"] or 3),
                                S.set_bool("/app/hydraEngine/waitIdle", True), S.set_bool("/app/renderer/waitIdle", True)), 1),
         ("pathtracing", lambda: S.set_string("/rtx/rendermode", "PathTracing"), 1),
+        ("pt_fast", lambda: (S.set_string("/rtx/rendermode", "PathTracing"), S.set_int("/rtx/pathtracing/spp", 1),
+                             S.set_int("/rtx/pathtracing/totalSpp", 1), S.set_int("/rtx/pathtracing/maxBounces", 2),
+                             S.set_int("/rtx/pathtracing/maxSpecularAndTransmissionBounces", 2),
+                             S.set_bool("/rtx/pathtracing/optixDenoiser/enabled", True)), 1),
+        ("rt_again", lambda: S.set_string("/rtx/rendermode", "RaytracedLighting"), 1),
+        ("pt_fast_again", lambda: S.set_string("/rtx/rendermode", "PathTracing"), 1),
+        ("pt_fast_4spp", lambda: (S.set_int("/rtx/pathtracing/spp", 4), S.set_int("/rtx/pathtracing/totalSpp", 4)), 1),
     ]
     only = set(filter(None, a.only.split(",")))
     for name, setup, nr in variants:

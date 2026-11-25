@@ -1399,7 +1399,40 @@ claims:
   - M26
   tests: []
   open_questions:
-  - Does a 570-series driver or a Linux cloud host (driver 535/570) start Isaac Sim 4.5 cleanly?
+  - 'RESOLVED 2026-11-25 for start-up: driver 572.83 Studio (user-approved install) starts Isaac Sim 4.5 cleanly.
+    Rendering is still faulty on this host, see C-SIM-006.'
+- id: C-SIM-006
+  claim: 'On this host (Windows 11, RTX 4090 Laptop 16 GB, driver 572.83, Isaac Sim 4.5, BEHAVIOR-1K 684a830) the RTX
+    Real-Time renderer ("RaytracedLighting", OmniGibson default) intermittently drops opaque scene geometry from camera
+    frames. Walls, floor, furniture and the robot''s own grippers vanish, while glass and what is seen through it remain.
+    About 45-53% of head-camera frames are affected, with or without the policy server (zero actions, simulator alone,
+    11.8 GB VRAM), so it is neither VRAM pressure nor the model. Not fixed by 2 render iterations, AA changes, or waitIdle.
+    Fabric off crashes the GPU. PathTracing mode removes it (0/120 frames) but runs at 0.18 fps. All our q = 0 rollouts
+    are confounded by it.'
+  status: VERIFIED_PRIMARY_DOC
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: null
+  commit: null
+  file: null
+  symbol: null
+  permalink: null
+  external_source: simulator/smoke/render_probe*.log, simulator/smoke/out_windows/render_probe_turning_on_radio/render_probe.json,
+    simulator/smoke/out_windows/turning_on_radio_full_alone/dropout.json, scripts/diagnostics/render_dropout.py
+  verified_date: '2026-11-25'
+  verifier_notes: 'Observed local failure, not a claim about the solution. Detector rule: >=40% sky-coloured pixels in the
+    head view (indoor scenes never show that much sky). The authors'' training renders and their reported success rates
+    (C-RES-005) are inconsistent with half-blind observations, so the fault is platform-specific. Platform (Linux vs
+    Windows) and driver are the remaining differences from the authors'' setup (same BEHAVIOR-1K commit, checkpoint, server).'
+  lesson_ids:
+  - M25
+  - M27
+  - M32
+  tests: []
+  open_questions:
+  - Does a Linux host with the same commit render without dropouts (expected)?
+  - Is a cheap PathTracing setting (1 spp, 2 bounces, denoiser) fast enough and visually close to the training renders?
 - id: C-RES-005
   claim: 'Per-task statements in the talk: popcorn (make_microwave_popcorn) is the task with the highest success
     rate, "around 80 to 90%" (69:06); radio is the shortest task, and its lift and put-back frames look almost
