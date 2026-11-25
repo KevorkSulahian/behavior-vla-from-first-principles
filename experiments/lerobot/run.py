@@ -58,7 +58,9 @@ RUNS = {
                                                    "--policy.train_expert_only=false"], [],
            "Full fine-tune: most capacity, most risk of forgetting/overfitting."),
     "C5": ("no internet pre-training (VLM random init)", "C", [],
-           ["--policy.type=smolvla", "--policy.load_vlm_weights=false", f"--batch_size={SMOL_BATCH}",
+           # batch 8: from-scratch C5 at batch 16 exhausted 16 GB and spilled to shared memory (~94 s/step) in the
+           # 2026-11-26 smoke check. Compare with C1-C4 per sample seen, not per step.
+           ["--policy.type=smolvla", "--policy.load_vlm_weights=false", "--batch_size=8",
             "--policy.freeze_vision_encoder=false", "--policy.train_expert_only=false"], [],
            "What does web-scale pre-training buy? Same architecture from scratch."),
 }

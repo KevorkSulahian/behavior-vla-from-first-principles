@@ -46,5 +46,9 @@
       "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial"
     ]
   },
-  "label": "PIBEHAVIOR_LITE_ABLATION"
+  "label": "PIBEHAVIOR_LITE_ABLATION",
+  "returncodes": {
+    "train": 0,
+    "eval_libero_spatial": 0
+  }
 }
