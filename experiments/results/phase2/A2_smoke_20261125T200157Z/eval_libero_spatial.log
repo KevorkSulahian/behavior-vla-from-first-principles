@@ -1,0 +1,177 @@
+WARNING 2026-11-26 00:05:58 figs/eval.py:73 No job name provided, using 'libero_diffusion' as job name.
+INFO 2026-11-26 00:05:58 bot_eval.py:813 {'env': {'camera_name': 'agentview_image,robot0_eye_in_hand_image',
+         'camera_name_mapping': None,
+         'control_mode': 'relative',
+         'disable_env_checker': True,
+         'episode_length': None,
+         'features': {},
+         'features_map': {},
+         'fps': 20,
+         'hard_reset': True,
+         'init_states': True,
+         'is_libero_plus': False,
+         'max_parallel_tasks': 1,
+         'obs_type': 'pixels_agent_pos',
+         'observation_height': 360,
+         'observation_width': 360,
+         'render_mode': 'rgb_array',
+         'server': None,
+         'task': 'libero_spatial',
+         'task_ids': [0]},
+ 'eval': {'batch_size': 1,
+          'max_episode_steps': None,
+          'n_episodes': 1,
+          'recording': False,
+          'recording_private': False,
+          'recording_repo_id': None,
+          'use_async_envs': True},
+ 'job_name': 'libero_diffusion',
+ 'output_dir': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A2_smoke_20261125T200157Z/eval_libero_spatial'),
+ 'policy': {'beta_end': 0.02,
+            'beta_schedule': 'squaredcos_cap_v2',
+            'beta_start': 0.0001,
+            'clip_sample': True,
+            'clip_sample_range': 1.0,
+            'compile_mode': 'reduce-overhead',
+            'compile_model': False,
+            'crop_is_random': True,
+            'crop_ratio': 1.0,
+            'crop_shape': None,
+            'device': 'cuda',
+            'diffusion_step_embed_dim': 128,
+            'do_mask_loss_for_padding': False,
+            'down_dims': (512, 1024, 2048),
+            'drop_n_last_frames': 7,
+            'dtype': None,
+            'gradient_checkpointing': False,
+            'horizon': 64,
+            'input_features': {'observation.images.image': {'shape': (3,
+                                                                      256,
+                                                                      256),
+                                                            'type': <FeatureType.VISUAL: 'VISUAL'>},
+                               'observation.images.image2': {'shape': (3,
+                                                                       256,
+                                                                       256),
+                                                             'type': <FeatureType.VISUAL: 'VISUAL'>},
+                               'observation.state': {'shape': (8,),
+                                                     'type': <FeatureType.STATE: 'STATE'>}},
+            'kernel_size': 5,
+            'license': None,
+            'n_action_steps': 10,
+            'n_groups': 8,
+            'n_obs_steps': 2,
+            'noise_scheduler_type': 'DDPM',
+            'normalization_mapping': {'ACTION': <NormalizationMode.MIN_MAX: 'MIN_MAX'>,
+                                      'STATE': <NormalizationMode.MIN_MAX: 'MIN_MAX'>,
+                                      'VISUAL': <NormalizationMode.MEAN_STD: 'MEAN_STD'>},
+            'num_inference_steps': None,
+            'num_train_timesteps': 100,
+            'optimizer_betas': (0.95, 0.999),
+            'optimizer_eps': 1e-08,
+            'optimizer_lr': 0.0001,
+            'optimizer_weight_decay': 1e-06,
+            'output_features': {'action': {'shape': (7,),
+                                           'type': <FeatureType.ACTION: 'ACTION'>}},
+            'prediction_type': 'epsilon',
+            'pretrained_backbone_weights': 'ResNet18_Weights.IMAGENET1K_V1',
+            'pretrained_path': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A2_smoke_20261125T200157Z/train/checkpoints/last/pretrained_model'),
+            'pretrained_revision': None,
+            'private': None,
+            'push_to_hub': False,
+            'repo_id': None,
+            'resize_shape': None,
+            'scheduler_name': 'cosine',
+            'scheduler_warmup_steps': 500,
+            'spatial_softmax_num_keypoints': 32,
+            'tags': None,
+            'use_amp': False,
+            'use_film_scale_modulation': True,
+            'use_group_norm': False,
+            'use_peft': False,
+            'use_separate_rgb_encoder_per_camera': True,
+            'vision_backbone': 'resnet18'},
+ 'rename_map': {},
+ 'seed': 1000,
+ 'tf32': True,
+ 'trust_remote_code': False}
+INFO 2026-11-26 00:05:58 bot_eval.py:835 Output dir: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A2_smoke_20261125T200157Z/eval_libero_spatial
+INFO 2026-11-26 00:05:58 bot_eval.py:837 Making environment (batch_size=1, async=True).
+[robosuite WARNING] No private macro file found! (__init__.py:7)
+WARNING 2026-11-26 00:05:58 e/__init__.py:7 No private macro file found!
+[robosuite WARNING] It is recommended to use a private macro file (__init__.py:8)
+WARNING 2026-11-26 00:05:58 e/__init__.py:8 It is recommended to use a private macro file
+[robosuite WARNING] To setup, run: python /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py (__init__.py:9)
+WARNING 2026-11-26 00:05:58 e/__init__.py:9 To setup, run: python /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py
+INFO 2026-11-26 00:05:59 s/libero.py:510 Creating LIBERO envs | suites=['libero_spatial'] | n_envs(per task)=1 | init_states=True
+INFO 2026-11-26 00:05:59 s/libero.py:517 Restricting to task_ids=[0]
+INFO 2026-11-26 00:05:59 bot_eval.py:862 Making policy.
+[info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+Loading weights from local directory
+Stepping through eval batches:   0%|          | 0/1 [00:00<?, ?it/s]Local assets not found. Downloading from HuggingFace Hub...
+Assets already downloaded at /home/hero/.cache/libero/assets
+
+Running rollout with at most 280 steps:   0%|          | 0/280 [00:00<?, ?it/s][AStepping through eval batches:   0%|          | 0/1 [00:12<?, ?it/s]
+Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py", line 37, in <module>
+    main()
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 1243, in main
+    eval_main()
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 468, in wrapper_inner
+    response = fn(cfg, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 889, in eval_main
+    info = eval_policy_all(
+           ^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 1174, in eval_policy_all
+    tg, tid, metrics = task_runner(task_group, task_id, env)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 1046, in run_one
+    metrics = eval_one(
+              ^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 979, in eval_one
+    task_result = eval_policy(
+                  ^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 586, in eval_policy
+    rollout_data = rollout(
+                   ^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 326, in rollout
+    policy_output_to_transition(policy.select_action(observation))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 160, in select_action
+    actions = self.predict_action_chunk(batch, noise=noise)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 124, in predict_action_chunk
+    actions = self.diffusion.generate_actions(batch, noise=noise)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 342, in generate_actions
+    global_cond = self._prepare_global_conditioning(batch)  # (B, global_cond_dim)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 300, in _prepare_global_conditioning
+    encoder(images)
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 576, in forward
+    x = torch.flatten(self.pool(self.backbone(x)), start_dim=1)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/policies/diffusion/modeling_diffusion.py", line 488, in forward
+    feature_keypoints = expected_xy.view(-1, self._out_c, 2)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: shape '[-1, 32, 2]' is invalid for input of size 288
+
+                                                                               [A

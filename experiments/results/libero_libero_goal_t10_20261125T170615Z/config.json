@@ -1,0 +1,12 @@
+{
+  "suite": "libero_goal",
+  "trials_per_task": 10,
+  "seed": 7,
+  "checkpoint": "gs://openpi-assets/checkpoints/pi05_libero",
+  "config": "pi05_libero",
+  "replan_steps": 5,
+  "resize": 224,
+  "published_success": 0.98,
+  "label": "BASE_MODEL_WARMUP (not PiBehavior)",
+  "openpi_commit": "215abfb217dbac7d5f1273282331b9b1866c0479"
+}

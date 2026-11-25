@@ -19,3 +19,10 @@ experiments/results/*/eval/videos/
 simulator/smoke/out/**/*.mp4
 historical/verification/*.npy
 experiments/results/_invalid/
+envs/
+experiments/lerobot/assets/*.pt
+experiments/lerobot/assets/*.npy
+# Phase 2 model checkpoints and eval videos stay local
+experiments/results/phase2/*/train/checkpoints/
+experiments/results/phase2/*/eval_*/videos/
+experiments/results/libero_*/videos/

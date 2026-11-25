@@ -58,3 +58,15 @@ def bootstrap_ci(values, n_boot=10_000, alpha=0.05, seed=0):
 def paired_difference(a, b, **kw):
     """Paired bootstrap CI of mean(a - b) for matched instances/seeds (Module 33)."""
     return bootstrap_ci(np.asarray(a, float) - np.asarray(b, float), **kw)
+
+
+def wilson_ci(successes: int, n: int, z: float = 1.959964) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion. Better than p±z·se at small n or p near 0/1
+    (e.g. 100/100 successes gives (0.963, 1.0), not the meaningless (1.0, 1.0))."""
+    if n == 0:
+        return (0.0, 1.0)
+    p = successes / n
+    den = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / den
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / den
+    return (max(0.0, centre - half), min(1.0, centre + half))

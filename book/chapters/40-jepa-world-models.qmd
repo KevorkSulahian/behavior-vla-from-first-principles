@@ -1,0 +1,149 @@
+# Thinking ahead: JEPA and world models for a VLA like PiBehavior (Phase 2, Part D) {#sec-m40}
+
+::: {.callout-warning}
+## A think piece: no runs, no new claims about the winning solution
+This chapter is analysis and experiment design only. Facts about external work marked *(recalled)* come from the
+author's memory of the literature and are **not** verified in `research/claims.yaml`. Check them before citing.
+Implementation stays locked in Module 36 (@sec-m36).
+:::
+
+## Why this matters for the winning solution
+PiBehavior is a **reactive** policy. It maps the current images, state and a stage number to the next 30 actions. Its
+weaknesses, in the authors' own words and in our analysis, are what a reactive policy cannot do:
+
+| Weakness | Where it shows | What a reactive VLA lacks |
+|---|---|---|
+| Losing track of progress (radio's lift vs put-back look the same, transcript 17:11, 25:24) | @sec-m14 | **memory** of what already happened |
+| Hand-written stage tracker and correction rules | @sec-m14, @sec-m16 | a **learned estimate of progress and success** |
+| No recovery data; errors compound | @sec-m03 | a way to **evaluate an action before taking it** |
+| Every change needs a 12-minute simulator episode to score | @sec-m27 | a **cheap internal simulator** |
+
+A world model offers to fill all four gaps: a learned function that predicts what happens next, given what you do.
+The authors' own future-work list (transcript 86:53–86:59) names recovery data, learned progress and memory.
+
+## Learning objectives
+1. Distinguish three kinds of world model: pixel/video generators, latent dynamics models (Dreamer-style) and
+   joint-embedding predictive architectures (JEPA).
+2. Explain *why* predicting in latent space differs from predicting pixels for control.
+3. Design the cheapest experiment that would show whether a world model helps a VLA like PiBehavior.
+
+## Prerequisites
+@sec-m10, @sec-m14, @sec-m39.
+
+## Plain-English intuition
+A VLA is a reflex: see, act. A world model is imagination: "if I do this, what will I see next?" Imagination
+lets you check a plan before acting, notice "this isn't going as expected", and remember where you are in a task
+by comparing what you expected with what happened.
+
+## Everyday analogy
+A chess player who only uses pattern-recognised moves (VLA) versus one who also reads a few moves ahead (world model + planning).
+
+## Notation dictionary
+| Symbol | Meaning |
+|---|---|
+| $o_t$, $a_t$ | observation, action |
+| $z_t = E(o_t)$ | latent state from an encoder |
+| $\hat z_{t+k} = P(z_t, a_{t:t+k})$ | action-conditioned predictor (the world model) |
+| $\mathcal{L}_\text{JEPA} = \lVert P(z_t,\cdot) - \operatorname{sg}[\bar E(o_{t+k})]\rVert$ | prediction in latent space against a slowly-updated (EMA) target encoder; sg = stop-gradient |
+| MPC / CEM | model-predictive control; cross-entropy method: sample action sequences, score them with the model, keep the best |
+
+## Three families, one comparison
+| | Pixel / video world model | Latent dynamics (Dreamer-style) | JEPA (I-JEPA, V-JEPA, V-JEPA 2-AC) |
+|---|---|---|---|
+| Predicts | future frames | future latent + reward | future **embedding** of the observation |
+| Loss | pixel / diffusion | reconstruction + reward + KL | distance in embedding space (no pixels) |
+| Strength | human-inspectable; trains on any video | built for RL in imagination | ignores unpredictable detail (texture, lighting); cheap to roll out |
+| Weakness for control | spends capacity on irrelevant pixels; slow | needs reward; reconstruction still pixel-bound | latent can collapse; harder to inspect |
+| Robotics example *(recalled)* | video-pretrained policies (GR-1/GR-2), Cosmos, Genie | DreamerV3 | V-JEPA 2-AC: an action-conditioned predictor post-trained on tens of hours of DROID robot video, used for zero-shot planning to goal images with CEM |
+
+**Why the latent-space choice matters for a VLA.** The simulator's own failure in this course (C-SIM-006) is a
+good example. A pixel model would try to predict which frames lose their walls. A latent model trained on
+the right targets would learn that the *task state* has not changed. For control, you want to predict what matters for the
+next decision, not every pixel. This is the core JEPA argument.
+
+## How a world model would plug into PiBehavior: four designs, from cheapest to most ambitious
+1. **Learned progress / success critic (replaces the stage tracker).** Train $V(z_t) \to$ progress in [0, 1] on
+   demonstrations (progress labels are free: frame / length, exactly @sec-m14's labels). It needs no dynamics. It
+   is a world-model *ingredient*, and it directly replaces hand-written voting rules. @sec-m39's probes already measure
+   whether VLM features linearly contain progress.
+2. **Best-of-K with a world-model judge.** PiBehavior can already draw many action chunks cheaply (@sec-m19). Draw K
+   chunks, predict $\hat z_{t+30}$ for each, and execute the one whose predicted latent has the highest progress
+   $V$. Planning becomes *selection among the policy's own proposals*: no CEM from scratch and no new action space.
+3. **Memory through prediction error.** Keep a short history of predicted vs actual latents. Large surprise flags
+   "something went wrong", the trigger for recovery behaviour that the correction rules hard-code today
+   (@sec-m16).
+4. **Imagination-based evaluation.** Score policy changes inside the world model before spending 12-minute simulator
+   episodes (@sec-m27). The model must be accurate over about 30 s horizons, which is the hardest part and the least likely to work first.
+
+## The cheapest decisive experiments (designed, not run)
+| # | Question | Setup on LIBERO (local, @sec-m29b / @sec-m37) | Decisive outcome |
+|---|---|---|---|
+| D1 | Does a JEPA-style encoder carry more task state than the VLM's SigLIP? | Run the @sec-m39 probes (progress, gripper, EE pose) on frozen V-JEPA-family features vs SmolVLA vision/prefix features | progress R² clearly higher → world-model features are worth fusing into the VLA |
+| D2 | Can a small latent predictor judge chunks? | Train $P(z_t, a_{t:t+50}) \to z_{t+50}$ on SmolVLA prefix features from the dataset; train $V$ on progress | Best-of-8 selection with $V(P(\cdot))$ beats random-of-8 (paired, same initial states) |
+| D3 | Does surprise predict failure? | Log $\lVert \hat z - z \rVert$ during A3 evaluation episodes | Higher surprise in the 5 s before failures than in successes (ROC-AUC > 0.7) |
+
+All three reuse code you already have: probes (`probe_features.py`), multi-sample drawing (B5), evaluation
+(`run.py`). None needs the BEHAVIOR simulator.
+
+## Hand-worked example
+**Why best-of-K can help even with a mediocre model.** Suppose a chunk succeeds with probability 0.6. A judge
+picks the truly best of K = 4 chunks with probability 0.5 and otherwise picks at random. Assuming the chunks are independent:
+P(success) = 0.5 · (1 − 0.4⁴) + 0.5 · 0.6 = 0.5 · 0.974 + 0.3 = 0.787. A weak judge still adds about 19 points. The
+assumption that matters is *independence*: chunks from one policy given one observation are correlated (they share
+the same misconceptions), so the real gain is smaller. Measuring that correlation is part of D2.
+
+## Code implementation
+None (locked). The experiment cards for D1–D3 belong in `experiments/cards/` when Module 36 unlocks. LeRobot 0.7.0
+already ships a `vla_jepa` policy and several world-action models (`fastwam`, `lawam`, `longwam`, `cosmos3`), so
+the starting points exist. Read their code before trusting their names.
+
+## Mapping to exact PiBehavior source
+None. This is not part of the winning solution. Its hooks would be the tracker (`eval_b1k_wrapper.py` stage voting),
+the multi-sample path (`num_flow_samples`) and the correction rules (`correction_rules.py`).
+
+## Interactive visual
+n/a (no runs by design).
+
+## Common mistakes
+* Judging a world model by how realistic its videos look. For control, the question is whether its predictions
+  **rank actions correctly**.
+* Calling a progress regressor a world model. It is a value function. Useful, but it does not predict consequences of actions.
+* Forgetting compounding error: a model accurate for 1 s can be useless at 30 s.
+
+## Debugging
+n/a.
+
+## Checks for understanding
+1. Why might predicting in embedding space ignore exactly the rendering artefacts that broke our BEHAVIOR runs?
+2. Which of the four designs needs no action-conditioned dynamics at all? *(Design 1.)*
+3. Why does best-of-K gain shrink when the K chunks are correlated?
+
+## Starter exercise
+Write the D1 experiment card from the template.
+
+## Progressive exercise
+Using @sec-m39's probe script, measure progress R² for SmolVLA prefix features. That is D1's baseline.
+
+## Challenge exercise
+Sketch the data pipeline for D2: which tensors, from which dataset fields, at which time offsets.
+
+## Hints
+`experiments/cards/TEMPLATE.md`.
+
+## Public tests
+n/a.
+
+## Instructor / reference tests
+n/a.
+
+## Solution
+n/a.
+
+## Short quiz
+1. What does JEPA predict, if not pixels? *(The embedding of the future observation from a target encoder.)*
+
+## Source citations
+@transcript (future work 86:53–86:59). External works are *(recalled)* and must be verified before citing.
+
+## Acceptance criteria
+- Kept separate from the reproduction; no numbers presented as measured.

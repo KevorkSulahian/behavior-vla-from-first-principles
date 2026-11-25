@@ -1,0 +1,771 @@
+[robosuite WARNING] No private macro file found! (macros.py:53)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:54)
+[robosuite WARNING] To setup, run: python /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/robosuite/scripts/setup_macros.py (macros.py:55)
+INFO:root:Task suite: libero_goal
+INFO:root:Waiting for server at ws://127.0.0.1:8000...
+[info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  0%|          | 0/10 [00:00<?, ?it/s]/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/numba/np/arraymath.py:3845: DeprecationWarning: `np.MachAr` is deprecated (NumPy 1.22).
+  @overload(np.MachAr)
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 1
+INFO:root:# successes: 1 (100.0%)
+
+ 10%|█         | 1/10 [00:36<05:24, 36.08s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 2...
+INFO:root:Success: False
+INFO:root:# episodes completed so far: 2
+INFO:root:# successes: 1 (50.0%)
+
+ 20%|██        | 2/10 [01:16<05:09, 38.63s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 3
+INFO:root:# successes: 2 (66.7%)
+
+ 30%|███       | 3/10 [01:34<03:24, 29.22s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 4
+INFO:root:# successes: 3 (75.0%)
+
+ 40%|████      | 4/10 [01:51<02:27, 24.58s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 5
+INFO:root:# successes: 4 (80.0%)
+
+ 50%|█████     | 5/10 [02:14<01:58, 23.69s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 6
+INFO:root:# successes: 5 (83.3%)
+
+ 60%|██████    | 6/10 [02:31<01:25, 21.45s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 7
+INFO:root:# successes: 6 (85.7%)
+
+ 70%|███████   | 7/10 [02:50<01:02, 20.87s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 8
+INFO:root:# successes: 7 (87.5%)
+
+ 80%|████████  | 8/10 [03:10<00:41, 20.55s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 9
+INFO:root:# successes: 8 (88.9%)
+
+ 90%|█████████ | 9/10 [03:28<00:19, 19.65s/it][AINFO:root:
+Task: open the middle drawer of the cabinet
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 10
+INFO:root:# successes: 9 (90.0%)
+
+100%|██████████| 10/10 [03:43<00:00, 18.35s/it][A100%|██████████| 10/10 [03:43<00:00, 22.38s/it]
+INFO:root:Current task success rate: 0.9
+INFO:root:Current total success rate: 0.9
+ 10%|█         | 1/10 [03:46<33:57, 226.43s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 11
+INFO:root:# successes: 10 (90.9%)
+
+ 10%|█         | 1/10 [00:15<02:16, 15.17s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 12
+INFO:root:# successes: 11 (91.7%)
+
+ 20%|██        | 2/10 [00:28<01:52, 14.11s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 13
+INFO:root:# successes: 12 (92.3%)
+
+ 30%|███       | 3/10 [00:46<01:49, 15.69s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 14
+INFO:root:# successes: 13 (92.9%)
+
+ 40%|████      | 4/10 [00:57<01:23, 13.98s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 15
+INFO:root:# successes: 14 (93.3%)
+
+ 50%|█████     | 5/10 [01:11<01:10, 14.11s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 16
+INFO:root:# successes: 15 (93.8%)
+
+ 60%|██████    | 6/10 [01:23<00:52, 13.20s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 17
+INFO:root:# successes: 16 (94.1%)
+
+ 70%|███████   | 7/10 [01:36<00:39, 13.12s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 18
+INFO:root:# successes: 17 (94.4%)
+
+ 80%|████████  | 8/10 [01:49<00:26, 13.14s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 19
+INFO:root:# successes: 18 (94.7%)
+
+ 90%|█████████ | 9/10 [02:01<00:12, 12.86s/it][AINFO:root:
+Task: put the bowl on the stove
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 20
+INFO:root:# successes: 19 (95.0%)
+
+100%|██████████| 10/10 [02:15<00:00, 13.18s/it][A100%|██████████| 10/10 [02:15<00:00, 13.55s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.95
+ 20%|██        | 2/10 [06:03<23:10, 173.84s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 21
+INFO:root:# successes: 20 (95.2%)
+
+ 10%|█         | 1/10 [00:10<01:32, 10.31s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 22
+INFO:root:# successes: 21 (95.5%)
+
+ 20%|██        | 2/10 [00:23<01:34, 11.76s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 23
+INFO:root:# successes: 22 (95.7%)
+
+ 30%|███       | 3/10 [00:35<01:24, 12.10s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 24
+INFO:root:# successes: 23 (95.8%)
+
+ 40%|████      | 4/10 [00:49<01:15, 12.63s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 25
+INFO:root:# successes: 24 (96.0%)
+
+ 50%|█████     | 5/10 [01:02<01:05, 13.05s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 26
+INFO:root:# successes: 25 (96.2%)
+
+ 60%|██████    | 6/10 [01:14<00:50, 12.68s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 27
+INFO:root:# successes: 26 (96.3%)
+
+ 70%|███████   | 7/10 [01:28<00:39, 13.03s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 28
+INFO:root:# successes: 27 (96.4%)
+
+ 80%|████████  | 8/10 [01:40<00:25, 12.75s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 29
+INFO:root:# successes: 28 (96.6%)
+
+ 90%|█████████ | 9/10 [01:54<00:13, 13.03s/it][AINFO:root:
+Task: put the wine bottle on top of the cabinet
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 30
+INFO:root:# successes: 29 (96.7%)
+
+100%|██████████| 10/10 [02:07<00:00, 13.20s/it][A100%|██████████| 10/10 [02:07<00:00, 12.79s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.9666666666666667
+ 30%|███       | 3/10 [08:12<17:52, 153.21s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 31
+INFO:root:# successes: 30 (96.8%)
+
+ 10%|█         | 1/10 [00:29<04:24, 29.42s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 32
+INFO:root:# successes: 31 (96.9%)
+
+ 20%|██        | 2/10 [00:58<03:52, 29.12s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 33
+INFO:root:# successes: 32 (97.0%)
+
+ 30%|███       | 3/10 [01:22<03:09, 27.04s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 34
+INFO:root:# successes: 33 (97.1%)
+
+ 40%|████      | 4/10 [01:49<02:40, 26.69s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 35
+INFO:root:# successes: 34 (97.1%)
+
+ 50%|█████     | 5/10 [02:16<02:15, 27.01s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 36
+INFO:root:# successes: 35 (97.2%)
+
+ 60%|██████    | 6/10 [02:41<01:44, 26.18s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 37
+INFO:root:# successes: 36 (97.3%)
+
+ 70%|███████   | 7/10 [03:06<01:18, 26.05s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 38
+INFO:root:# successes: 37 (97.4%)
+
+ 80%|████████  | 8/10 [03:34<00:52, 26.39s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 39
+INFO:root:# successes: 38 (97.4%)
+
+ 90%|█████████ | 9/10 [03:59<00:26, 26.04s/it][AINFO:root:
+Task: open the top drawer and put the bowl inside
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 40
+INFO:root:# successes: 39 (97.5%)
+
+100%|██████████| 10/10 [04:46<00:00, 32.50s/it][A100%|██████████| 10/10 [04:46<00:00, 28.63s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.975
+ 40%|████      | 4/10 [12:59<20:36, 206.08s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 1...
+INFO:root:Success: False
+INFO:root:# episodes completed so far: 41
+INFO:root:# successes: 39 (95.1%)
+
+ 10%|█         | 1/10 [00:44<06:44, 44.93s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 42
+INFO:root:# successes: 40 (95.2%)
+
+ 20%|██        | 2/10 [00:59<03:34, 26.84s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 43
+INFO:root:# successes: 41 (95.3%)
+
+ 30%|███       | 3/10 [01:12<02:24, 20.71s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 44
+INFO:root:# successes: 42 (95.5%)
+
+ 40%|████      | 4/10 [01:31<01:59, 19.84s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 45
+INFO:root:# successes: 43 (95.6%)
+
+ 50%|█████     | 5/10 [01:45<01:29, 17.88s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 46
+INFO:root:# successes: 44 (95.7%)
+
+ 60%|██████    | 6/10 [02:04<01:13, 18.28s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 47
+INFO:root:# successes: 45 (95.7%)
+
+ 70%|███████   | 7/10 [02:26<00:58, 19.62s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 48
+INFO:root:# successes: 46 (95.8%)
+
+ 80%|████████  | 8/10 [02:47<00:40, 20.10s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 49
+INFO:root:# successes: 47 (95.9%)
+
+ 90%|█████████ | 9/10 [03:07<00:19, 19.85s/it][AINFO:root:
+Task: put the bowl on top of the cabinet
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 50
+INFO:root:# successes: 48 (96.0%)
+
+100%|██████████| 10/10 [03:23<00:00, 18.68s/it][A100%|██████████| 10/10 [03:23<00:00, 20.33s/it]
+INFO:root:Current task success rate: 0.9
+INFO:root:Current total success rate: 0.96
+ 50%|█████     | 5/10 [16:30<17:19, 207.92s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 51
+INFO:root:# successes: 49 (96.1%)
+
+ 10%|█         | 1/10 [00:19<02:52, 19.17s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 52
+INFO:root:# successes: 50 (96.2%)
+
+ 20%|██        | 2/10 [00:38<02:31, 18.99s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 53
+INFO:root:# successes: 51 (96.2%)
+
+ 30%|███       | 3/10 [01:03<02:32, 21.76s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 54
+INFO:root:# successes: 52 (96.3%)
+
+ 40%|████      | 4/10 [01:34<02:32, 25.48s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 55
+INFO:root:# successes: 53 (96.4%)
+
+ 50%|█████     | 5/10 [01:53<01:56, 23.21s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 56
+INFO:root:# successes: 54 (96.4%)
+
+ 60%|██████    | 6/10 [02:15<01:31, 22.83s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 57
+INFO:root:# successes: 55 (96.5%)
+
+ 70%|███████   | 7/10 [02:37<01:07, 22.52s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 58
+INFO:root:# successes: 56 (96.6%)
+
+ 80%|████████  | 8/10 [02:56<00:42, 21.29s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 59
+INFO:root:# successes: 57 (96.6%)
+
+ 90%|█████████ | 9/10 [03:26<00:24, 24.12s/it][AINFO:root:
+Task: push the plate to the front of the stove
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 60
+INFO:root:# successes: 58 (96.7%)
+
+100%|██████████| 10/10 [03:58<00:00, 26.51s/it][A100%|██████████| 10/10 [03:58<00:00, 23.83s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.9666666666666667
+ 60%|██████    | 6/10 [20:30<14:35, 218.97s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 61
+INFO:root:# successes: 59 (96.7%)
+
+ 10%|█         | 1/10 [00:16<02:28, 16.51s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 62
+INFO:root:# successes: 60 (96.8%)
+
+ 20%|██        | 2/10 [00:32<02:09, 16.13s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 63
+INFO:root:# successes: 61 (96.8%)
+
+ 30%|███       | 3/10 [00:50<01:58, 16.88s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 64
+INFO:root:# successes: 62 (96.9%)
+
+ 40%|████      | 4/10 [01:04<01:36, 16.04s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 65
+INFO:root:# successes: 63 (96.9%)
+
+ 50%|█████     | 5/10 [01:21<01:20, 16.19s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 66
+INFO:root:# successes: 64 (97.0%)
+
+ 60%|██████    | 6/10 [01:36<01:02, 15.69s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 67
+INFO:root:# successes: 65 (97.0%)
+
+ 70%|███████   | 7/10 [01:57<00:52, 17.53s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 68
+INFO:root:# successes: 66 (97.1%)
+
+ 80%|████████  | 8/10 [02:13<00:34, 17.06s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 69
+INFO:root:# successes: 67 (97.1%)
+
+ 90%|█████████ | 9/10 [02:28<00:16, 16.42s/it][AINFO:root:
+Task: put the cream cheese in the bowl
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 70
+INFO:root:# successes: 68 (97.1%)
+
+100%|██████████| 10/10 [02:46<00:00, 16.86s/it][A100%|██████████| 10/10 [02:46<00:00, 16.63s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.9714285714285714
+ 70%|███████   | 7/10 [23:25<10:13, 204.55s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 71
+INFO:root:# successes: 69 (97.2%)
+
+ 10%|█         | 1/10 [00:13<02:01, 13.53s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 72
+INFO:root:# successes: 70 (97.2%)
+
+ 20%|██        | 2/10 [00:28<01:53, 14.19s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 73
+INFO:root:# successes: 71 (97.3%)
+
+ 30%|███       | 3/10 [00:40<01:34, 13.45s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 74
+INFO:root:# successes: 72 (97.3%)
+
+ 40%|████      | 4/10 [00:53<01:18, 13.14s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 75
+INFO:root:# successes: 73 (97.3%)
+
+ 50%|█████     | 5/10 [01:05<01:03, 12.67s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 76
+INFO:root:# successes: 74 (97.4%)
+
+ 60%|██████    | 6/10 [01:25<01:00, 15.11s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 77
+INFO:root:# successes: 75 (97.4%)
+
+ 70%|███████   | 7/10 [01:38<00:43, 14.46s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 78
+INFO:root:# successes: 76 (97.4%)
+
+ 80%|████████  | 8/10 [01:53<00:29, 14.66s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 79
+INFO:root:# successes: 77 (97.5%)
+
+ 90%|█████████ | 9/10 [02:06<00:14, 14.34s/it][AINFO:root:
+Task: turn on the stove
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 80
+INFO:root:# successes: 78 (97.5%)
+
+100%|██████████| 10/10 [02:19<00:00, 13.75s/it][A100%|██████████| 10/10 [02:19<00:00, 13.94s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.975
+ 80%|████████  | 8/10 [25:49<06:10, 185.29s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 81
+INFO:root:# successes: 79 (97.5%)
+
+ 10%|█         | 1/10 [00:15<02:15, 15.08s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 82
+INFO:root:# successes: 80 (97.6%)
+
+ 20%|██        | 2/10 [00:27<01:50, 13.78s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 83
+INFO:root:# successes: 81 (97.6%)
+
+ 30%|███       | 3/10 [00:42<01:39, 14.20s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 84
+INFO:root:# successes: 82 (97.6%)
+
+ 40%|████      | 4/10 [00:55<01:21, 13.58s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 85
+INFO:root:# successes: 83 (97.6%)
+
+ 50%|█████     | 5/10 [01:10<01:10, 14.18s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 86
+INFO:root:# successes: 84 (97.7%)
+
+ 60%|██████    | 6/10 [01:24<00:55, 13.94s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 87
+INFO:root:# successes: 85 (97.7%)
+
+ 70%|███████   | 7/10 [01:38<00:42, 14.16s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 88
+INFO:root:# successes: 86 (97.7%)
+
+ 80%|████████  | 8/10 [01:53<00:28, 14.24s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 89
+INFO:root:# successes: 87 (97.8%)
+
+ 90%|█████████ | 9/10 [02:07<00:14, 14.43s/it][AINFO:root:
+Task: put the bowl on the plate
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 90
+INFO:root:# successes: 88 (97.8%)
+
+100%|██████████| 10/10 [02:21<00:00, 14.27s/it][A100%|██████████| 10/10 [02:21<00:00, 14.18s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.9777777777777777
+ 90%|█████████ | 9/10 [28:12<02:52, 172.03s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+
+  0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 1...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 91
+INFO:root:# successes: 89 (97.8%)
+
+ 10%|█         | 1/10 [00:22<03:22, 22.51s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 2...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 92
+INFO:root:# successes: 90 (97.8%)
+
+ 20%|██        | 2/10 [00:48<03:15, 24.50s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 3...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 93
+INFO:root:# successes: 91 (97.8%)
+
+ 30%|███       | 3/10 [01:25<03:30, 30.06s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 4...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 94
+INFO:root:# successes: 92 (97.9%)
+
+ 40%|████      | 4/10 [01:47<02:43, 27.18s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 5...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 95
+INFO:root:# successes: 93 (97.9%)
+
+ 50%|█████     | 5/10 [02:14<02:15, 27.06s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 6...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 96
+INFO:root:# successes: 94 (97.9%)
+
+ 60%|██████    | 6/10 [02:37<01:42, 25.53s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 7...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 97
+INFO:root:# successes: 95 (97.9%)
+
+ 70%|███████   | 7/10 [03:09<01:22, 27.59s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 8...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 98
+INFO:root:# successes: 96 (98.0%)
+
+ 80%|████████  | 8/10 [03:30<00:51, 25.68s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 9...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 99
+INFO:root:# successes: 97 (98.0%)
+
+ 90%|█████████ | 9/10 [03:57<00:25, 25.94s/it][AINFO:root:
+Task: put the wine bottle on the rack
+INFO:root:Starting episode 10...
+INFO:root:Success: True
+INFO:root:# episodes completed so far: 100
+INFO:root:# successes: 98 (98.0%)
+
+100%|██████████| 10/10 [04:21<00:00, 25.29s/it][A100%|██████████| 10/10 [04:21<00:00, 26.10s/it]
+INFO:root:Current task success rate: 1.0
+INFO:root:Current total success rate: 0.98
+100%|██████████| 10/10 [32:36<00:00, 200.37s/it]100%|██████████| 10/10 [32:36<00:00, 195.65s/it]
+INFO:root:Total success rate: 0.98
+INFO:root:Total episodes: 100

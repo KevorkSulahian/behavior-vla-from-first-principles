@@ -1,0 +1,922 @@
+WARNING 2026-11-25 23:18:26 figs/eval.py:73 No job name provided, using 'libero_smolvla' as job name.
+INFO 2026-11-25 23:18:26 bot_eval.py:813 {'env': {'camera_name': 'agentview_image,robot0_eye_in_hand_image',
+         'camera_name_mapping': None,
+         'control_mode': 'relative',
+         'disable_env_checker': True,
+         'episode_length': None,
+         'features': {},
+         'features_map': {},
+         'fps': 20,
+         'hard_reset': True,
+         'init_states': True,
+         'is_libero_plus': False,
+         'max_parallel_tasks': 1,
+         'obs_type': 'pixels_agent_pos',
+         'observation_height': 360,
+         'observation_width': 360,
+         'render_mode': 'rgb_array',
+         'server': None,
+         'task': 'libero_spatial',
+         'task_ids': [0]},
+ 'eval': {'batch_size': 1,
+          'max_episode_steps': None,
+          'n_episodes': 1,
+          'recording': False,
+          'recording_private': False,
+          'recording_repo_id': None,
+          'use_async_envs': True},
+ 'job_name': 'libero_smolvla',
+ 'output_dir': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/eval_libero_spatial'),
+ 'policy': {'adapt_to_pi_aloha': False,
+            'add_image_special_tokens': False,
+            'attention_mode': 'cross_attn',
+            'chunk_size': 50,
+            'compile_mode': 'max-autotune',
+            'compile_model': False,
+            'device': 'cuda',
+            'dtype': None,
+            'empty_cameras': 0,
+            'expert_width_multiplier': 0.75,
+            'freeze_vision_encoder': True,
+            'input_features': {'observation.images.camera1': {'shape': (3,
+                                                                        256,
+                                                                        256),
+                                                              'type': <FeatureType.VISUAL: 'VISUAL'>},
+                               'observation.images.camera2': {'shape': (3,
+                                                                        256,
+                                                                        256),
+                                                              'type': <FeatureType.VISUAL: 'VISUAL'>},
+                               'observation.state': {'shape': (8,),
+                                                     'type': <FeatureType.STATE: 'STATE'>}},
+            'license': None,
+            'load_vlm_weights': False,
+            'max_action_dim': 32,
+            'max_period': 4.0,
+            'max_state_dim': 32,
+            'min_period': 0.004,
+            'n_action_steps': 10,
+            'n_obs_steps': 1,
+            'normalization_mapping': {'ACTION': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'STATE': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'VISUAL': <NormalizationMode.IDENTITY: 'IDENTITY'>},
+            'num_expert_layers': -1,
+            'num_steps': 10,
+            'num_vlm_layers': 16,
+            'optimizer_betas': (0.9, 0.95),
+            'optimizer_eps': 1e-08,
+            'optimizer_fused': None,
+            'optimizer_grad_clip_norm': 10.0,
+            'optimizer_lr': 0.0001,
+            'optimizer_weight_decay': 1e-10,
+            'output_features': {'action': {'shape': (7,),
+                                           'type': <FeatureType.ACTION: 'ACTION'>}},
+            'pad_language_to': 'longest',
+            'prefix_length': -1,
+            'pretrained_path': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/train/checkpoints/last/pretrained_model'),
+            'pretrained_revision': None,
+            'private': None,
+            'push_to_hub': False,
+            'repo_id': None,
+            'resize_imgs_with_padding': (512, 512),
+            'rtc_config': None,
+            'scheduler_decay_lr': 2.5e-06,
+            'scheduler_decay_steps': 30000,
+            'scheduler_warmup_steps': 1000,
+            'self_attn_every_n_layers': 2,
+            'tags': None,
+            'tokenizer_max_length': 48,
+            'train_expert_only': False,
+            'train_state_proj': True,
+            'use_amp': False,
+            'use_cache': True,
+            'use_delta_joint_actions_aloha': False,
+            'use_peft': False,
+            'vlm_model_name': 'HuggingFaceTB/SmolVLM2-500M-Video-Instruct'},
+ 'rename_map': {'observation.images.image': 'observation.images.camera1',
+                'observation.images.image2': 'observation.images.camera2'},
+ 'seed': 1000,
+ 'tf32': True,
+ 'trust_remote_code': False}
+INFO 2026-11-25 23:18:26 bot_eval.py:835 Output dir: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/eval_libero_spatial
+INFO 2026-11-25 23:18:26 bot_eval.py:837 Making environment (batch_size=1, async=True).
+/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/__init__.py:30: SyntaxWarning: invalid escape sequence '\ '
+  __logo__ = """
+[robosuite WARNING] No private macro file found! (__init__.py:7)
+WARNING 2026-11-25 23:18:26 e/__init__.py:7 No private macro file found!
+[robosuite WARNING] It is recommended to use a private macro file (__init__.py:8)
+WARNING 2026-11-25 23:18:26 e/__init__.py:8 It is recommended to use a private macro file
+[robosuite WARNING] To setup, run: python /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py (__init__.py:9)
+WARNING 2026-11-25 23:18:26 e/__init__.py:9 To setup, run: python /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py
+INFO 2026-11-25 23:18:27 s/libero.py:510 Creating LIBERO envs | suites=['libero_spatial'] | n_envs(per task)=1 | init_states=True
+INFO 2026-11-25 23:18:27 s/libero.py:517 Restricting to task_ids=[0]
+INFO 2026-11-25 23:18:27 bot_eval.py:862 Making policy.
+[info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+Reducing the number of VLM layers to 16 ...
+Loading weights from local directory
+Stepping through eval batches:   0%|          | 0/1 [00:00<?, ?it/s]/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:206: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `snapshot_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Local assets not found. Downloading from HuggingFace Hub...
+Downloading LIBERO assets from Hugging Face...
+
+Fetching 586 files:   0%|          | 0/586 [00:00<?, ?it/s][AWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING 2026-11-25 23:18:43 ls/_http.py:993 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Fetching 586 files:   0%|          | 1/586 [00:00<04:10,  2.34it/s][A
+Fetching 586 files:   1%|▏         | 8/586 [00:00<00:43, 13.43it/s][A
+Fetching 586 files:   2%|▏         | 11/586 [00:00<00:35, 16.39it/s][A
+Fetching 586 files:   2%|▏         | 14/586 [00:01<00:41, 13.82it/s][A
+Fetching 586 files:   3%|▎         | 16/586 [00:01<00:50, 11.36it/s][A
+Fetching 586 files:   3%|▎         | 18/586 [00:01<00:57,  9.91it/s][A
+Fetching 586 files:   3%|▎         | 20/586 [00:01<01:01,  9.16it/s][A
+Fetching 586 files:   4%|▍         | 22/586 [00:02<01:15,  7.48it/s][A
+Fetching 586 files:   4%|▍         | 24/586 [00:02<01:07,  8.37it/s][A
+Fetching 586 files:   4%|▍         | 26/586 [00:02<00:55, 10.06it/s][A
+Fetching 586 files:   5%|▍         | 29/586 [00:02<00:49, 11.20it/s][A
+Fetching 586 files:   5%|▌         | 32/586 [00:02<00:40, 13.57it/s][A
+Fetching 586 files:   6%|▌         | 35/586 [00:03<00:35, 15.31it/s][A
+Fetching 586 files:   6%|▋         | 38/586 [00:03<00:32, 17.00it/s][A
+Fetching 586 files:   7%|▋         | 42/586 [00:03<00:27, 20.11it/s][A
+Fetching 586 files:   8%|▊         | 46/586 [00:03<00:23, 22.56it/s][A
+Fetching 586 files:   9%|▊         | 50/586 [00:03<00:22, 24.17it/s][A
+Fetching 586 files:   9%|▉         | 54/586 [00:03<00:20, 25.77it/s][A
+Fetching 586 files:  10%|▉         | 58/586 [00:03<00:20, 26.30it/s][A
+Fetching 586 files:  10%|█         | 61/586 [00:04<00:19, 27.10it/s][A
+Fetching 586 files:  11%|█▏        | 66/586 [00:04<00:18, 27.85it/s][A
+Fetching 586 files:  12%|█▏        | 69/586 [00:04<00:20, 25.51it/s][A
+Fetching 586 files:  12%|█▏        | 72/586 [00:04<00:20, 25.35it/s][A
+Fetching 586 files:  13%|█▎        | 75/586 [00:04<00:21, 23.27it/s][A
+Fetching 586 files:  13%|█▎        | 78/586 [00:04<00:24, 21.10it/s][A
+Fetching 586 files:  14%|█▍        | 81/586 [00:04<00:24, 20.97it/s][A
+Fetching 586 files:  14%|█▍        | 84/586 [00:05<00:29, 17.28it/s][A
+Fetching 586 files:  15%|█▍        | 86/586 [00:05<00:32, 15.21it/s][A
+Fetching 586 files:  15%|█▌        | 88/586 [00:05<00:31, 15.79it/s][A
+Fetching 586 files:  15%|█▌        | 90/586 [00:05<00:34, 14.48it/s][A
+Fetching 586 files:  16%|█▌        | 92/586 [00:05<00:31, 15.52it/s][A
+Fetching 586 files:  16%|█▌        | 94/586 [00:05<00:34, 14.19it/s][A
+Fetching 586 files:  17%|█▋        | 97/586 [00:06<00:41, 11.70it/s][A
+Fetching 586 files:  17%|█▋        | 100/586 [00:06<00:42, 11.34it/s][A
+Fetching 586 files:  18%|█▊        | 103/586 [00:06<00:43, 11.16it/s][A
+Fetching 586 files:  18%|█▊        | 107/586 [00:07<00:40, 11.70it/s][A
+Fetching 586 files:  19%|█▊        | 109/586 [00:07<00:38, 12.24it/s][A
+Fetching 586 files:  19%|█▉        | 111/586 [00:07<00:36, 13.00it/s][A
+Fetching 586 files:  19%|█▉        | 113/586 [00:07<00:43, 10.99it/s][A
+Fetching 586 files:  20%|█▉        | 115/586 [00:07<00:43, 10.89it/s][A
+Fetching 586 files:  20%|██        | 118/586 [00:08<00:43, 10.82it/s][A
+Fetching 586 files:  20%|██        | 120/586 [00:08<00:44, 10.57it/s][A
+Fetching 586 files:  21%|██        | 123/586 [00:08<00:37, 12.39it/s][A
+Fetching 586 files:  21%|██▏       | 125/586 [00:08<00:37, 12.41it/s][A
+Fetching 586 files:  22%|██▏       | 128/586 [00:08<00:32, 14.11it/s][A
+Fetching 586 files:  22%|██▏       | 131/586 [00:08<00:27, 16.48it/s][A
+Fetching 586 files:  23%|██▎       | 133/586 [00:09<00:27, 16.72it/s][A
+Fetching 586 files:  23%|██▎       | 137/586 [00:09<00:23, 19.34it/s][A
+Fetching 586 files:  24%|██▎       | 139/586 [00:09<00:25, 17.52it/s][A
+Fetching 586 files:  24%|██▍       | 142/586 [00:09<00:23, 19.28it/s][A
+Fetching 586 files:  25%|██▍       | 144/586 [00:09<00:27, 16.12it/s][A
+Fetching 586 files:  25%|██▌       | 148/586 [00:09<00:27, 16.18it/s][A
+Fetching 586 files:  26%|██▌       | 150/586 [00:10<00:25, 16.88it/s][A
+Fetching 586 files:  26%|██▌       | 152/586 [00:10<00:25, 16.87it/s][A
+Fetching 586 files:  26%|██▋       | 154/586 [00:10<00:25, 17.16it/s][A
+Fetching 586 files:  27%|██▋       | 156/586 [00:10<00:24, 17.49it/s][A
+Fetching 586 files:  27%|██▋       | 158/586 [00:10<00:27, 15.57it/s][A
+Fetching 586 files:  27%|██▋       | 160/586 [00:10<00:30, 14.17it/s][A
+Fetching 586 files:  28%|██▊       | 162/586 [00:10<00:36, 11.70it/s][A
+Fetching 586 files:  28%|██▊       | 164/586 [00:11<00:42,  9.83it/s][A
+Fetching 586 files:  28%|██▊       | 167/586 [00:11<00:41, 10.07it/s][A
+Fetching 586 files:  29%|██▉       | 169/586 [00:11<00:45,  9.20it/s][A
+Fetching 586 files:  29%|██▉       | 170/586 [00:11<00:49,  8.35it/s][A
+Fetching 586 files:  29%|██▉       | 171/586 [00:12<00:49,  8.34it/s][A
+Fetching 586 files:  29%|██▉       | 172/586 [00:12<00:50,  8.17it/s][A
+Fetching 586 files:  30%|██▉       | 173/586 [00:12<00:57,  7.24it/s][A
+Fetching 586 files:  30%|██▉       | 175/586 [00:12<00:42,  9.64it/s][A
+Fetching 586 files:  30%|███       | 177/586 [00:12<00:47,  8.69it/s][A
+Fetching 586 files:  31%|███       | 179/586 [00:12<00:44,  9.17it/s][A
+Fetching 586 files:  31%|███       | 182/586 [00:13<00:32, 12.60it/s][A
+Fetching 586 files:  31%|███▏      | 184/586 [00:13<00:40,  9.99it/s][A
+Fetching 586 files:  32%|███▏      | 186/586 [00:13<00:44,  8.92it/s][A
+Fetching 586 files:  32%|███▏      | 188/586 [00:13<00:47,  8.31it/s][A
+Fetching 586 files:  32%|███▏      | 189/586 [00:14<00:57,  6.88it/s][A
+Fetching 586 files:  33%|███▎      | 191/586 [00:14<00:56,  7.03it/s][A
+Fetching 586 files:  33%|███▎      | 193/586 [00:14<00:50,  7.82it/s][A
+Fetching 586 files:  33%|███▎      | 195/586 [00:14<00:40,  9.67it/s][A
+Fetching 586 files:  34%|███▎      | 197/586 [00:15<00:42,  9.14it/s][A
+Fetching 586 files:  34%|███▍      | 199/586 [00:15<00:36, 10.63it/s][A
+Fetching 586 files:  34%|███▍      | 201/586 [00:15<00:41,  9.34it/s][A
+Fetching 586 files:  35%|███▍      | 203/586 [00:15<00:45,  8.38it/s][A
+Fetching 586 files:  35%|███▍      | 205/586 [00:15<00:47,  8.06it/s][A
+Fetching 586 files:  35%|███▌      | 206/586 [00:16<00:54,  7.04it/s][A
+Fetching 586 files:  36%|███▌      | 210/586 [00:16<00:40,  9.21it/s][A
+Fetching 586 files:  36%|███▋      | 213/586 [00:16<00:34, 10.96it/s][A
+Fetching 586 files:  37%|███▋      | 216/586 [00:16<00:28, 12.97it/s][A
+Fetching 586 files:  37%|███▋      | 218/586 [00:16<00:28, 12.91it/s][A
+Fetching 586 files:  38%|███▊      | 221/586 [00:17<00:23, 15.75it/s][A
+Fetching 586 files:  38%|███▊      | 223/586 [00:17<00:24, 14.73it/s][A
+Fetching 586 files:  39%|███▊      | 226/586 [00:17<00:20, 17.50it/s][A
+Fetching 586 files:  39%|███▉      | 228/586 [00:17<00:27, 13.02it/s][A
+Fetching 586 files:  39%|███▉      | 230/586 [00:17<00:25, 13.73it/s][A
+Fetching 586 files:  40%|███▉      | 232/586 [00:17<00:27, 12.66it/s][A
+Fetching 586 files:  40%|███▉      | 234/586 [00:18<00:48,  7.18it/s][A
+Fetching 586 files:  40%|████      | 236/586 [00:18<00:49,  7.07it/s][A
+Fetching 586 files:  40%|████      | 237/586 [00:18<00:47,  7.28it/s][A
+Fetching 586 files:  41%|████      | 239/586 [00:19<00:41,  8.42it/s][A
+Fetching 586 files:  41%|████      | 241/586 [00:19<00:34,  9.94it/s][A
+Fetching 586 files:  41%|████▏     | 243/586 [00:19<00:31, 10.77it/s][A
+Fetching 586 files:  42%|████▏     | 245/586 [00:19<00:28, 11.94it/s][A
+Fetching 586 files:  42%|████▏     | 247/586 [00:19<00:25, 13.53it/s][A
+Fetching 586 files:  42%|████▏     | 249/586 [00:19<00:25, 13.35it/s][A
+Fetching 586 files:  43%|████▎     | 252/586 [00:19<00:21, 15.89it/s][A
+Fetching 586 files:  43%|████▎     | 254/586 [00:20<00:24, 13.65it/s][A
+Fetching 586 files:  44%|████▍     | 257/586 [00:20<00:26, 12.23it/s][A
+Fetching 586 files:  44%|████▍     | 259/586 [00:20<00:24, 13.16it/s][A
+Fetching 586 files:  45%|████▍     | 261/586 [00:20<00:30, 10.63it/s][A
+Fetching 586 files:  45%|████▍     | 263/586 [00:21<00:35,  9.20it/s][A
+Fetching 586 files:  45%|████▌     | 266/586 [00:21<00:29, 10.83it/s][A
+Fetching 586 files:  46%|████▌     | 268/586 [00:21<00:31, 10.08it/s][A
+Fetching 586 files:  46%|████▌     | 270/586 [00:21<00:29, 10.67it/s][A
+Fetching 586 files:  46%|████▋     | 272/586 [00:21<00:27, 11.39it/s][A
+Fetching 586 files:  47%|████▋     | 274/586 [00:22<00:27, 11.24it/s][A
+Fetching 586 files:  47%|████▋     | 276/586 [00:22<00:26, 11.66it/s][A
+Fetching 586 files:  47%|████▋     | 278/586 [00:22<00:25, 12.14it/s][A
+Fetching 586 files:  48%|████▊     | 280/586 [00:22<00:26, 11.64it/s][A
+Fetching 586 files:  48%|████▊     | 282/586 [00:22<00:31,  9.57it/s][A
+Fetching 586 files:  48%|████▊     | 284/586 [00:23<00:35,  8.49it/s][A
+Fetching 586 files:  49%|████▊     | 285/586 [00:23<00:39,  7.61it/s][A
+Fetching 586 files:  49%|████▉     | 287/586 [00:23<00:33,  8.89it/s][A
+Fetching 586 files:  49%|████▉     | 288/586 [00:23<00:35,  8.50it/s][A
+Fetching 586 files:  50%|████▉     | 291/586 [00:23<00:31,  9.49it/s][A
+Fetching 586 files:  50%|█████     | 293/586 [00:24<00:35,  8.28it/s][A
+Fetching 586 files:  51%|█████     | 296/586 [00:24<00:25, 11.20it/s][A
+Fetching 586 files:  51%|█████     | 298/586 [00:24<00:30,  9.56it/s][A
+Fetching 586 files:  51%|█████     | 300/586 [00:24<00:36,  7.84it/s][A
+Fetching 586 files:  52%|█████▏    | 303/586 [00:25<00:34,  8.25it/s][A
+Fetching 586 files:  52%|█████▏    | 306/586 [00:25<00:30,  9.09it/s][A
+Fetching 586 files:  53%|█████▎    | 308/586 [00:25<00:26, 10.30it/s][A
+Fetching 586 files:  53%|█████▎    | 310/586 [00:25<00:30,  9.15it/s][A
+Fetching 586 files:  53%|█████▎    | 312/586 [00:26<00:31,  8.68it/s][A
+Fetching 586 files:  54%|█████▎    | 314/586 [00:26<00:29,  9.34it/s][A
+Fetching 586 files:  54%|█████▍    | 316/586 [00:26<00:31,  8.44it/s][A
+Fetching 586 files:  54%|█████▍    | 317/586 [00:26<00:31,  8.42it/s][A
+Fetching 586 files:  55%|█████▍    | 320/586 [00:27<00:29,  9.11it/s][A
+Fetching 586 files:  55%|█████▌    | 323/586 [00:27<00:27,  9.70it/s][A
+Fetching 586 files:  56%|█████▌    | 326/586 [00:27<00:25, 10.06it/s][A
+Fetching 586 files:  56%|█████▌    | 328/586 [00:27<00:24, 10.50it/s][A
+Fetching 586 files:  56%|█████▋    | 330/586 [00:27<00:22, 11.18it/s][A
+Fetching 586 files:  57%|█████▋    | 332/586 [00:28<00:26,  9.49it/s][A
+Fetching 586 files:  57%|█████▋    | 334/586 [00:28<00:32,  7.73it/s][A
+Fetching 586 files:  58%|█████▊    | 338/586 [00:28<00:25,  9.57it/s][A
+Fetching 586 files:  58%|█████▊    | 340/586 [00:29<00:24, 10.00it/s][A
+Fetching 586 files:  58%|█████▊    | 342/586 [00:29<00:25,  9.51it/s][A
+Fetching 586 files:  59%|█████▊    | 344/586 [00:29<00:21, 11.05it/s][A
+Fetching 586 files:  59%|█████▉    | 346/586 [00:29<00:22, 10.47it/s][A
+Fetching 586 files:  59%|█████▉    | 348/586 [00:29<00:26,  8.98it/s][A
+Fetching 586 files:  60%|█████▉    | 350/586 [00:30<00:28,  8.32it/s][A
+Fetching 586 files:  60%|██████    | 352/586 [00:30<00:30,  7.78it/s][A
+Fetching 586 files:  60%|██████    | 354/586 [00:30<00:25,  8.97it/s][A
+Fetching 586 files:  61%|██████    | 356/586 [00:30<00:23,  9.74it/s][A
+Fetching 586 files:  61%|██████    | 358/586 [00:31<00:22, 10.33it/s][A
+Fetching 586 files:  61%|██████▏   | 360/586 [00:31<00:23,  9.64it/s][A
+Fetching 586 files:  62%|██████▏   | 364/586 [00:31<00:19, 11.59it/s][A
+Fetching 586 files:  66%|██████▌   | 386/586 [00:31<00:04, 42.99it/s][A
+Fetching 586 files:  67%|██████▋   | 392/586 [00:32<00:10, 19.23it/s][A
+Fetching 586 files:  68%|██████▊   | 397/586 [00:33<00:12, 14.96it/s][A
+Fetching 586 files:  68%|██████▊   | 401/586 [00:33<00:12, 14.70it/s][A
+Fetching 586 files:  69%|██████▉   | 404/586 [00:33<00:11, 16.11it/s][A
+Fetching 586 files:  69%|██████▉   | 407/586 [00:33<00:12, 14.51it/s][A
+Fetching 586 files:  70%|██████▉   | 410/586 [00:34<00:15, 11.44it/s][A
+Fetching 586 files:  70%|███████   | 412/586 [00:34<00:23,  7.46it/s][A
+Fetching 586 files:  71%|███████   | 415/586 [00:35<00:26,  6.35it/s][A
+Fetching 586 files:  71%|███████   | 417/586 [00:36<00:29,  5.80it/s][A
+Fetching 586 files:  71%|███████▏  | 418/586 [00:36<00:28,  5.87it/s][A
+Fetching 586 files:  72%|███████▏  | 419/586 [00:36<00:35,  4.71it/s][A
+Fetching 586 files:  72%|███████▏  | 420/586 [00:36<00:33,  4.92it/s][A
+Fetching 586 files:  72%|███████▏  | 421/586 [00:36<00:30,  5.43it/s][A
+Fetching 586 files:  72%|███████▏  | 422/586 [00:37<00:43,  3.74it/s][A
+Fetching 586 files:  72%|███████▏  | 424/586 [00:37<00:32,  4.92it/s][A
+Fetching 586 files:  73%|███████▎  | 425/586 [00:38<00:44,  3.62it/s][A
+Fetching 586 files:  73%|███████▎  | 426/586 [00:38<00:38,  4.16it/s][A
+Fetching 586 files:  73%|███████▎  | 427/586 [00:38<00:41,  3.84it/s][A
+Fetching 586 files:  73%|███████▎  | 429/586 [00:39<00:35,  4.43it/s][A
+Fetching 586 files:  74%|███████▎  | 431/586 [00:39<00:36,  4.22it/s][A
+Fetching 586 files:  74%|███████▎  | 432/586 [00:39<00:35,  4.29it/s][A
+Fetching 586 files:  74%|███████▍  | 433/586 [00:40<00:40,  3.81it/s][A
+Fetching 586 files:  74%|███████▍  | 434/586 [00:40<00:35,  4.24it/s][A
+Fetching 586 files:  74%|███████▍  | 435/586 [00:40<00:36,  4.17it/s][A
+Fetching 586 files:  74%|███████▍  | 436/586 [00:40<00:35,  4.27it/s][A
+Fetching 586 files:  75%|███████▍  | 437/586 [00:40<00:29,  5.04it/s][A
+Fetching 586 files:  75%|███████▍  | 439/586 [00:41<00:25,  5.77it/s][A
+Fetching 586 files:  75%|███████▌  | 440/586 [00:41<00:34,  4.22it/s][A
+Fetching 586 files:  75%|███████▌  | 441/586 [00:41<00:39,  3.70it/s][A
+Fetching 586 files:  75%|███████▌  | 442/586 [00:42<00:38,  3.71it/s][A
+Fetching 586 files:  76%|███████▌  | 444/586 [00:42<00:32,  4.31it/s][A
+Fetching 586 files:  76%|███████▌  | 446/586 [00:42<00:23,  6.05it/s][A
+Fetching 586 files:  76%|███████▋  | 447/586 [00:42<00:22,  6.21it/s][A
+Fetching 586 files:  76%|███████▋  | 448/586 [00:43<00:24,  5.70it/s][A
+Fetching 586 files:  77%|███████▋  | 451/586 [00:43<00:16,  8.37it/s][A
+Fetching 586 files:  77%|███████▋  | 453/586 [00:43<00:15,  8.67it/s][A
+Fetching 586 files:  77%|███████▋  | 454/586 [00:43<00:15,  8.68it/s][A
+Fetching 586 files:  78%|███████▊  | 457/586 [00:43<00:11, 11.09it/s][A
+Fetching 586 files:  78%|███████▊  | 459/586 [00:43<00:10, 12.04it/s][A
+Fetching 586 files:  79%|███████▊  | 461/586 [00:44<00:10, 11.71it/s][A
+Fetching 586 files:  79%|███████▉  | 463/586 [00:44<00:10, 11.74it/s][A
+Fetching 586 files:  79%|███████▉  | 465/586 [00:44<00:09, 12.22it/s][A
+Fetching 586 files:  80%|███████▉  | 467/586 [00:44<00:11, 10.08it/s][A
+Fetching 586 files:  80%|████████  | 469/586 [00:44<00:11, 10.09it/s][A
+Fetching 586 files:  80%|████████  | 471/586 [00:45<00:18,  6.38it/s][A
+Fetching 586 files:  81%|████████  | 473/586 [00:45<00:17,  6.63it/s][A
+Fetching 586 files:  81%|████████  | 475/586 [00:46<00:16,  6.72it/s][A
+Fetching 586 files:  82%|████████▏ | 478/586 [00:46<00:12,  8.41it/s][A
+Fetching 586 files:  82%|████████▏ | 482/586 [00:46<00:08, 12.28it/s][A
+Fetching 586 files:  83%|████████▎ | 484/586 [00:46<00:09, 10.48it/s][A
+Fetching 586 files:  83%|████████▎ | 487/586 [00:46<00:07, 12.82it/s][A
+Fetching 586 files:  83%|████████▎ | 489/586 [00:46<00:07, 12.60it/s][A
+Fetching 586 files:  84%|████████▍ | 491/586 [00:47<00:07, 12.23it/s][A
+Fetching 586 files:  84%|████████▍ | 493/586 [00:47<00:08, 10.81it/s][A
+Fetching 586 files:  84%|████████▍ | 495/586 [00:47<00:10,  8.88it/s][A
+Fetching 586 files:  85%|████████▍ | 497/586 [00:48<00:11,  7.72it/s][A
+Fetching 586 files:  85%|████████▌ | 499/586 [00:48<00:10,  7.94it/s][A
+Fetching 586 files:  86%|████████▌ | 502/586 [00:48<00:09,  8.82it/s][A
+Fetching 586 files:  86%|████████▌ | 504/586 [00:48<00:08, 10.24it/s][A
+Fetching 586 files:  86%|████████▋ | 506/586 [00:48<00:08,  9.91it/s][A
+Fetching 586 files:  87%|████████▋ | 508/586 [00:49<00:07,  9.90it/s][A
+Fetching 586 files:  87%|████████▋ | 510/586 [00:49<00:07, 10.37it/s][A
+Fetching 586 files:  87%|████████▋ | 512/586 [00:49<00:08,  9.08it/s][A
+Fetching 586 files:  88%|████████▊ | 513/586 [00:49<00:09,  8.04it/s][A
+Fetching 586 files:  88%|████████▊ | 514/586 [00:49<00:08,  8.28it/s][A
+Fetching 586 files:  88%|████████▊ | 515/586 [00:50<00:09,  7.53it/s][A
+Fetching 586 files:  88%|████████▊ | 516/586 [00:50<00:08,  7.93it/s][A
+Fetching 586 files:  88%|████████▊ | 518/586 [00:50<00:07,  8.99it/s][A
+Fetching 586 files:  89%|████████▉ | 521/586 [00:50<00:05, 11.11it/s][A
+Fetching 586 files:  89%|████████▉ | 524/586 [00:50<00:04, 13.72it/s][A
+Fetching 586 files:  90%|████████▉ | 526/586 [00:50<00:04, 12.37it/s][A
+Fetching 586 files:  90%|█████████ | 529/586 [00:51<00:04, 13.94it/s][A
+Fetching 586 files:  91%|█████████ | 531/586 [00:51<00:04, 13.09it/s][A
+Fetching 586 files:  91%|█████████ | 533/586 [00:51<00:03, 13.91it/s][A
+Fetching 586 files:  91%|█████████▏| 535/586 [00:51<00:03, 13.08it/s][A
+Fetching 586 files:  92%|█████████▏| 537/586 [00:51<00:03, 14.16it/s][A
+Fetching 586 files:  92%|█████████▏| 539/586 [00:51<00:03, 11.81it/s][A
+Fetching 586 files:  92%|█████████▏| 542/586 [00:52<00:03, 12.47it/s][A
+Fetching 586 files:  93%|█████████▎| 544/586 [00:52<00:03, 13.83it/s][A
+Fetching 586 files:  93%|█████████▎| 546/586 [00:52<00:02, 15.06it/s][A
+Fetching 586 files:  94%|█████████▎| 548/586 [00:52<00:02, 15.18it/s][A
+Fetching 586 files:  94%|█████████▍| 552/586 [00:52<00:01, 20.89it/s][A
+Fetching 586 files:  95%|█████████▍| 555/586 [00:52<00:01, 16.94it/s][A
+Fetching 586 files:  95%|█████████▌| 557/586 [00:52<00:02, 13.89it/s][A
+Fetching 586 files:  96%|█████████▌| 561/586 [00:53<00:01, 14.74it/s][A
+Fetching 586 files:  96%|█████████▌| 563/586 [00:53<00:01, 14.99it/s][A
+Fetching 586 files:  96%|█████████▋| 565/586 [00:53<00:01, 14.25it/s][A
+Fetching 586 files:  97%|█████████▋| 568/586 [00:53<00:01, 16.92it/s][A
+Fetching 586 files:  97%|█████████▋| 570/586 [00:53<00:01, 14.17it/s][A
+Fetching 586 files:  98%|█████████▊| 574/586 [00:53<00:00, 18.50it/s][A
+Fetching 586 files:  98%|█████████▊| 577/586 [00:54<00:00, 16.34it/s][A
+Fetching 586 files:  99%|█████████▉| 579/586 [00:54<00:00, 14.39it/s][A
+Fetching 586 files:  99%|█████████▉| 582/586 [00:54<00:00, 12.83it/s][A
+Fetching 586 files: 100%|█████████▉| 584/586 [00:54<00:00, 11.16it/s][A
+Fetching 586 files: 100%|██████████| 586/586 [00:55<00:00,  7.09it/s][AFetching 586 files: 100%|██████████| 586/586 [00:55<00:00, 10.55it/s]
+Assets downloaded successfully to /home/hero/.cache/libero/assets
+
+Running rollout with at most 280 steps:   0%|          | 0/280 [00:00<?, ?it/s][A
+Running rollout with at most 280 steps:   0%|          | 0/280 [00:03<?, ?it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   0%|          | 1/280 [00:03<14:05,  3.03s/it, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   0%|          | 1/280 [00:03<14:05,  3.03s/it, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   1%|          | 2/280 [00:03<06:07,  1.32s/it, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   1%|          | 2/280 [00:03<06:07,  1.32s/it, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   1%|          | 3/280 [00:03<03:33,  1.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   1%|          | 3/280 [00:03<03:33,  1.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   1%|▏         | 4/280 [00:03<02:21,  1.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   1%|▏         | 4/280 [00:03<02:21,  1.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   2%|▏         | 5/280 [00:03<01:41,  2.70it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   2%|▏         | 5/280 [00:03<01:41,  2.70it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   2%|▏         | 6/280 [00:03<01:17,  3.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   2%|▏         | 6/280 [00:03<01:17,  3.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   2%|▎         | 7/280 [00:03<01:07,  4.06it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   2%|▎         | 7/280 [00:03<01:07,  4.06it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   3%|▎         | 8/280 [00:03<00:56,  4.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   3%|▎         | 8/280 [00:04<00:56,  4.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   3%|▎         | 9/280 [00:04<00:49,  5.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   3%|▎         | 9/280 [00:04<00:49,  5.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   4%|▎         | 10/280 [00:04<00:43,  6.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   4%|▎         | 10/280 [00:04<00:43,  6.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   4%|▍         | 11/280 [00:04<00:59,  4.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   4%|▍         | 11/280 [00:04<00:59,  4.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   4%|▍         | 12/280 [00:04<00:53,  4.97it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   4%|▍         | 12/280 [00:04<00:53,  4.97it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   5%|▍         | 13/280 [00:04<00:46,  5.70it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   5%|▍         | 13/280 [00:04<00:46,  5.70it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   5%|▌         | 14/280 [00:04<00:41,  6.35it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   5%|▌         | 14/280 [00:05<00:41,  6.35it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   5%|▌         | 15/280 [00:05<00:41,  6.35it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   5%|▌         | 15/280 [00:05<00:41,  6.35it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   6%|▌         | 16/280 [00:05<00:38,  6.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   6%|▌         | 16/280 [00:05<00:38,  6.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   6%|▌         | 17/280 [00:05<00:35,  7.36it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   6%|▌         | 17/280 [00:05<00:35,  7.36it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   6%|▋         | 18/280 [00:05<00:37,  7.02it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   6%|▋         | 18/280 [00:05<00:37,  7.02it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   7%|▋         | 19/280 [00:05<00:35,  7.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   7%|▋         | 19/280 [00:05<00:35,  7.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   7%|▋         | 20/280 [00:05<00:33,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   7%|▋         | 20/280 [00:06<00:33,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   8%|▊         | 21/280 [00:06<00:49,  5.26it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   8%|▊         | 21/280 [00:06<00:49,  5.26it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   8%|▊         | 22/280 [00:06<00:43,  5.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   8%|▊         | 22/280 [00:06<00:43,  5.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   8%|▊         | 23/280 [00:06<00:39,  6.56it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   8%|▊         | 23/280 [00:06<00:39,  6.56it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   9%|▊         | 24/280 [00:06<00:35,  7.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   9%|▊         | 24/280 [00:06<00:35,  7.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   9%|▉         | 25/280 [00:06<00:33,  7.54it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   9%|▉         | 25/280 [00:06<00:33,  7.54it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   9%|▉         | 26/280 [00:06<00:34,  7.37it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:   9%|▉         | 26/280 [00:06<00:34,  7.37it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  10%|▉         | 27/280 [00:06<00:32,  7.74it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  10%|▉         | 27/280 [00:06<00:32,  7.74it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  10%|█         | 28/280 [00:06<00:31,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  10%|█         | 28/280 [00:06<00:31,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  10%|█         | 29/280 [00:06<00:32,  7.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  10%|█         | 29/280 [00:07<00:32,  7.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  11%|█         | 30/280 [00:07<00:31,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  11%|█         | 30/280 [00:07<00:31,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  11%|█         | 31/280 [00:07<00:48,  5.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  11%|█         | 31/280 [00:07<00:48,  5.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  11%|█▏        | 32/280 [00:07<00:42,  5.86it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  11%|█▏        | 32/280 [00:07<00:42,  5.86it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  12%|█▏        | 33/280 [00:07<00:38,  6.48it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  12%|█▏        | 33/280 [00:07<00:38,  6.48it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  12%|█▏        | 34/280 [00:07<00:35,  6.98it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  12%|█▏        | 34/280 [00:07<00:35,  6.98it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  12%|█▎        | 35/280 [00:07<00:33,  7.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  12%|█▎        | 35/280 [00:08<00:33,  7.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  13%|█▎        | 36/280 [00:08<00:31,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  13%|█▎        | 36/280 [00:08<00:31,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  13%|█▎        | 37/280 [00:08<00:30,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  13%|█▎        | 37/280 [00:08<00:30,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  14%|█▎        | 38/280 [00:08<00:30,  8.00it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  14%|█▎        | 38/280 [00:08<00:30,  8.00it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  14%|█▍        | 39/280 [00:08<00:29,  8.07it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  14%|█▍        | 39/280 [00:08<00:29,  8.07it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  14%|█▍        | 40/280 [00:08<00:29,  8.14it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  14%|█▍        | 40/280 [00:08<00:29,  8.14it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  15%|█▍        | 41/280 [00:08<00:48,  4.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  15%|█▍        | 41/280 [00:09<00:48,  4.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  15%|█▌        | 42/280 [00:09<00:42,  5.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  15%|█▌        | 42/280 [00:09<00:42,  5.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  15%|█▌        | 43/280 [00:09<00:38,  6.23it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  15%|█▌        | 43/280 [00:09<00:38,  6.23it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  16%|█▌        | 44/280 [00:09<00:34,  6.75it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  16%|█▌        | 44/280 [00:09<00:34,  6.75it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  16%|█▌        | 45/280 [00:09<00:32,  7.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  16%|█▌        | 45/280 [00:09<00:32,  7.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  16%|█▋        | 46/280 [00:09<00:31,  7.47it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  16%|█▋        | 46/280 [00:09<00:31,  7.47it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  17%|█▋        | 47/280 [00:09<00:30,  7.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  17%|█▋        | 47/280 [00:09<00:30,  7.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  17%|█▋        | 48/280 [00:09<00:29,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  17%|█▋        | 48/280 [00:09<00:29,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  18%|█▊        | 49/280 [00:09<00:28,  7.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  18%|█▊        | 49/280 [00:10<00:28,  7.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  18%|█▊        | 50/280 [00:10<00:31,  7.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  18%|█▊        | 50/280 [00:10<00:31,  7.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  18%|█▊        | 51/280 [00:10<00:47,  4.78it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  18%|█▊        | 51/280 [00:10<00:47,  4.78it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  19%|█▊        | 52/280 [00:10<00:43,  5.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  19%|█▊        | 52/280 [00:10<00:43,  5.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  19%|█▉        | 53/280 [00:10<00:38,  5.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  19%|█▉        | 53/280 [00:10<00:38,  5.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  19%|█▉        | 54/280 [00:10<00:34,  6.48it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  19%|█▉        | 54/280 [00:10<00:34,  6.48it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  20%|█▉        | 55/280 [00:10<00:32,  6.89it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  20%|█▉        | 55/280 [00:11<00:32,  6.89it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  20%|██        | 56/280 [00:11<00:30,  7.31it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  20%|██        | 56/280 [00:11<00:30,  7.31it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  20%|██        | 57/280 [00:11<00:31,  7.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  20%|██        | 57/280 [00:11<00:31,  7.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  21%|██        | 58/280 [00:11<00:30,  7.40it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  21%|██        | 58/280 [00:11<00:30,  7.40it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  21%|██        | 59/280 [00:11<00:28,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  21%|██        | 59/280 [00:11<00:28,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  21%|██▏       | 60/280 [00:11<00:28,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  21%|██▏       | 60/280 [00:11<00:28,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  22%|██▏       | 61/280 [00:11<00:46,  4.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  22%|██▏       | 61/280 [00:12<00:46,  4.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  22%|██▏       | 62/280 [00:12<00:40,  5.44it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  22%|██▏       | 62/280 [00:12<00:40,  5.44it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  22%|██▎       | 63/280 [00:12<00:35,  6.09it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  22%|██▎       | 63/280 [00:12<00:35,  6.09it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  23%|██▎       | 64/280 [00:12<00:32,  6.62it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  23%|██▎       | 64/280 [00:12<00:32,  6.62it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  23%|██▎       | 65/280 [00:12<00:30,  7.06it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  23%|██▎       | 65/280 [00:12<00:30,  7.06it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  24%|██▎       | 66/280 [00:12<00:28,  7.41it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  24%|██▎       | 66/280 [00:12<00:28,  7.41it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  24%|██▍       | 67/280 [00:12<00:28,  7.59it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  24%|██▍       | 67/280 [00:12<00:28,  7.59it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  24%|██▍       | 68/280 [00:12<00:27,  7.77it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  24%|██▍       | 68/280 [00:12<00:27,  7.77it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  25%|██▍       | 69/280 [00:12<00:26,  7.86it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  25%|██▍       | 69/280 [00:13<00:26,  7.86it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  25%|██▌       | 70/280 [00:13<00:26,  7.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  25%|██▌       | 70/280 [00:13<00:26,  7.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  25%|██▌       | 71/280 [00:13<00:40,  5.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  25%|██▌       | 71/280 [00:13<00:40,  5.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  26%|██▌       | 72/280 [00:13<00:35,  5.80it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  26%|██▌       | 72/280 [00:13<00:35,  5.80it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  26%|██▌       | 73/280 [00:13<00:32,  6.39it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  26%|██▌       | 73/280 [00:13<00:32,  6.39it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  26%|██▋       | 74/280 [00:13<00:29,  6.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  26%|██▋       | 74/280 [00:13<00:29,  6.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  27%|██▋       | 75/280 [00:13<00:28,  7.22it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  27%|██▋       | 75/280 [00:14<00:28,  7.22it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  27%|██▋       | 76/280 [00:14<00:27,  7.51it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  27%|██▋       | 76/280 [00:14<00:27,  7.51it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  28%|██▊       | 77/280 [00:14<00:26,  7.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  28%|██▊       | 77/280 [00:14<00:26,  7.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  28%|██▊       | 78/280 [00:14<00:25,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  28%|██▊       | 78/280 [00:14<00:25,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  28%|██▊       | 79/280 [00:14<00:24,  8.08it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  28%|██▊       | 79/280 [00:14<00:24,  8.08it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  29%|██▊       | 80/280 [00:14<00:24,  8.22it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  29%|██▊       | 80/280 [00:14<00:24,  8.22it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  29%|██▉       | 81/280 [00:14<00:37,  5.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  29%|██▉       | 81/280 [00:14<00:37,  5.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  29%|██▉       | 82/280 [00:14<00:33,  5.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  29%|██▉       | 82/280 [00:15<00:33,  5.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  30%|██▉       | 83/280 [00:15<00:30,  6.49it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  30%|██▉       | 83/280 [00:15<00:30,  6.49it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  30%|███       | 84/280 [00:15<00:28,  6.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  30%|███       | 84/280 [00:15<00:28,  6.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  30%|███       | 85/280 [00:15<00:26,  7.29it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  30%|███       | 85/280 [00:15<00:26,  7.29it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  31%|███       | 86/280 [00:15<00:25,  7.52it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  31%|███       | 86/280 [00:15<00:25,  7.52it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  31%|███       | 87/280 [00:15<00:24,  7.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  31%|███       | 87/280 [00:15<00:24,  7.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  31%|███▏      | 88/280 [00:15<00:24,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  31%|███▏      | 88/280 [00:15<00:24,  7.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  32%|███▏      | 89/280 [00:15<00:24,  7.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  32%|███▏      | 89/280 [00:15<00:24,  7.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  32%|███▏      | 90/280 [00:15<00:23,  7.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  32%|███▏      | 90/280 [00:16<00:23,  7.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  32%|███▎      | 91/280 [00:16<00:45,  4.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  32%|███▎      | 91/280 [00:16<00:45,  4.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  33%|███▎      | 92/280 [00:16<00:38,  4.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  33%|███▎      | 92/280 [00:16<00:38,  4.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  33%|███▎      | 93/280 [00:16<00:33,  5.50it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  33%|███▎      | 93/280 [00:16<00:33,  5.50it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  34%|███▎      | 94/280 [00:16<00:30,  6.10it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  34%|███▎      | 94/280 [00:16<00:30,  6.10it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  34%|███▍      | 95/280 [00:16<00:27,  6.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  34%|███▍      | 95/280 [00:17<00:27,  6.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  34%|███▍      | 96/280 [00:17<00:26,  7.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  34%|███▍      | 96/280 [00:17<00:26,  7.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  35%|███▍      | 97/280 [00:17<00:24,  7.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  35%|███▍      | 97/280 [00:17<00:24,  7.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  35%|███▌      | 98/280 [00:17<00:23,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  35%|███▌      | 98/280 [00:17<00:23,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  35%|███▌      | 99/280 [00:17<00:23,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  35%|███▌      | 99/280 [00:17<00:23,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  36%|███▌      | 100/280 [00:17<00:22,  7.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  36%|███▌      | 100/280 [00:17<00:22,  7.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  36%|███▌      | 101/280 [00:17<00:34,  5.14it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  36%|███▌      | 101/280 [00:18<00:34,  5.14it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  36%|███▋      | 102/280 [00:18<00:30,  5.81it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  36%|███▋      | 102/280 [00:18<00:30,  5.81it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  37%|███▋      | 103/280 [00:18<00:27,  6.40it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  37%|███▋      | 103/280 [00:18<00:27,  6.40it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  37%|███▋      | 104/280 [00:18<00:25,  6.90it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  37%|███▋      | 104/280 [00:18<00:25,  6.90it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  38%|███▊      | 105/280 [00:18<00:23,  7.32it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  38%|███▊      | 105/280 [00:18<00:23,  7.32it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  38%|███▊      | 106/280 [00:18<00:22,  7.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  38%|███▊      | 106/280 [00:18<00:22,  7.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  38%|███▊      | 107/280 [00:18<00:22,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  38%|███▊      | 107/280 [00:18<00:22,  7.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  39%|███▊      | 108/280 [00:18<00:21,  8.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  39%|███▊      | 108/280 [00:18<00:21,  8.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  39%|███▉      | 109/280 [00:18<00:21,  8.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  39%|███▉      | 109/280 [00:18<00:21,  8.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  39%|███▉      | 110/280 [00:18<00:20,  8.25it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  39%|███▉      | 110/280 [00:19<00:20,  8.25it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  40%|███▉      | 111/280 [00:19<00:31,  5.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  40%|███▉      | 111/280 [00:19<00:31,  5.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  40%|████      | 112/280 [00:19<00:28,  5.98it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  40%|████      | 112/280 [00:19<00:28,  5.98it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  40%|████      | 113/280 [00:19<00:25,  6.58it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  40%|████      | 113/280 [00:19<00:25,  6.58it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  41%|████      | 114/280 [00:19<00:23,  7.05it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  41%|████      | 114/280 [00:19<00:23,  7.05it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  41%|████      | 115/280 [00:19<00:22,  7.44it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  41%|████      | 115/280 [00:19<00:22,  7.44it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  41%|████▏     | 116/280 [00:19<00:21,  7.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  41%|████▏     | 116/280 [00:20<00:21,  7.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  42%|████▏     | 117/280 [00:20<00:20,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  42%|████▏     | 117/280 [00:20<00:20,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  42%|████▏     | 118/280 [00:20<00:20,  7.98it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  42%|████▏     | 118/280 [00:20<00:20,  7.98it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  42%|████▎     | 119/280 [00:20<00:19,  8.09it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  42%|████▎     | 119/280 [00:20<00:19,  8.09it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  43%|████▎     | 120/280 [00:20<00:19,  8.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  43%|████▎     | 120/280 [00:20<00:19,  8.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  43%|████▎     | 121/280 [00:20<00:35,  4.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  43%|████▎     | 121/280 [00:20<00:35,  4.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  44%|████▎     | 122/280 [00:20<00:30,  5.27it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  44%|████▎     | 122/280 [00:21<00:30,  5.27it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  44%|████▍     | 123/280 [00:21<00:26,  5.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  44%|████▍     | 123/280 [00:21<00:26,  5.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  44%|████▍     | 124/280 [00:21<00:23,  6.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  44%|████▍     | 124/280 [00:21<00:23,  6.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  45%|████▍     | 125/280 [00:21<00:22,  7.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  45%|████▍     | 125/280 [00:21<00:22,  7.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  45%|████▌     | 126/280 [00:21<00:20,  7.36it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  45%|████▌     | 126/280 [00:21<00:20,  7.36it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  45%|████▌     | 127/280 [00:21<00:19,  7.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  45%|████▌     | 127/280 [00:21<00:19,  7.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  46%|████▌     | 128/280 [00:21<00:19,  7.80it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  46%|████▌     | 128/280 [00:21<00:19,  7.80it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  46%|████▌     | 129/280 [00:21<00:18,  8.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  46%|████▌     | 129/280 [00:21<00:18,  8.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  46%|████▋     | 130/280 [00:21<00:18,  8.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  46%|████▋     | 130/280 [00:22<00:18,  8.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  47%|████▋     | 131/280 [00:22<00:30,  4.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  47%|████▋     | 131/280 [00:22<00:30,  4.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  47%|████▋     | 132/280 [00:22<00:26,  5.62it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  47%|████▋     | 132/280 [00:22<00:26,  5.62it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  48%|████▊     | 133/280 [00:22<00:23,  6.26it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  48%|████▊     | 133/280 [00:22<00:23,  6.26it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  48%|████▊     | 134/280 [00:22<00:21,  6.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  48%|████▊     | 134/280 [00:22<00:21,  6.84it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  48%|████▊     | 135/280 [00:22<00:19,  7.27it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  48%|████▊     | 135/280 [00:22<00:19,  7.27it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  49%|████▊     | 136/280 [00:22<00:18,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  49%|████▊     | 136/280 [00:22<00:18,  7.63it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  49%|████▉     | 137/280 [00:22<00:18,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  49%|████▉     | 137/280 [00:23<00:18,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  49%|████▉     | 138/280 [00:23<00:17,  7.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  49%|████▉     | 138/280 [00:23<00:17,  7.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  50%|████▉     | 139/280 [00:23<00:17,  8.10it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  50%|████▉     | 139/280 [00:23<00:17,  8.10it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  50%|█████     | 140/280 [00:23<00:17,  8.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  50%|█████     | 140/280 [00:23<00:17,  8.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  50%|█████     | 141/280 [00:23<00:32,  4.23it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  50%|█████     | 141/280 [00:23<00:32,  4.23it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  51%|█████     | 142/280 [00:23<00:28,  4.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  51%|█████     | 142/280 [00:24<00:28,  4.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  51%|█████     | 143/280 [00:24<00:24,  5.57it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  51%|█████     | 143/280 [00:24<00:24,  5.57it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  51%|█████▏    | 144/280 [00:24<00:22,  6.10it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  51%|█████▏    | 144/280 [00:24<00:22,  6.10it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  52%|█████▏    | 145/280 [00:24<00:20,  6.56it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  52%|█████▏    | 145/280 [00:24<00:20,  6.56it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  52%|█████▏    | 146/280 [00:24<00:19,  6.82it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  52%|█████▏    | 146/280 [00:24<00:19,  6.82it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  52%|█████▎    | 147/280 [00:24<00:18,  7.18it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  52%|█████▎    | 147/280 [00:24<00:18,  7.18it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  53%|█████▎    | 148/280 [00:24<00:17,  7.45it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  53%|█████▎    | 148/280 [00:24<00:17,  7.45it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  53%|█████▎    | 149/280 [00:24<00:16,  7.74it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  53%|█████▎    | 149/280 [00:24<00:16,  7.74it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  54%|█████▎    | 150/280 [00:24<00:16,  7.89it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  54%|█████▎    | 150/280 [00:25<00:16,  7.89it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  54%|█████▍    | 151/280 [00:25<00:28,  4.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  54%|█████▍    | 151/280 [00:25<00:28,  4.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  54%|█████▍    | 152/280 [00:25<00:24,  5.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  54%|█████▍    | 152/280 [00:25<00:24,  5.33it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  55%|█████▍    | 153/280 [00:25<00:21,  5.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  55%|█████▍    | 153/280 [00:25<00:21,  5.95it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  55%|█████▌    | 154/280 [00:25<00:19,  6.45it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  55%|█████▌    | 154/280 [00:25<00:19,  6.45it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  55%|█████▌    | 155/280 [00:25<00:17,  6.96it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  55%|█████▌    | 155/280 [00:25<00:17,  6.96it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  56%|█████▌    | 156/280 [00:25<00:16,  7.31it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  56%|█████▌    | 156/280 [00:26<00:16,  7.31it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  56%|█████▌    | 157/280 [00:26<00:16,  7.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  56%|█████▌    | 157/280 [00:26<00:16,  7.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  56%|█████▋    | 158/280 [00:26<00:15,  7.90it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  56%|█████▋    | 158/280 [00:26<00:15,  7.90it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  57%|█████▋    | 159/280 [00:26<00:14,  8.08it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  57%|█████▋    | 159/280 [00:26<00:14,  8.08it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  57%|█████▋    | 160/280 [00:26<00:14,  8.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  57%|█████▋    | 160/280 [00:26<00:14,  8.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  57%|█████▊    | 161/280 [00:26<00:26,  4.54it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  57%|█████▊    | 161/280 [00:27<00:26,  4.54it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  58%|█████▊    | 162/280 [00:27<00:22,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  58%|█████▊    | 162/280 [00:25<00:22,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  58%|█████▊    | 163/280 [00:25<00:22,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  59%|█████▊    | 164/280 [00:25<00:21,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  59%|█████▉    | 165/280 [00:25<00:21,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  59%|█████▉    | 166/280 [00:25<00:21,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  60%|█████▉    | 167/280 [00:25<00:21,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  60%|██████    | 168/280 [00:26<00:21,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  60%|██████    | 169/280 [00:26<00:21,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  61%|██████    | 170/280 [00:26<00:20,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  61%|██████    | 171/280 [00:26<00:20,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  61%|██████▏   | 172/280 [00:26<00:20,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  62%|██████▏   | 173/280 [00:26<00:20,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  62%|██████▏   | 174/280 [00:27<00:20,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  62%|██████▎   | 175/280 [00:27<00:19,  5.28it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  63%|██████▎   | 176/280 [00:27<00:03, 28.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  63%|██████▎   | 176/280 [00:27<00:03, 28.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  63%|██████▎   | 177/280 [00:27<00:03, 28.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  64%|██████▎   | 178/280 [00:27<00:03, 28.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  64%|██████▍   | 179/280 [00:27<00:03, 28.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  64%|██████▍   | 180/280 [00:27<00:05, 18.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  64%|██████▍   | 180/280 [00:28<00:05, 18.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  65%|██████▍   | 181/280 [00:28<00:05, 18.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  65%|██████▌   | 182/280 [00:28<00:05, 18.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  65%|██████▌   | 183/280 [00:28<00:05, 18.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  66%|██████▌   | 184/280 [00:28<00:09, 10.58it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  66%|██████▌   | 184/280 [00:28<00:09, 10.58it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  66%|██████▌   | 185/280 [00:28<00:08, 10.58it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  66%|██████▋   | 186/280 [00:28<00:08, 10.58it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  67%|██████▋   | 187/280 [00:28<00:09, 10.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  67%|██████▋   | 187/280 [00:28<00:09, 10.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  67%|██████▋   | 188/280 [00:28<00:09, 10.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  68%|██████▊   | 189/280 [00:28<00:09,  9.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  68%|██████▊   | 189/280 [00:29<00:09,  9.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  68%|██████▊   | 190/280 [00:29<00:09,  9.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  68%|██████▊   | 191/280 [00:29<00:12,  7.15it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  68%|██████▊   | 191/280 [00:29<00:12,  7.15it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  69%|██████▊   | 192/280 [00:29<00:12,  7.15it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  69%|██████▉   | 193/280 [00:29<00:11,  7.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  69%|██████▉   | 193/280 [00:29<00:11,  7.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  69%|██████▉   | 194/280 [00:30<00:11,  7.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  70%|██████▉   | 195/280 [00:30<00:11,  7.69it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  70%|██████▉   | 195/280 [00:30<00:11,  7.69it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  70%|███████   | 196/280 [00:30<00:10,  7.69it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  70%|███████   | 197/280 [00:30<00:10,  7.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  70%|███████   | 197/280 [00:30<00:10,  7.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  71%|███████   | 198/280 [00:30<00:10,  8.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  71%|███████   | 198/280 [00:30<00:10,  8.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  71%|███████   | 199/280 [00:30<00:09,  8.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  71%|███████   | 199/280 [00:30<00:09,  8.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  71%|███████▏  | 200/280 [00:30<00:09,  8.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  71%|███████▏  | 200/280 [00:30<00:09,  8.30it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  72%|███████▏  | 201/280 [00:30<00:14,  5.57it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  72%|███████▏  | 201/280 [00:31<00:14,  5.57it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  72%|███████▏  | 202/280 [00:31<00:12,  6.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  72%|███████▏  | 202/280 [00:31<00:12,  6.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  72%|███████▎  | 203/280 [00:31<00:11,  6.71it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  72%|███████▎  | 203/280 [00:31<00:11,  6.71it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  73%|███████▎  | 204/280 [00:31<00:10,  7.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  73%|███████▎  | 204/280 [00:31<00:10,  7.19it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  73%|███████▎  | 205/280 [00:31<00:09,  7.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  73%|███████▎  | 205/280 [00:31<00:09,  7.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  74%|███████▎  | 206/280 [00:31<00:09,  7.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  74%|███████▎  | 206/280 [00:31<00:09,  7.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  74%|███████▍  | 207/280 [00:31<00:08,  8.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  74%|███████▍  | 207/280 [00:31<00:08,  8.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  74%|███████▍  | 208/280 [00:31<00:08,  8.39it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  74%|███████▍  | 208/280 [00:31<00:08,  8.39it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  75%|███████▍  | 209/280 [00:31<00:08,  8.51it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  75%|███████▍  | 209/280 [00:31<00:08,  8.51it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  75%|███████▌  | 210/280 [00:31<00:08,  8.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  75%|███████▌  | 210/280 [00:32<00:08,  8.73it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  75%|███████▌  | 211/280 [00:32<00:15,  4.38it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  75%|███████▌  | 211/280 [00:32<00:15,  4.38it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  76%|███████▌  | 212/280 [00:32<00:13,  5.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  76%|███████▌  | 212/280 [00:32<00:13,  5.20it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  76%|███████▌  | 213/280 [00:32<00:11,  5.96it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  76%|███████▌  | 213/280 [00:32<00:11,  5.96it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  76%|███████▋  | 214/280 [00:32<00:09,  6.67it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  76%|███████▋  | 214/280 [00:32<00:09,  6.67it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  77%|███████▋  | 215/280 [00:32<00:08,  7.29it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  77%|███████▋  | 215/280 [00:33<00:08,  7.29it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  77%|███████▋  | 216/280 [00:33<00:08,  7.79it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  77%|███████▋  | 216/280 [00:33<00:08,  7.79it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  78%|███████▊  | 217/280 [00:33<00:07,  8.15it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  78%|███████▊  | 217/280 [00:33<00:07,  8.15it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  78%|███████▊  | 218/280 [00:33<00:07,  7.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  78%|███████▊  | 218/280 [00:33<00:07,  7.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  78%|███████▊  | 219/280 [00:33<00:07,  7.81it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  78%|███████▊  | 219/280 [00:33<00:07,  7.81it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  79%|███████▊  | 220/280 [00:33<00:07,  8.04it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  79%|███████▊  | 220/280 [00:33<00:07,  8.04it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  79%|███████▉  | 221/280 [00:33<00:11,  4.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  79%|███████▉  | 221/280 [00:34<00:11,  4.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  79%|███████▉  | 222/280 [00:34<00:10,  5.69it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  79%|███████▉  | 222/280 [00:34<00:10,  5.69it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  80%|███████▉  | 223/280 [00:34<00:08,  6.40it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  80%|███████▉  | 223/280 [00:34<00:08,  6.40it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  80%|████████  | 224/280 [00:34<00:07,  7.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  80%|████████  | 224/280 [00:34<00:07,  7.01it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  80%|████████  | 225/280 [00:34<00:07,  7.50it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  80%|████████  | 225/280 [00:34<00:07,  7.50it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  81%|████████  | 226/280 [00:34<00:06,  7.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  81%|████████  | 226/280 [00:34<00:06,  7.83it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  81%|████████  | 227/280 [00:34<00:06,  8.16it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  81%|████████  | 227/280 [00:34<00:06,  8.16it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  81%|████████▏ | 228/280 [00:34<00:06,  8.52it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  81%|████████▏ | 228/280 [00:34<00:06,  8.52it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  82%|████████▏ | 229/280 [00:34<00:05,  8.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  82%|████████▏ | 229/280 [00:34<00:05,  8.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  82%|████████▏ | 230/280 [00:34<00:05,  9.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  82%|████████▏ | 230/280 [00:35<00:05,  9.11it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  82%|████████▎ | 231/280 [00:35<00:10,  4.57it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  82%|████████▎ | 231/280 [00:35<00:10,  4.57it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  83%|████████▎ | 232/280 [00:35<00:08,  5.41it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  83%|████████▎ | 232/280 [00:35<00:08,  5.41it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  83%|████████▎ | 233/280 [00:35<00:07,  6.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  83%|████████▎ | 233/280 [00:35<00:07,  6.17it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  84%|████████▎ | 234/280 [00:35<00:06,  6.86it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  84%|████████▎ | 234/280 [00:35<00:06,  6.86it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  84%|████████▍ | 235/280 [00:35<00:05,  7.51it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  84%|████████▍ | 235/280 [00:35<00:05,  7.51it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  84%|████████▍ | 236/280 [00:35<00:05,  7.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  84%|████████▍ | 236/280 [00:36<00:05,  7.93it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  85%|████████▍ | 237/280 [00:36<00:05,  8.16it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  85%|████████▍ | 237/280 [00:36<00:05,  8.16it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  85%|████████▌ | 238/280 [00:36<00:05,  8.37it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  85%|████████▌ | 238/280 [00:36<00:05,  8.37it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  85%|████████▌ | 239/280 [00:36<00:04,  8.64it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  85%|████████▌ | 239/280 [00:36<00:04,  8.64it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  86%|████████▌ | 240/280 [00:36<00:04,  8.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  86%|████████▌ | 240/280 [00:36<00:04,  8.88it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  86%|████████▌ | 241/280 [00:36<00:08,  4.75it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  86%|████████▌ | 241/280 [00:36<00:08,  4.75it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  86%|████████▋ | 242/280 [00:36<00:06,  5.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  86%|████████▋ | 242/280 [00:36<00:06,  5.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  87%|████████▋ | 243/280 [00:36<00:05,  6.41it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  87%|████████▋ | 243/280 [00:37<00:05,  6.41it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  87%|████████▋ | 244/280 [00:37<00:05,  7.12it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  87%|████████▋ | 244/280 [00:37<00:05,  7.12it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  88%|████████▊ | 245/280 [00:37<00:04,  7.75it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  88%|████████▊ | 245/280 [00:37<00:04,  7.75it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  88%|████████▊ | 246/280 [00:37<00:04,  8.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  88%|████████▊ | 246/280 [00:37<00:04,  8.13it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  88%|████████▊ | 247/280 [00:37<00:03,  8.45it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  88%|████████▊ | 247/280 [00:37<00:03,  8.45it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  89%|████████▊ | 248/280 [00:37<00:03,  8.66it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  89%|████████▊ | 248/280 [00:37<00:03,  8.66it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  89%|████████▉ | 249/280 [00:37<00:03,  8.77it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  89%|████████▉ | 249/280 [00:37<00:03,  8.77it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  89%|████████▉ | 250/280 [00:37<00:03,  8.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  89%|████████▉ | 250/280 [00:38<00:03,  8.99it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  90%|████████▉ | 251/280 [00:38<00:05,  5.02it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  90%|████████▉ | 251/280 [00:38<00:05,  5.02it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  90%|█████████ | 252/280 [00:38<00:04,  5.87it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  90%|█████████ | 252/280 [00:38<00:04,  5.87it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  90%|█████████ | 253/280 [00:38<00:04,  6.65it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  90%|█████████ | 253/280 [00:38<00:04,  6.65it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  91%|█████████ | 254/280 [00:38<00:03,  7.31it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  91%|█████████ | 254/280 [00:38<00:03,  7.31it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  91%|█████████ | 255/280 [00:38<00:03,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  91%|█████████ | 255/280 [00:38<00:03,  7.85it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  91%|█████████▏| 256/280 [00:38<00:02,  8.27it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  91%|█████████▏| 256/280 [00:38<00:02,  8.27it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  92%|█████████▏| 257/280 [00:38<00:02,  8.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  92%|█████████▏| 257/280 [00:38<00:02,  8.61it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  92%|█████████▏| 258/280 [00:38<00:02,  8.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  92%|█████████▏| 258/280 [00:38<00:02,  8.91it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  92%|█████████▎| 259/280 [00:38<00:02,  9.09it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  92%|█████████▎| 259/280 [00:39<00:02,  9.09it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  93%|█████████▎| 260/280 [00:39<00:02,  9.22it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  93%|█████████▎| 260/280 [00:39<00:02,  9.22it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  93%|█████████▎| 261/280 [00:39<00:03,  4.77it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  93%|█████████▎| 261/280 [00:39<00:03,  4.77it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  94%|█████████▎| 262/280 [00:39<00:03,  5.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  94%|█████████▎| 262/280 [00:39<00:03,  5.60it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  94%|█████████▍| 263/280 [00:39<00:02,  6.42it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  94%|█████████▍| 263/280 [00:39<00:02,  6.42it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  94%|█████████▍| 264/280 [00:39<00:02,  7.08it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  94%|█████████▍| 264/280 [00:39<00:02,  7.08it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  95%|█████████▍| 265/280 [00:39<00:01,  7.66it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  95%|█████████▍| 265/280 [00:40<00:01,  7.66it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  95%|█████████▌| 266/280 [00:40<00:01,  8.12it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  95%|█████████▌| 266/280 [00:40<00:01,  8.12it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  95%|█████████▌| 267/280 [00:40<00:01,  8.49it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  95%|█████████▌| 267/280 [00:40<00:01,  8.49it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  96%|█████████▌| 268/280 [00:40<00:01,  8.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  96%|█████████▌| 268/280 [00:40<00:01,  8.68it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  96%|█████████▌| 269/280 [00:40<00:01,  8.82it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  96%|█████████▌| 269/280 [00:40<00:01,  8.82it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  96%|█████████▋| 270/280 [00:40<00:01,  9.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  96%|█████████▋| 270/280 [00:40<00:01,  9.03it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  97%|█████████▋| 271/280 [00:40<00:01,  4.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  97%|█████████▋| 271/280 [00:41<00:01,  4.53it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  97%|█████████▋| 272/280 [00:41<00:01,  5.36it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  97%|█████████▋| 272/280 [00:41<00:01,  5.36it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  98%|█████████▊| 273/280 [00:41<00:01,  6.21it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  98%|█████████▊| 273/280 [00:41<00:01,  6.21it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  98%|█████████▊| 274/280 [00:41<00:00,  6.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  98%|█████████▊| 274/280 [00:41<00:00,  6.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  98%|█████████▊| 275/280 [00:41<00:00,  6.94it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  99%|█████████▊| 276/280 [00:41<00:00,  8.06it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  99%|█████████▊| 276/280 [00:41<00:00,  8.06it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  99%|█████████▉| 277/280 [00:41<00:00,  8.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  99%|█████████▉| 277/280 [00:41<00:00,  8.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps:  99%|█████████▉| 278/280 [00:41<00:00,  8.43it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps: 100%|█████████▉| 279/280 [00:41<00:00,  9.04it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps: 100%|█████████▉| 279/280 [00:41<00:00,  9.04it/s, running_success_rate=0.0%][A
+Running rollout with at most 280 steps: 100%|██████████| 280/280 [00:41<00:00,  9.18it/s, running_success_rate=0.0%][AStepping through eval batches:   0%|          | 0/1 [01:46<?, ?it/s, running_success_rate=0.0%]Stepping through eval batches: 100%|██████████| 1/1 [01:46<00:00, 106.31s/it, running_success_rate=0.0%]Stepping through eval batches: 100%|██████████| 1/1 [01:46<00:00, 106.31s/it, running_success_rate=0.0%]
+
+                                                                                                                    [AINFO 2026-11-25 23:20:31 bot_eval.py:908 Overall Aggregated Metrics:
+INFO 2026-11-25 23:20:31 bot_eval.py:909 {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'eval_s': 107.09113550186157, 'eval_ep_s': 107.09113669395447, 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}
+INFO 2026-11-25 23:20:31 bot_eval.py:911 Success rate 0.0% (0/1 episodes, 95% Wilson interval 0.0% to 79.3%)
+INFO 2026-11-25 23:20:31 bot_eval.py:922 
+Aggregated Metrics for per_task:
+INFO 2026-11-25 23:20:31 bot_eval.py:923 [{'task_group': 'libero_spatial', 'task_id': 0, 'metrics': {'sum_rewards': [0.0], 'max_rewards': [0.0], 'successes': [False], 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}, 'n_episodes': 1, 'n_success': 0, 'pc_success': 0.0, 'pc_success_ci95': [0.0, 79.34506856227625]}]
+INFO 2026-11-25 23:20:31 bot_eval.py:922 
+Aggregated Metrics for per_group:
+INFO 2026-11-25 23:20:31 bot_eval.py:923 {'libero_spatial': {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}}
+INFO 2026-11-25 23:20:31 bot_eval.py:922 
+Aggregated Metrics for overall:
+INFO 2026-11-25 23:20:31 bot_eval.py:923 {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'eval_s': 107.09113550186157, 'eval_ep_s': 107.09113669395447, 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_smoke_20261125T191436Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}
+INFO 2026-11-25 23:20:31 bot_eval.py:941 End of eval

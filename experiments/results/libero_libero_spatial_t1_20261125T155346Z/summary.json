@@ -1,0 +1,8 @@
+{
+  "episodes": 10,
+  "successes": 10,
+  "success_rate": 1.0,
+  "server_ready_s": 60.37664866447449,
+  "client_wall_s": 203.23705625534058,
+  "client_returncode": 0
+}

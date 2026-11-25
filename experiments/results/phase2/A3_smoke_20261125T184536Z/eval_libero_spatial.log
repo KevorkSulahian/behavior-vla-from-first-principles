@@ -1,0 +1,142 @@
+WARNING 2026-11-25 22:49:06 figs/eval.py:73 No job name provided, using 'libero_smolvla' as job name.
+INFO 2026-11-25 22:49:06 bot_eval.py:813 {'env': {'camera_name': 'agentview_image,robot0_eye_in_hand_image',
+         'camera_name_mapping': None,
+         'control_mode': 'relative',
+         'disable_env_checker': True,
+         'episode_length': None,
+         'features': {},
+         'features_map': {},
+         'fps': 20,
+         'hard_reset': True,
+         'init_states': True,
+         'is_libero_plus': False,
+         'max_parallel_tasks': 1,
+         'obs_type': 'pixels_agent_pos',
+         'observation_height': 360,
+         'observation_width': 360,
+         'render_mode': 'rgb_array',
+         'server': None,
+         'task': 'libero_spatial',
+         'task_ids': [0]},
+ 'eval': {'batch_size': 1,
+          'max_episode_steps': None,
+          'n_episodes': 1,
+          'recording': False,
+          'recording_private': False,
+          'recording_repo_id': None,
+          'use_async_envs': True},
+ 'job_name': 'libero_smolvla',
+ 'output_dir': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_smoke_20261125T184536Z/eval_libero_spatial'),
+ 'policy': {'adapt_to_pi_aloha': False,
+            'add_image_special_tokens': False,
+            'attention_mode': 'cross_attn',
+            'chunk_size': 50,
+            'compile_mode': 'max-autotune',
+            'compile_model': False,
+            'device': 'cuda',
+            'dtype': None,
+            'empty_cameras': 0,
+            'expert_width_multiplier': 0.75,
+            'freeze_vision_encoder': True,
+            'input_features': {'observation.images.camera1': {'shape': (3,
+                                                                        256,
+                                                                        256),
+                                                              'type': <FeatureType.VISUAL: 'VISUAL'>},
+                               'observation.images.camera2': {'shape': (3,
+                                                                        256,
+                                                                        256),
+                                                              'type': <FeatureType.VISUAL: 'VISUAL'>},
+                               'observation.state': {'shape': (8,),
+                                                     'type': <FeatureType.STATE: 'STATE'>}},
+            'license': None,
+            'load_vlm_weights': False,
+            'max_action_dim': 32,
+            'max_period': 4.0,
+            'max_state_dim': 32,
+            'min_period': 0.004,
+            'n_action_steps': 10,
+            'n_obs_steps': 1,
+            'normalization_mapping': {'ACTION': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'STATE': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'VISUAL': <NormalizationMode.IDENTITY: 'IDENTITY'>},
+            'num_expert_layers': -1,
+            'num_steps': 10,
+            'num_vlm_layers': 16,
+            'optimizer_betas': (0.9, 0.95),
+            'optimizer_eps': 1e-08,
+            'optimizer_fused': None,
+            'optimizer_grad_clip_norm': 10.0,
+            'optimizer_lr': 0.0001,
+            'optimizer_weight_decay': 1e-10,
+            'output_features': {'action': {'shape': (7,),
+                                           'type': <FeatureType.ACTION: 'ACTION'>}},
+            'pad_language_to': 'longest',
+            'prefix_length': -1,
+            'pretrained_path': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_smoke_20261125T184536Z/train/checkpoints/last/pretrained_model'),
+            'pretrained_revision': None,
+            'private': None,
+            'push_to_hub': False,
+            'repo_id': None,
+            'resize_imgs_with_padding': (512, 512),
+            'rtc_config': None,
+            'scheduler_decay_lr': 2.5e-06,
+            'scheduler_decay_steps': 30000,
+            'scheduler_warmup_steps': 1000,
+            'self_attn_every_n_layers': 2,
+            'tags': None,
+            'tokenizer_max_length': 48,
+            'train_expert_only': True,
+            'train_state_proj': True,
+            'use_amp': False,
+            'use_cache': True,
+            'use_delta_joint_actions_aloha': False,
+            'use_peft': False,
+            'vlm_model_name': 'HuggingFaceTB/SmolVLM2-500M-Video-Instruct'},
+ 'rename_map': {'observation.images.image': 'observation.images.camera1',
+                'observation.images.image2': 'observation.images.camera2'},
+ 'seed': 1000,
+ 'tf32': True,
+ 'trust_remote_code': False}
+INFO 2026-11-25 22:49:06 bot_eval.py:835 Output dir: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_smoke_20261125T184536Z/eval_libero_spatial
+INFO 2026-11-25 22:49:06 bot_eval.py:837 Making environment (batch_size=1, async=True).
+Do you want to specify a custom path for the dataset folder? (Y/N): Traceback (most recent call last):
+  File "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py", line 34, in <module>
+    main()
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 1243, in main
+    eval_main()
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 468, in wrapper_inner
+    response = fn(cfg, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 838, in eval_main
+    envs = make_env(
+           ^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/factory.py", line 103, in make_env
+    return cfg.create_envs(n_envs=n_envs, use_async_envs=use_async_envs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 118, in create_envs
+    descriptor, make = self._environment_factory(n_envs, use_async_envs)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 188, in _environment_factory
+    sim = self.sim_config()
+          ^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 110, in sim_config
+    return SimConfig.resolve(self.sim_settings())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/sim/config.py", line 77, in resolve
+    integration = importlib.import_module(f"lerobot.sim.integrations.{settings['type']}")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/sim/integrations/libero.py", line 30, in <module>
+    from libero.libero import benchmark, get_libero_path
+  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/libero/libero/__init__.py", line 104, in <module>
+    answer = input(
+             ^^^^^^
+EOFError: EOF when reading a line

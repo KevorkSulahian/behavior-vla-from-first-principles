@@ -1,0 +1,52 @@
+{
+  "run": "C4",
+  "title": "train everything",
+  "part": "C",
+  "teaches": "Full fine-tune: most capacity, most risk of forgetting/overfitting.",
+  "steps": 20,
+  "trials_per_task": 1,
+  "suites": [
+    "libero_spatial"
+  ],
+  "smoke": true,
+  "eval_n_action_steps": 10,
+  "commands": {
+    "train": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/train_variant.py",
+      "--",
+      "--dataset.repo_id=HuggingFaceVLA/libero",
+      "--policy.type=smolvla",
+      "--policy.pretrained_path=lerobot/smolvla_base",
+      "--batch_size=16",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.freeze_vision_encoder=false",
+      "--policy.train_expert_only=false",
+      "--steps=20",
+      "--save_freq=20",
+      "--log_freq=50",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C4_smoke_20261125T192050Z/train",
+      "--policy.push_to_hub=false",
+      "--job_name=C4"
+    ],
+    "eval_libero_spatial": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "--",
+      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C4_smoke_20261125T192050Z/train/checkpoints/last/pretrained_model",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.n_action_steps=10",
+      "--env.type=libero",
+      "--env.task=libero_spatial",
+      "--eval.n_episodes=1",
+      "--eval.batch_size=1",
+      "--env.task_ids=[0]",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C4_smoke_20261125T192050Z/eval_libero_spatial"
+    ]
+  },
+  "label": "VLA_ANATOMY",
+  "returncodes": {
+    "train": 0,
+    "eval_libero_spatial": 0
+  }
+}

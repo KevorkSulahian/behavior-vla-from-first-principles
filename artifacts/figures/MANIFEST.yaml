@@ -171,6 +171,39 @@ figures:
   provenance: experiments/results/rollout_*/vram_samples.json (nvidia-smi every 5 s)
   data_label: REAL
   script: scripts/figs_extra.py::fig_vram
+- file: artifacts/figures/libero_results.svg
+  caption: 'Warm-up on an easy benchmark: openpi''s pi05_libero checkpoint, evaluated locally (10 trials per task).
+    This is the base pi0.5 family, NOT the winning BEHAVIOR model. Ticks are the published success rates.'
+  alt: 'Horizontal interval chart: for each LIBERO suite a dot for our success rate, a bar for its 95% interval
+    and a tick for the published rate, all between 0.9 and 1.0.'
+  provenance: 'experiments/results/libero_*/summary.json (historical/commands/run_libero.py); published: openpi
+    examples/libero/README.md'
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_libero_results
+- file: artifacts/figures/libero_filmstrips.png
+  caption: One successful LIBERO episode per suite (third-person camera, 10 fps), with the instruction the model
+    received.
+  alt: 'Four rows of six small frames: a robot arm picking and placing objects on a table, one row per suite.'
+  provenance: experiments/results/libero_*/videos
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_libero_filmstrips
+- file: artifacts/figures/libero_chunk_correlation.svg
+  caption: "The correlation structure behind PiBehavior's correlated noise, measured on LIBERO: 20,000 normalised\
+    \ 50-step action chunks. Like BEHAVIOR's, each action dimension is strongly correlated with its own past (adjacent-step\
+    \ correlation 0.97\u20130.99)."
+  alt: 'Left: heatmap with bright bands every 7 entries parallel to the diagonal. Right: seven decay curves starting
+    at 1 and falling slowly over 50 lags; the gripper (dashed) stays highest.'
+  provenance: experiments/lerobot/prepare_assets.py on HuggingFaceVLA/libero (normalised with dataset mean/std)
+  data_label: REAL
+  script: scripts/figs_extra.py::fig_libero_chunk_correlation
+- file: artifacts/figures/vla_anatomy_runs.svg
+  caption: What each anatomy run trains. Block sizes were measured on lerobot/smolvla_base. C6 first adapts the
+    VLM without any action head (auxiliary targets), then freezes it and trains only the action expert.
+  alt: Grid of seven runs by four blocks; blue cells are trained, white cells frozen, orange cells random-initialised
+    and trained, grey not used.
+  provenance: SmolVLA smolvlm_with_expert.set_requires_grad; experiments/lerobot/train_variant.py; run.py registry
+  data_label: SCHEMATIC
+  script: scripts/figs_extra.py::fig_vla_anatomy_runs
 - file: artifacts/figures/exp_shortcut.svg
   caption: 'Shortcut MSE across rho and t: independent vs correlated noise (exp17a).'
   alt: Three panels of MSE versus flow time; independent-noise curves sit far below correlated-noise curves at small

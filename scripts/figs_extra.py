@@ -61,6 +61,9 @@ def episode_videos():
     """(label, run_dir, video) for every official REAL rollout + the zero-action control."""
     out = []
     for run in sorted(RESULTS.glob("rollout_*official*")):
+        sm = run / "summary.json"
+        if sm.exists() and json.loads(sm.read_text()).get("incomplete"):
+            continue  # crashed runs (e.g. render-reset GPU loss) are not episodes
         for v in sorted((run / "eval" / "videos").glob("*.mp4")):
             n = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
                                 "stream=nb_read_packets", "-of", "csv=p=0", str(v)], capture_output=True, text=True).stdout
@@ -380,10 +383,14 @@ def fig_render_dropout(save, stamp):
             print(f"skip unreadable control video {c}")
     fig, axes = plt.subplots(len(rows) + 1, 1, figsize=(11, 1.5 * len(rows) + 2.6),
                              gridspec_kw={"height_ratios": [1.6] + [1] * len(rows), "hspace": 0.7})
-    lab0, _, v0 = eps[-1]
-    d0 = sky_fraction(rows[len(eps) - 1][1]) >= 0.4
-    # first 12-frame window that starts clean and contains both a dropout run and a recovery
-    st = next(i for i in range(200, len(d0) - 12) if not d0[i] and d0[i + 3:i + 9].all() and not d0[i + 11])
+    # first episode with a 12-frame window that starts clean and contains a dropout run and a recovery
+    for (lab0, _, v0), (_, fr0) in zip(eps, rows):
+        d0 = sky_fraction(fr0) >= 0.4
+        st = next((i for i in range(200, len(d0) - 12) if not d0[i] and d0[i + 3:i + 9].all() and not d0[i + 11]), None)
+        if st is not None:
+            break
+    else:
+        return
     strip = video_frames(v0, idx=list(range(st, st + 12)), crop=HEAD_CROP, size=112)
     axes[0].imshow(np.concatenate(list(strip), axis=1)); axes[0].set_xticks([]); axes[0].set_yticks([])
     axes[0].set_title(f"{lab0}: 12 consecutive head-camera frames (steps {st}–{st + 11}, 0.4 s). The view barely "
@@ -493,6 +500,144 @@ def fig_vram(save, stamp):
          "experiments/results/rollout_*/vram_samples.json (nvidia-smi every 5 s)", "REAL", "fig_vram")
 
 
+# ------------------------------------------------------------------ LIBERO warm-up (base pi0.5, NOT PiBehavior)
+LIBERO_SUITES = ["libero_spatial", "libero_object", "libero_goal", "libero_10"]
+LIBERO_PUBLISHED = {"libero_spatial": 0.988, "libero_object": 0.982, "libero_goal": 0.980, "libero_10": 0.924}
+
+
+def libero_runs(min_trials=10):
+    """Latest complete run per suite with >= min_trials per task."""
+    out = {}
+    for r in sorted(RESULTS.glob("libero_*")):
+        cfg = json.loads((r / "config.json").read_text())
+        if cfg.get("trials_per_task", 0) < min_trials or not (r / "summary.json").exists():
+            continue
+        out[cfg["suite"]] = r
+    return out
+
+
+def fig_libero_results(save, stamp):
+    from behavior_course.metrics.scores import wilson_ci
+    runs = libero_runs()
+    if not runs:
+        return
+    suites = [s for s in LIBERO_SUITES if s in runs]
+    fig, ax = plt.subplots(figsize=(8, 3.3))
+    for i, s in enumerate(suites):
+        sm = json.loads((runs[s] / "summary.json").read_text())
+        k, n = sm["successes"], sm["episodes"]
+        lo, hi = wilson_ci(k, n)
+        y = len(suites) - 1 - i
+        ax.hlines(y, lo, hi, color=SEQ_BLUE[2], lw=6)
+        ax.plot(k / n, y, "o", ms=9, color=SERIES[0])
+        ax.plot(LIBERO_PUBLISHED[s], y, "|", ms=18, mew=2.5, color=INK["primary"])
+        ax.text(1.005, y, f"  {k}/{n} = {k / n:.0%}", va="center", fontsize=8.5, color=INK["secondary"])
+    ax.set_yticks(range(len(suites)), [s.replace("libero_", "LIBERO-") for s in reversed(suites)])
+    ax.set_xlim(0.5, 1.0); ax.set_xlabel("episode success rate")
+    ax.plot([], [], "o", color=SERIES[0], label="ours (dot) with 95% Wilson interval (bar)")
+    ax.plot([], [], "|", ms=12, mew=2.5, color=INK["primary"], label="published by openpi (50 trials/task)")
+    ax.legend(frameon=False, fontsize=8, loc="lower left")
+    stamp(ax, "REAL")
+    save(fig, "libero_results",
+         "Warm-up on an easy benchmark: openpi's pi05_libero checkpoint, evaluated locally (10 trials per task). "
+         "This is the base pi0.5 family, NOT the winning BEHAVIOR model. Ticks are the published success rates.",
+         "Horizontal interval chart: for each LIBERO suite a dot for our success rate, a bar for its 95% interval and a tick "
+         "for the published rate, all between 0.9 and 1.0.",
+         "experiments/results/libero_*/summary.json (historical/commands/run_libero.py); published: openpi examples/libero/README.md",
+         "REAL", "fig_libero_results")
+
+
+def fig_libero_filmstrips(save, stamp):
+    runs = libero_runs()
+    if not runs:
+        return
+    suites = [s for s in LIBERO_SUITES if s in runs]
+    n = 6
+    fig, axes = plt.subplots(len(suites), n, figsize=(1.5 * n, 1.85 * len(suites)), squeeze=False,
+                             gridspec_kw={"wspace": 0.03, "hspace": 0.45})
+    for r, s in enumerate(suites):
+        vids = sorted((runs[s] / "videos").glob("*_success.mp4")) or sorted((runs[s] / "videos").glob("*.mp4"))
+        v = vids[0]
+        total = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
+                                    "stream=nb_read_packets", "-of", "csv=p=0", str(v)], capture_output=True, text=True).stdout)
+        idx = np.linspace(0, total - 1, n).astype(int).tolist()
+        fr = video_frames(v, idx=idx)
+        for c in range(n):
+            _imgrid(axes[r, c], fr[c], f"{idx[c] / 10:.1f} s")
+        task = v.stem.replace("rollout_", "").rsplit("_", 1)[0].replace("_", " ")
+        axes[r, 0].set_ylabel(s.replace("libero_", ""), fontsize=8)
+        axes[r, 0].text(0, 1.32, f"“{task}”", transform=axes[r, 0].transAxes, fontsize=7.5, color=INK["secondary"])
+    stamp(axes[-1, -1], "REAL")
+    save(fig, "libero_filmstrips",
+         "One successful LIBERO episode per suite (third-person camera, 10 fps), with the instruction the model received.",
+         "Four rows of six small frames: a robot arm picking and placing objects on a table, one row per suite.",
+         "experiments/results/libero_*/videos", "REAL", "fig_libero_filmstrips", ext="png")
+
+
+# ------------------------------------------------------------------ Phase 2 (LeRobot / LIBERO)
+def fig_libero_chunk_correlation(save, stamp):
+    f = ROOT / "experiments/lerobot/assets/libero_chunk_corr.npy"
+    if not f.exists():
+        return
+    from behavior_course.viz import diverging_cmap
+    C = np.load(f)
+    D = 7
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), gridspec_kw={"wspace": 0.35})
+    im = axes[0].imshow(C, cmap=diverging_cmap(), vmin=-1, vmax=1, interpolation="nearest")
+    axes[0].set_title("350 × 350 correlation (50 steps × 7 dims, time-major)", fontsize=9)
+    axes[0].set_xlabel("index t·7 + d"); axes[0].set_ylabel("index t·7 + d")
+    fig.colorbar(im, ax=axes[0], fraction=0.046)
+    names = ["Δx", "Δy", "Δz", "Δroll", "Δpitch", "Δyaw", "gripper"]
+    for d in range(D):
+        axes[1].plot(range(50), [C[d, k * D + d] for k in range(50)], color=SERIES[d % 6],
+                     lw=2, ls="--" if d == 6 else "-", label=names[d])
+    axes[1].set_xlabel("time lag k (steps at 10 fps)"); axes[1].set_ylabel("corr(a[0,d], a[k,d])")
+    axes[1].set_title("Strong short-range correlation, decaying within ~1–2 s", fontsize=9)
+    axes[1].legend(fontsize=7.5, frameon=False, ncol=2)
+    stamp(axes[1], "REAL")
+    save(fig, "libero_chunk_correlation",
+         "The correlation structure behind PiBehavior's correlated noise, measured on LIBERO: 20,000 normalised "
+         "50-step action chunks. Adjacent steps are almost identical (correlation 0.97–0.99), so iid noise is unlike real "
+         "chunks. Correlation decays within about 1–2 s, and the position deltas turn negative near a 30-step lag "
+         "(reach out, then come back).",
+         "Left: a 350 by 350 heatmap with diagonal banding. Right: seven curves starting at 1; most fall to near zero "
+         "by lag 20–30, the x, z and pitch deltas dip below zero around lag 30, and yaw and gripper decay slowest.",
+         "experiments/lerobot/prepare_assets.py on HuggingFaceVLA/libero (normalised with dataset mean/std)",
+         "REAL", "fig_libero_chunk_correlation")
+
+
+def fig_vla_anatomy_runs(save, stamp):
+    runs = ["C1 (=A3)", "C2", "C3", "C4", "C5", "C6 stage 1", "C6 stage 2"]
+    blocks = ["vision encoder\n86.4M", "connector\n11.8M", "language model\n251.9M", "action expert\n98.2M"]
+    # 2 = trained from web init, 1 = frozen, 3 = random init + trained, 0 = absent / not used
+    M = [[1, 1, 1, 2], [2, 2, 1, 2], [1, 2, 2, 2], [2, 2, 2, 2], [3, 3, 3, 2], [2, 2, 2, 0], [1, 1, 1, 2]]
+    fig, ax = plt.subplots(figsize=(8.6, 4.2))
+    col = {1: INK["surface"], 2: SERIES[0], 3: SERIES[1], 0: INK["grid"]}
+    for i, row in enumerate(M):
+        for j, v in enumerate(row):
+            ax.add_patch(plt.Rectangle((j, len(M) - 1 - i), 0.92, 0.8, facecolor=col[v],
+                                       edgecolor=INK["muted"] if v == 1 else col[v], lw=1.2))
+            txt = {1: "frozen", 2: "trained", 3: "random init\n+ trained", 0: "not used"}[v]
+            ax.text(j + 0.46, len(M) - 1 - i + 0.4, txt, ha="center", va="center", fontsize=7.5,
+                    color="white" if v in (2, 3) else INK["secondary"])
+    ax.set_xlim(-0.05, 4); ax.set_ylim(-0.1, len(M))
+    ax.set_xticks([j + 0.46 for j in range(4)], [b.replace("\\n", "\n") for b in blocks], fontsize=8)
+    ax.set_yticks([len(M) - 1 - i + 0.4 for i in range(len(M))], runs, fontsize=8.5)
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.xaxis.tick_top()
+    stamp(ax, "SCHEMATIC")
+    save(fig, "vla_anatomy_runs",
+         "What each anatomy run trains. Block sizes were measured on lerobot/smolvla_base. C6 first adapts the VLM "
+         "without any action head (auxiliary targets), then freezes it and trains only the action expert.",
+         "Grid of seven runs by four blocks; blue cells are trained, white cells frozen, orange cells random-initialised "
+         "and trained, grey not used.",
+         "SmolVLA smolvlm_with_expert.set_requires_grad; experiments/lerobot/train_variant.py; run.py registry",
+         "SCHEMATIC", "fig_vla_anatomy_runs")
+
+
 ALL = [fig_flow_snapshots, fig_time_schedule, fig_chunk_timeline, fig_noise_samples, fig_stage_labels_vs_skills,
        fig_train_gallery, fig_train_actions, fig_action_ranges,
-       fig_train_vs_sim, fig_render_dropout, fig_stage_traces, fig_filmstrips, fig_vram]
+       fig_train_vs_sim, fig_render_dropout, fig_stage_traces, fig_filmstrips, fig_vram,
+       fig_libero_results, fig_libero_filmstrips, fig_libero_chunk_correlation, fig_vla_anatomy_runs]

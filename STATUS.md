@@ -115,3 +115,16 @@ Gates F/G/H/I remain open until one of these is chosen.
 * Proposed next (awaiting user): (1) LIBERO warm-up with openpi's pi05_libero checkpoint (MuJoCo, runs in WSL,
   ~5 GB VRAM). This is base π0.5, NOT PiBehavior, and is labelled as such. (2) Linux cloud pilot of popcorn +
   radio with the authors' exact stack (~$3–10, needs approval).
+
+## UPDATE 2026-11-25 (night): LIBERO warm-up measured; Phase 2 built as class exercises
+* **π0.5 on LIBERO (openpi `pi05_libero`, base model, NOT PiBehavior):** 10 trials/task, local. spatial 99/100,
+  object 97/100, goal 98/100, libero_10 90/100 → 384/400 = 96.0% (published 96.85%). Chapter 29b, figure `libero_results`.
+  This validates the π0.5 family and the serving/eval loop on this laptop; BEHAVIOR remains blocked by C-SIM-006.
+* **Phase 2 (chapters 37–40)**, per the user: trainings are CLASS EXERCISES, not run here.
+  `experiments/lerobot/run.py` registers A1–A3, B1/B2/B5/B8, C2–C5 with exact commands; `variants.py` implements B1
+  (correlated noise), B2 (task-id prompts), B5 (multi-sample; equals stock at K=1 to 2.7e-5 in fp32), B8 (compression);
+  B3/B4/B6/B7/B9 are specified challenges. `probe_features.py` probes vision/prefix/expert features.
+  Chapter 40 is a JEPA / world-model think piece (no runs).
+* Only 20-step plumbing smoke checks are run here. Findings baked into the launcher: rename map for smolvla_base
+  cameras, LIBERO config auto-created, `lerobot[diffusion]` needed for A2, SmolVLA batch 16 (C2 OOM at 32),
+  eval `n_action_steps=10` for every run.
