@@ -224,3 +224,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 20 · FAST auxiliary loss (new claim C-LOSS-003: `freeze_vision_backbone` does not freeze SigLIP)
   - [x] 21 · Real-time chunking (RTC paper read; source registry entries S-RTC, S-FAST, S-FM, S-SMOLVLA, S-GR00T updated)
   - [x] 22 · Correlated inpainting (seam experiment with exact Gaussian velocity on the real temporal correlation)
+  - [x] 23 · Action compression (tracking lag under speed-up; time budget; SAIL)
