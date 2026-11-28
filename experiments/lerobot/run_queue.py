@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the PiBehavior-lite ablation one job at a time (the "staged" plan), stoppable between jobs.
 
-  python3 experiments/lerobot/queue.py [--wait-pid PID] [--only-smoke]
+  python3 experiments/lerobot/run_queue.py [--wait-pid PID] [--only-smoke]
   touch experiments/results/phase2/STOP     # finish the current job, then stop (delete the file to resume)
 
 Order: plumbing smoke checks of every new patch (minutes each), then the full runs (≈4 h each on a 4090
