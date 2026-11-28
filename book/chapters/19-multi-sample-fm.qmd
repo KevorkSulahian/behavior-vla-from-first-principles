@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** How much noise survives averaging at fixed data?
+**Chapter question.** Drawing 15 noise samples per example makes each gradient less noisy, but by how much, which part of the noise can it never remove, and how many samples are worth their cost given what the shared VLM pass costs?
 
 The VLM forward pass (≈2.6B parameters, ~1000 tokens) is expensive. The action expert (300M, 30 tokens) is cheap.
 PiBehavior computes the prefix KV cache once and runs the expert **15 times** with fresh $(t, \varepsilon)$,
@@ -62,6 +62,63 @@ for count in (1, 4, 16):
 
 The expected gradient stays near 0.6. Conditional variance falls approximately as one over the number of independent draws. If every row used the same random draw repeated sixteen times, the variance reduction would vanish. This averaging also leaves uncertainty about unseen demonstrations intact.
 
+## Two kinds of gradient noise
+
+A flow-matching gradient is random for two separate reasons: which demonstrations happen to be in the batch, and which $(t, \varepsilon)$ were drawn for them. The **law of total variance** splits the total accordingly,
+
+$$\mathrm{Var}[g] = \underbrace{\mathbb{E}\big[\mathrm{Var}[g \mid \text{batch}]\big]}_{\text{noise draws: falls as } 1/K} + \underbrace{\mathrm{Var}\big[\mathbb{E}[g \mid \text{batch}]\big]}_{\text{data: unchanged by } K},$$
+
+so $\mathrm{Var}[g_K] \approx a/K + b$. Drawing more noise samples for the same demonstrations shrinks only $a/K$; the floor $b$ shrinks only with more demonstrations per batch. **Predict** where the curve flattens in a small 1-D flow-matching problem with 8 demonstrations per batch, comparing a fixed batch with a freshly drawn one.
+
+```{python}
+rng = np.random.default_rng(0)
+theta = np.array([0.1, -0.2, 0.3])                         # a linear velocity model v = th0 + th1 x_t + th2 t
+
+def fm_gradient(actions, K, low_discrepancy=False):
+    B = len(actions)
+    if low_discrepancy:                                  # Kingma et al.'s sampler: one offset, evenly spread times
+        t = np.mod(rng.random((B, 1)) + np.arange(K) / K, 1) * 0.999 + 0.001
+    else:
+        t = rng.random((B, K)) * 0.999 + 0.001
+    eps = rng.normal(size=(B, K))
+    x_t, target = t * eps + (1 - t) * actions[:, None], eps - actions[:, None]
+    features = np.stack([np.ones_like(x_t), x_t, t], -1)
+    residual = features @ theta - target
+    return (2 * residual[..., None] * features).mean((0, 1))
+
+def draw_batch(B=8):
+    return np.where(rng.random(B) < 0.5, -1.0, 1.0) + 0.1 * rng.normal(size=B)
+
+fixed_batch = draw_batch()
+print(" K   fresh batches   fixed batch   fixed batch, low-discrepancy t")
+for K in (1, 2, 4, 8, 15, 64):
+    total = np.var([fm_gradient(draw_batch(), K) for _ in range(3000)], 0).sum()
+    given_batch = np.var([fm_gradient(fixed_batch, K) for _ in range(3000)], 0).sum()
+    low_disc = np.var([fm_gradient(fixed_batch, K, True) for _ in range(3000)], 0).sum()
+    print(f"{K:2d}   {total:13.3f}   {given_batch:11.3f}   {low_disc:13.3f}")
+```
+
+With the batch fixed, the variance falls as $1/K$ toward zero, which is what `exp19` measured. With fresh batches it flattens at the data floor, about a quarter of the $K = 1$ total here, which no number of noise draws removes. Kingma et al.'s **low-discrepancy sampler**, which draws "a single uniform random number" and spreads the minibatch's times evenly so they cover $[0, 1]$ "more equally than when sampling independently" [@kingma2021vdm, App. I.1], trims the noise term a little further.
+
+### How many samples are worth it?
+
+If a step costs $c_{\text{enc}} + K c_{\text{head}}$ and the gradient variance is $a/K + b$, the variance per unit of compute is minimised at
+
+$$K^* = \sqrt{\frac{a}{b}\cdot\frac{c_{\text{enc}}}{c_{\text{head}}}}.$$
+
+The cost ratio is where PiBehavior's architecture matters. @sec-m09 estimated one forward pass of the VLM prefix at about 2 FLOPs × 2 B parameters × 968 tokens and one expert pass at about 2 × 0.31 B × 30 tokens. Fit $a$ and $b$ from the simulation above and **predict** $K^*$ for the toy's cost ratio and for PiBehavior's.
+
+```{python}
+Ks = np.array([1, 2, 4, 8, 15, 64])
+totals = np.array([np.var([fm_gradient(draw_batch(), K) for _ in range(2000)], 0).sum() for K in Ks])
+a, b = np.linalg.lstsq(np.vstack([1 / Ks, np.ones_like(Ks, dtype=float)]).T, totals, rcond=None)[0]
+pibehavior_ratio = (2 * 2.0e9 * 968) / (2 * 0.31e9 * 30)
+for name, ratio in (("exp19 toy (measured ms)", 6.9 / 1.2), ("PiBehavior (FLOP estimate)", pibehavior_ratio)):
+    print(f"{name:27s}: c_enc / c_head = {ratio:6.1f}, K* = {np.sqrt(a / b * ratio):5.1f}")
+```
+
+In the small toy, where the "encoder" is barely more expensive than the head, a handful of samples is optimal. With PiBehavior's cost ratio of about 200, the optimum moves into the tens, so 15 is a sensible choice. This estimate assumes the toy's ratio of noise to data variance, and $b$ falls as the batch grows, which raises $K^*$; PiBehavior's historical batch size is itself uncertain [CONFLICT · C-TRAIN-001]{.claim}.
+
 ## In code
 
 ```{python}
@@ -91,11 +148,30 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 
 **Debugging.** If variance doesn't fall, check that the RNG is split per sample.
 
+## Summary
+
+* PiBehavior computes the VLM prefix once per example and runs the action expert 15 times with fresh $(t, \varepsilon)$, averaging the losses.
+* Gradient variance splits into a noise-draw part, which falls as $1/K$, and a data part, which does not; extra samples help only until the data floor dominates.
+* The compute-optimal $K$ grows with the square root of the encoder-to-head cost ratio; at PiBehavior's ratio of about 200, it lies in the tens.
+* Spreading the sampled times evenly (a low-discrepancy sampler) reduces the noise part further at no cost.
+
+## Sources and further reading
+
+* Kingma, Salimans, Poole and Ho, [Variational Diffusion Models](https://arxiv.org/abs/2107.00630) [@kingma2021vdm]. Sec. 5.3 and App. I.1 cover the low-discrepancy time sampler.
+* Lipman et al., [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]: the per-sample objective being averaged.
+* Black et al., [π0](https://arxiv.org/abs/2410.24164) [@pi0], Sec. IV: caching the prefix so that only the action tokens are recomputed.
+* The pinned [`compute_detailed_loss`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L851-L858) and `num_flow_samples=15` in the [training config](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L370).
+
+### Videos
+
+* MIT 6.S184, [Introduction to Flow Matching and Diffusion Models](https://diffusion.csail.mit.edu/2025/): the training-objective lecture explains why the per-sample target is noisy.
+* Andrej Karpathy, [The spelled-out intro to neural networks and backpropagation](https://youtu.be/VMj-3S1tku0): minibatch gradients as noisy estimates, built from scratch.
+
 ## Practice
 
 **Starter.** [ex19_variance.py](../downloads/exercises/starter/ex19_variance.py): estimate the variance of a mean of K i.i.d. draws.
 
-**Progressive.** Re-run `exp19` with a cheaper encoder and find where the advantage disappears.
+**Progressive.** Repeat the variance simulation with batch sizes 8, 32 and 128. How does the floor $b$ scale with the batch size, and what does that do to $K^*$?
 
 **Challenge.** Add the stage and FAST losses to the toy and measure their interaction with K.
 
