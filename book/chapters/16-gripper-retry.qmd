@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Where does a gripper override begin?
+**Chapter question.** When a grasp fails, the policy often freezes with its gripper closed on nothing. What exactly does PiBehavior's hand-written retry rule detect, when does it override the policy, and how much can retrying really help?
 
 ```{python}
 #| include: false
@@ -13,7 +13,7 @@ plotly_template()  # theme-neutral Plotly styling (transparent background, mid-g
 Dexterity is the dominant failure, about one third of failures [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. A failed
 grasp leaves the gripper closed on nothing, a state the demos almost never show, so the policy freezes. The
 authors' rule reopens the gripper. The paper reports a **2.2× q-score gain on a subset of 13 tasks × 3 episodes**.
-Note that scope before quoting the number [VERIFIED_PRIMARY_DOC · C-GRIP-002]{.claim}.
+Note that scope before quoting the number [VERIFIED_PRIMARY_DOC · C-GRIP-002]{.claim}. The rule is a hand-written answer to a problem @sec-m03 described in general: the demonstrations almost never show a failed grasp, so the policy never learned what to do after one. DART-style noise injection or DAgger-style relabelling would teach the recovery from data; PiBehavior, trained on a fixed dataset, encodes it as a rule.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
@@ -55,7 +55,31 @@ Implemented rule (`general_gripper_correction`), per gripper:
 
 Task-specific rule (radio, task 0): if $s = 4$ (its final stage), set $s \leftarrow 2$, and maybe reopen grippers. This fires every time stage 4 is reached, with no success check [CONFLICT · C-STAGE-006]{.claim}.
 
-Toy model: with grasp success probability $p$ and $n$ retries, $P(\text{success}) = 1 - (1-p)^n$. For $p = 0.4$: one attempt gives 0.40, five give 0.92, a 2.3× gain. The *size* of the gain depends entirely on $p$.
+### What "closed" means physically
+
+The gripper state is the sum of the two finger positions mapped from $[0, 0.1]$ m to $[-1, 1]$ (@sec-m01), so the threshold $-0.98$ corresponds to a total opening of $(1 - 0.98)/2 \times 0.1$ m. **Predict** the number in millimetres before running:
+
+```{python}
+import numpy as np
+opening_m = lambda g: (g + 1) / 2 * 0.1
+print(f"state -0.98 means the fingers are {opening_m(-0.98) * 1000:.1f} mm apart; holding a 5 mm object reads {2 * 0.005 / 0.1 - 1:+.2f}")
+```
+
+The rule fires only when the fingers are within a millimetre of touching, so any grasped object thicker than about 1 mm keeps the state above the threshold. "Closed below $-0.98$" is therefore a reasonable proxy for "closed on nothing", except for very thin objects such as paper or cloth edges. The pinned tables (`ALWAYS_OPEN_LEFT_GRIPPER_TASKS` has 46 of the 50 tasks, the right-hand table 39, [`correction_rules.py` L30, L53–L54](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L30-L54)) say that for most tasks such a state is never legitimate.
+
+### How much can retrying help?
+
+If each grasp attempt succeeded independently with probability $p$, then $n$ attempts would give $P(\text{success}) = 1 - (1-p)^n$: for $p = 0.4$, one attempt gives 0.40 and five give 0.92, a 2.3× gain. Real attempts are not independent. If an episode is hard because the object sits in an awkward pose, every retry from the same approach faces the same difficulty. Model that by giving each episode its own success probability, drawn from a Beta distribution with mean 0.4; the concentration $\kappa$ controls how much episodes differ ($\kappa \to \infty$ is the independent case). **Predict** how the five-attempt gain changes as episodes become more heterogeneous. This is a [TOY_ANALOGUE]{.claim}; the real per-episode grasp probabilities were not measured.
+
+```{python}
+rng = np.random.default_rng(0)
+for kappa in (1000, 5, 1, 0.3):
+    p_episode = rng.beta(0.4 * kappa, 0.6 * kappa, 200_000)
+    five = (1 - (1 - p_episode) ** 5).mean()
+    print(f"kappa {kappa:6}: one attempt {p_episode.mean():.2f}, five attempts {five:.2f}, gain {five / p_episode.mean():.2f}x")
+```
+
+With independent attempts the gain is 2.3×; when some episodes are nearly impossible and others easy, five attempts gain only 1.3–1.6×, because retries keep failing on the impossible ones. Each retry also spends time against the 2× human timeout (@sec-m01). The paper's 2.2× q-score gain, measured on 13 tasks × 3 episodes [VERIFIED_PRIMARY_DOC · C-GRIP-002]{.claim}, is consistent with failures that are mostly recoverable on a second try, but 39 episodes are too few to estimate how heterogeneous they were.
 
 ### Worked example
 
@@ -120,6 +144,24 @@ go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in 
 * Forgetting the rule **overwrites the whole chunk**, which also overwrites the next inpainting tail.
 
 **Debugging.** Log every rule firing (the wrapper prints "🔧 Correction rule"). Excessive firing means the threshold or tables are wrong for the current task.
+
+## Summary
+
+* A failed grasp leaves the fingers within about 1 mm of each other, a state the demonstrations almost never contain, so the policy has no learned response.
+* PiBehavior's rule reopens a gripper that is closed below $-0.98$ when its per-task, per-stage tables say closure is not legitimate, and replaces the whole 30-step chunk when it fires.
+* The tables are static and hand-written, unlike the data-driven rule described in the talk and paper [CONFLICT · C-GRIP-001]{.claim}; the radio rule resets stage 4 to stage 2 unconditionally [CONFLICT · C-STAGE-006]{.claim}.
+* Retrying helps most when attempts are independent; heterogeneous difficulty shrinks the gain, and every retry costs time.
+
+## Sources and further reading
+
+* The pinned [`correction_rules.py`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L23-L213) and the technical report, [§7.4.1 and §9.3](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior], for the rule and its evaluation.
+* Laskey et al., [DART](https://arxiv.org/abs/1703.09327) [@laskey2017dart], and Ross et al., [DAgger](https://proceedings.mlr.press/v15/ross11a.html) [@ross_dagger]: learning recovery from data instead of rules.
+* Zhao et al., [ACT](https://arxiv.org/abs/2304.13705) [@act]: why a rule that replaces a whole chunk interacts with chunked execution.
+
+### Videos
+
+* The challenge demonstration videos linked from [task_data.json](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/task_data.json): watch a pick in, for example, [picking up trash](https://player.vimeo.com/video/1109202972) and note how rarely the operator fumbles.
+* Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf) ([recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps)): why missing recovery data makes such rules necessary.
 
 ## Practice
 
