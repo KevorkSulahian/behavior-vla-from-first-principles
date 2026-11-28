@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** How do you tell which frame a target belongs to?
+**Chapter question.** A camera pixel, a joint angle and a base velocity are all just numbers. Which frame does each belong to, how do you move it into the frame you need, and what does a controller actually do with a command?
 
 ```{python}
 #| include: false
@@ -10,83 +10,124 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-A camera can describe a target in metres, a joint encoder reports an angle, and a base controller can accept a velocity. To convert one quantity into a command, identify its frame, units, and reference time. Subtracting two joint angles gives a joint displacement. Subtracting a base position from a velocity mixes incompatible units.
+A camera describes a target in pixels and metres along its own optical axis. A joint encoder reports an angle. The base accepts a velocity in the robot's own frame. To turn one into another you must know each quantity's **frame** (origin and axes), its **units**, and whether it is a **point** or a **direction**. Get any of these wrong and the numbers still have the right shape. The robot drives sideways, reaches behind itself, or overshoots a handle, and nothing raises an error.
+
+This chapter builds the tools in the order the robot needs them: rigid transforms in 2D, then 3D rotations and quaternions, then the camera model that turns a pixel and a depth into a point in the robot's frame, then the arm's kinematics and Jacobian, and finally what a position controller does with a target. The camera and base examples use the pinned OmniGibson code that the evaluator itself runs.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Transform points between frames with a homogeneous matrix.
-2. Invert a rigid transform without `np.linalg.inv`.
-3. Compute 2-link forward kinematics and its Jacobian.
-4. Explain positions vs velocities and absolute vs delta commands.
+1. Transform points and directions between frames with homogeneous matrices, and invert a rigid transform without a general inverse.
+2. Convert the base's body-frame velocity command into world motion, as the simulator does.
+3. Represent 3D rotations as matrices and quaternions, and catch the quaternion-ordering bug.
+4. Back-project a pixel with depth into the robot base frame using the real head-camera intrinsics, including the camera-axis flip.
+5. Compute a 2-link arm's forward kinematics and Jacobian, and explain what happens near a singularity.
+6. Explain why an action is a *target* and estimate how many control ticks a joint needs to reach it.
 
-**Before you start:** @sec-m01. Sine and cosine.
+**Before you start:** @sec-m01 (the action layout). Sine, cosine and matrix multiplication.
 :::
 
-## The idea
+## Frames, points and directions
 
-A *frame* is a point of view: an origin plus a set of axes. "The cup is 30 cm in front of me" (robot
-frame) and "the cup is at (2.1, 0.4) in the kitchen" (world frame) describe the same cup.
+A **frame** is an origin plus a set of axes. "The cup is 30 cm in front of me" (robot frame) and "the cup is at (2.1, 0.4) in the kitchen" (world frame) describe the same cup. Write $^{A}p$ for a point's coordinates in frame $A$, and $^{A}T_{B}$ for the transform that takes coordinates in frame $B$ to frame $A$. With that notation, chaining reads left to right like cancelling fractions: $^{W}T_{C} = {}^{W}T_{B}\,{}^{B}T_{C}$.
 
-::: {.callout-tip title="Analogy"}
-Giving directions: "turn left" is relative to *you*, a velocity command in your body frame. "Go to the
-corner of Main and 5th" is an absolute position in the world frame.
-:::
+A rigid transform rotates and then translates: $^{A}p = R\,{}^{B}p + t$. The **homogeneous** form packs both into one matrix by appending a 1 to the point:
 
-## How it works
+$$\begin{bmatrix}{}^{A}p\\1\end{bmatrix} = \begin{bmatrix}R & t\\ 0 & 1\end{bmatrix}\begin{bmatrix}{}^{B}p\\1\end{bmatrix}.$$
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol | Meaning |
-|---|---|
-| $^{W}T_{B}$ | transform that maps base-frame coordinates to world-frame coordinates |
-| $R(\theta)$ | 2×2 rotation by angle $\theta$ |
-| $t$ | translation vector |
-| $q_1, q_2$ | joint angles (rad) |
-| $J(q)$ | Jacobian, $\dot p = J(q)\,\dot q$ |
+Its inverse needs no general matrix inverse. Because a rotation satisfies $R^\top R = I$, solving for $^{B}p$ gives $^{B}p = R^\top({}^{A}p - t)$, so
 
-**Units and shapes.** Angles in rad, lengths in m, velocities in m/s or rad/s. $T$ is [3, 3] in 2-D. A batch of points is [N, 2].
-:::
+$$\left({}^{A}T_{B}\right)^{-1} = {}^{B}T_{A} = \begin{bmatrix}R^\top & -R^\top t\\ 0 & 1\end{bmatrix}.$$
 
-1. Rotation: $R(\theta) = \begin{bmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{bmatrix}$.
-2. Rigid transform: $p_W = R\,p_B + t$.
-3. Homogeneous form: append a 1, giving $\begin{bmatrix}p_W\\1\end{bmatrix} = \begin{bmatrix}R & t\\ 0 & 1\end{bmatrix}\begin{bmatrix}p_B\\1\end{bmatrix}$. One matrix multiply now does both rotation and translation.
-4. Inverse: solve $p_B = R^{-1}(p_W - t) = R^\top p_W - R^\top t$, which is legal because $R^\top R = I$ for rotations.
-5. 2-link FK: elbow $= l_1(\cos q_1, \sin q_1)$, hand $=$ elbow $+ l_2(\cos(q_1+q_2), \sin(q_1+q_2))$.
-6. Jacobian: differentiate each hand coordinate with respect to each joint.
+The appended coordinate carries meaning. A **point** gets a 1 and is translated. A **direction** (a velocity, a displacement, a force) gets a 0 and is only rotated, because a direction has no location to move. Lynch and Park develop all of this carefully in *Modern Robotics*, Chapter 3 [@modern_robotics; @lynch_frames]. If you want the geometric picture of "a matrix is what it does to the basis vectors" first, Grant Sanderson's 3Blue1Brown lesson [Linear transformations and matrices](https://www.3blue1brown.com/lessons/linear-transformations) is the best ten minutes you can spend.
 
-### Worked example
+### Worked example: a camera point in robot coordinates
 
-$\theta = 90°$, $t = (1, 2)$, $p_B = (1, 0)$. $R p_B = (0, 1)$, plus $t$ gives $p_W = (1, 3)$.
-Inverse: $R^\top (p_W - t) = R^\top (0, 1) = (1, 0)$ ✓.
-
-### Find a camera point in robot coordinates
-
-Place a camera one metre forward of the robot origin in a planar example. Rotate its axes a quarter turn so camera x points along robot y. Before multiplying anything, locate a point two metres along camera x. Travel first to the camera at (1, 0), then two metres along robot y. You should land at (1, 2). Lynch and Park’s illustrated lesson shows how naming the source and destination frames makes the same reasoning work in three dimensions. [Modern Robotics: Homogeneous Transformation Matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) [@lynch_frames]
-
-```{python}
-import numpy as np
-robot_from_camera = np.array([[0., -1., 1.], [1., 0., 0.], [0., 0., 1.]])
-point = np.array([2., 0., 1.])
-robot_point = robot_from_camera @ point
-camera_from_robot = np.linalg.inv(robot_from_camera)
-print("Correct and reversed-direction guesses:", robot_point, camera_from_robot @ point)
-np.testing.assert_allclose(robot_point, [1, 2, 1])
-np.testing.assert_allclose(camera_from_robot @ robot_point, point)
-```
-
-Both products accept the same three numbers. The hand-placed landmark detects a direction error even if you reverse both transforms and pass a round-trip test. Change the last component of the input to zero. You now have a displacement along camera x. Translation disappears because a displacement has no fixed origin. Predict its robot coordinates before trying it.
-
-## In code
+Put a camera 1 m in front of the robot origin, rotated a quarter turn so camera $x$ points along robot $y$. **Before multiplying**, locate the point 2 m along camera $x$ by walking: go to the camera at (1, 0), then 2 m along robot $y$. You land at (1, 2). Now check the matrix agrees, and see what the wrong direction gives:
 
 ```{python}
 import numpy as np
 from behavior_course.robotics import frames as F
-T = F.homogeneous_2d(np.pi/2, 1, 2)
-print(F.transform_points(T, np.array([[1.0, 0.0]])))
-print(np.allclose(F.invert_homogeneous_2d(T), np.linalg.inv(T)))
+
+robot_from_camera = np.array([[0., -1., 1.], [1., 0., 0.], [0., 0., 1.]])
+point = np.array([2., 0., 1.])          # w = 1: a point
+direction = np.array([2., 0., 0.])      # w = 0: a displacement of the same length
+camera_from_robot = F.invert_homogeneous_2d(robot_from_camera)
+print("point    ->", robot_from_camera @ point, "  wrong direction ->", camera_from_robot @ point)
+print("direction->", robot_from_camera @ direction, "  (no translation)")
+print("closed-form inverse matches np.linalg.inv:", np.allclose(camera_from_robot, np.linalg.inv(robot_from_camera)))
 ```
 
-![Frames and a 2-link arm.](../figures/coordinate_frames.svg){fig-alt="World and base axis arrows, a two-link arm in the base frame, and one point annotated in both frames."}
+The reversed transform also returns three plausible numbers, and a round-trip test would pass with both transforms reversed. Only the hand-placed landmark catches the error. Make that a habit: before trusting a transform, push one point whose answer you know through it.
+
+## The base: velocities live in the robot's frame
+
+The base action (dimensions 0–2) is a velocity $(v_x, v_y, \omega_z)$ expressed in the robot's own frame. The simulator converts it to the world frame on every tick. In the pinned [`HolonomicBaseJointController._update_goal`](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/controllers/holonomic_base_joint_controller.py#L100-L151), the velocity branch is commented "Only rotate the commands, don't translate". That is the $w = 0$ rule applied to a velocity. The same file states that commands are "ALWAYS assumed to be ... absolute values (defined in the robot's local frame), not deltas!", which is why the delta mask in @sec-m01 leaves dimensions 0–2 alone.
+
+**Predict:** the robot drives forward at 0.3 m/s while turning left at 0.5 rad/s for three seconds. Where does it end up, and where would it end up if you forgot the rotation?
+
+```{python}
+dt, v_body, omega = 1 / 30, np.array([0.3, 0.0]), 0.5
+position, yaw, position_wrong = np.zeros(2), 0.0, np.zeros(2)
+for tick in range(90):                                       # 3 s at 30 Hz
+    position = position + F.base_velocity_to_world(v_body, yaw) * dt
+    position_wrong = position_wrong + v_body * dt            # treats the body velocity as a world velocity
+    yaw += omega * dt
+print(f"correct: {position.round(2)} m, heading {np.degrees(yaw):.0f} deg   forgot the rotation: {position_wrong.round(2)} m")
+```
+
+The correct path curves left and ends about 0.55 m to the side. The wrong one goes straight. The same mistake made in a learned model would show up as a policy that only works when the robot happens to face along the world's $x$ axis.
+
+## Rotations in 3D, and the quaternion trap
+
+In 3D a rotation is a 3×3 matrix with $R^\top R = I$ and $\det R = 1$: nine numbers with only three degrees of freedom. Simulators usually store rotations as **unit quaternions**, four numbers $(x, y, z, w)$. A rotation by angle $\theta$ about unit axis $n$ is $(n\sin\tfrac{\theta}{2}, \cos\tfrac{\theta}{2})$. Quaternions compose cheaply, interpolate smoothly, and avoid the gimbal lock of Euler angles. Grant Sanderson and Ben Eater's explorable videos, [Quaternions and 3D rotation, explained interactively](https://www.3blue1brown.com/lessons/quaternions) (with interactive versions at [eater.net/quaternions](https://eater.net/quaternions)), are the clearest route to an intuition for why the half-angle appears.
+
+The practical trap is ordering. OmniGibson's transform utilities state "convention for quaternions is (x, y, z, w)" ([`transform_utils.py` L6](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/utils/transform_utils.py#L6)), and so does SciPy, but many other libraries put $w$ first. The file even provides a `convert_quat` helper. **Predict** what a 30° yaw becomes if its components are read in the wrong order.
+
+```{python}
+from scipy.spatial.transform import Rotation
+
+q_xyzw = Rotation.from_euler("z", 30, degrees=True).as_quat()      # SciPy and OmniGibson: (x, y, z, w)
+misread = Rotation.from_quat(np.roll(q_xyzw, 1))                    # the same four numbers read as (w, x, y, z)
+print("quaternion:", q_xyzw.round(4))
+print(f"intended rotation 30 deg about z; misread rotation {np.degrees(misread.magnitude()):.0f} deg about {misread.as_rotvec().round(2)}")
+```
+
+The misread rotation is still a valid unit quaternion, so nothing complains. It is a 150° rotation about the wrong axis.
+
+## The camera: from a pixel to a point on the floor
+
+A **pinhole camera** maps a 3D point in its optical frame (z forward, x right, y down) to a pixel by $u = f_x \tfrac{x}{z} + c_x$, $v = f_y \tfrac{y}{z} + c_y$, or in matrix form $[u, v, 1]^\top \propto K\,[x, y, z]^\top$ with the intrinsics $K$. Going back needs one extra number per pixel, the depth $z$: $p_{\text{cam}} = z\,K^{-1}[u, v, 1]^\top$.
+
+OmniGibson's [`depth_to_pcd`](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/obs_utils.py#L390-L446) does exactly this to turn depth images into point clouds in the robot base frame. It has one extra step that is easy to miss: "camera coordinate system adjustment (180 degree rotation around X-axis)". The simulator's cameras follow the USD/OpenGL convention of looking along $-z$ with $y$ up, while the pinhole formula assumes $+z$ forward with $y$ down, and the flip converts between them.
+
+Reproduce it with the real head-camera intrinsics from @sec-m01 ($f = 306$, $c = 360$). The camera pose here is a [TOY_ANALOGUE]{.claim}, 1.6 m up and pitched 20° down, chosen so you can check the answers by hand. **Predict:** where does the centre pixel at 2 m depth land, and where does a pixel 140 rows lower land?
+
+```{python}
+K = np.array([[306.0, 0, 360], [0, 306.0, 360], [0, 0, 1]])
+usd_axes_in_base = np.array([[0, 0, -1], [-1, 0, 0], [0, 1, 0]], float)   # camera looks along base +x, up = base +z
+base_R_cam = Rotation.from_euler("y", 20, degrees=True).as_matrix() @ usd_axes_in_base
+base_t_cam = np.array([0.1, 0.0, 1.6])
+flip_x = Rotation.from_euler("x", 180, degrees=True).as_matrix()          # the adjustment in depth_to_pcd
+
+def pixel_to_base(u, v, depth, use_flip=True):
+    p_cam = depth * np.linalg.inv(K) @ np.array([u, v, 1.0])
+    R = base_R_cam @ flip_x if use_flip else base_R_cam
+    return R @ p_cam + base_t_cam
+
+for u, v in ((360, 360), (360, 500), (600, 360)):
+    print(f"pixel ({u},{v}) at 2 m -> base {pixel_to_base(u, v, 2.0).round(2)}   without the flip -> {pixel_to_base(u, v, 2.0, False).round(2)}")
+```
+
+The centre pixel lands 1.98 m ahead at height $1.6 - 2\sin 20° = 0.92$ m, as the pitch predicts. The lower pixel lands almost on the floor, and the right-hand pixel lands at negative $y$, the robot's right. Without the flip, every point appears *behind* the robot. If you ever build point clouds or project a target into an image, this is the first thing to check.
+
+## The arm: forward kinematics and the Jacobian
+
+**Forward kinematics** maps joint angles to the hand position. For a planar 2-link arm with link lengths $l_1, l_2$:
+
+$$p(q) = \begin{bmatrix} l_1\cos q_1 + l_2\cos(q_1+q_2) \\ l_1\sin q_1 + l_2\sin(q_1+q_2)\end{bmatrix}.$$
+
+The **Jacobian** $J(q) = \partial p/\partial q$ maps joint velocities to hand velocity, $\dot p = J(q)\,\dot q$, and it is the tool for the reverse question: which joint velocities produce a desired hand velocity? (*Modern Robotics*, Chapter 5 [@modern_robotics]). R1Pro's real arms have seven joints each and their kinematics live in OmniGibson; this arm is a [TOY_ANALOGUE]{.claim} with the same mathematics.
 
 ```{python}
 #| fig-cap: "Drag the slider: the 2-link arm's hand traces its workspace. (SCHEMATIC)"
@@ -102,40 +143,90 @@ fig.update_layout(xaxis=dict(range=[-2.2, 2.2]), yaxis=dict(range=[-2.2, 2.2], s
 fig
 ```
 
-### Pinned implementation
+**Predict:** to move the hand straight up at 0.1 m/s, what joint speeds are needed as the elbow straightens ($q_2 \to 0$)?
 
-[LeRobotB1KDataConfig.create](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L190-L195) · [_interpolate_actions / act](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L176-L275)
+```{python}
+for q2 in (1.5, 0.5, 0.1, 0.01):
+    J = F.two_link_jacobian(0.3, q2)
+    joint_speed = np.linalg.solve(J, [0.0, 0.1])
+    print(f"q2 = {q2:4}: condition number {np.linalg.cond(J):6.1f}, joint speeds {joint_speed.round(2)} rad/s")
+```
 
-* `extract_state_from_proprio` reads **base_qvel** (velocities) for dims 0–2 and **qpos** for joints [VERIFIED_CODE · C-ENV-003]{.claim}.
-* The delta mask leaves base dims absolute [VERIFIED_CODE · C-ACT-001]{.claim}.
-* Action compression multiplies only dims 0–2 by 1.3, because squeezing time scales velocities but not positions [VERIFIED_CODE · C-COMP-001]{.claim}. Module 23 covers this.
-* The R1Pro's real kinematics live in OmniGibson. This chapter's arm is a [TOY_ANALOGUE]{.claim}.
+As the elbow straightens, the arm loses the ability to move the hand along its own length, and the Jacobian approaches a **singularity**: its condition number explodes and the required joint speeds grow without bound. This is one reason a policy that predicts joint targets directly, as PiBehavior does, behaves differently near full extension from one that predicts hand poses and relies on an inverse-kinematics solver.
+
+## What a controller does with a target
+
+The arm and torso actions are **joint position targets**. They are not positions the robot reaches instantly. A position controller drives each joint toward its target like a spring with a damper, applying torque proportional to the remaining error and opposing the joint's velocity. OmniGibson's `JointController` derives its damping from a gain and a damping ratio, $k_d = 2\sqrt{k_p}\,\zeta$, with $\zeta = 1$ ("critically damped") by default ([`joint_controller.py` L25–L26, L125–L126](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/controllers/joint_controller.py#L114-L126)), and the challenge's R1Pro configuration sets `pos_kp: 150` for the torso and arms ([evaluation.md L84–L104](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/evaluation.md#L84-L104)). That configuration also sets `use_impedances: false`, and the controller's docstring says the gain applies only when impedances are used; in that case the tracking is done by the physics engine's own joint drive, which is still a spring-damper toward the target. Either way, the behaviour has the same shape. Brian Douglas's [Understanding PID Control](https://www.mathworks.com/videos/series/understanding-pid-control.html) series (MATLAB Tech Talks) explains proportional and derivative action without heavy mathematics.
+
+A 1-joint simulation shows what that means at 30 Hz. The joint inertia of 1 is a [TOY_ANALOGUE]{.claim}, since real link inertias differ per joint. **Predict:** what fraction of a 0.15 rad step has the joint covered after one tick, and after ten?
+
+```{python}
+kp, zeta, inertia = 150.0, 1.0, 1.0
+kd = 2 * np.sqrt(kp) * zeta
+q, q_dot, target, substeps = 0.0, 0.0, 0.15, 10
+for tick in range(1, 11):
+    for _ in range(substeps):                                 # physics runs faster than control
+        torque = kp * (target - q) - kd * q_dot
+        q_dot += torque / inertia * dt / substeps
+        q += q_dot * dt / substeps
+    if tick in (1, 3, 5, 10):
+        print(f"after {tick:2d} ticks ({tick * dt * 1000:3.0f} ms): {q:.3f} rad, {q / target:4.0%} of the step")
+```
+
+A single action moves the joint only a few percent of the way, and reaching 90% takes about a third of a second. Two consequences run through the rest of the book. First, the robot's next observed state depends on its recent *history* of targets, not just the latest one, so the policy predicts whole action chunks (@sec-m12). Second, delta actions are measured from the *observed* joint position, which may lag the previous target. That is why @sec-m12 is careful about which state the deltas are taken against.
 
 ## Pitfalls
 
-* Multiplying in the wrong order: $T_{AB}T_{BC}$ is not $T_{BC}T_{AB}$.
-* Using degrees where the API expects radians.
-* Delta-converting a velocity command.
+* **Multiplying in the wrong order.** $^{A}T_{B}\,{}^{B}T_{C}$ is not $^{B}T_{C}\,{}^{A}T_{B}$. Write the frame names and check that the inner ones cancel.
+* **Translating a direction.** Velocities and displacements get $w = 0$. The base controller only rotates its velocity command.
+* **Quaternion order.** $(x, y, z, w)$ versus $(w, x, y, z)$ gives a valid but wrong rotation.
+* **Camera axes.** Simulator cameras look along $-z$; the pinhole formula assumes $+z$. Missing the flip puts the world behind you.
+* **Treating a target as a position.** The joint lags its target by several ticks.
+* **Degrees for radians.** Every angle in the action vector is in radians.
 
-**Debugging.** Round-trip test: transform, then inverse-transform, and compare. If they disagree, the order or sign is wrong.
+**Debugging.** Push a point with a known answer through every transform. For cameras, project a known 3D point and check that it lands on the right pixel.
+
+## Summary
+
+* Transforms compose by chaining frames; a rigid transform inverts as $[R^\top, -R^\top t]$; points translate and directions do not.
+* The base's velocity command is in the robot's frame and the simulator only rotates it into the world.
+* Quaternions are compact, but the component order differs between libraries, and a misread is silently wrong.
+* A pixel plus depth back-projects through $K^{-1}$; OmniGibson adds a 180° flip about $x$ between camera conventions.
+* The Jacobian maps joint to hand velocity and blows up at singularities.
+* Joint actions are targets tracked by a damped spring; reaching one takes a sizeable fraction of a second.
+
+## Sources and further reading
+
+* Kevin Lynch and Frank Park, [*Modern Robotics: Mechanics, Planning, and Control*](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) [@modern_robotics] (free preprint). Ch. 3 covers rigid-body motions, Ch. 4 forward kinematics, Ch. 5 velocity kinematics and the Jacobian, Ch. 11 robot control. The section on [homogeneous transformation matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) [@lynch_frames] matches the first part of this chapter.
+* The pinned OmniGibson code used above: [holonomic base controller](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/controllers/holonomic_base_joint_controller.py#L100-L151), [joint controller](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/controllers/joint_controller.py), [`depth_to_pcd`](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/obs_utils.py#L390-L446).
+
+### Videos
+
+* Kevin Lynch, [Modern Robotics video lectures](https://hades.mech.northwestern.edu/index.php/Modern_Robotics_Videos): short lightboard videos for each book section; watch 3.3.1 (homogeneous transforms) and 5.1 (Jacobian).
+* Grant Sanderson (3Blue1Brown), [Linear transformations and matrices](https://www.3blue1brown.com/lessons/linear-transformations) (Essence of Linear Algebra, ch. 3).
+* Grant Sanderson and Ben Eater, [Quaternions and 3D rotation, explained interactively](https://www.3blue1brown.com/lessons/quaternions).
+* Brian Douglas (MATLAB Tech Talks), [Understanding PID Control, Part 1: What is PID control?](https://www.mathworks.com/videos/understanding-pid-control-part-1-what-is-pid-control--1527089264373.html)
 
 ## Practice
 
-**Starter.** [ex02_frames.py](../downloads/exercises/starter/ex02_frames.py): implement `invert_homogeneous_2d`.
+**Starter.** [ex02_frames.py](../downloads/exercises/starter/ex02_frames.py): implement `invert_homogeneous_2d` using the closed form, not `np.linalg.inv`.
 
-**Progressive.** Convert a base-frame velocity (0.5, 0) at yaw 30° to world frame.
+**Progressive.** Extend `pixel_to_base` with a second camera on the right wrist, then take one 3D point, project it into both cameras, and back-project each pixel with its true depth. Both must return the same base-frame point.
 
-**Challenge.** Use the Jacobian to find the joint velocity that moves the hand straight up at 0.1 m/s. Explain what happens near $q_2 = 0$.
+**Challenge.** Use the Jacobian to command the hand straight up at 0.1 m/s from $q = (0.3, 1.5)$, integrating joint angles at 30 Hz for two seconds. Plot the joint speeds over time and explain what happens as the arm approaches $q_2 = 0$. Then add a cap of 1 rad/s on each joint and describe how the hand's path changes.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why is $R^{-1} = R^\top$?
-2. What is $J(q)$ for $q = (0, 0)$ with $l_1 = l_2 = 1$?
-3. Why is the base action not a delta?
+1. Why is $R^{-1} = R^\top$? *(The columns of a rotation are orthonormal, so $R^\top R = I$.)*
+2. Why does the base controller rotate but not translate its velocity command? *(A velocity is a direction, homogeneous $w = 0$.)*
+3. What does a missing camera-axis flip do to a back-projected point? *(Sends it behind the camera: $x$ and the sign of depth are inverted.)*
+4. What is $J(q)$ at $q = (0, 0)$ with $l_1 = l_2 = 1$, and why is it singular? *(Rows $[0, 0]$ and $[2, 1]$; the hand cannot move along the straight arm.)*
+5. Why can the next observed joint angle differ from the last commanded target? *(The controller tracks the target over several ticks.)*
 
 **Quick quiz**
 
 1. Size of a 3-D homogeneous transform? *(4×4)*
-2. Base dims 0–2 are positions or velocities? *(Velocities.)*
+2. Quaternion order in OmniGibson? *(x, y, z, w)*
+3. Base dims 0–2: positions or velocities, and in which frame? *(Velocities in the robot's own frame.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -152,9 +243,11 @@ fig
 
 **Acceptance criteria**
 
-- [x] Frame transforms and inverse tested.
-- [x] FK and Jacobian verified by finite differences.
-- [x] Velocity vs position mapped to the pinned delta mask.
+- [x] Frame transforms and inverse tested; point versus direction demonstrated.
+- [x] Base velocity integration matches the pinned controller's rotate-only rule.
+- [x] Pixel back-projection reproduces `depth_to_pcd`, including the axis flip.
+- [x] FK and Jacobian verified by finite differences; singularity shown.
+- [x] Position-target tracking simulated and connected to action chunks.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/foundations/02-frames-control.ipynb)
