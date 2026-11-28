@@ -232,3 +232,5 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 28 · Radio and popcorn (pilot corrected: rollbacks are the tracker's, not the radio rule; evidence limits)
   - [x] 29 · LIBERO warm-up (Wald vs Wilson, binomial test, task-clustered bootstrap, power)
   - [x] 30 · Baselines (what each family is; leaderboard gap tested)
+  - [x] 31 · Metrics (partial credit vs binary sample sizes; Goodhart variants)
+  - [ ] 32–40 remaining: failure taxonomy, ablations, leakage audit, capstone, locked extension, model zoo, PiBehavior-lite, VLA anatomy, JEPA. Then re-run section E (full render, test-all, book-check, overflow).

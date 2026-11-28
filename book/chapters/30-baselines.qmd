@@ -72,7 +72,7 @@ The challenge's provisional leaderboard reports held-out results verified by the
 
 | Rank | Team | Held-out Q | Held-out full success |
 |---|---|---:|---:|
-| 1 | Robot Learning Collective | 0.2599 | 0.1240 |
+| 1 | Robot Learning Collective (the held-out numbers in PiBehavior's report) | 0.2599 | 0.1240 |
 | 2 | Comet (NVIDIA Research) | 0.2514 | 0.1140 |
 | 3 | SimpleAI Robot | 0.1591 | 0.1080 |
 | 4 | The North Star (Huawei) | 0.1204 | 0.0760 |
