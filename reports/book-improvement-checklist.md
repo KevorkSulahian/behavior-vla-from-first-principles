@@ -209,3 +209,5 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 05 · Probability and covariance
   - [x] 06 · Cholesky (pilot chapter extended, not replaced)
   - [x] 07 · Calculus and optimisation
+  - [x] 08 · Transformers
+  - [x] 09 · VLM and action expert (template)

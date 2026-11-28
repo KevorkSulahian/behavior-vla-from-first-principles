@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Where does a masked token’s weight go?
+**Chapter question.** What exactly does one attention layer compute, why is it scaled, masked and given positions the way it is, and why can a cache of keys and values replace recomputation without changing the answer?
 
 ```{python}
 #| include: false
@@ -10,132 +10,200 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-PiBehavior is two transformers sharing one attention computation: PaliGemma (Gemma 2B + SigLIP) and a 300M
-action expert. Its custom tricks are all statements about attention: the attention mask (Module 15), the KV
-cache reuse for 15 flow samples (Module 19), and mixed-layer KV (Module 18).
+PiBehavior is two transformers sharing one attention computation: PaliGemma (SigLIP plus Gemma-2B) and a 300M-parameter action expert (@sec-m09). Its custom mechanisms are statements about attention. The token mask decides what may influence what (@sec-m15), the cache of prefix keys and values is reused for 15 noise samples (@sec-m19), and the expert's keys and values are mixed across layers (@sec-m18). This chapter builds the attention layer from the definition in "Attention Is All You Need" [@attention], then adds the four details the pinned Gemma code depends on: the $1/\sqrt{d_k}$ scale, masks, rotary position embeddings, and multi-query attention with a key–value cache.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Compute single-head attention for 3 tokens by hand.
-2. Build causal, bidirectional and block ("prefix-LM") masks.
-3. Implement multi-head attention, a pre-norm block, and a tiny transformer.
-4. Show that a KV cache gives the same output as recomputing.
+1. Compute single-head attention for three tokens by hand, and explain where a masked token's weight goes.
+2. Show numerically why scores are divided by $\sqrt{d_k}$.
+3. Build causal, bidirectional and block ("prefix-LM") masks with openpi's `make_attn_mask`.
+4. Explain why attention needs position information, and verify that Gemma's rotary embedding makes scores depend only on relative position.
+5. Show that a key–value cache gives exactly the same output as recomputation, and size PiBehavior's cache with and without multi-query attention.
 
-**Before you start:** @sec-m04, @sec-m05.
+**Before you start:** @sec-m04 (matrix products), @sec-m05 (variance). For a visual first pass, Jay Alammar's [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/) [@alammar_illustrated] and Grant Sanderson's 3Blue1Brown lesson [Attention in transformers, step-by-step](https://www.3blue1brown.com/lessons/attention) are both excellent.
 :::
 
-## The idea
+## Attention in one equation
 
-Each token asks a question (query), advertises what it contains (key), and holds content (value).
-Attention scores every query against every key, turns the scores into weights with softmax, and mixes
-the values with those weights.
+Each token is a vector. Attention projects every token three ways: a **query** $q$ (what this token is looking for), a **key** $k$ (what it offers to be matched against), and a **value** $v$ (what it contributes if matched). For a sequence $X$ of shape $[T, d]$, with $Q = XW_Q$, $K = XW_K$, $V = XW_V$,
 
-::: {.callout-tip title="Analogy"}
-At a library desk, you (query) compare your request with every book's catalogue card (key), then read a
-blend of the books (values), weighted by how well each card matched.
-:::
+$$\mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + \log M\right)V,$$
 
-## How it works
+where $M$ is a 0/1 mask, so $\log M$ is $0$ where attention is allowed and $-\infty$ where it is not. Row $i$ of the softmax is a set of weights over all tokens that sums to one, and token $i$'s output is the corresponding weighted average of the values.
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol | Shape | Meaning |
-|---|---|---|
-| $X$ | [T, d] | token embeddings |
-| $Q = XW_Q$, $K = XW_K$, $V = XW_V$ | [T, $d_k$] | queries, keys, values |
-| $S = QK^\top/\sqrt{d_k}$ | [T, T] | scores |
-| $M$ | [T, T] bool | mask (True = allowed) |
-| $A = \mathrm{softmax}(S + \log M)$ | [T, T] | weights (rows sum to 1) |
-
-**Units and shapes.** Production: Gemma-2B width 2048, 18 layers, 8 heads, 1 KV head (GQA), head dim 256. Image tokens are 3 × 256.
-The KV cache is [layers, B, T, kv_heads, head_dim] (`KVCacheTransform` docstring).
-:::
-
-Tokens: $q_1 = k_1 = (1, 0)$, $q_2 = k_2 = (0, 1)$, $q_3 = k_3 = (1, 1)$. Values: $v_i = k_i$. $d_k = 2$.
-
-1. $QK^\top$ = $\begin{bmatrix}1&0&1\\0&1&1\\1&1&2\end{bmatrix}$.
-2. Divide by $\sqrt2$: $\begin{bmatrix}.71&0&.71\\0&.71&.71\\.71&.71&1.41\end{bmatrix}$.
-3. Causal mask: row 1 keeps only col 1, and row 2 keeps cols 1–2.
-4. Softmax, row 1: $[1, 0, 0]$. Row 2: $e^{0}, e^{.71}$, normalised to $[.33, .67, 0]$.
-5. Output row 2: $.33\,v_1 + .67\,v_2 = (.33, .67)$.
-
-Block mask (openpi `make_attn_mask`): with `ar_mask` = [F, F, T, F], the cumulative sums are [0, 0, 1, 1]. Token $i$ may attend to $j$ iff $\mathrm{cum}_j \le \mathrm{cum}_i$. Tokens 1–2 form a bidirectional block. Tokens 3–4 see everything, and each other.
-
-### Worked example
-
-See above. Verify: `attention_np` on these numbers gives row-2 weights [0.330, 0.670, 0].
-
-### Where does a masked token’s weight go?
-
-A single query gives three keys scores of 0, log(2), and 0. Exponentiation turns them into masses of 1, 2, and 1. With scalar values of 0, 3, and 8 the weighted output is 3.5. Predict the new output if the middle token becomes invisible. The remaining weights must sum to one. Vaswani and colleagues describe this normalization as the step that turns key matches into a weighted mixture of values. [Attention Is All You Need](https://arxiv.org/abs/1706.03762) [@attention]
-
-```{python}
-import numpy as np
-scores = np.log([1., 2., 1.])
-values = np.array([0., 3., 8.])
-for visible in ([True, True, True], [True, False, True]):
-    mass = np.exp(np.where(visible, scores, -np.inf))
-    weights = mass / mass.sum()
-    print(weights, weights @ values)
-```
-
-The output rises to four even though the removed token had a positive value. Change only its value to 300 and predict which output will move. This distinguishes hiding an input before normalization from zeroing its contribution afterward.
-
-## In code
+**By hand.** Three tokens with $q_i = k_i = v_i$: $(1, 0)$, $(0, 1)$, $(1, 1)$, and $d_k = 2$. Then $QK^\top = \begin{bmatrix}1&0&1\\0&1&1\\1&1&2\end{bmatrix}$, divided by $\sqrt 2$. Under a causal mask, token 2 sees tokens 1 and 2 with scores $0$ and $0.71$, so its weights are $e^0, e^{0.71}$ normalised, $[0.33, 0.67]$, and its output is $0.33\,v_1 + 0.67\,v_2 = (0.33, 0.67)$.
 
 ```{python}
 import numpy as np, torch
-from behavior_course.attention.core import attention_np, causal_mask, make_attn_mask, TinyTransformer
+from behavior_course.attention.core import attention_np, causal_mask, make_attn_mask, MultiHeadAttention
 Q = np.array([[1., 0], [0, 1], [1, 1]])
-out, w = attention_np(Q, Q, Q, causal_mask(3)); print(w.round(3))
-print(make_attn_mask(np.ones((1, 4), bool), np.array([0, 0, 1, 0], bool))[0].astype(int))
-model = TinyTransformer(vocab=10); print(model(torch.randint(0, 10, (2, 7))).shape)
+out, weights = attention_np(Q, Q, Q, causal_mask(3))
+print("weights:\n", weights.round(3), "\noutput of token 2:", out[1].round(3))
 ```
 
+### Where a masked token's weight goes
+
+Masking happens *before* the softmax, so a hidden token's weight is not zeroed but redistributed. A query gives three keys scores $0, \log 2, 0$, so masses $1, 2, 1$; with scalar values $0, 3, 8$ the output is $(0 + 6 + 8)/4 = 3.5$. **Predict** the output when the middle token is hidden.
+
 ```{python}
-#| fig-cap: "Toggle ar_mask entries and see the attention pattern (rows attend to columns)."
+scores, values = np.log([1., 2., 1.]), np.array([0., 3., 8.])
+for visible in ([True, True, True], [True, False, True]):
+    mass = np.exp(np.where(visible, scores, -np.inf))
+    w = mass / mass.sum()
+    print(f"visible {visible}: weights {w.round(3)}, output {w @ values:.2f}")
+```
+
+The output *rises* to 4 even though the hidden token had a positive value, because its weight moved to the token with value 8. Hiding a token before normalisation is a different operation from zeroing its contribution afterwards, and @sec-m15 relies on that difference.
+
+## Why divide by $\sqrt{d_k}$?
+
+Vaswani et al. explain the scale with one assumption: if the components of $q$ and $k$ are independent with mean 0 and variance 1, their dot product "has mean 0 and variance $d_k$" [@attention, Sec. 3.2.1, footnote 1]. Large scores push the softmax into a regime where one weight is almost 1 and the gradients are tiny, so "we scale the dot products by $1/\sqrt{d_k}$". Gemma's head dimension is 256, and its code applies exactly this scale (`q *= head_dim ** -0.5`, [`gemma.py` L214](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L214)). **Predict** the spread of raw scores at $d_k = 256$, and how peaked the softmax becomes over 30 keys:
+
+```{python}
+rng = np.random.default_rng(0)
+d_k = 256
+q, k = rng.normal(size=(200, d_k)), rng.normal(size=(30, d_k))
+def softmax(x):
+    e = np.exp(x - x.max(-1, keepdims=True)); return e / e.sum(-1, keepdims=True)
+for name, s in (("raw q.k", q @ k.T), ("q.k / sqrt(d_k)", q @ k.T / np.sqrt(d_k))):
+    w = softmax(s)
+    entropy = -(w * np.log(w + 1e-30)).sum(1).mean()
+    print(f"{name:16s} score std {s.std():5.1f}   mean largest weight {w.max(1).mean():.2f}   entropy {entropy:.2f} (uniform = {np.log(30):.2f})")
+```
+
+Unscaled, the scores have a standard deviation of 16 and the softmax puts about 90% of its weight on a single key regardless of content. Scaled, the weights stay spread out and can respond to small differences in the scores.
+
+## Masks: who may attend to whom
+
+A mask is a boolean $[T, T]$ matrix, rows attending to columns. **Causal** masks (lower triangular) let each token see only the past, as in a text decoder. **Bidirectional** masks let everyone see everyone. openpi builds both, and anything in between, with [`make_attn_mask`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/pi0.py#L19-L44), which this book's package ports and tests against the original [VERIFIED_CODE · C-MASK-001]{.claim}. Each token gets a flag `ar_mask`; token $i$ may attend to token $j$ exactly when the running sum of flags at $j$ is at most that at $i$. A `True` therefore starts a new block that earlier tokens cannot see. With `ar_mask = [F, F, T, F]` the running sums are $[0, 0, 1, 1]$: tokens 1–2 form a bidirectional prefix, and tokens 3–4 see the prefix and each other.
+
+```{python}
+#| fig-cap: "Attention masks produced by four ar_mask patterns (rows attend to columns)."
 #| fig-alt: "Heatmaps of attention masks for four ar_mask patterns: all-false bidirectional, all-true causal, and two block patterns."
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 pats = {"all False": [0]*6, "all True (causal)": [1]*6, "[F,F,T,F,T,F]": [0,0,1,0,1,0], "[F,F,F,T,T,T]": [0,0,0,1,1,1]}
 fig = make_subplots(1, 4, subplot_titles=list(pats))
-for k, (n, p) in enumerate(pats.items()):
-    fig.add_trace(go.Heatmap(z=make_attn_mask(np.ones((1, 6), bool), np.array(p, bool))[0].astype(int), showscale=False, colorscale="Blues"), 1, k + 1)
+for c, (n, p) in enumerate(pats.items()):
+    fig.add_trace(go.Heatmap(z=make_attn_mask(np.ones((1, 6), bool), np.array(p, bool))[0].astype(int), showscale=False, colorscale="Blues"), 1, c + 1)
 fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
 ```
 
-### Implementation notes
+## Position: attention is blind to order until you tell it
 
-[embed_prefix / embed_suffix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L520-L673)
+Nothing in the attention equation refers to *where* a token is. Permute the input rows and the output rows are permuted the same way: attention treats its input as a set. Vaswani et al. note that since the model "contains no recurrence and no convolution", position information must be injected [@attention, Sec. 3.5]. **Predict** what happens to the output of a bidirectional attention layer when the input order is reversed.
 
-* `make_attn_mask` is openpi's (`openpi/src/openpi/models/pi0.py`). Our NumPy port is **tested against the original source** (`tests/regression/test_upstream_parity.py`) [VERIFIED_CODE · C-MASK-001]{.claim}.
-* The KV cache: `compute_detailed_loss` runs the prefix once, keeps `kv_cache`, and runs the action expert 15 times on it.
+```{python}
+X = rng.normal(size=(5, 8))
+out_forward, _ = attention_np(X, X, X)
+out_reversed, _ = attention_np(X[::-1], X[::-1], X[::-1])
+print("reversing the input just reverses the output:", np.allclose(out_reversed, out_forward[::-1]))
+```
+
+Gemma, and therefore PiBehavior, uses **rotary position embeddings** (RoPE). Su et al. describe RoPE as encoding "the absolute position with a rotation matrix" while incorporating "the explicit relative position dependency in self-attention formulation" [@su2021roformer]. Pairs of query and key coordinates are rotated by an angle proportional to the token's position, at a different frequency for each pair, so the dot product of a query at position $m$ and a key at position $n$ depends only on $m - n$. Here is the pinned [`_apply_rope`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L434-L450) ported line for line. **Predict:** are the scores for position pairs (3, 1), (10, 8) and (100, 98) equal?
+
+```{python}
+def apply_rope(x, positions, max_wavelength=10_000):
+    freq_exponents = (2.0 / x.shape[-1]) * np.arange(x.shape[-1] // 2)
+    timescale = max_wavelength ** freq_exponents
+    radians = positions[:, None] / timescale[None, :]
+    x1, x2 = np.split(x, 2, axis=-1)
+    return np.concatenate([x1 * np.cos(radians) - x2 * np.sin(radians), x2 * np.cos(radians) + x1 * np.sin(radians)], axis=-1)
+
+query, key = rng.normal(size=(1, 64)), rng.normal(size=(1, 64))
+for m, n in ((3, 1), (10, 8), (100, 98), (10, 1)):
+    score = (apply_rope(query, np.array([m])) @ apply_rope(key, np.array([n])).T).item()
+    print(f"query at {m:3d}, key at {n:3d} (offset {m - n}): score {score:+.4f}")
+```
+
+The first three are identical and the fourth, at a different offset, is not. Positions in openpi are just the running count of valid tokens (`positions = cumsum(input_mask) - 1`, [`pi0.py` L236](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/pi0.py#L236)), so the action tokens carry positions that continue after the prefix.
+
+## One block: attention, then a per-token network
+
+A transformer layer alternates two sublayers, each wrapped in a residual connection with normalisation applied first ("pre-norm"): $x \leftarrow x + \mathrm{Attn}(\mathrm{Norm}(x))$, then $x \leftarrow x + \mathrm{FFN}(\mathrm{Norm}(x))$. Attention mixes information *between* tokens; the feed-forward network transforms each token *independently*. Gemma's [`Block`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L294-L343) uses RMSNorm and a gated GeLU feed-forward network, and in @sec-m09 you counted that the feed-forward weights hold most of the parameters. Several heads run in parallel, each with its own $W_Q, W_K, W_V$ slice, and their outputs are concatenated, so different heads can attend to different things.
+
+## The key–value cache, and why multi-query attention matters
+
+When new tokens arrive after a fixed prefix, as when the action expert refines a chunk 10 or 20 times against the same observation (@sec-m09), the prefix's keys and values do not change. Computing them once and concatenating new keys and values to the cache must give exactly the same result as recomputing everything, *provided the prefix cannot attend to the new tokens*. **Predict** the largest difference between the two:
+
+```{python}
+torch.manual_seed(0)
+layer = MultiHeadAttention(d_model=16, n_heads=4).double()
+prefix, suffix = torch.randn(1, 5, 16, dtype=torch.float64), torch.randn(1, 3, 16, dtype=torch.float64)
+ar = np.array([0] * 5 + [1, 0, 0], bool)
+full_mask = torch.tensor(make_attn_mask(np.ones((1, 8), bool), ar))
+full_out = layer(torch.cat([prefix, suffix], 1), mask=full_mask)[:, 5:]
+
+_, cache = layer(prefix, return_kv=True)                         # prefix keys and values, computed once
+cached_out = layer(suffix, mask=full_mask[:, 5:, :], kv_cache=cache)
+print("largest difference, cached vs recomputed:", (cached_out - full_out).abs().max().item())
+```
+
+The difference is at the level of floating-point rounding. The cache is not an approximation; it is the same computation with the repeated part done once.
+
+The cache has a size, and that is where Gemma's **multi-query attention** comes in. Shazeer proposed sharing "the keys and values ... across all of the different attention heads", motivated by "the memory-bandwidth cost of repeatedly loading the large keys and values tensors" during incremental decoding [@shazeer2019mqa]. Gemma-2B has 8 query heads but a single key–value head (`num_kv_heads=1`, @sec-m09). For PiBehavior's prefix of about 968 tokens over 18 layers, with keys and values of size 256 in bfloat16:
+
+```{python}
+layers, prefix_tokens, head_dim, bytes_per_number = 18, 968, 256, 2
+for kv_heads in (1, 8):
+    size = layers * prefix_tokens * kv_heads * head_dim * 2 * bytes_per_number      # x2 for keys and values
+    print(f"{kv_heads} key-value head(s): {size / 2 ** 20:6.1f} MiB per sample")
+```
+
+One shared head makes the cache eight times smaller, which matters when 15 noise samples per training example (@sec-m19) and every inference step all read it.
 
 ## Pitfalls
 
-* Forgetting $1/\sqrt{d_k}$, which makes softmax over-saturate.
-* Masking with 0 instead of $-\infty$, so masked tokens still get weight.
-* Confusing "row attends to column" with the reverse.
+* **Forgetting $1/\sqrt{d_k}$.** The softmax saturates and the gradients vanish.
+* **Masking with 0 instead of $-\infty$.** A zero score still gets weight $e^0$.
+* **Confusing rows and columns.** In every mask in this book, rows attend to columns.
+* **Caching keys and values of tokens that can see the new tokens.** The cache is only exact if the cached part is causally upstream.
+* **Feeding positions that restart at 0 for the suffix.** RoPE would then treat action tokens as if they sat at the start of the sequence.
 
-**Debugging.** Assert that rows of $A$ sum to 1 and that masked entries are exactly 0. Compare with `torch.nn.functional.scaled_dot_product_attention`.
+**Debugging.** Assert that rows of the weight matrix sum to 1 and that masked entries are exactly 0. Compare with `torch.nn.functional.scaled_dot_product_attention`.
+
+## Summary
+
+* Attention is a softmax-weighted average of values, with weights from query–key dot products; masks act before the softmax and redistribute weight.
+* The $1/\sqrt{d_k}$ scale keeps score variance near 1; without it, a 256-dimensional head saturates.
+* `make_attn_mask` turns per-token flags into causal, bidirectional or block masks.
+* Attention ignores order; RoPE rotates queries and keys so scores depend on relative position.
+* A key–value cache reproduces the full computation exactly; with one shared key–value head, PiBehavior's prefix cache is about 17 MiB per sample instead of 136.
+
+## Sources and further reading
+
+* Vaswani et al., [Attention Is All You Need](https://arxiv.org/abs/1706.03762) [@attention]. Sec. 3.2.1 covers scaled dot-product attention, Sec. 3.5 positional encoding.
+* Su et al., [RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864) [@su2021roformer].
+* Noam Shazeer, [Fast Transformer Decoding: One Write-Head is All You Need](https://arxiv.org/abs/1911.02150) [@shazeer2019mqa]: multi-query attention.
+* Jay Alammar, [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/) [@alammar_illustrated].
+* The pinned Gemma implementation: [`Attention`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L168-L259), [`_apply_rope`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L434-L450), [`Block`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L294-L343).
+
+### Videos
+
+* Grant Sanderson (3Blue1Brown), [Attention in transformers, step-by-step](https://www.3blue1brown.com/lessons/attention) (Deep Learning chapter 6).
+* Andrej Karpathy, [Let's build GPT: from scratch, in code, spelled out](https://www.youtube.com/watch?v=kCc8FmEb1nY) (Neural Networks: Zero to Hero, lecture 7): self-attention, masking and the full block written live.
 
 ## Practice
 
-**Starter.** [ex08_attention.py](../downloads/exercises/starter/ex08_attention.py): implement `attention_np`.
+**Starter.** [ex08_attention.py](../downloads/exercises/starter/ex08_attention.py): implement `attention_np` and reproduce the hand-computed weights.
 
-**Progressive.** Add multi-head splitting and check it against `MultiHeadAttention`.
+**Progressive.** Add multi-head splitting and check it against `MultiHeadAttention`. Then convert it to grouped-query attention with 8 query heads sharing 1 key–value head, and verify that the cache-equivalence test still passes.
 
-**Challenge.** Implement grouped-query attention (1 KV head shared by 8 query heads) and count the memory saved.
+**Challenge.** Replace RoPE with no positional information in a two-layer `TinyTransformer` trained to copy a sequence in reverse. Show that it fails, then add RoPE (or learned positions) and show that it succeeds. Explain the failure using the permutation test above.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. What does `ar_mask=True` mean in openpi?
-2. Why does a KV cache not change the result?
-3. What shape is the production KV cache?
+1. What does `ar_mask=True` mean in openpi? *(The token starts a new block that earlier tokens cannot attend to.)*
+2. Why does a key–value cache not change the result? *(The cached tokens cannot see the new ones, so their keys and values are unchanged.)*
+3. Why does an unscaled 256-dimensional head saturate? *(Dot products of unit-variance vectors have variance 256, standard deviation 16.)*
+4. What does RoPE make the query–key score depend on? *(Only the offset between the two positions.)*
+5. How much smaller is the cache with one key–value head instead of eight? *(Eight times.)*
 
 **Quick quiz**
 
 1. Rows of the attention-weight matrix sum to? *(1)*
-2. ar_mask all True gives which mask? *(causal)*
+2. `ar_mask` all True gives which mask? *(Causal.)*
+3. Gemma-2B query heads and key–value heads? *(8 and 1.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -153,8 +221,9 @@ fig.update_yaxes(autorange="reversed"); fig.update_layout(height=260); fig
 **Acceptance criteria**
 
 - [x] Hand attention reproduced and tested.
+- [x] Scaling, permutation-equivariance and RoPE relative-position property demonstrated numerically.
 - [x] Mask port matches the original openpi source.
-- [x] KV-cache equivalence tested.
+- [x] KV-cache equivalence demonstrated; cache size computed from pinned configuration.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/transformers/08-transformers.ipynb)
