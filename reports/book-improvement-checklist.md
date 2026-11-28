@@ -216,3 +216,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 12 · Action chunks (corrects the random-walk claim: real sigma grows almost linearly; documents that LeRobot's is_pad flag is unused)
   - [x] 13 · Task embeddings (adds `scripts/derive_task_summary.py` and `artifacts/tables/challenge_tasks_summary.json`)
   - [x] 14 · System 2 (finding: the voting tracker is fragile to neighbour-stage errors; an HMM filter is not, in simulation)
+  - [x] 15 · Attention isolation (multi-hop reachability through 18 layers)
