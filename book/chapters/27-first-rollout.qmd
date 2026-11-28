@@ -117,6 +117,32 @@ import plotly.express as px
 if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_data=["run", "sim_steps"], height=320).update_yaxes(range=[0, 1]))
 ```
 
+## Reading the rollout: where the time goes, and what the stage did
+
+Closed-loop evaluation is the only kind that counts for imitation policies (@sec-m03): the policy's own actions choose its next observations, so open-loop accuracy on recorded data says little. The price is wall-clock time. openpi splits the two sides deliberately, so that inference can run "on more powerful GPUs off-robot" and the "robot and policy environments" stay separate [@openpi_remote]. **Predict** what share of the official radio episode's wall-clock time the policy accounts for, given one model call per 20 simulator steps at about 0.25 s per call.
+
+```{python}
+row = df[df["run"] == "rollout_turning_on_radio_official_20261125T114235Z"].iloc[0]
+calls = row["sim_steps"] / 20
+policy_seconds = calls * 0.25
+print(f"{row['sim_steps']:.0f} simulator steps in {row['wall_s']:.0f} s of wall-clock time = {row['sim_steps'] / row['wall_s']:.1f} steps/s")
+print(f"{calls:.0f} model calls x 0.25 s = {policy_seconds:.0f} s, about {policy_seconds / row['wall_s']:.0%} of the episode")
+```
+
+The simulator, not the policy, dominates. The episode ran to the timeout of 4,300 steps (2× the 72 s human mean, @sec-m01) at a few steps per second, well below the evaluator's reference frame rates (@sec-m25), with full-scene loading and two processes sharing one 16 GB GPU.
+
+The stage trace is the policy's own account of its progress. **Predict**, using @sec-m14's simulation of neighbour errors, what the tracker did:
+
+```{python}
+trace = stage_trace(case)
+advances, backs = (trace["kind"] == "Stage advanced").sum(), (trace["kind"] == "Stage went back").sum()
+print(f"stage events: {advances} advances, {backs} rollbacks; highest stage index reached {trace['to'].max()} (radio's stages are 0-4)")
+dwell = trace["step"].diff().dropna()
+print(f"median steps between stage events: {dwell.median():.0f}")
+```
+
+The tracker went back and forth between stages 0 and 1 for the whole episode and never reached stage 2. That is the failure pattern @sec-m14 predicted for a classifier whose errors point to neighbouring stages: two of three votes push it forward, and the evidence later pulls it back. Here the confusion has an obvious cause, since about half of the decision frames are blind (@sec-m25), but the trace alone cannot tell a blind classifier from a confused one. This is why the episode is labelled confounded rather than a policy failure.
+
 ### Implementation notes
 
 `scripts/serve_b1k.py` (unchanged), `eval_b1k_wrapper.py`, `correction_rules.py`, and BEHAVIOR's `eval.py`, `policies.WebsocketPolicy`, `network_utils`.
@@ -127,6 +153,24 @@ if len(df): display(px.bar(df, x="episode", y="q_score", color="task", hover_dat
 * Forgetting that the policy server must know the task. Both `--task-id` and the obs `task_id` are used.
 
 **Debugging.** Server log: model calls, stage events and correction rules. Simulator log: step counter every 1000 steps and the exit state.
+
+## Summary
+
+* A rollout runs the authors' policy server and the official evaluator together over a websocket; one model call serves 20 simulator steps.
+* Every episode is traceable through its run folder: configuration, policy log, simulator log, metrics and video.
+* In the recorded radio episode the simulator took almost all of the wall-clock time, the episode ran to its 4,300-step timeout, and the stage tracker oscillated between stages 0 and 1.
+* With half of the frames blind (C-SIM-006), a q = 0 score is evidence about this host, not about the policy.
+
+## Sources and further reading
+
+* openpi, [Running openpi models remotely](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/docs/remote_inference.md) [@openpi_remote]: the server–client split used here.
+* The pinned BEHAVIOR [evaluation documentation](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/evaluation.md): protocol, wrappers and the websocket evaluator.
+* Henderson et al., [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]: why every setting of an evaluation must be recorded.
+
+### Videos
+
+* The challenge's [turning-on-radio demonstration](https://player.vimeo.com/video/1109198872): what a successful episode looks like, for comparison with the filmstrips above.
+* Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf) ([recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps)): why closed-loop evaluation is necessary.
 
 ## Practice
 
