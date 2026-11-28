@@ -1,0 +1,463 @@
+{
+ "source": "BEHAVIOR-1K @ 684a8305 docs/challenge/task_data.json + eval_utils.TASK_NAMES_TO_INDICES",
+ "tasks": [
+  {
+   "task": "turning_on_radio",
+   "task_id": 0,
+   "rooms": [
+    "living_room"
+   ],
+   "mean_demo_seconds": 72,
+   "instruction_words": 13
+  },
+  {
+   "task": "picking_up_trash",
+   "task_id": 1,
+   "rooms": [
+    "kitchen",
+    "living_room"
+   ],
+   "mean_demo_seconds": 176,
+   "instruction_words": 17
+  },
+  {
+   "task": "putting_away_Halloween_decorations",
+   "task_id": 2,
+   "rooms": [
+    "living_room"
+   ],
+   "mean_demo_seconds": 460,
+   "instruction_words": 46
+  },
+  {
+   "task": "cleaning_up_plates_and_food",
+   "task_id": 3,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 457,
+   "instruction_words": 34
+  },
+  {
+   "task": "can_meat",
+   "task_id": 4,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 395,
+   "instruction_words": 41
+  },
+  {
+   "task": "setting_mousetraps",
+   "task_id": 5,
+   "rooms": [
+    "bathroom"
+   ],
+   "mean_demo_seconds": 339,
+   "instruction_words": 47
+  },
+  {
+   "task": "hiding_Easter_eggs",
+   "task_id": 6,
+   "rooms": [
+    "garden"
+   ],
+   "mean_demo_seconds": 254,
+   "instruction_words": 48
+  },
+  {
+   "task": "picking_up_toys",
+   "task_id": 7,
+   "rooms": [
+    "childs_room"
+   ],
+   "mean_demo_seconds": 630,
+   "instruction_words": 48
+  },
+  {
+   "task": "rearranging_kitchen_furniture",
+   "task_id": 8,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 298,
+   "instruction_words": 27
+  },
+  {
+   "task": "putting_up_Christmas_decorations_inside",
+   "task_id": 9,
+   "rooms": [
+    "kitchen",
+    "living_room"
+   ],
+   "mean_demo_seconds": 457,
+   "instruction_words": 79
+  },
+  {
+   "task": "set_up_a_coffee_station_in_your_kitchen",
+   "task_id": 10,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 209,
+   "instruction_words": 69
+  },
+  {
+   "task": "putting_dishes_away_after_cleaning",
+   "task_id": 11,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 365,
+   "instruction_words": 30
+  },
+  {
+   "task": "preparing_lunch_box",
+   "task_id": 12,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 275,
+   "instruction_words": 50
+  },
+  {
+   "task": "loading_the_car",
+   "task_id": 13,
+   "rooms": [
+    "garage",
+    "living_room"
+   ],
+   "mean_demo_seconds": 641,
+   "instruction_words": 37
+  },
+  {
+   "task": "carrying_in_groceries",
+   "task_id": 14,
+   "rooms": [
+    "garage",
+    "kitchen"
+   ],
+   "mean_demo_seconds": 476,
+   "instruction_words": 51
+  },
+  {
+   "task": "bringing_in_wood",
+   "task_id": 15,
+   "rooms": [
+    "corridor",
+    "garden"
+   ],
+   "mean_demo_seconds": 451,
+   "instruction_words": 18
+  },
+  {
+   "task": "moving_boxes_to_storage",
+   "task_id": 16,
+   "rooms": [
+    "garage",
+    "living_room"
+   ],
+   "mean_demo_seconds": 487,
+   "instruction_words": 34
+  },
+  {
+   "task": "bringing_water",
+   "task_id": 17,
+   "rooms": [
+    "kitchen",
+    "living_room"
+   ],
+   "mean_demo_seconds": 315,
+   "instruction_words": 32
+  },
+  {
+   "task": "tidying_bedroom",
+   "task_id": 18,
+   "rooms": [
+    "bedroom"
+   ],
+   "mean_demo_seconds": 368,
+   "instruction_words": 24
+  },
+  {
+   "task": "outfit_a_basic_toolbox",
+   "task_id": 19,
+   "rooms": [
+    "utility_room"
+   ],
+   "mean_demo_seconds": 355,
+   "instruction_words": 29
+  },
+  {
+   "task": "sorting_vegetables",
+   "task_id": 20,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 397,
+   "instruction_words": 58
+  },
+  {
+   "task": "collecting_childrens_toys",
+   "task_id": 21,
+   "rooms": [
+    "childs_room"
+   ],
+   "mean_demo_seconds": 640,
+   "instruction_words": 41
+  },
+  {
+   "task": "putting_shoes_on_rack",
+   "task_id": 22,
+   "rooms": [
+    "corridor"
+   ],
+   "mean_demo_seconds": 258,
+   "instruction_words": 58
+  },
+  {
+   "task": "boxing_books_up_for_storage",
+   "task_id": 23,
+   "rooms": [
+    "living_room"
+   ],
+   "mean_demo_seconds": 808,
+   "instruction_words": 19
+  },
+  {
+   "task": "storing_food",
+   "task_id": 24,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 662,
+   "instruction_words": 50
+  },
+  {
+   "task": "clearing_food_from_table_into_fridge",
+   "task_id": 25,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 436,
+   "instruction_words": 45
+  },
+  {
+   "task": "assembling_gift_baskets",
+   "task_id": 26,
+   "rooms": [
+    "living_room"
+   ],
+   "mean_demo_seconds": 869,
+   "instruction_words": 31
+  },
+  {
+   "task": "sorting_household_items",
+   "task_id": 27,
+   "rooms": [
+    "bathroom",
+    "bedroom"
+   ],
+   "mean_demo_seconds": 527,
+   "instruction_words": 66
+  },
+  {
+   "task": "getting_organized_for_work",
+   "task_id": 28,
+   "rooms": [
+    "bedroom"
+   ],
+   "mean_demo_seconds": 522,
+   "instruction_words": 79
+  },
+  {
+   "task": "clean_up_your_desk",
+   "task_id": 29,
+   "rooms": [
+    "childs_room"
+   ],
+   "mean_demo_seconds": 714,
+   "instruction_words": 60
+  },
+  {
+   "task": "setting_the_fire",
+   "task_id": 30,
+   "rooms": [
+    "living_room"
+   ],
+   "mean_demo_seconds": 304,
+   "instruction_words": 52
+  },
+  {
+   "task": "clean_boxing_gloves",
+   "task_id": 31,
+   "rooms": [
+    "utility_room"
+   ],
+   "mean_demo_seconds": 275,
+   "instruction_words": 24
+  },
+  {
+   "task": "wash_a_baseball_cap",
+   "task_id": 32,
+   "rooms": [
+    "utility_room"
+   ],
+   "mean_demo_seconds": 278,
+   "instruction_words": 21
+  },
+  {
+   "task": "wash_dog_toys",
+   "task_id": 33,
+   "rooms": [
+    "utility_room"
+   ],
+   "mean_demo_seconds": 374,
+   "instruction_words": 47
+  },
+  {
+   "task": "hanging_pictures",
+   "task_id": 34,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 80,
+   "instruction_words": 20
+  },
+  {
+   "task": "attach_a_camera_to_a_tripod",
+   "task_id": 35,
+   "rooms": [
+    "bedroom"
+   ],
+   "mean_demo_seconds": 130,
+   "instruction_words": 11
+  },
+  {
+   "task": "clean_a_patio",
+   "task_id": 36,
+   "rooms": [
+    "garden"
+   ],
+   "mean_demo_seconds": 402,
+   "instruction_words": 24
+  },
+  {
+   "task": "clean_a_trumpet",
+   "task_id": 37,
+   "rooms": [
+    "bedroom"
+   ],
+   "mean_demo_seconds": 177,
+   "instruction_words": 26
+  },
+  {
+   "task": "spraying_for_bugs",
+   "task_id": 38,
+   "rooms": [
+    "garden"
+   ],
+   "mean_demo_seconds": 216,
+   "instruction_words": 20
+  },
+  {
+   "task": "spraying_fruit_trees",
+   "task_id": 39,
+   "rooms": [
+    "garden"
+   ],
+   "mean_demo_seconds": 278,
+   "instruction_words": 24
+  },
+  {
+   "task": "make_microwave_popcorn",
+   "task_id": 40,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 108,
+   "instruction_words": 32
+  },
+  {
+   "task": "cook_cabbage",
+   "task_id": 41,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 471,
+   "instruction_words": 47
+  },
+  {
+   "task": "chop_an_onion",
+   "task_id": 42,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 213,
+   "instruction_words": 44
+  },
+  {
+   "task": "slicing_vegetables",
+   "task_id": 43,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 495,
+   "instruction_words": 55
+  },
+  {
+   "task": "chopping_wood",
+   "task_id": 44,
+   "rooms": [
+    "garden"
+   ],
+   "mean_demo_seconds": 358,
+   "instruction_words": 21
+  },
+  {
+   "task": "cook_hot_dogs",
+   "task_id": 45,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 305,
+   "instruction_words": 22
+  },
+  {
+   "task": "cook_bacon",
+   "task_id": 46,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 256,
+   "instruction_words": 39
+  },
+  {
+   "task": "freeze_pies",
+   "task_id": 47,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 415,
+   "instruction_words": 43
+  },
+  {
+   "task": "canning_food",
+   "task_id": 48,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 766,
+   "instruction_words": 83
+  },
+  {
+   "task": "make_pizza",
+   "task_id": 49,
+   "rooms": [
+    "kitchen"
+   ],
+   "mean_demo_seconds": 640,
+   "instruction_words": 88
+  }
+ ]
+}

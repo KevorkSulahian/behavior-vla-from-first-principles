@@ -214,3 +214,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 10 · Flow matching
   - [x] 11 · π0 and FAST (summary file extended with per-timestamp std and quantiles)
   - [x] 12 · Action chunks (corrects the random-walk claim: real sigma grows almost linearly; documents that LeRobot's is_pad flag is unused)
+  - [x] 13 · Task embeddings (adds `scripts/derive_task_summary.py` and `artifacts/tables/challenge_tasks_summary.json`)
