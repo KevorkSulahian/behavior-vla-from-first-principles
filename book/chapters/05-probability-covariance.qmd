@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** What information about movement disappears when you shuffle paired observations?
+**Chapter question.** What does a covariance matrix know about how a robot moves, what happens to that knowledge under a linear map or when part of a chunk is already fixed, and how much data do you need before you can trust it?
 
 ```{python}
 #| include: false
@@ -10,96 +10,63 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-PiBehavior's central trick, correlated flow-matching noise, starts from one object: the **correlation
-matrix of flattened action chunks**. The code builds it by standardising every (timestep, dim) entry
-and calling `np.cov` [VERIFIED_CODE · C-CORR-002]{.claim}. In the real data, neighbouring timesteps of the
-same joint correlate at 0.94–0.999 [VERIFIED_CHECKPOINT · C-CORR-006]{.claim}.
+PiBehavior's central modification, correlated flow-matching noise (@sec-m17), starts from one object: the correlation matrix of flattened action chunks. The code estimates it by standardising every (time step, dimension) entry across up to two million training chunks and calling `np.cov` [VERIFIED_CODE · C-CORR-002]{.claim}. In the real data, neighbouring time steps of the same joint correlate at 0.94–0.999 [VERIFIED_CHECKPOINT · C-CORR-006]{.claim}. Two further facts about Gaussians drive later chapters. A linear map turns a covariance $\Sigma$ into $A\Sigma A^\top$, which is how @sec-m06 turns white noise into correlated noise. And conditioning a Gaussian on known coordinates has a closed form, which is how @sec-m22 inpaints the start of a new chunk to match the end of the old one. This chapter develops all three on the real action statistics.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Compute mean, variance, covariance and correlation **by hand**.
-2. Explain the difference between covariance and correlation and when each is used.
-3. Build a covariance matrix from samples, and turn it into a correlation matrix (including constant dims).
-4. Read a multivariate Gaussian's ellipse.
+1. Compute mean, variance, covariance and correlation by hand and in matrix form, and explain why standardising first turns covariance into correlation.
+2. Show what a covariance does and does not record by destroying the pairing in a dataset.
+3. Transform a Gaussian by a linear map and verify $A\Sigma A^\top$ by sampling.
+4. Condition a Gaussian on known coordinates and read off how uncertain the rest of a real action chunk remains.
+5. Explain how the number of samples limits a covariance estimate, and why shrinkage toward the identity helps.
 
-**Before you start:** @sec-m04.
+**Before you start:** @sec-m04 (eigenvalues and conditioning).
 :::
 
-## The idea
+## Covariance and correlation
 
-Covariance asks: *when x is above its average, is y usually above its average too?* Correlation asks the
-same question, but rescaled to [−1, 1] so the units don't matter.
+For paired samples $(x_i, y_i)$ with means $\mu_x, \mu_y$, the covariance is the average product of deviations,
 
-::: {.callout-tip title="Analogy"}
-Ice-cream sales and temperature rise together (positive correlation). Umbrella sales and sunshine move
-in opposite directions (negative correlation).
-:::
+$$\mathrm{Cov}(x, y) = \frac{1}{n-1}\sum_i (x_i - \mu_x)(y_i - \mu_y),$$
 
-## How it works
+positive when $x$ above its mean tends to come with $y$ above its mean. The $\tfrac{1}{n-1}$ (sample covariance, `np.cov`'s default) corrects for estimating the mean from the same data; dividing by $n$ gives the population formula. Covariance carries units ($x$'s times $y$'s), so its size is hard to read. **Correlation** rescales it to $[-1, 1]$:
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol | Meaning |
-|---|---|
-| $\mathbb{E}[X]$, $\mu$ | expectation (mean) |
-| $\mathrm{Var}(X) = \sigma^2$ | variance |
-| $\mathrm{Cov}(X,Y)$ | covariance |
-| $\rho_{XY}$ | correlation |
-| $\Sigma$ | covariance matrix, $\Sigma_{ij} = \mathrm{Cov}(X_i, X_j)$ |
-| $\mathcal{N}(\mu, \Sigma)$ | multivariate Gaussian |
+$$\rho_{xy} = \frac{\mathrm{Cov}(x, y)}{\sigma_x \sigma_y},$$
 
-**Units and shapes.** $\mathrm{Cov}(X,Y)$ has units of $X$ times units of $Y$. $\rho$ is unitless. Samples are [N, D] and $\Sigma$ is [D, D].
-In PiBehavior, one sample is a flattened chunk, D = 30 × 32 = 960 (690 real) [CONFLICT · C-CORR-001]{.claim}.
-:::
+and the $n$ versus $n-1$ factor cancels. Josh Starmer's StatQuest video [Covariance, Clearly Explained](https://classcentral.com/classroom/youtube-covariance-clearly-explained-133836) walks through why covariance alone is hard to interpret and how correlation fixes it; MIT 18.05's [class notes on covariance and correlation](https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_class07-prep-b.pdf) by Orloff and Bloom give the same material with proofs.
 
-1. $\mu_x = \frac1n\sum_i x_i$.
-2. Deviations: $x_i - \mu_x$.
-3. $\mathrm{Cov}(x,y) = \frac1n\sum_i (x_i-\mu_x)(y_i-\mu_y)$. With $\frac{1}{n-1}$ it is the *sample* covariance, which `np.cov` uses by default.
-4. $\mathrm{Var}(x) = \mathrm{Cov}(x,x)$ and $\sigma_x = \sqrt{\mathrm{Var}(x)}$.
-5. $\rho = \mathrm{Cov}(x,y)/(\sigma_x\sigma_y)$. The $n$ vs $n-1$ factor cancels, so correlation does not care which convention you use.
-6. Matrix form: centre the samples $X_c = X - \bar X$, then $\Sigma = X_c^\top X_c/(n-1)$.
-7. Correlation matrix: $C_{ij} = \Sigma_{ij}/\sqrt{\Sigma_{ii}\Sigma_{jj}}$. If $\Sigma_{ii} = 0$ (a constant dim), the code sets that row and column to 0 and the diagonal to 1 (`compute_norm_stats.py` L323–339).
-8. Standardising each column first, $z = (x - \mu)/\sigma$, makes $\Sigma(z) = C(x)$. That is why the code's np.cov on standardised chunks is a correlation matrix.
+For a dataset $X$ of shape $[n, D]$, centre the columns, $X_c = X - \bar X$, and the covariance matrix is $\Sigma = X_c^\top X_c / (n-1)$, with $\Sigma_{ij} = \mathrm{Cov}(X_{:,i}, X_{:,j})$. The correlation matrix is $C_{ij} = \Sigma_{ij}/\sqrt{\Sigma_{ii}\Sigma_{jj}}$. If you first **standardise** each column, $z = (x - \mu)/\sigma$, every variance becomes 1 and the covariance of $z$ *is* the correlation of $x$. That is exactly what the pinned [`aggregate_episode_stats`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L304-L345) does: standardise, `np.cov`, rescale to a unit diagonal, and set any constant dimension's row and column to zero with a 1 on the diagonal, because a constant has no defined correlation.
 
-### Worked example
-
-$x = [1, 2, 3]$, $y = [2, 4, 6]$.
-
-* $\mu_x = 6/3 = 2$ and $\mu_y = 12/3 = 4$.
-* Deviations: $x - 2 = [-1, 0, 1]$ and $y - 4 = [-2, 0, 2]$.
-* Products: $[2, 0, 2]$, sum 4. Population covariance $4/3 \approx 1.333$. Sample covariance $4/2 = 2$.
-* $\mathrm{Var}(x) = (1 + 0 + 1)/3 = 2/3$ and $\mathrm{Var}(y) = (4 + 0 + 4)/3 = 8/3$.
-* $\rho = (4/3)/\sqrt{(2/3)(8/3)} = (4/3)/(4/3) = 1$. They are perfectly correlated, because $y = 2x$.
-
-### Destroy a pairing while keeping both histograms
-
-Take four action chunks. In each row record the same joint at two adjacent time steps. Each column tells you how widely the joint varies across chunks. Only the pairing tells you whether a high value at the first step tends to accompany a high value at the second. NumPy’s covariance documentation makes the axis choice explicit: use rowvar=False when each column holds a variable. [numpy.cov](https://numpy.org/doc/stable/reference/generated/numpy.cov.html) [@numpy_cov]
-
-```{python}
-import numpy as np
-chunks = np.array([[-3., -6.], [-1., -2.], [1., 2.], [3., 6.]])
-shuffled = chunks.copy()
-shuffled[:, 1] = chunks[[1, 3, 0, 2], 1]
-for sample in (chunks, shuffled):
-    centered = sample - sample.mean(axis=0)
-    covariance = centered.T @ centered / (len(sample) - 1)
-    np.testing.assert_allclose(covariance, np.cov(sample, rowvar=False))
-    print(covariance.round(2))
-```
-
-Predict the diagonal of the second matrix. Reordering four values preserves their mean and sum of squared deviations. The off-diagonal sums products from different pairs. For this permutation the positive and negative contributions cancel exactly. A loader that shuffles one timestamp independently can erase temporal structure while every per-channel histogram still looks correct. Reverse the second column instead and predict the sign of the cross-covariance.
-
-## In code
+**By hand.** $x = [1, 2, 3]$, $y = [2, 4, 6]$. The means are 2 and 4, the deviations $[-1, 0, 1]$ and $[-2, 0, 2]$, their products sum to 4, so the sample covariance is $4/2 = 2$. The variances are $2/2 = 1$ and $8/2 = 4$, so $\rho = 2/\sqrt{1\cdot 4} = 1$: perfectly correlated, because $y = 2x$.
 
 ```{python}
 import numpy as np, torch
 from behavior_course.math import stats as S
 x, y = [1, 2, 3], [2, 4, 6]
-print("manual cov (pop, sample):", S.covariance_manual(x, y), S.covariance_manual(x, y, ddof=1))
-print("numpy  cov:", np.cov(x, y)[0, 1], "  corr:", np.corrcoef(x, y)[0, 1])
-t = torch.tensor([x, y], dtype=torch.float64)
-print("torch  cov:", torch.cov(t)[0, 1].item())
+print("manual cov (population, sample):", S.covariance_manual(x, y), S.covariance_manual(x, y, ddof=1))
+print("numpy cov:", np.cov(x, y)[0, 1], " corr:", np.corrcoef(x, y)[0, 1], " torch cov:", torch.cov(torch.tensor([x, y], dtype=torch.float64))[0, 1].item())
 ```
+
+### Worked example: what the pairing carries
+
+Take four action chunks, and in each record one joint at two adjacent time steps. Each column alone tells you how widely the joint varies; only the *pairing* of the columns says whether a high value at the first step comes with a high value at the second. NumPy's `cov` needs `rowvar=False` when each column is a variable [@numpy_cov]. **Predict** the diagonal and off-diagonal after shuffling the second column.
+
+```{python}
+chunks = np.array([[-3., -6.], [-1., -2.], [1., 2.], [3., 6.]])
+shuffled = chunks.copy(); shuffled[:, 1] = chunks[[1, 3, 0, 2], 1]
+for name, sample in (("paired", chunks), ("shuffled", shuffled)):
+    centered = sample - sample.mean(axis=0)
+    covariance = centered.T @ centered / (len(sample) - 1)
+    np.testing.assert_allclose(covariance, np.cov(sample, rowvar=False))
+    print(name, covariance.round(2).tolist())
+```
+
+The variances are unchanged, because reordering four numbers keeps their spread, but the covariance drops to exactly zero for this permutation. A data loader that shuffles one time step independently erases all temporal structure while every per-channel histogram still looks correct.
+
+## Gaussians, and why they keep appearing
+
+A multivariate Gaussian $\mathcal{N}(\mu, \Sigma)$ is fully described by its mean and covariance. Its density contours are ellipses whose axes are the eigenvectors of $\Sigma$, with half-lengths proportional to $\sqrt{\lambda_i}$. Gaussians appear everywhere for a reason Grant Sanderson's 3Blue1Brown lesson [But what is the Central Limit Theorem?](https://www.3blue1brown.com/lessons/clt) makes visual: sums of many small independent effects tend toward a Gaussian whatever the individual effects look like. They are also the noise distribution that diffusion and flow models start from (@sec-m10).
 
 ```{python}
 #| fig-cap: "Correlation slider: drag ρ from −0.99 to 0.99 and watch the cloud rotate and narrow. (SYNTHETIC)"
@@ -118,40 +85,122 @@ fig
 
 ![Covariance ellipses for three correlations (SYNTHETIC).](../figures/covariance_ellipses.svg){fig-alt="Three scatter clouds tilted down, round, and tilted up, each with red 1σ and 2σ ellipses."}
 
+### Linear maps: $\mathrm{Cov}(Az) = A\Sigma A^\top$
+
+If $z$ has covariance $\Sigma$ and $y = Az$, then $\mathrm{Cov}(y) = \mathbb{E}[Az z^\top A^\top] = A\Sigma A^\top$ (for zero mean). With white noise, $\Sigma = I$, this becomes $AA^\top$. So to *produce* noise with a target covariance $\Sigma$, you need a matrix $L$ with $LL^\top = \Sigma$ and set $y = Lz$. That is the whole idea of @sec-m06, and it is what the pinned `standard_normal @ L.T` computes, one sample per row. **Predict** the covariance of $y$ for the $A$ below, then check by sampling.
+
+```{python}
+A = np.array([[1.0, 0.0], [0.9, 0.3]])
+samples = rng.standard_normal((200_000, 2)) @ A.T          # y = A z, one sample per row
+print("A A^T:\n", (A @ A.T).round(3), "\nsample covariance:\n", np.cov(samples, rowvar=False).round(3))
+```
+
+## Conditioning: what the rest of a chunk can still do
+
+Split a Gaussian vector into a part $a$ you want to know and a part $b$ you have observed. The conditional distribution of $a$ given $b$ is again Gaussian, with
+
+$$\mu_{a\mid b} = \mu_a + \Sigma_{ab}\Sigma_{bb}^{-1}(x_b - \mu_b), \qquad \Sigma_{a\mid b} = \Sigma_{aa} - \Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}$$
+
+(Bishop, *Pattern Recognition and Machine Learning*, §2.3.1 [@bishop_prml]). Observing $b$ shifts the mean of $a$ in proportion to the correlation and shrinks its covariance, never increasing it. This is the formula behind correlation-aware inpainting (@sec-m22): when the first steps of a new chunk are pinned to the steps already being executed, the remaining steps are adjusted by $\Sigma_{ab}\Sigma_{bb}^{-1}$.
+
+The book's summary of checkpoint 2's statistics (introduced in @sec-m04) includes the 30×30 temporal correlation of the action chunks. For a single standardised coordinate with correlation $\rho_k$ between step 0 and step $k$, the formula gives a conditional mean of $\rho_k x_0$ and a conditional standard deviation of $\sqrt{1 - \rho_k^2}$. **Predict:** if step 0 is known exactly, how much of the original uncertainty remains one step later, and at the end of the chunk?
+
+```{python}
+import json
+from behavior_course.data.provenance import REPO_ROOT
+summary = json.loads((REPO_ROOT / "artifacts" / "tables" / "real_action_correlation_summary.json").read_text())
+temporal = np.array(summary["temporal_correlation_30"])
+for k in (1, 2, 5, 10, 20, 29):
+    rho = temporal[0, k]
+    print(f"step {k:2d}: correlation with step 0 = {rho:.3f}, remaining std given step 0 = {np.sqrt(1 - rho ** 2):.2f}")
+```
+
+Knowing one step removes two-thirds of the uncertainty about the next, but by the end of the one-second chunk more than 85% of the standard deviation remains. That is why inpainting pins several steps, not one, and why its correction fades along the chunk.
+
+Correlation also links different joints at the same step. **Predict** which pair is most strongly coupled:
+
+```{python}
+from behavior_course.robotics.r1pro import action_table
+names = [r.name for r in action_table()]
+block = np.array(summary["first_step_block_23"]) - np.eye(23)
+pairs = sorted(((abs(block[i, j]), i, j) for i in range(23) for j in range(i + 1, 23)), reverse=True)[:4]
+for strength, i, j in pairs:
+    print(f"{names[i]:>16s} & {names[j]:<16s} correlation {block[i, j]:+.2f}")
+```
+
+The strongest couplings are among the torso joints, with the first two moving in opposition at −0.90. A plausible reading, to check against the demonstration videos in @sec-m01, is that operators move the torso through coordinated poses in which bending at one joint is compensated at the next. Cross-arm correlations are much weaker.
+
 ![Real action correlation from PiBehavior checkpoint 2 (REAL).](../figures/real_action_correlation.svg){fig-alt="Heatmap of the real 690-dimensional correlation matrix with diagonal banding, and curves of correlation between step 0 and step k for four action dims."}
 
-### Pinned implementation
+## How much data does a covariance need?
 
-[aggregate_episode_stats](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L262-L372)
+A $D \times D$ covariance has $D(D+1)/2$ free entries: about 238,000 for $D = 690$. With $n$ samples, the sample covariance has rank at most $n - 1$, so with fewer samples than dimensions it is singular by construction, and its smallest eigenvalues are biased toward zero even when $n$ is somewhat larger than $D$. Ledoit and Wolf showed that the sample covariance "is typically not well-conditioned" in high dimensions, and that a convex combination of the sample covariance with the identity is both better conditioned and more accurate [@ledoit_wolf_2004], which is the same shape of fix PiBehavior uses with $\beta = 0.5$.
 
-* `scripts/compute_norm_stats.py::aggregate_episode_stats` L270–372: pad to 32 dims, flatten, standardise non-constant dims, `np.cov`, rescale to unit diagonal, set constant dims to identity, add $10^{-6}I$, then Cholesky [VERIFIED_CODE · C-CORR-002]{.claim}.
-* Flattening 30 steps with 23 physical coordinates gives 690 variables. Padding each step to 32 coordinates gives 960. Record which representation you measured [CONFLICT · C-CORR-001]{.claim}.
+Sample from a Gaussian with the real 690-D spectrum and estimate its covariance from $n$ draws:
+
+```{python}
+eigenvalues = np.array(summary["eigenvalues_real_690"])
+Q, _ = np.linalg.qr(rng.normal(size=(690, 690)))
+true_cov = (Q * eigenvalues) @ Q.T
+factor = Q * np.sqrt(np.clip(eigenvalues, 0, None))
+for n in (200, 2_000, 20_000):
+    estimate = np.cov(rng.normal(size=(n, 690)) @ factor.T, rowvar=False)
+    print(f"n = {n:6d}: rank {np.linalg.matrix_rank(estimate):3d}, relative error {np.linalg.norm(estimate - true_cov) / np.linalg.norm(true_cov):.3f}")
+```
+
+With 200 samples the estimate is singular and a third off; with 20,000 it is within a few percent. PiBehavior estimated its matrix from up to two million chunks ([`compute_norm_stats.py` L164, L294–L300](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L294-L300)), so its near-singularity (@sec-m04) is a genuine property of smooth motion, not estimation noise. Its shrinkage serves sampling and solving, not estimation. @sec-m17 asks what that shrinkage does to the noise the policy sees.
 
 ## Pitfalls
 
-* Mixing $n$ and $n-1$ and then comparing covariances. (For correlation it does not matter.)
-* Reading correlation as causation.
-* Dividing by $\sigma = 0$. Constant dims need explicit handling, as the production code does for padded dims and dim 6.
+* **Comparing covariances computed with $n$ and $n-1$.** For correlation it does not matter.
+* **Reading correlation as causation.** The torso coupling says the joints move together in the data, not why.
+* **Dividing by $\sigma = 0$.** Constant dimensions (the padded ones and dimension 6) need explicit handling, as the production code does.
+* **Shuffling time steps independently.** It preserves every histogram and destroys every correlation.
+* **Estimating a large covariance from few samples.** With $n \le D$ it is singular; shrink it.
 
-**Debugging.** Check symmetry (`np.allclose(C, C.T)`), unit diagonal, and all entries in [−1, 1]. A NaN usually means a constant column.
+**Debugging.** Check symmetry (`np.allclose(C, C.T)`), unit diagonal, and that every entry is in $[-1, 1]$. A NaN usually means a constant column.
+
+## Summary
+
+* Covariance averages products of deviations; correlation rescales it to $[-1, 1]$; standardising first makes them equal, which is how the pinned code computes the correlation.
+* Covariance lives in the pairing of samples; shuffling one column erases it while leaving every marginal intact.
+* A linear map sends $\Sigma$ to $A\Sigma A^\top$, so $L$ with $LL^\top = \Sigma$ turns white noise into noise with covariance $\Sigma$.
+* Conditioning a Gaussian shifts and shrinks the rest; in the real data, one known step leaves most of a second's uncertainty intact.
+* Covariance estimates need many more samples than dimensions; PiBehavior had millions, so its shrinkage is about conditioning, not estimation error.
+
+## Sources and further reading
+
+* Christopher Bishop, [*Pattern Recognition and Machine Learning*](https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/) [@bishop_prml] (free PDF from Microsoft Research). §2.3 covers Gaussians, §2.3.1 conditional Gaussians.
+* Olivier Ledoit and Michael Wolf, [A well-conditioned estimator for large-dimensional covariance matrices](https://econpapers.repec.org/RePEc:eee:jmvana:v:88:y:2004:i:2:p:365-411) [@ledoit_wolf_2004]: shrinkage toward the identity.
+* Jeremy Orloff and Jonathan Bloom, MIT 18.05, [Covariance and Correlation](https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_class07-prep-b.pdf).
+* NumPy, [`numpy.cov`](https://numpy.org/doc/stable/reference/generated/numpy.cov.html) [@numpy_cov].
+* The pinned [`aggregate_episode_stats`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L164-L372), where the real matrix was computed.
+
+### Videos
+
+* Grant Sanderson (3Blue1Brown), [But what is the Central Limit Theorem?](https://www.3blue1brown.com/lessons/clt): why Gaussians are everywhere.
+* Josh Starmer (StatQuest), [Covariance, Clearly Explained](https://classcentral.com/classroom/youtube-covariance-clearly-explained-133836), with its companion on Pearson's correlation.
 
 ## Practice
 
-**Starter.** [ex05_covariance.py](../downloads/exercises/starter/ex05_covariance.py): implement `covariance_manual` and `covariance_to_correlation`.
+**Starter.** [ex05_covariance.py](../downloads/exercises/starter/ex05_covariance.py): implement `covariance_manual` and `covariance_to_correlation`, including the constant-dimension rule from the pinned code.
 
-**Progressive.** Compute the 30×30 temporal correlation of one joint from synthetic chunks, and compare it with `temporal_ar1_correlation`.
+**Progressive.** Using the real temporal correlation, condition steps 4–29 on steps 0–3 jointly (four pinned steps, as in @sec-m22) and plot the remaining standard deviation per step. Compare it with conditioning on step 0 alone.
 
-**Challenge.** With the real stats (`make fetch-normstats`), find the pair of *different* dims with the strongest cross-correlation at the same timestep. Interpret it.
+**Challenge.** Implement the Ledoit–Wolf shrinkage target $\beta\hat\Sigma + (1-\beta)\tfrac{\mathrm{tr}\hat\Sigma}{D}I$ for the $n = 200$ estimate above. Scan $\beta$ and find the value that minimises the error to the true covariance. How does it compare with PiBehavior's $\beta = 0.5$, and why is that comparison not the right way to choose PiBehavior's $\beta$?
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why is correlation unitless?
-2. After standardising each column, why does covariance equal correlation?
-3. What does the code do with zero-variance dims, and why must it?
+1. Why is correlation unitless? *(The units of the covariance cancel against those of the two standard deviations.)*
+2. After standardising each column, why does covariance equal correlation? *(Each standard deviation becomes 1.)*
+3. What covariance does $y = Lz$ have when $z$ is white noise? *($LL^\top$.)*
+4. Does conditioning on more coordinates ever increase the remaining variance? *(No; $\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}$ is positive semi-definite.)*
+5. Why is PiBehavior's near-singular matrix not an estimation artefact? *(It was estimated from up to two million chunks, far more than its 690 dimensions.)*
 
 **Quick quiz**
 
 1. $\rho$ for $y = -3x + 7$? *(−1)*
-2. Adjacent-step correlation of the left gripper in the real data? *(≈ 0.999)*
+2. Remaining standard deviation one step after a known step, in the real data? *(About 0.32.)*
+3. Maximum rank of a sample covariance from $n$ samples? *($n - 1$.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -169,9 +218,9 @@ fig
 **Acceptance criteria**
 
 - [x] Hand example reproduced in manual, NumPy and PyTorch code (tested).
-- [x] Constant-dim handling mirrors production and is tested.
-- [x] Correlation slider present.
-- [x] Real matrix shown, clearly labelled REAL with provenance.
+- [x] Constant-dimension handling mirrors production.
+- [x] Linear-map and conditioning formulas verified numerically; conditioning applied to the real temporal correlation.
+- [x] Sample-size effect measured on the real spectrum.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/math/05-probability-covariance.ipynb)
