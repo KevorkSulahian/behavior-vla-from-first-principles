@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** How can you check both a gradient and the step taken with it?
+**Chapter question.** How does a network compute the gradient of its loss, how do you check that gradient, and what decides whether the step you take with it actually lowers the loss?
 
 ```{python}
 #| include: false
@@ -10,142 +10,283 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-A gradient tells us how a small parameter change affects the loss. Training also requires choosing a step size and estimating the gradient from samples. This chapter separates errors in the derivative from noise in the estimate and instability in the update.
+Training PiBehavior means repeating one operation hundreds of thousands of times: compute the loss on a batch, compute its gradient with respect to about three billion parameters, and take a small step against it. Three separate things can go wrong. The derivative can be computed wrongly. The estimate can be too noisy, because it comes from a random batch and random noise draws. And the step can be unstable, too large for the curvature of the loss. This chapter takes each in turn. You will build reverse-mode differentiation (backpropagation) yourself in forty lines and check it against PyTorch, derive the step-size limit from the curvature, and then read the optimiser and schedule PiBehavior actually trained with.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Compute derivatives and partial derivatives by hand and numerically.
-2. Apply the chain rule to a two-layer computation.
-3. Run gradient descent, SGD and Adam on a toy loss.
-4. Measure gradient variance and see how averaging reduces it.
+1. Compute derivatives by hand, with the chain rule, and with central finite differences.
+2. Implement reverse-mode automatic differentiation on scalars and verify it against PyTorch.
+3. Derive the stable step-size range for gradient descent from the curvature, and explain why the condition number sets the speed.
+4. Explain what SGD, Adam and AdamW do with noisy gradients, and why averaging $K$ samples divides the variance by $K$.
+5. Read PiBehavior's optimiser, gradient clipping, learning-rate schedule and weight averaging from the pinned config, and plot the schedule it trained with.
 
-**Before you start:** @sec-m04.
+**Before you start:** @sec-m04 (eigenvalues and condition numbers).
 :::
 
-## The idea
+## Derivatives, the chain rule, and a check you can always run
 
-A derivative is a slope: how much the output changes when you nudge the input. A gradient is the list of
-slopes for every input at once. It points uphill, so you step the other way.
+A derivative is a slope, $f'(x) = \lim_{h \to 0}\frac{f(x+h) - f(x)}{h}$; for $f(x) = x^2$ it is $2x$. A **gradient** $\nabla_\theta L$ collects the partial derivatives of a scalar loss with respect to every parameter, so it has the same shape as $\theta$. The **chain rule** handles composition: for $L = (wx - y)^2$, write $r = wx - y$, then $\partial L/\partial w = \partial L/\partial r \cdot \partial r/\partial w = 2r \cdot x$.
 
-::: {.callout-tip title="Analogy"}
-You walk down a foggy hill by feeling the ground's tilt under your feet. A noisy gradient is like
-uneven pebbles under each step. Averaging several footfalls gives a better sense of the true slope.
-:::
-
-## How it works
-
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol | Meaning |
-|---|---|
-| $f'(x)$, $\partial f/\partial x_i$ | derivative, partial derivative |
-| $\nabla_\theta L$ | gradient of the loss with respect to the parameters |
-| $\eta$ | learning rate |
-| $g_t$ | stochastic gradient at step $t$ |
-| $\mathrm{Var}[g]$ | gradient variance (trace of the covariance) |
-
-**Units and shapes.** $\nabla_\theta L$ has the same shape as $\theta$. The loss is a scalar.
-:::
-
-1. $f(x) = x^2$ gives $f'(x) = \lim_{h\to0}\frac{(x+h)^2 - x^2}{h} = 2x$.
-2. Chain rule: $L = (wx - y)^2$ gives $\partial L/\partial w = 2(wx - y)\cdot x$.
-3. Gradient descent: $\theta \leftarrow \theta - \eta\nabla L$.
-4. SGD: use the gradient of a random mini-batch. It is unbiased, $\mathbb{E}[g] = \nabla L$, but it has variance.
-5. Averaging $K$ independent unbiased estimates divides the variance by $K$: $\mathrm{Var}[\bar g] = \mathrm{Var}[g]/K$.
-6. Adam keeps running means of $g$ and $g^2$ and steps by $\hat m/(\sqrt{\hat v} + \epsilon)$, which normalises the scale per parameter.
-
-### Worked example
-
-$L(w) = (w\cdot2 - 6)^2$ at $w = 1$: $\partial L/\partial w = 2(2 - 6)\cdot2 = -16$. With $\eta = 0.05$, $w \leftarrow 1 + 0.8 = 1.8$.
-Then $L(1.8) = (3.6 - 6)^2 = 5.76$, down from 16 ✓.
-
-### Verify a gradient, then choose a step
-
-A one-weight policy receives an observation of two and should output an action of six. Its loss is $(2w-6)^2$. At $w=1$ the residual is −4. The derivative of the square contributes twice the residual, and the derivative of the prediction contributes another factor of two, giving −16. PyTorch’s autograd tutorial explains how the forward pass records these operations and the backward pass accumulates their derivatives. [Automatic Differentiation with torch.autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) [@torch_autograd]
+A one-weight policy receives an observation of 2 and should output 6, so $L(w) = (2w - 6)^2$. At $w = 1$ the residual is $-4$ and $\partial L/\partial w = 2(-4)(2) = -16$. The universal check is the **central difference** $\frac{f(x+h) - f(x-h)}{2h}$, whose error shrinks like $h^2$. PyTorch's autograd records the operations of the forward pass and accumulates derivatives on the backward pass [@torch_autograd]; the two must agree.
 
 ```{python}
+import math
+import numpy as np
 import torch
+
 def action_loss(weight):
     return (2 * weight - 6) ** 2
 
-weight = torch.tensor(1., dtype=torch.float64, requires_grad=True)
+weight = torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
 action_loss(weight).backward()
-gradient = weight.grad.item()
 h = 1e-4
-central_difference = (action_loss(1 + h) - action_loss(1 - h)) / (2 * h)
-assert abs(gradient - central_difference) < 1e-8
+central = (action_loss(1 + h) - action_loss(1 - h)) / (2 * h)
+print(f"autograd {weight.grad.item():.6f}   central difference {central:.6f}")
+```
+
+## Backpropagation from scratch
+
+For a network with millions of parameters you need every partial derivative at once, and computing each by finite differences would take millions of forward passes. **Reverse-mode differentiation** gets all of them in one backward pass: run the computation forward while recording each operation, then walk the record backwards, multiplying local derivatives by the gradient flowing in from above. Each intermediate value $v$ receives $\partial L/\partial v$, and passes $\partial L/\partial v \cdot \partial v/\partial u$ to each input $u$, summing when a value is used more than once.
+
+Andrej Karpathy's [micrograd](https://github.com/karpathy/micrograd), "a tiny scalar-valued autograd engine", and his lecture [The spelled-out intro to neural networks and backpropagation: building micrograd](https://youtu.be/VMj-3S1tku0) build exactly this. The cell below is a condensed version in the same spirit, with three operations: addition, multiplication and `tanh`. It computes the gradient of a two-layer network's squared error and checks it against PyTorch. **Predict** before running: will the two agree to every printed digit, or only approximately?
+
+```{python}
+class Value:
+    """A scalar that remembers how it was computed, so gradients can flow back through it."""
+    def __init__(self, data, parents=()):
+        self.data, self.grad, self._parents, self._backward = data, 0.0, parents, lambda: None
+
+    def __add__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data + other.data, (self, other))
+        def backward():                       # d(a+b)/da = d(a+b)/db = 1
+            self.grad += out.grad
+            other.grad += out.grad
+        out._backward = backward
+        return out
+
+    def __mul__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data * other.data, (self, other))
+        def backward():                       # d(ab)/da = b, d(ab)/db = a
+            self.grad += other.data * out.grad
+            other.grad += self.data * out.grad
+        out._backward = backward
+        return out
+
+    def tanh(self):
+        t = math.tanh(self.data)
+        out = Value(t, (self,))
+        def backward():                       # d tanh(a)/da = 1 - tanh(a)^2
+            self.grad += (1 - t * t) * out.grad
+        out._backward = backward
+        return out
+
+    __radd__, __rmul__ = __add__, __mul__
+    def __sub__(self, other): return self + (-1.0) * other
+
+    def backward(self):
+        order, seen = [], set()
+        def visit(v):                         # topological order: parents before children
+            if v not in seen:
+                seen.add(v)
+                for p in v._parents: visit(p)
+                order.append(v)
+        visit(self)
+        self.grad = 1.0
+        for v in reversed(order):
+            v._backward()
+
+W1, b1, W2, b2, x, target = [[0.5, -0.3], [0.8, 0.2]], [0.1, -0.1], [1.2, -0.7], 0.05, [1.0, 2.0], 0.3
+w = [[Value(W1[i][j]) for j in range(2)] for i in range(2)]
+hidden = [(w[i][0] * x[0] + w[i][1] * x[1] + b1[i]).tanh() for i in range(2)]
+output = W2[0] * hidden[0] + W2[1] * hidden[1] + b2
+loss = (output - target) * (output - target)
+loss.backward()
+
+tW1 = torch.tensor(W1, dtype=torch.float64, requires_grad=True)
+t_out = torch.tensor(W2, dtype=torch.float64) @ torch.tanh(tW1 @ torch.tensor(x, dtype=torch.float64) + torch.tensor(b1, dtype=torch.float64)) + b2
+((t_out - target) ** 2).backward()
+print("ours:   ", [round(w[i][j].grad, 10) for i in range(2) for j in range(2)])
+print("PyTorch:", [round(g, 10) for g in tW1.grad.flatten().tolist()])
+```
+
+They agree to all ten decimals, because both apply the same chain rule in double precision; only the order of floating-point operations could differ. Two details are worth seeing in the code. Gradients are *accumulated* with `+=`, because a value that feeds several later operations receives a contribution from each; this is also why PyTorch requires `zero_grad()` between steps. And the backward pass visits values in reverse topological order, so each value's gradient is complete before it is passed on. Grant Sanderson's 3Blue1Brown lessons [What is backpropagation really doing?](https://www.3blue1brown.com/lessons/backpropagation) and [Backpropagation calculus](https://www.3blue1brown.com/lessons/backpropagation-calculus) give the same idea visually.
+
+## Step size and curvature
+
+Gradient descent updates $\theta \leftarrow \theta - \eta\nabla L(\theta)$. In the one-weight example, write the error as $e = w - 3$. The gradient is $8e$, so one step maps $e \mapsto (1 - 8\eta)\,e$: the error shrinks only if $|1 - 8\eta| < 1$, that is $0 < \eta < 2/8$. The 8 is the **curvature**, the second derivative of the loss. **Predict** what learning rates 0.05, 0.125 and 0.3 do from $w = 1$.
+
+```{python}
+gradient = weight.grad.item()
 for rate in (0.05, 0.125, 0.3):
     updated = 1 - rate * gradient
-    print(rate, "weight", round(updated, 3), "loss", round(action_loss(updated), 3))
+    print(f"rate {rate:5.3f}: error multiplier {1 - 8 * rate:+.1f}, weight {updated:5.2f}, loss {action_loss(updated):6.2f}")
 ```
 
-Why does the last step raise the loss even though the gradient is correct? Write the error as $w-3$. One update multiplies it by $1-8η$. Its magnitude shrinks only when that multiplier lies strictly between −1 and 1. At a learning rate of 0.125 the multiplier is zero and one update reaches the minimum. Try 0.25 and predict whether the weight or the loss changes on the second update.
-
-## In code
+At 0.125 the multiplier is zero and one step lands exactly on the minimum; at 0.3 it is $-1.4$ and the step overshoots, *raising* the loss even though the gradient is exactly right. For a loss with many parameters, the curvature becomes the Hessian, and on a quadratic each eigen-direction with curvature $\lambda_i$ evolves independently by the factor $1 - \eta\lambda_i$. Gabriel Goh's Distill article [Why Momentum Really Works](https://distill.pub/2017/momentum/) [@goh2017momentum] states the consequence: "each $|1-\alpha\lambda_i|$ must be strictly less than 1", so every workable step size satisfies $0 < \eta\lambda_i < 2$ for the *largest* $\lambda_i$, while progress along the flattest direction is limited by the smallest. The ratio between them, the condition number from @sec-m04, is "a direct measure of pathological curvature". Measure it:
 
 ```{python}
-import torch
-w = torch.tensor(1.0, requires_grad=True)
-L = (w * 2 - 6) ** 2; L.backward(); print("autograd:", w.grad.item())
-h = 1e-4; f = lambda w: (w * 2 - 6) ** 2
-print("finite diff:", (f(1 + h) - f(1 - h)) / (2 * h))
+for kappa in (1, 10, 100, 1000):
+    curvatures = np.array([1.0, float(kappa)])
+    eta = 2 / (curvatures.min() + curvatures.max())         # the best fixed step for this quadratic
+    error, steps = np.array([1.0, 1.0]), 0
+    while np.abs(error).max() > 1e-3:
+        error = (1 - eta * curvatures) * error
+        steps += 1
+    print(f"condition number {kappa:5d}: {steps:5d} steps of gradient descent to reach 1e-3")
 ```
 
+The number of steps grows in proportion to the condition number. Real losses are far from quadratic, but this is the reason adaptive methods rescale each parameter, and the reason a learning rate that suits one part of a network can be unstable in another.
+
+## Noisy gradients: SGD, Adam and AdamW
+
+PiBehavior never sees the full-data gradient. Each step uses a random batch, and for every example a random flow time and a random noise draw (@sec-m10), so the gradient $g_t$ is an unbiased but noisy estimate, $\mathbb{E}[g_t] = \nabla L$. Averaging $K$ independent estimates divides the variance by $K$, $\mathrm{Var}[\bar g] = \mathrm{Var}[g]/K$. That is the motivation for drawing 15 noise samples per example in @sec-m19, and also the reason those 15 are worth less than 15 extra examples: they share the same observation and so are not independent.
+
+**Adam** (Kingma and Ba) keeps exponential moving averages of the gradient, $m_t$, and of its elementwise square, $v_t$, corrects both for their zero initialisation ($\hat m_t = m_t/(1-\beta_1^t)$, $\hat v_t = v_t/(1-\beta_2^t)$), and steps by $\eta\,\hat m_t/(\sqrt{\hat v_t} + \epsilon)$ [@kingma2014adam, Algorithm 1]. Dividing by $\sqrt{\hat v_t}$ rescales each parameter by its typical gradient size, which counteracts bad conditioning; the paper's suggested defaults are $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$. **AdamW** (Loshchilov and Hutter) fixes how weight decay interacts with this rescaling. L2 regularisation and weight decay "are equivalent for standard stochastic gradient descent", but "this is not the case for adaptive gradient algorithms, such as Adam", so AdamW applies the decay directly to the weights, "decoupling the weight decay from the optimization steps" [@loshchilov2017adamw].
+
 ```{python}
-#| fig-cap: "SGD vs Adam on an elongated quadratic, with noisy gradients. (SYNTHETIC)"
+#| fig-cap: "SGD vs Adam on an elongated quadratic (condition number 25), with noisy gradients. (SYNTHETIC)"
 #| fig-alt: "Contour plot of an elongated bowl with two optimisation paths; Adam heads more directly to the minimum."
-import numpy as np, plotly.graph_objects as go
+import plotly.graph_objects as go
 A = np.diag([1.0, 25.0]); rng = np.random.default_rng(0)
-def grad(p): return A @ p + rng.normal(0, 2.0, 2)
+def noisy_grad(p): return A @ p + rng.normal(0, 2.0, 2)
 paths = {}
-for name in ["SGD", "Adam"]:
+for name in ("SGD", "Adam"):
     p = np.array([-4.0, 1.5]); m = v = np.zeros(2); P = [p.copy()]
     for t in range(1, 60):
-        g = grad(p)
-        if name == "SGD": p = p - 0.03 * g
+        g = noisy_grad(p)
+        if name == "SGD":
+            p = p - 0.03 * g
         else:
             m = 0.9 * m + 0.1 * g; v = 0.999 * v + 0.001 * g * g
-            p = p - 0.3 * (m / (1 - 0.9**t)) / (np.sqrt(v / (1 - 0.999**t)) + 1e-8)
+            p = p - 0.3 * (m / (1 - 0.9 ** t)) / (np.sqrt(v / (1 - 0.999 ** t)) + 1e-8)
         P.append(p.copy())
     paths[name] = np.array(P)
 xs = np.linspace(-5, 2, 80); ys = np.linspace(-2, 2, 80); X, Y = np.meshgrid(xs, ys)
-fig = go.Figure(go.Contour(x=xs, y=ys, z=0.5 * (X**2 + 25 * Y**2), showscale=False, contours_coloring="lines"))
+fig = go.Figure(go.Contour(x=xs, y=ys, z=0.5 * (X ** 2 + 25 * Y ** 2), showscale=False, contours_coloring="lines"))
 for n, P in paths.items(): fig.add_scatter(x=P[:, 0], y=P[:, 1], mode="lines+markers", name=n, marker=dict(size=3))
 fig.update_layout(height=360); fig
 ```
 
-### Pinned implementation
+SGD's step size is capped by the steep direction, so it crawls along the shallow one; Adam takes roughly equal-sized steps in both.
 
-[process_one_flow_sample](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L813)
+## What PiBehavior trained with
 
-* The optimiser is AdamW with a cosine schedule: warmup 1000, peak 1e-4, decay to 1e-5 over 20k steps, EMA 0.99 (`training/config.py`). These are config defaults, not a historical log [CONFLICT · C-TRAIN-001]{.claim}.
-* Randomness per training example comes from $t \sim \mathrm{Beta}(1.5, 1)$ and $\varepsilon \sim \mathcal{N}(0, \Sigma_{reg})$ [VERIFIED_CODE · C-FLOW-002]{.claim}.
+The pinned configuration ([`config.py` L255–L257, L365–L370](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L365-L370)) and openpi's optimiser defaults ([`optimizer.py` L16–L31, L66–L85](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/training/optimizer.py#L66-L85)) give the full recipe:
+
+| Setting | Value | What it does |
+|---|---|---|
+| Optimiser | AdamW, $\beta_1 = 0.9$, $\beta_2 = 0.95$, $\epsilon = 10^{-8}$ | adaptive steps; $\beta_2$ lower than Adam's 0.999 so $\hat v$ reacts faster |
+| Weight decay | $10^{-10}$ | effectively off (the code comments that 0 caused memory errors) |
+| Gradient clipping | global norm 1.0 | rescales any gradient whose norm exceeds 1 |
+| Schedule | warmup 1,000 steps to $10^{-4}$, cosine to $10^{-5}$ by step 20,000 | |
+| Weight averaging | EMA with decay 0.99 | the saved checkpoint averages the last ~100 updates |
+| `num_train_steps` | 200,000 | a default; the historical schedule is uncertain [CONFLICT · C-TRAIN-001]{.claim} |
+
+**Clipping** guards against one bad batch. If the gradient vector's norm exceeds 1.0, the whole vector is scaled down to norm 1.0, keeping its direction:
+
+```{python}
+def clip_by_global_norm(grads, max_norm=1.0):
+    norm = np.sqrt(sum(np.sum(g ** 2) for g in grads))
+    scale = min(1.0, max_norm / (norm + 1e-12))
+    return [g * scale for g in grads], norm
+
+normal_step = [np.array([0.3, -0.2]), np.array([0.1])]
+spike = [np.array([30.0, -20.0]), np.array([10.0])]
+for name, g in (("typical", normal_step), ("spike", spike)):
+    clipped, norm = clip_by_global_norm(g)
+    print(f"{name:8s} norm {norm:6.2f} -> {np.sqrt(sum(np.sum(c ** 2) for c in clipped)):.2f}, direction kept: {np.allclose(clipped[0] / np.linalg.norm(clipped[0]), g[0] / np.linalg.norm(g[0]))}")
+```
+
+**The schedule** follows `optax.warmup_cosine_decay_schedule`, whose `decay_steps` is "the total length of the schedule. Note that this includes the warmup time" [@optax_schedules]; in the optax source the cosine part clamps its step count, so the rate is then held at the end value. **Predict** what fraction of a 200,000-step run is spent at the final learning rate.
+
+```{python}
+#| fig-cap: "PiBehavior's configured learning-rate schedule, recomputed from the pinned values. (REAL config, recomputed)"
+#| fig-alt: "Line plot of learning rate against training step on a log x axis: a linear rise to 1e-4 at step 1000, cosine decay to 1e-5 at step 20000, then flat to step 200000."
+def learning_rate(step, warmup=1_000, peak=1e-4, decay_steps=20_000, end=1e-5):
+    if step < warmup:
+        start = peak / (warmup + 1)
+        return start + (peak - start) * step / warmup
+    t = min(step - warmup, decay_steps - warmup)
+    return end + (peak - end) * 0.5 * (1 + math.cos(math.pi * t / (decay_steps - warmup)))
+
+steps = np.unique(np.geomspace(1, 200_000, 400).astype(int))
+for s in (0, 1_000, 10_000, 20_000, 200_000):
+    print(f"step {s:7d}: lr {learning_rate(s):.2e}")
+print(f"share of 200,000 steps at the floor: {(200_000 - 20_000) / 200_000:.0%}")
+go.Figure(go.Scatter(x=steps, y=[learning_rate(s) for s in steps])).update_layout(
+    height=300, xaxis_type="log", yaxis_type="log", xaxis_title="training step", yaxis_title="learning rate")
+```
+
+With these values, 90% of the configured steps run at the floor rate of $10^{-5}$. Whether the real runs used exactly these numbers is one of the open questions in @sec-m00; what the code shows is that `decay_steps` and `num_train_steps` were set independently.
+
+**Weight averaging (EMA)** keeps a second copy of the parameters, $\bar\theta \leftarrow 0.99\,\bar\theta + 0.01\,\theta$, and saves that copy as the checkpoint ([`checkpoints.py` L191–L193](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/checkpoints.py#L191-L193)). With noisy gradients and a constant learning rate, the raw parameters keep jittering around the minimum. The average over the last hundred or so updates is closer to it:
+
+```{python}
+rng = np.random.default_rng(1)
+theta, ema, raw_err, ema_err = 3.0, 3.0, [], []
+for step in range(3_000):
+    theta -= 0.05 * (2 * theta + rng.normal(0, 2.0))     # noisy SGD on L = theta^2
+    ema = 0.99 * ema + 0.01 * theta
+    if step > 1_000:
+        raw_err.append(abs(theta)); ema_err.append(abs(ema))
+print(f"mean distance to the minimum: raw parameters {np.mean(raw_err):.3f}, EMA parameters {np.mean(ema_err):.3f}")
+```
 
 ## Pitfalls
 
-* Forgetting `zero_grad()`, so gradients accumulate across steps.
-* A learning rate that is too large for the steepest direction (divergence along y above).
-* Comparing gradient variance at different batch sizes without normalising.
+* **Forgetting `zero_grad()`.** Gradients accumulate by design, as the `+=` in the engine shows.
+* **A learning rate too large for the steepest direction.** The loss rises even with a correct gradient.
+* **Comparing gradient variance at different batch sizes without normalising by $1/B$.**
+* **Reading `num_train_steps` as the length of the decay.** Here they differ by a factor of ten.
+* **Evaluating the raw parameters when the checkpoint stores the EMA**, or the reverse.
 
-**Debugging.** Check autograd against finite differences on a tiny input. Plot the loss on a log scale. NaN usually means the learning rate is too high.
+**Debugging.** Check autograd against central differences on a tiny input. Plot the loss on a log scale. A NaN usually means the learning rate is too high or a gradient spike got through.
+
+## Summary
+
+* The chain rule, applied backwards over a recorded computation, gives every partial derivative in one pass; a forty-line engine matches PyTorch exactly.
+* Central differences are the universal check for a gradient.
+* A step is stable only if $\eta\lambda_{\max} < 2$, and the condition number sets how many steps the flattest direction needs.
+* SGD gradients are unbiased but noisy; Adam rescales per parameter, and AdamW decouples weight decay from that rescaling.
+* PiBehavior trained with AdamW ($\beta_2 = 0.95$), global-norm clipping at 1.0, warmup plus cosine decay to $10^{-5}$ by step 20,000, and an EMA of the weights.
+
+## Sources and further reading
+
+* Andrej Karpathy, [micrograd](https://github.com/karpathy/micrograd): the scalar autograd engine this chapter's engine is modelled on.
+* Kingma and Ba, [Adam: A Method for Stochastic Optimization](https://arxiv.org/abs/1412.6980) [@kingma2014adam]. Algorithm 1 gives the update and defaults.
+* Loshchilov and Hutter, [Decoupled Weight Decay Regularization](https://arxiv.org/abs/1711.05101) [@loshchilov2017adamw]: AdamW.
+* Gabriel Goh, [Why Momentum Really Works](https://distill.pub/2017/momentum/) [@goh2017momentum]: step sizes, curvature and condition numbers, with interactive figures.
+* PyTorch, [Automatic Differentiation with torch.autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) [@torch_autograd].
+* optax, [`warmup_cosine_decay_schedule`](https://optax.readthedocs.io/en/latest/api/generated/optax.schedules.warmup_cosine_decay_schedule.html) [@optax_schedules].
+
+### Videos
+
+* Andrej Karpathy, [The spelled-out intro to neural networks and backpropagation: building micrograd](https://youtu.be/VMj-3S1tku0) (Neural Networks: Zero to Hero, lecture 1, 2 h 25 min, linked from [karpathy.ai/zero-to-hero](https://karpathy.ai/zero-to-hero.html)). The best single resource on this chapter's middle section.
+* Grant Sanderson (3Blue1Brown), [What is backpropagation really doing?](https://www.3blue1brown.com/lessons/backpropagation) and [Backpropagation calculus](https://www.3blue1brown.com/lessons/backpropagation-calculus).
 
 ## Practice
 
-**Starter.** [ex07_grad.py](../downloads/exercises/starter/ex07_grad.py): implement `numerical_grad(f, x)` with central differences.
+**Starter.** [ex07_grad.py](../downloads/exercises/starter/ex07_grad.py): implement `numerical_grad(f, x)` with central differences, and use it to check the `Value` engine on the two-layer network for every parameter.
 
-**Progressive.** Measure `Var[g]` for batch sizes 1, 4, 16, and confirm the $1/B$ trend.
+**Progressive.** Add `__pow__` and `exp` to `Value`, train the two-layer network on four points with your own engine, and confirm the loss curve matches the same training loop written with PyTorch.
 
-**Challenge.** Show that averaging $K$ flow samples is *not* the same as a $K$× larger batch. The VLM features are shared, so the samples are correlated. Use `exp19` data.
+**Challenge.** Measure $\mathrm{Var}[g]$ of the flow-matching gradient for $K = 1, 4, 16$ noise samples per example using `exp19`'s saved data, and compare with $K$ times as many independent examples. Explain the gap using the fact that the samples share one observation (@sec-m19).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why is the mini-batch gradient unbiased?
-2. By how much does averaging 15 samples reduce gradient variance (ideal case)?
-3. Why does Adam handle elongated bowls better than SGD?
+1. Why does the engine use `+=` for gradients? *(A value used by several operations receives a gradient contribution from each.)*
+2. For $L = 4(w-3)^2$, which learning rates converge? *(Curvature 8, so $0 < \eta < 0.25$.)*
+3. Why does a large condition number slow gradient descent? *(The step is limited by the steepest direction, so the flattest one moves slowly.)*
+4. What does gradient clipping preserve? *(The direction of the gradient; it only shrinks its length.)*
+5. Ideally, by how much does averaging 15 independent samples reduce gradient variance? *(By a factor of 15.)*
 
 **Quick quiz**
 
 1. $d/dx\,\sin(3x)$? *($3\cos 3x$)*
-2. Update rule of gradient descent? *($\theta - \eta\nabla L$)*
+2. PiBehavior's learning rate at step 50,000? *($10^{-5}$)*
+3. EMA decay in the pinned config? *(0.99)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -162,9 +303,9 @@ fig.update_layout(height=360); fig
 
 **Acceptance criteria**
 
-- [x] Autograd vs finite differences agree.
-- [x] SGD/Adam visual.
-- [x] Gradient-variance concept connected to Module 19.
+- [x] Autograd, central differences and a hand-built reverse-mode engine agree.
+- [x] Step-size limit and condition-number slowdown demonstrated.
+- [x] PiBehavior's optimiser, clipping, schedule and EMA read from pinned code and the schedule recomputed.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/math/07-calculus-optimization.ipynb)

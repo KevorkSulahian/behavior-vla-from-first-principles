@@ -208,3 +208,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 04 · Linear algebra (adds `scripts/derive_correlation_summary.py` and `artifacts/tables/real_action_correlation_summary.json` so later chapters use real statistics on the default path)
   - [x] 05 · Probability and covariance
   - [x] 06 · Cholesky (pilot chapter extended, not replaced)
+  - [x] 07 · Calculus and optimisation
