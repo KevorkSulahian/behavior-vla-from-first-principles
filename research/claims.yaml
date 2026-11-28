@@ -887,6 +887,28 @@ claims:
   tests: []
   open_questions:
   - Inspect checkpoint metadata for config provenance (WP4).
+- id: C-LOSS-003
+  claim: freeze_vision_backbone=True only sets the SigLIP call's train flag (dropout is 0.0, so it has no effect); the
+    trainable filter is All(Param, Not(freeze_filter)) with freeze_filter=nnx.Nothing in the shipped config, so the
+    vision encoder's parameters are trainable and receive gradients.
+  status: VERIFIED_CODE
+  transcript_timestamp: null
+  paper_section: null
+  paper_equation: null
+  repo: IliaLarchenko/behavior-1k-solution
+  commit: ca556f74a455cef7987a2be4537b5ac85cc56dd7
+  file: src/b1k/models/pi_behavior.py
+  symbol: PiBehavior.embed_prefix vision_train_mode; TrainConfig.trainable_filter
+  permalink: https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L543-L548
+  external_source: null
+  verified_date: '2026-11-28'
+  verifier_notes: Static reading of the pinned code (config.py L260, L323-L325; siglip.py dropout=0.0). Not confirmed by
+    inspecting optimizer state in a checkpoint.
+  lesson_ids:
+  - M20
+  tests: []
+  open_questions:
+  - Compare SigLIP weights in a released checkpoint with pi05_base to confirm they changed.
 - id: C-FAST-001
   claim: 'FAST: vocab 1024, encodes dims 0:6 and 7:23 (22 dims), re-normalised with GLOBAL q01/q99 quantiles (clipped)
     instead of per-timestamp; max_fast_tokens=200; teacher-forced causal tokens in the prefix; excluded from the

@@ -221,3 +221,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 17 · Correlated flow matching (shortcut computed on the real temporal correlation; attribution to the report's own claims)
   - [x] 18 · Mixed-layer KV (pilot extended: ELMo, probing, GR00T/SmolVLA precedents; identity-init demonstration)
   - [x] 19 · Multi-sample FM (law of total variance; compute-optimal K from the real cost ratio)
+  - [x] 20 · FAST auxiliary loss (new claim C-LOSS-003: `freeze_vision_backbone` does not freeze SigLIP)

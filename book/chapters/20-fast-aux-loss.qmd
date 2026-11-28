@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Which weights receive the auxiliary signal?
+**Chapter question.** Three losses train one network. Which parameters does each one actually reach, how do their weights and scales decide which loss dominates, and what can go wrong when their gradients disagree?
 
 ```{python}
 #| include: false
@@ -49,7 +49,7 @@ A recipe that balances salt, sugar and acid. A small amount of a strong flavour 
 1. $L_{total} = L_{act} + \lambda_s L_{stage} + \lambda_f L_{FAST}$ (paper Eq. 12, code L901).
 2. In code, $\lambda_s L_{stage}$ and $\lambda_f L_{FAST}$ are **scalars** (batch means) added to the per-example $L_{act}$.
 3. The stage loss is only added when `train=True`.
-4. Gradient flow: $L_{FAST}$ and $L_{stage}$ reach the VLM. $L_{act}$ reaches the expert, the KV transform, **and** the VLM, because knowledge insulation is off in the shipped config [CONFLICT · C-LOSS-002]{.claim}.
+4. Gradient flow: $L_{FAST}$ and $L_{stage}$ reach the VLM. $L_{act}$ reaches the expert, the KV transform, **and** the VLM, because knowledge insulation is off in the shipped config [CONFLICT · C-LOSS-002]{.claim}. "The VLM" here includes the SigLIP vision encoder: `freeze_vision_backbone=True` only sets the encoder's `train` flag, which controls dropout, and the encoder's dropout rate is 0.0, while the trainable-parameter filter excludes nothing ([`pi_behavior.py` L543–L548](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L543-L548), [`config.py` L260, L323–L325](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L323-L325)) [VERIFIED_CODE · C-LOSS-003]{.claim}. Despite its name, the flag does not freeze the vision weights.
 
 ### Worked example
 
@@ -70,6 +70,44 @@ for action_weight, aux_weight in [(1., 0.), (0., 1.), (1., 0.05)]:
 ```
 
 The two signals point in opposite directions at the trunk. At weight 0.05 the auxiliary head still updates and the main gradient still dominates. Predict the auxiliary weight that exactly cancels the trunk gradient at this point. Check by adding it to the loop.
+
+### Where each loss goes
+
+The routing is easiest to see in a miniature with PiBehavior's parameter groups: a vision encoder and a language model in sequence, stage and FAST heads on the language model's output, and an action expert reading the language model's keys and values through the KV mixer, optionally behind a stop-gradient (knowledge insulation, @sec-m09). **Predict** the table before running: which groups does each loss reach, with insulation off (as shipped) and on?
+
+```{python}
+import pandas as pd
+import torch.nn as nn
+torch.manual_seed(0)
+width = 8
+groups = {"vision encoder": nn.Linear(width, width), "language model": nn.Linear(width, width),
+          "stage head": nn.Linear(width, 4), "FAST head": nn.Linear(width, 16),
+          "KV mixer": nn.Linear(width, width), "action expert": nn.Linear(width, width)}
+
+def losses(knowledge_insulation):
+    x = torch.randn(32, width)
+    h = torch.tanh(groups["language model"](torch.tanh(groups["vision encoder"](x))))
+    kv = h.detach() if knowledge_insulation else h            # stop_gradient on the prefix cache
+    action = ((groups["action expert"](torch.tanh(groups["KV mixer"](kv))) - torch.randn(32, width)) ** 2).mean()
+    stage = nn.functional.cross_entropy(groups["stage head"](h), torch.randint(0, 4, (32,)))
+    fast = nn.functional.cross_entropy(groups["FAST head"](h), torch.randint(0, 16, (32,)))
+    return {"action (flow)": action, "stage": stage, "FAST": fast}
+
+rows = []
+for insulation in (False, True):
+    for name in ("action (flow)", "stage", "FAST"):
+        for module in groups.values(): module.zero_grad()
+        losses(insulation)[name].backward()
+        reached = {g: "✓" if any(p.grad is not None and p.grad.abs().sum() > 0 for p in m.parameters()) else "·" for g, m in groups.items()}
+        rows.append({"insulation": "on" if insulation else "off (shipped)", "loss": name, **reached})
+pd.DataFrame(rows).set_index(["insulation", "loss"])
+```
+
+With insulation off, the action loss reaches every group except the two auxiliary heads, including the vision encoder. With insulation on, it stops at the KV mixer, which is why the code applies the mixer *after* the stop-gradient (@sec-m18): otherwise the mixer would learn nothing from actions. The FAST and stage losses always reach the shared VLM; that is their point.
+
+### When objectives disagree
+
+Kendall et al. observed that "the performance of such systems is strongly dependent on the relative weighting between each task's loss", and proposed learning the weights from each task's uncertainty instead of hand-tuning them [@kendall2018multitask]. PiBehavior hand-tunes: 0.1 for the stage loss and 0.05 for FAST. Yu et al. define two task gradients as **conflicting** "when $\cos\phi_{ij} < 0$", and their PCGrad method projects each conflicting gradient onto the normal plane of the other [@yu2020pcgrad, Sec. 2.2–2.3]. In the scalar example above, the two losses' gradients at the shared trunk point in opposite directions; PiBehavior's small auxiliary weights mean conflicts are resolved in favour of the action loss, at the cost of whatever the auxiliary task would have taught the trunk.
 
 ## In code
 
@@ -112,6 +150,25 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 
 **Debugging.** Log each loss term separately. Production logs per-joint action losses (`action_loss_left_arm_3`, …).
 
+## Summary
+
+* $L_{total} = L_{act} + 0.1\,L_{stage} + 0.05\,L_{FAST}$; compare weighted magnitudes, not weights, to see which term dominates.
+* In the shipped config all three losses reach the VLM, and the action loss also reaches the vision encoder, because knowledge insulation is off and `freeze_vision_backbone` does not freeze anything.
+* With insulation on, the action loss would stop at the KV mixer.
+* Multi-task losses can conflict; their weights decide whose gradient wins on shared parameters.
+
+## Sources and further reading
+
+* Kendall, Gal and Cipolla, [Multi-Task Learning Using Uncertainty to Weigh Losses](https://arxiv.org/abs/1705.07115) [@kendall2018multitask].
+* Yu et al., [Gradient Surgery for Multi-Task Learning (PCGrad)](https://arxiv.org/abs/2001.06782) [@yu2020pcgrad].
+* Driess et al., [Knowledge Insulating VLA Models](https://arxiv.org/abs/2505.23705) [@knowledge_insulation]: why stopping the action gradient protects the VLM, and why it requires an action-predicting auxiliary loss such as FAST.
+* The pinned [`compute_detailed_loss`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L780-L901) and [training config](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L337-L374).
+
+### Videos
+
+* Andrej Karpathy, [Building makemore Part 4: Becoming a Backprop Ninja](https://youtu.be/q8SA3rM6ckI): tracing exactly which parameters each term of a loss reaches.
+* Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): FAST tokens alongside the flow expert.
+
 ## Practice
 
 **Starter.** [ex20_loss.py](../downloads/exercises/starter/ex20_loss.py): implement `total_loss`.
@@ -121,8 +178,9 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 **Challenge.** Reproduce the knowledge-insulation variant in the toy (stop-gradient on the trunk for the main loss) and compare.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Which loss term trains the stage head?
-2. Which terms update the VLM in the shipped config?
+1. Which loss term trains the stage head? *(Only the stage cross-entropy.)*
+2. Which terms update the VLM in the shipped config? *(All three.)*
+3. Does `freeze_vision_backbone=True` freeze SigLIP? *(No; it only sets a dropout flag, and dropout is 0.)*
 
 **Quick quiz**
 
