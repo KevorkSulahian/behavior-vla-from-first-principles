@@ -230,3 +230,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 13, 18 revisited with real checkpoint-4 parameters
   - [x] 27 · First rollout (time split; stage oscillation)
   - [x] 28 · Radio and popcorn (pilot corrected: rollbacks are the tracker's, not the radio rule; evidence limits)
+  - [x] 29 · LIBERO warm-up (Wald vs Wilson, binomial test, task-clustered bootstrap, power)
