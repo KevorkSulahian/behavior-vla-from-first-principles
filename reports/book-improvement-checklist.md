@@ -213,3 +213,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 09 · VLM and action expert (template)
   - [x] 10 · Flow matching
   - [x] 11 · π0 and FAST (summary file extended with per-timestamp std and quantiles)
+  - [x] 12 · Action chunks (corrects the random-walk claim: real sigma grows almost linearly; documents that LeRobot's is_pad flag is unused)
