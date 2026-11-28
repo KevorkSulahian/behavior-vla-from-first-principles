@@ -95,14 +95,73 @@ def ensure_libero_config():
 
 
 def prune_checkpoints(ckdir: Path):
-    """Keep only the checkpoint `last` points to (each SmolVLA checkpoint is ~1.6 GB)."""
+    """Delete checkpoints older than the one `last` points to (each SmolVLA checkpoint is ~1.6 GB).
+
+    Only older ones: a newer directory is a checkpoint LeRobot is still writing (it moves `last` after the save),
+    and deleting it mid-save crashed training with a safetensors "No such file or directory" error."""
     last = ckdir / "last"
     if not last.is_symlink():
         return
-    keep = last.resolve().name
+    keep = int(last.resolve().name)
     for d in ckdir.iterdir():
-        if d.is_dir() and not d.is_symlink() and d.name.isdigit() and d.name != keep:
+        if d.is_dir() and not d.is_symlink() and d.name.isdigit() and int(d.name) < keep:
             shutil.rmtree(d, ignore_errors=True)
+
+
+def execute(run, meta, cmds, wargs, max_retries, resume_train=False):
+    # LIBERO asks an interactive question on first import unless a config exists; assets download on first use.
+    env = dict(os.environ, MUJOCO_GL="egl" if os.environ.get("MUJOCO_GL") == "egl" else "glx",
+               DISPLAY=os.environ.get("DISPLAY", ":0"), LIBERO_CONFIG_PATH=str(ROOT / "envs/lerobot/libero_config"))
+    for name, c in cmds:
+        if meta.get("returncodes", {}).get(name) == 0:
+            continue  # finished in an earlier launch
+        attempt, rc = 0, None
+        last = run / "train/checkpoints/last/pretrained_model/train_config.json"
+        if name == "train" and resume_train and last.exists():
+            attempt, c = meta.get("attempts", {}).get(name, 1), [str(PY), str(HERE / "train_variant.py"), *wargs,
+                                                                  "--", f"--config_path={last}", "--resume=true"]
+            max_retries += attempt
+        elif name != "train":
+            shutil.rmtree(run / name, ignore_errors=True)  # a partial eval from an earlier launch
+        while True:
+            with open(run / f"{name}.log", "a") as log:
+                if attempt:
+                    log.write(f"\n===== retry {attempt} at {datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}: {' '.join(c)}\n")
+                    log.flush()
+                proc = subprocess.Popen(c, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
+                while (rc := proc.poll()) is None:
+                    time.sleep(60)
+                    if name == "train":
+                        prune_checkpoints(run / "train/checkpoints")
+            meta.setdefault("attempts", {})[name] = attempt + 1
+            if not rc or attempt >= max_retries:
+                break
+            attempt += 1
+            time.sleep(90)  # let the GPU recover after a device fault
+            if name == "train":
+                last = run / "train/checkpoints/last/pretrained_model/train_config.json"
+                if last.exists():  # resume from the newest checkpoint (LeRobot restores optimiser + step)
+                    c = [str(PY), str(HERE / "train_variant.py"), *wargs, "--", f"--config_path={last}",
+                         "--resume=true"]
+                else:  # crashed before the first checkpoint: start over in a clean directory
+                    shutil.rmtree(run / "train", ignore_errors=True)
+            else:
+                shutil.rmtree(run / name, ignore_errors=True)
+        if name == "train":
+            prune_checkpoints(run / "train/checkpoints")
+        meta.setdefault("returncodes", {})[name] = rc
+        (run / "run.json").write_text(json.dumps(meta, indent=2))
+        if rc:
+            sys.exit(f"{name} failed (rc={rc}) after {attempt + 1} attempts; see {run / f'{name}.log'}")
+
+
+def resume_run(run, max_retries):
+    meta = json.loads((run / "run.json").read_text())
+    wargs = RUNS[meta["run"]][2]
+    cmds = list(meta["commands"].items())
+    meta.setdefault("relaunches", []).append(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
+    execute(run, meta, cmds, wargs, max_retries, resume_train=True)
+    print("done:", run)
 
 
 def main():
@@ -115,10 +174,14 @@ def main():
     ap.add_argument("--from-run", default=None, help="eval-only runs: folder of the finished run whose checkpoint "
                     "is reused (B7: a B1 run, B8: an A3 run)")
     ap.add_argument("--seed", type=int, default=1000, help="training + eval seed (LeRobot default 1000)")
-    ap.add_argument("--max-retries", type=int, default=3, help="resume training after a crash (WSL GPU faults)")
+    ap.add_argument("--resume-run", default=None, help="continue an existing run folder: resume training from its "
+                    "last checkpoint, skip finished phases")
+    ap.add_argument("--max-retries", type=int, default=8, help="resume training after a crash (WSL GPU faults)")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if a.resume_run:
+        return resume_run(Path(a.resume_run).resolve(), a.max_retries)
     if a.list or not a.run:
         for k, v in RUNS.items():
             print(f"{k:3} [{v[1]}] {v[0]:48} {v[5]}")
@@ -161,41 +224,7 @@ def main():
             "suites": suites, "smoke": a.smoke, "seed": a.seed, "from_run": a.from_run, "eval_n_action_steps": None if a.run == "B8" else EXEC_STEPS, "commands": {n: c for n, c in cmds},
             "label": {"A": "BASELINE_MODEL", "B": "PIBEHAVIOR_LITE_ABLATION", "C": "VLA_ANATOMY"}[part]}
     (run / "run.json").write_text(json.dumps(meta, indent=2))
-    # LIBERO asks an interactive question on first import unless a config exists; assets download on first use.
-    env = dict(os.environ, MUJOCO_GL="egl" if os.environ.get("MUJOCO_GL") == "egl" else "glx",
-               DISPLAY=os.environ.get("DISPLAY", ":0"), LIBERO_CONFIG_PATH=str(ROOT / "envs/lerobot/libero_config"))
-    for name, c in cmds:
-        attempt, rc = 0, None
-        while True:
-            with open(run / f"{name}.log", "a") as log:
-                if attempt:
-                    log.write(f"\n===== retry {attempt} at {datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}: {' '.join(c)}\n")
-                    log.flush()
-                proc = subprocess.Popen(c, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
-                while (rc := proc.poll()) is None:
-                    time.sleep(60)
-                    if name == "train":
-                        prune_checkpoints(run / "train/checkpoints")
-            meta.setdefault("attempts", {})[name] = attempt + 1
-            if not rc or attempt >= a.max_retries:
-                break
-            attempt += 1
-            time.sleep(90)  # let the GPU recover after a device fault
-            if name == "train":
-                last = run / "train/checkpoints/last/pretrained_model/train_config.json"
-                if last.exists():  # resume from the newest checkpoint (LeRobot restores optimiser + step)
-                    c = [str(PY), str(HERE / "train_variant.py"), *wargs, "--", f"--config_path={last}",
-                         "--resume=true"]
-                else:  # crashed before the first checkpoint: start over in a clean directory
-                    shutil.rmtree(run / "train", ignore_errors=True)
-            else:
-                shutil.rmtree(run / name, ignore_errors=True)
-        if name == "train":
-            prune_checkpoints(run / "train/checkpoints")
-        meta.setdefault("returncodes", {})[name] = rc
-        (run / "run.json").write_text(json.dumps(meta, indent=2))
-        if rc:
-            sys.exit(f"{name} failed (rc={rc}) after {attempt + 1} attempts; see {run / f'{name}.log'}")
+    execute(run, meta, cmds, wargs, a.max_retries)
     print("done:", run)
 
 
