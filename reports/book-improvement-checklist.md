@@ -212,3 +212,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 08 · Transformers
   - [x] 09 · VLM and action expert (template)
   - [x] 10 · Flow matching
+  - [x] 11 · π0 and FAST (summary file extended with per-timestamp std and quantiles)

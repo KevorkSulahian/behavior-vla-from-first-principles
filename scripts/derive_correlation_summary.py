@@ -40,6 +40,9 @@ def main() -> None:
         "temporal_correlation_30": np.asarray(stats["action_correlation_temporal"]).tolist(),
         "std_23": np.asarray(stats["std"])[:REAL].tolist(),
         "first_step_block_23": sigma_real[:REAL, :REAL].tolist(),
+        "per_timestamp_std_23": np.asarray(stats["per_timestamp_std"])[:, :REAL].tolist(),
+        "q01_23": np.asarray(stats["q01"])[:REAL].tolist(),
+        "q99_23": np.asarray(stats["q99"])[:REAL].tolist(),
     }
     OUT.write_text(json.dumps(summary, indent=None, separators=(",", ":")))
     print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} KiB); min eig {eig.min():.2e}, max {eig.max():.1f}")

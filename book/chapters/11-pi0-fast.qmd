@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Which part of encoding loses information?
+**Chapter question.** If a VLA can either predict actions as discrete tokens like words or generate them continuously with flow matching, what does each choice cost, how does FAST make the token route work, and why does PiBehavior use both?
 
 ```{python}
 #| include: false
@@ -10,81 +10,96 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-PiBehavior starts from π0.5 base weights (`gs://openpi-assets/checkpoints/pi05_base/params`, training config).
-It keeps the flow-matching action expert, and adds FAST as an **auxiliary** loss, never as the action
-output [VERIFIED_CODE · C-FAST-001]{.claim}.
+PiBehavior starts from π0.5's base weights (`gs://openpi-assets/checkpoints/pi05_base/params` in the training config). It keeps the flow-matching action expert from @sec-m09 and @sec-m10 for producing actions. It also trains the VLM to predict the same actions as **FAST tokens**, but only as an auxiliary loss, never as the action output [VERIFIED_CODE · C-FAST-001]{.claim}. To see why, you need the short history of the π family and the problem FAST was designed to solve: turning a high-frequency, smooth action chunk into a short sequence of tokens that are worth predicting.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Summarise π0 (VLM plus flow-matching expert) and π0.5 (discrete state tokens, AdaRMS time conditioning, broader pretraining).
-2. Explain FAST: DCT, scale-and-round, BPE.
-3. Build a toy FAST-like tokenizer, labelled TOY_ANALOGUE.
-4. Explain why PiBehavior normalises differently for FAST (global quantiles) than for flow (per-timestamp).
+1. Summarise π0, π0-FAST and π0.5, and what each changed.
+2. Explain why naive per-timestep binning makes next-token prediction nearly trivial for smooth, high-frequency actions.
+3. Implement FAST's pipeline (quantile normalisation, DCT, scale-and-round, low-frequency-first flattening, BPE) and measure its rate–distortion trade-off on chunks with PiBehavior's real temporal correlation.
+4. Explain why FAST uses global rather than per-timestamp normalisation, using the real per-step statistics.
+5. State the two training targets PiBehavior uses and why the token route is kept out of inference.
 
 **Before you start:** @sec-m09, @sec-m10.
 :::
 
-## The idea
+## The π family in three steps
 
-FAST compresses a smooth motion the way JPEG compresses an image. Describe it with a few low-frequency
-waves, round them to integers (most become 0), then merge common integer patterns into "words".
+**π0** (Black et al., 2024) attached a 300M-parameter flow-matching action expert to the 3B PaliGemma VLM, for 3.3B parameters in total, and generated 50-step action chunks with 10 Euler steps [@pi0, Sec. IV]. The paper argues that prior VLAs "employ autoregressive discretization to represent actions in a manner analogous to text tokens", which struggles with "high-frequency action chunks (up to 50 Hz) and highly dexterous tasks" [@pi0, Sec. II].
 
-::: {.callout-tip title="Analogy"}
-Writing down a melody: instead of recording the air pressure every millisecond, you write a few notes.
-:::
+**π0-FAST** (Pertsch et al., 2025) took the opposite route and showed that the token approach can work if the tokenizer is right. With FAST tokens, an autoregressive VLA can "match the performance of diffusion VLAs, while reducing training time by up to 5x" [@fast, abstract]; on the generalist setting it "required 5x fewer GPU hours for training than the π0 model" [@fast, Sec. VI-F]. The cost is at inference: the FAST model "needs approximately 750ms of inference time per chunk", against about 100 ms for diffusion π0 on the same GPU [@fast, Sec. VI-E], because it must emit tokens one at a time.
 
-## How it works
+**π0.5** (Physical Intelligence, 2025) combines the two. Pretraining tokenises all actions with FAST and trains next-token prediction; post-training adds the action expert, trained with flow matching, and inference uses the expert [@pi05, Sec. IV]. π0.5 also writes the robot state into the prompt as discretised text tokens and conditions the expert on flow time through AdaRMS (@sec-m09).
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol | Meaning |
-|---|---|
-| DCT | discrete cosine transform along time, per dim |
-| $\gamma$ | scale before rounding |
-| BPE | byte-pair encoding (iteratively merge the most frequent adjacent pair) |
-| $q_{01}, q_{99}$ | global 1st/99th percentiles per dim |
+PiBehavior keeps that combination during its own fine-tuning: a flow loss on the expert, plus a FAST cross-entropy loss on the VLM weighted by 0.05 (`fast_loss_weight=0.05` in the [training config](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L344-L349)). The 750 ms versus 100 ms comparison is the practical reason the tokens never drive the robot: at 30 Hz with 26 of 30 steps executed per chunk (@sec-m23), the policy must replan in under a second.
 
-**Units and shapes.** Production FAST: 22 encoded dims (0:6, 7:23), vocab 1024, at most 200 tokens per chunk (training config).
-FAST embeddings are 1024 → 2048 and live in the prefix (training only).
-:::
+## Why naive tokens are worth almost nothing
 
-1. Normalise each dim with global quantiles: $\tilde a = 2\frac{\mathrm{clip}(a, q_{01}, q_{99}) - q_{01}}{q_{99} - q_{01}} - 1$.
-2. DCT along time: $c_k = \sum_t \tilde a_t\cos\left(\frac{\pi}{T}(t + \tfrac12)k\right)$ (orthonormal scaling).
-3. Round: $\hat c_k = \mathrm{round}(\gamma c_k)$.
-4. Flatten low-frequency-first and run BPE.
-5. Why global, not per-timestamp? Per-timestamp z-scoring stretches early steps (tiny σ) and squeezes late ones. That destroys the smoothness the DCT relies on. The code says so: "to preserve temporal smoothness for better DCT compression".
+The obvious tokenizer bins each action dimension at each time step into, say, 256 levels. FAST's authors show what goes wrong for smooth, high-frequency signals. Consecutive actions are almost equal, so "highly correlated action tokens diminish the effectiveness of the next token prediction objective", and "low token prediction loss can often be achieved with mappings as trivial as simply copying the most recent action token" [@fast, Sec. I]. The information carried by each new token "approaches zero as the control frequency of the training signal increases" [@fast, Sec. IV].
 
-### Worked example
-
-A constant chunk $\tilde a_t = 0.5$ for $T = 4$. The orthonormal DCT gives $c_0 = 0.5\cdot\sqrt4 = 1$ and $c_{k>0} = 0$. With $\gamma = 10$ the tokens are [10, 0, 0, 0], and BPE merges 0,0 into one token.
-
-### Which part of encoding loses information?
-
-Pertsch and colleagues encode short trajectories in the frequency domain so that smooth motions admit compact token sequences. In the example below, change the sinusoid into a sudden reversal halfway through the sequence. Compare the number of nonzero coefficients and the largest reconstruction error. A jump needs a broader range of frequencies than a smooth drift. [FAST: Efficient Action Tokenization for Vision-Language-Action Models](https://arxiv.org/abs/2501.09747) [@fast]
+Measure it on realistic chunks. The book's summary of checkpoint 2 contains the real 30×30 temporal correlation of PiBehavior's action chunks (@sec-m04); sampling a Gaussian with that correlation gives synthetic chunks exactly as smooth as the real ones. **Predict:** with 256 bins, how often is the next token within two bins of the current one?
 
 ```{python}
+import json
 import numpy as np
-from behavior_course.flow import fast_toy
-for signal in (np.linspace(-1, 1, 30), np.repeat([-1., 1.], 15)):
-    coeff = fast_toy.encode_coeffs(signal[:, None])
-    recovered = fast_toy.decode_coeffs(coeff)[:, 0]
-    print(np.count_nonzero(coeff), np.max(abs(signal - recovered)))
+import scipy.fft as fft
+from behavior_course.data.provenance import REPO_ROOT
+
+summary = json.loads((REPO_ROOT / "artifacts" / "tables" / "real_action_correlation_summary.json").read_text())
+temporal = np.array(summary["temporal_correlation_30"])
+L_time = np.linalg.cholesky(temporal + 1e-9 * np.eye(30))
+rng = np.random.default_rng(0)
+z = (L_time @ rng.normal(size=(30, 2000))).T                 # 2000 synthetic chunks with the real temporal correlation
+x = np.clip(z / 3, -1, 1)
+bins = np.round((x + 1) / 2 * 255).astype(int)
+step = np.abs(np.diff(bins, axis=1))
+print(f"next token identical to the current one: {np.mean(step == 0):.0%}; within 2 bins: {np.mean(step <= 2):.0%}")
+print(f"tokens per coordinate per chunk with binning: 30")
 ```
 
-Quantization rounds the coefficients before the token sequence is formed. Lossless merging of frequent symbol pairs cannot restore those discarded fractions. Write the two training labels for a single example in words: the token predictor sees a next-symbol ID, while the continuous head regresses a velocity vector at a sampled flow time.
+Half of all next tokens are within two bins of the previous one, so a model that copies the last token is already close, and the cross-entropy loss rewards very little real prediction. The 30 tokens per coordinate are highly redundant. At 50 Hz, as in π0's data, the redundancy is even greater.
 
-## In code
+## The FAST pipeline
+
+FAST compresses a chunk the way JPEG compresses an image: transform to frequencies, quantise, and entropy-code. In the paper's words, each dimension is normalised "such that the 1st and 99th quantile of values in the training dataset for each action dimension maps to the range [−1,…,1]"; then "we apply the discrete cosine transform to each action dimension separately"; then "a scale-and-round operation, where the scaling coefficient is a hyperparameter that trades off between lossiness and compression rate"; the coefficients are flattened "including all low-frequency components first"; and finally a byte-pair encoding tokenizer compresses the integers "losslessly ... into dense action tokens" [@fast, Sec. V-B]. The paper's default is a rounding scale of 10 and a BPE vocabulary of 1,024, which is also PiBehavior's vocabulary size.
+
+**The DCT.** The discrete cosine transform writes a length-$T$ signal as a sum of cosines, $c_k = \sum_t \tilde a_t\cos\!\big(\tfrac{\pi}{T}(t + \tfrac12)k\big)$ (with orthonormal scaling). A smooth signal puts nearly all its energy in the first few $k$. A constant chunk $\tilde a_t = 0.5$ with $T = 4$ gives $c_0 = 0.5\sqrt4 = 1$ and every other coefficient zero. Mike Pound's Computerphile video [JPEG DCT, Discrete Cosine Transform (JPEG Pt2)](https://www.youtube.com/watch?v=Q2aEzeMDHMA) explains the same idea for image blocks.
+
+**BPE.** Byte-pair encoding, adapted to subwords by Sennrich et al., repeatedly finds the most frequent adjacent pair of symbols and replaces it with a new symbol: "we iteratively count all symbol pairs and replace each occurrence of the most frequent pair ('A', 'B') with a new symbol 'AB'" [@sennrich2016bpe, Sec. 3.2]. It is lossless. Andrej Karpathy's lecture [Let's build the GPT Tokenizer](https://youtu.be/zduSFxRajkE) (2 h 13 min) implements it from scratch.
+
+### Worked example: the rate–distortion trade-off
+
+Only the rounding loses information; the DCT is invertible and BPE is lossless. So the scale $\gamma$ sets how many nonzero integers survive and how large the reconstruction error is. **Predict** how the number of nonzero coefficients per coordinate grows as $\gamma$ goes from 2 to 50.
 
 ```{python}
-import numpy as np
+for gamma in (2, 5, 10, 20, 50):
+    coeffs = np.round(gamma * fft.dct(x, axis=1, norm="ortho"))
+    recon = fft.idct(coeffs / gamma, axis=1, norm="ortho")
+    print(f"gamma {gamma:2d}: {np.count_nonzero(coeffs, axis=1).mean():5.1f} nonzero of 30, "
+          f"rms error {np.sqrt(np.mean((recon - x) ** 2)):.4f}, max error {np.abs(recon - x).max():.3f}")
+```
+
+At FAST's default $\gamma = 10$, a 30-step coordinate becomes about 7 nonzero integers with an rms error near 0.02 on a $[-1, 1]$ scale, a fourfold reduction before BPE merges the many zeros and common patterns. Increasing $\gamma$ buys accuracy with more tokens.
+
+The book's toy tokenizer ([TOY_ANALOGUE]{.claim}) runs the whole pipeline. It also shows the case where frequency coding struggles, a sudden reversal:
+
+```{python}
 from behavior_course.flow import fast_toy as FT
 t = np.linspace(0, 1, 30)[:, None]
 chunk = np.hstack([np.sin(2 * t), 0.5 * t, 0.3 * np.cos(3 * t)])
 c = FT.encode_coeffs(chunk); seq = FT.flatten(c)
-print("nonzero coeffs:", int((c != 0).sum()), "/", c.size)
-bpe = FT.ToyBPE(30).fit([seq] * 10); toks = bpe.encode(seq)
-print("raw ints:", len(seq), "-> BPE tokens:", len(toks), " max recon err:", np.abs(FT.decode_coeffs(c) - chunk).max().round(3))
+training_chunks = [np.clip((L_time @ rng.normal(size=(30, 3))) / 3, -1, 1) for _ in range(200)]   # realistic smoothness
+bpe = FT.ToyBPE(30).fit([FT.flatten(FT.encode_coeffs(ch)) for ch in training_chunks])
+held_out = FT.flatten(FT.encode_coeffs(np.clip((L_time @ rng.normal(size=(30, 3))) / 3, -1, 1)))
+print(f"smooth chunk: {int((c != 0).sum())} nonzero of {c.size} coefficients, max error {np.abs(FT.decode_coeffs(c) - chunk).max():.3f}")
+print(f"held-out realistic chunk: {len(held_out)} integers -> {len(bpe.encode(held_out))} BPE tokens (BPE fitted on 200 other chunks)")
+for name, signal in (("ramp", np.linspace(-1, 1, 30)), ("sudden reversal", np.repeat([-1., 1.], 15))):
+    coeff = FT.encode_coeffs(signal[:, None])
+    print(f"{name:15s}: {np.count_nonzero(coeff):2d} nonzero coefficients, max reconstruction error {np.max(abs(signal - FT.decode_coeffs(coeff)[:, 0])):.3f}")
 ```
+
+A jump needs almost four times as many nonzero coefficients as a ramp, so it costs many more tokens, and what rounding removes is spread around the jump as ringing. @sec-m23 returns to this for gripper events, which are exactly such jumps.
 
 ```{python}
 #| fig-cap: "DCT coefficients of the toy chunk: energy concentrates in the first few frequencies. (SYNTHETIC)"
@@ -93,40 +108,94 @@ import plotly.express as px
 px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="frequency k", y="dim"), height=220)
 ```
 
-### Implementation notes
+## Why FAST normalises globally
 
-[TokenizeFASTActions](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L268-L295)
+PiBehavior's flow loss uses **per-timestamp** normalisation: each (step, dimension) pair gets its own mean and standard deviation (@sec-m12). For FAST, the pinned `TokenizeFASTActions` first undoes that and applies the global quantile map instead, a choice the code explains as being "to preserve temporal smoothness for better DCT compression" ([`transforms.py` L268–L295](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L268-L295)). The real statistics show why. Delta actions are measured from the current state, so their spread grows along the chunk:
 
-* `TokenizeFASTActions` (transforms.py L268+): undo per-timestamp normalisation, then global q01/q99 clip-and-map, then the trained `UniversalActionProcessor` [VERIFIED_CODE · C-FAST-001]{.claim}.
-* `embed_prefix`: FAST tokens use their own `nnx.Embed(1024, 2048)`, are teacher-forced (BOS shift), and have `ar_mask=True` (causal).
-* `compute_detailed_loss`: the FAST tokens are cut from the KV cache before the action expert runs.
+```{python}
+per_step_std = np.array(summary["per_timestamp_std_23"])
+print("left shoulder (dim 7) std at steps 0, 1, 5, 10, 29:", per_step_std[[0, 1, 5, 10, 29], 7].round(4))
+print("base forward (dim 0) std at the same steps:      ", per_step_std[[0, 1, 5, 10, 29], 0].round(4))
+```
+
+The arm's standard deviation grows about twentyfold across the chunk while the base's is flat. Per-timestamp z-scoring divides step 0 by 0.005 and step 29 by 0.097, which reshapes every trajectory differently at each step. Compare the two representations of the same synthetic shoulder chunks at $\gamma = 10$:
+
+```{python}
+q01, q99 = summary["q01_23"][7], summary["q99_23"][7]
+physical = z * per_step_std[:, 7]                            # synthetic chunks in physical delta units
+representations = {"global quantile map": np.clip(2 * (physical - q01) / (q99 - q01) - 1, -1, 1),
+                   "per-timestamp z-score": np.clip(z / 3, -1, 1)}
+for name, signal in representations.items():
+    spectrum = fft.dct(signal, axis=1, norm="ortho")
+    coeffs = np.round(10 * spectrum)
+    low_share = (spectrum[:, :5] ** 2).sum(1) / (spectrum ** 2).sum(1)
+    print(f"{name:22s}: {np.count_nonzero(coeffs, axis=1).mean():.1f} nonzero coefficients, {low_share.mean():.1%} of energy in the first 5 frequencies")
+```
+
+The globally normalised signal concentrates more of its energy in the lowest frequencies and needs fewer coefficients. The effect is modest for this synthetic signal, and it comes from treating all steps on one scale, which is what the DCT assumes.
+
+## What PiBehavior does with FAST tokens
+
+In the pinned code ([`embed_prefix`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L520-L673), [`compute_detailed_loss`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L780-L800)):
+
+* FAST encodes 22 dimensions (`fast_encoded_dims="0:6,7:23"`), skipping dimension 6, which never moves [VERIFIED_CHECKPOINT · C-ACT-002]{.claim}, with at most 200 tokens per chunk.
+* The tokens get their own embedding table ($1024 \to 2048$), sit in the VLM prefix, are teacher-forced and causal (`ar_mask=True`), and are trained with cross-entropy.
+* Before the action expert runs, the FAST tokens are **cut from the key–value cache**, so the expert never attends to them (@sec-m09).
 * `sample_actions` raises an error if FAST tokens are present at inference.
-* The checkpoint ships its tokenizer at `assets/IliaLarchenko/behavior_224_rgb/fast_tokenizer/` [VERIFIED_CHECKPOINT]{.claim}.
+* The checkpoint ships its trained tokenizer at `assets/IliaLarchenko/behavior_224_rgb/fast_tokenizer/` [VERIFIED_CHECKPOINT]{.claim}.
+
+So each training example carries two labels: the token predictor's next-symbol IDs for the FAST sequence, and the expert's continuous velocity target at a sampled flow time. @sec-m20 traces which parameters each loss reaches.
 
 ## Pitfalls
 
-* Using FAST tokens as actions at inference. PiBehavior never does.
-* Forgetting dim 6 is excluded (zero variance) [VERIFIED_CHECKPOINT · C-ACT-002]{.claim}.
+* **Using FAST tokens as actions at inference.** PiBehavior never does; the expert produces actions.
+* **Binning per time step and celebrating a low loss.** Copying the previous token already scores well.
+* **Applying the DCT to per-timestamp-normalised actions.** The steps are on different scales.
+* **Forgetting that dimension 6 is excluded.**
 
-**Debugging.** Check the round trip (decode ∘ encode). Large errors mean $\gamma$ is too small or the quantile normalisation is wrong.
+**Debugging.** Check the round trip, decode after encode. A large error means $\gamma$ is too small or the quantile normalisation is wrong.
+
+## Summary
+
+* π0 generates actions with a flow-matching expert; π0-FAST showed tokens can match it with 5× less training compute but about 7× slower inference; π0.5 pretrains with FAST and post-trains the expert.
+* Per-step binning of smooth actions produces redundant tokens that are trivial to predict.
+* FAST normalises by quantiles, takes a DCT per dimension, rounds with scale $\gamma$, flattens low frequencies first, and compresses with BPE; only the rounding loses information.
+* On chunks with the real temporal correlation, $\gamma = 10$ keeps about 7 of 30 coefficients with rms error near 0.02.
+* PiBehavior uses FAST only as an auxiliary loss on the VLM (weight 0.05) and removes the tokens before the expert runs.
+
+## Sources and further reading
+
+* Pertsch et al., [FAST: Efficient Action Tokenization for Vision-Language-Action Models](https://arxiv.org/abs/2501.09747) [@fast]. Sec. I and IV give the binning argument, Sec. V-B the pipeline, Sec. VI-E/F the comparison with π0.
+* Black et al., [π0](https://arxiv.org/abs/2410.24164) [@pi0], and Physical Intelligence, [π0.5](https://arxiv.org/abs/2504.16054) [@pi05].
+* Sennrich, Haddow and Birch, [Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909) [@sennrich2016bpe]: BPE for tokens.
+* Aubakirova et al., [π0 and π0-FAST in LeRobot](https://huggingface.co/blog/pi0) [@hf_pi0].
+
+### Videos
+
+* Andrej Karpathy, [Let's build the GPT Tokenizer](https://youtu.be/zduSFxRajkE) (linked from [karpathy.ai/zero-to-hero](https://karpathy.ai/zero-to-hero.html)): BPE from scratch.
+* Mike Pound (Computerphile), [JPEG DCT, Discrete Cosine Transform (JPEG Pt2)](https://www.youtube.com/watch?v=Q2aEzeMDHMA): the DCT idea that FAST borrows.
+* Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): includes the FAST tokenizer and why it could enable a fully token-based model.
 
 ## Practice
 
-**Starter.** [ex11_fast.py](../downloads/exercises/starter/ex11_fast.py): implement global quantile normalisation.
+**Starter.** [ex11_fast.py](../downloads/exercises/starter/ex11_fast.py): implement the global quantile normalisation and check that the 1st and 99th percentiles of a training set map to $-1$ and $+1$.
 
-**Progressive.** Measure tokens per chunk against $\gamma$ and against reconstruction error.
+**Progressive.** Plot tokens per chunk (after the toy BPE) against rms reconstruction error for $\gamma \in \{2, 5, 10, 20, 50\}$ on the synthetic chunks above, and mark FAST's default.
 
-**Challenge.** Load the real tokenizer from checkpoint_4 in the historical env and tokenise a real chunk.
+**Challenge.** Load the real tokenizer from checkpoint 4 in the historical environment and tokenise a real chunk. Compare its token count with the toy pipeline at $\gamma = 10$.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why do smooth signals produce mostly-zero DCT coefficients?
-2. Why is FAST causal while actions are bidirectional?
-3. Where does the FAST loss gradient flow? *(VLM + FAST layers only; actions don't see FAST.)*
+1. Why do smooth signals produce mostly-zero DCT coefficients? *(Their energy sits in low frequencies; high-frequency coefficients round to zero.)*
+2. Which step of FAST loses information? *(The rounding; the DCT is invertible and BPE is lossless.)*
+3. Why does naive binning give a misleadingly low token loss? *(Consecutive tokens are nearly equal, so copying the last one is almost right.)*
+4. Why are FAST tokens causal while action tokens are bidirectional? *(Tokens are generated one at a time; the chunk is refined jointly.)*
+5. Where does the FAST loss gradient flow? *(Into the VLM and the FAST embeddings; the expert never sees the tokens.)*
 
 **Quick quiz**
 
-1. FAST vocab size? *(1024)*
+1. FAST vocabulary size in PiBehavior? *(1024)*
 2. Is FAST used to output actions? *(No.)*
+3. π0-FAST inference time per chunk versus π0? *(About 750 ms versus 100 ms.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -144,6 +213,8 @@ px.imshow(c, aspect="auto", color_continuous_scale="RdBu", labels=dict(x="freque
 **Acceptance criteria**
 
 - [x] Toy tokenizer labelled TOY_ANALOGUE and tested.
+- [x] Binning redundancy and rate–distortion measured on chunks with the real temporal correlation.
+- [x] Global-versus-per-timestamp normalisation compared using the real per-step statistics.
 - [x] Production FAST path mapped to source lines.
 :::
 
