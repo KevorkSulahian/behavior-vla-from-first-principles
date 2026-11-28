@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** How can independent draws reproduce a chosen covariance?
+**Chapter question.** How can independent draws reproduce a chosen covariance, what does the factor tell you about how the noise is built step by step, and what does shrinkage cost?
 
 ```{python}
 #| include: false
@@ -20,7 +20,8 @@ This chapter builds that sampler from a 2×2 matrix up to the production shape.
 1. Derive the 2×2 Cholesky factor by hand.
 2. Implement Cholesky in loops, NumPy and PyTorch.
 3. Prove, and check empirically, that $\mathrm{Cov}(Lz) = LL^\top$.
-4. Explain why shrinkage is needed for the real matrix.
+4. Read the rows of a time-ordered factor as "earlier draws plus one fresh draw", on the real chunk correlation.
+5. Explain why shrinkage is needed for the real matrix and what it does to the noise.
 
 **Before you start:** @sec-m04, @sec-m05.
 :::
@@ -154,23 +155,52 @@ print("torch empirical cov:\n", torch.cov(Et.T).numpy().round(3))
 ![Shrinkage lifts small eigenvalues (SYNTHETIC).](../figures/shrinkage_spectrum.svg){fig-alt="Log-scale eigenvalue spectra for beta 1, 0.75, 0.5, 0.25; smaller beta raises the floor to 1 minus beta."}
 
 ```{python}
-#| fig-cap: "Real data: the unshrunk 690-D correlation is nearly singular; β=0.5 fixes it. (REAL, checkpoint_2 norm_stats)"
+#| fig-cap: "Real data: the unshrunk 690-D correlation is nearly singular; β=0.5 lifts every eigenvalue to at least 0.5. (REAL, checkpoint_2 norm_stats)"
 #| fig-alt: "Log-scale eigenvalue spectra of the real 690-dimensional correlation matrix before and after beta=0.5 shrinkage."
-import json, pathlib, plotly.graph_objects as go
+import json, plotly.graph_objects as go
 from behavior_course.data.provenance import REPO_ROOT
-p = REPO_ROOT / "data/samples/norm_stats_ckpt2/norm_stats.json"
-if p.exists():
-    Lr = np.array(json.loads(p.read_text())["norm_stats"]["actions"]["action_correlation_cholesky"])
-    real = [i for i in range(960) if i % 32 < 23]
-    Sr = (Lr @ Lr.T)[np.ix_(real, real)]
-    fig = go.Figure()
-    for b in (1.0, 0.5):
-        fig.add_scatter(y=np.sort(np.linalg.eigvalsh(CH.shrink(Sr, b)))[::-1], name=f"β={b}")
-    fig.update_yaxes(type="log", title="eigenvalue"); fig.update_xaxes(title="rank"); fig.update_layout(height=340)
-    display(fig)
-else:
-    print("Real stats not present: run `make fetch-normstats` (18 MB).")
+summary = json.loads((REPO_ROOT / "artifacts" / "tables" / "real_action_correlation_summary.json").read_text())
+eig = np.sort(np.array(summary["eigenvalues_real_690"]))[::-1]
+fig = go.Figure()
+for b in (1.0, 0.5):
+    fig.add_scatter(y=b * eig + (1 - b), name=f"β={b}")      # shrinkage maps each eigenvalue λ to βλ + (1-β)
+fig.update_yaxes(type="log", title="eigenvalue"); fig.update_xaxes(title="rank"); fig.update_layout(height=340)
+fig
 ```
+
+## Why Cholesky, and what the triangle means
+
+Any matrix $A$ with $AA^\top = \Sigma$ turns white noise into noise with covariance $\Sigma$ (@sec-m05). The symmetric square root from the eigendecomposition, $Q\Lambda^{1/2}Q^\top$, works too, and so does any $AQ$ for orthogonal $Q$. Cholesky is the standard choice for three reasons. It is **unique**: a symmetric positive-definite matrix has exactly one lower-triangular factor with a positive diagonal. It is **cheap**, about $n^3/3$ operations, several times less than an eigendecomposition. And it **fails loudly**: a non-positive pivot raises an error, which makes "attempt a Cholesky" the usual numerical test for positive definiteness. Nick Higham's essay [What Is a Cholesky Factorization?](https://nhigham.com/2020/08/11/what-is-a-cholesky-factorization/) [@higham_cholesky] covers existence, cost and stability.
+
+The triangle also has a reading that matters for action chunks. Order the coordinates by time. Row $t$ of $L$ says how step $t$'s noise is built: a combination of the draws $z_0, \dots, z_{t-1}$ already used for earlier steps, plus a fresh draw $z_t$ weighted by the diagonal entry $L_{tt}$. The diagonal therefore measures how much *new* randomness each step adds. Apply this to the real temporal correlation of PiBehavior's chunks, the 30×30 matrix in the book's summary of checkpoint 2 (@sec-m04). **Predict:** by step 5, what share of a step's noise variance is fresh?
+
+```{python}
+temporal = np.array(summary["temporal_correlation_30"])
+L_time = np.linalg.cholesky(temporal + 1e-9 * np.eye(30))     # tiny jitter: the smallest eigenvalue is about 3e-4
+for t in (1, 2, 5, 29):
+    print(f"step {t:2d}: weights on the last draws {L_time[t, max(0, t - 3):t + 1].round(3)}, fresh share of variance {L_time[t, t] ** 2:.3f}")
+```
+
+Step 1 gets 90% of its variance from step 0's draw and 10% from its own. By step 5 only 1% is fresh, and by the end of the chunk almost nothing is: the noise for a whole one-second chunk is essentially fixed by its first few draws. That is the same smoothness that made the spectrum in @sec-m04 so steep.
+
+### What shrinkage does to the noise
+
+Shrinkage with $\beta = 0.5$ halves every off-diagonal correlation, so adjacent steps go from 0.95 to about 0.47. **Predict** how rough the resulting noise trajectories are compared with unshrunk and independent noise, then compare the same white draw pushed through the three factors:
+
+```{python}
+#| fig-cap: "One white-noise draw pushed through the real temporal correlation at three shrinkage levels. (REAL correlation, synthetic draw)"
+#| fig-alt: "Three line traces over 30 steps: a smooth curve for beta 1, a jagged curve for beta 0.5, and the most jagged for beta 0."
+z = np.random.default_rng(0).standard_normal(30)
+fig = go.Figure()
+for b in (1.0, 0.5, 0.0):
+    noise = np.linalg.cholesky(b * temporal + (1 - b) * np.eye(30) + 1e-9 * np.eye(30)) @ z
+    print(f"beta={b}: mean |step-to-step change| = {np.abs(np.diff(noise)).mean():.3f}")
+    fig.add_scatter(y=noise, name=f"β={b}", mode="lines+markers")
+fig.update_layout(height=320, xaxis_title="step in chunk", yaxis_title="noise")
+fig
+```
+
+The unshrunk noise is a smooth curve; with $\beta = 0.5$ it is almost as jagged as independent noise. Shrinkage is what makes the matrix safe to factor and invert, and it also discards much of the structure the correlation was meant to supply. @sec-m17 measures what this trade does to training.
 
 ### Pinned implementation
 
@@ -189,6 +219,25 @@ else:
 
 **Debugging.** `np.linalg.cholesky` raises `LinAlgError` if the matrix is not PD. Print `eigvalsh(S).min()`. If it is ≤ 0,
 check for NaNs, constant columns, or too few samples. Then apply shrinkage.
+
+## Summary
+
+* $\Sigma = LL^\top$ with $L$ lower-triangular is found pivot by pivot; each pivot is the variance not yet explained by earlier columns, and a non-positive pivot means the request is impossible or singular.
+* $\varepsilon = Lz$ has covariance $LL^\top = \Sigma$; the production code samples rows, $ZL^\top$.
+* Read in time order, row $t$ of $L$ combines earlier draws with one fresh draw; in the real chunks, steps after the first few add almost no fresh randomness.
+* Shrinkage $\beta\Sigma + (1-\beta)I$ guarantees a positive factor and halves the correlations at $\beta = 0.5$, making the noise much rougher.
+
+## Sources and further reading
+
+* Nick Higham, [What Is a Cholesky Factorization?](https://nhigham.com/2020/08/11/what-is-a-cholesky-factorization/) [@higham_cholesky].
+* NumPy, [`Generator.multivariate_normal`](https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.multivariate_normal.html) [@numpy_mvn]: sampling with positive-semidefinite covariances.
+* David Bindel, Cornell CS 4220, [lecture notes on Cholesky](https://www.cs.cornell.edu/courses/CS4220/2020sp/lec/2020-02-14.pdf): the algorithm and its cost from a numerical-analysis course.
+* The pinned [`load_correlation_matrix`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355) and [`generate_correlated_noise`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L396-L401).
+
+### Videos
+
+* Gilbert Strang, [MIT 18.06SC Linear Algebra](https://ocw.mit.edu/18-06SCF11), the lecture on positive definite matrices and minima: why "all pivots positive" and "all eigenvalues positive" are the same test.
+* Grant Sanderson (3Blue1Brown), [Eigenvectors and eigenvalues](https://3blue1brown.com/lessons/eigenvalues): the picture behind "shrinkage lifts every eigenvalue".
 
 ## Practice
 

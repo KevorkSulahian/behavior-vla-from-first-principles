@@ -201,4 +201,10 @@ User review found the C-section depth passes were not done to standard: explanat
 
 - [x] **09 · VLM and action expert (template chapter, approved by the user 2026-11-28).** Rewritten: SigLIP patching, PaliGemma prefix-LM, parameter-budget calculation from pinned configs, two-stream attention implemented and verified, two routes from image to action, MoE vs modality experts table, AdaRMS zero-init gate, knowledge insulation (shipped config off), per-decision compute budget, 9 new bibliography entries. Rendered and notebook passes from a fresh kernel. Videos added from web-search listings (ViT and CLIP by Yannic Kilcher, PaliGemma from scratch by Umar Jamil, IBM's MoE explainer, Sergey Levine on TWIML), inline and in a Videos list. Signed off as the pattern.
 - [x] **00 · Reproducibility.** Rewritten to the template: evidence ladder; git object model with a blob hash computed by hand and matched to git; submodule pin and fork URL; defaults vs config vs README (knowledge insulation, batch size, C-TRAIN-001); 690 vs 960 resolved by calculation and a padded-Cholesky test; float non-associativity; Henderson-style ten-seed split experiment and bootstrap CI (Agarwal); the claim ledger explained briefly. 5 new bibliography entries; videos: MIT Missing Semester git lecture, Computerphile floating point (Tom Scott), Joelle Pineau EPFL talk.
-- [ ] Apply the agreed pattern to the remaining 38 chapters, one at a time, and re-run section E afterwards.
+- [ ] Apply the agreed pattern to the remaining 38 chapters, one at a time, and re-run section E afterwards. Progress (one commit per chapter):
+  - [x] 01 · BEHAVIOR and R1Pro
+  - [x] 02 · Frames and control
+  - [x] 03 · Imitation learning
+  - [x] 04 · Linear algebra (adds `scripts/derive_correlation_summary.py` and `artifacts/tables/real_action_correlation_summary.json` so later chapters use real statistics on the default path)
+  - [x] 05 · Probability and covariance
+  - [x] 06 · Cholesky (pilot chapter extended, not replaced)
