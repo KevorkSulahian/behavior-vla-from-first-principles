@@ -225,3 +225,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 21 · Real-time chunking (RTC paper read; source registry entries S-RTC, S-FAST, S-FM, S-SMOLVLA, S-GR00T updated)
   - [x] 22 · Correlated inpainting (seam experiment with exact Gaussian velocity on the real temporal correlation)
   - [x] 23 · Action compression (tracking lag under speed-up; time budget; SAIL)
+  - [x] 24 · Checkpoint reproduction (parameter accounting leaves ~0.18 B unexplained, set as an exercise; checkpoints 2 and 4 compared from saved extracts)
