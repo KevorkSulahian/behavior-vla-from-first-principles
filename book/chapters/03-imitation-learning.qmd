@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Why can a policy fit its demonstrations and still fail to recover?
+**Chapter question.** Why can a policy fit its demonstrations almost perfectly and still fail as soon as something goes slightly wrong, and what can the data, the learning algorithm or the model do about it?
 
 ```{python}
 #| include: false
@@ -10,132 +10,184 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-A policy trained from demonstrations chooses an action at each observed state. Once deployed, its actions determine which states it sees next. A small mistake can carry it into a situation where the dataset offers little guidance.
+PiBehavior learns from about 10,000 human demonstrations and nothing else: no reward, no trial and error. That is **imitation learning**, and its simplest form, **behaviour cloning** (BC), is plain supervised regression from observations to the actions a human took. It is the reason robot learning has moved so fast, and it has two well-understood failure modes. The first is **covariate shift**: the policy's own small mistakes take it to states the demonstrations never show. The second is **multimodality**: when demonstrators solve the same situation in different ways, regression averages them into an action nobody took. This chapter makes both concrete, quantifies the first, and shows the standard remedies. Most of the machinery in later chapters (flow matching, action chunks, the stage tracker, the gripper retry rule) is a response to one of these two problems.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Write behaviour cloning (BC) as supervised regression $\pi_\theta(s) \approx a^*$.
-2. Explain covariate shift: train states and test states come from different distributions.
-3. Show compounding error in a toy and measure recovery outside the demonstrations.
+1. Write behaviour cloning as supervised regression and fit it in closed form.
+2. Explain covariate shift and why small per-step errors give a cost that grows with the *square* of the horizon.
+3. Implement DAgger and measure how expert labels on the learner's own states repair a missing recovery behaviour.
+4. Explain why regression fails on multimodal demonstrations, and why that motivates generative action models.
+5. Connect each failure mode to the BEHAVIOR data and to the components of PiBehavior that address it.
 
 **Before you start:** @sec-m02. Least squares (recalled below).
 :::
 
-## The idea
+## Where the data comes from
 
-You learn to drive only by watching perfect drivers who never drift out of their lane. The first time you
-drift, you have never seen anyone fix it, so you don't know what to do.
-
-::: {.callout-tip title="Analogy"}
-A student who only studied the solved examples freezes when the exam problem starts from a slightly different point.
-:::
+The BEHAVIOR challenge dataset contains 10,000 teleoperated demonstrations, 200 per task, averaging 397 seconds each ([dataset.md](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/dataset.md#L18-L85)). That is about 1,100 hours of a human driving the R1Pro's whole body through the JoyLo rig described in @sec-m01. Two properties of such data matter for everything that follows. The demonstrations are mostly *successful*, so a human who fumbled usually reset or recovered, and the data rarely shows the fumble itself. And different operators solve the same subtask differently: one approaches the microwave from the left, another from the right; one grasps a bag by its corner, another by its middle.
 
 ![What the model was trained to output: the 1st–99th percentile range of each action dimension over the whole training set (checkpoint 2 normalisation stats). These ranges are used to normalise actions to [−1, 1]. (REAL)](../figures/action_ranges_q01_q99.svg){fig-alt="Horizontal range bars for 23 action dimensions, coloured by body part, each with a hollow dot at the mean."}
 
-## How it works
+## Behaviour cloning as regression
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol | Meaning |
-|---|---|
-| $s$ | state (here a 2-D position $p$) |
-| $a^*(s)$ | expert action |
-| $\pi_\theta$ | learned policy |
-| $d_{\text{demo}}$, $d_\pi$ | state distribution in demos / under the learned policy |
-| $\phi(s)$ | feature vector $[1, x, y, x^2, xy, y^2]$ |
+Given pairs $(s_i, a^*_i)$ of states and expert actions, behaviour cloning chooses a policy $\pi_\theta$ that minimises
 
-**Units and shapes.** Positions in arbitrary metres. Demo matrix $X$: [N, 2]. Actions $Y$: [N, 2]. Features $\Phi$: [N, 6]. Weights $W$: [6, 2].
-:::
+$$\sum_i \ell\big(\pi_\theta(s_i), a^*_i\big),$$
 
-1. Collect pairs $(s_i, a^*_i)$.
-2. Choose a model $\pi_W(s) = \phi(s)^\top W$.
-3. Minimise $\sum_i \lVert \phi(s_i)^\top W - a^*_i\rVert^2 + \lambda\lVert W\rVert^2$.
-4. The closed form is $W = (\Phi^\top\Phi + \lambda I)^{-1}\Phi^\top Y$.
-5. In every demo, $y \equiv 0$. The columns for $y$, $xy$ and $y^2$ are all zero, so the data says **nothing** about how to act when $y \ne 0$. Ridge then sets those weights to ≈ 0.
-6. At test time a push makes $y = 0.4$. The policy keeps the $x$-motion but never corrects $y$.
+usually with squared error $\ell(a, a^*) = \lVert a - a^*\rVert^2$. The idea is old: ALVINN learned to steer a van from camera images this way in 1989, and Bojarski et al.'s DAVE-2 did it with a convolutional network in 2016 [@bojarski2016]. In this chapter's toy world the state is a 2D position, the expert steps toward a goal at $(1, 0)$, and the policy is linear in quadratic features $\phi(s) = [1, x, y, x^2, xy, y^2]$, so the fit has a closed form, $W = (\Phi^\top\Phi + \lambda I)^{-1}\Phi^\top Y$.
 
-### Worked example
-
-Expert at $p = (-0.5, 0)$, goal $(1, 0)$: the direction is $(1.5, 0)/1.5 = (1, 0)$, scaled to step 0.05,
-giving $a^* = (0.05, 0)$. Now push to $(-0.5, 0.4)$. The expert would step $0.05\cdot(1.5, -0.4)/1.552 =
-(0.0483, -0.0129)$, which moves back toward the line. BC outputs $\approx (0.05, 0)$, because its
-$y$-weights are 0 and it never learned to come back.
-
-### Separate imitation error from recovery ability
-
-Consider two teachers who agree everywhere along a demonstrated path. One always moves forward. The other also steers back after a sideways push. A dataset confined to the path gives identical labels under both teachers. Collecting more points along that line cannot identify the recovery rule. Ross, Gordon, and Bagnell develop DAgger around this dependence of future inputs on the learner’s actions. Their approach collects expert labels at states visited during learner-influenced rollouts. [A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning](https://proceedings.mlr.press/v15/ross11a.html) [@ross_dagger]
+The demonstrations all start on the line $y = 0$ and stay on it, like rolled-back teleoperation data in which nobody ever drifted. **Predict:** the fitted policy has small error on new demonstrations. What will it do after a sideways push?
 
 ```{python}
 import numpy as np
 from behavior_course.robotics import imitation as IM
+
 states, labels = IM.collect_demos(30, np.random.default_rng(6))
 policy = IM.LinearBCPolicy.fit(states, labels)
 held_states, held_labels = IM.collect_demos(8, np.random.default_rng(7))
-predictions = np.stack([policy(state) for state in held_states])
-print("Held-out action RMSE:", np.sqrt(np.mean((predictions - held_labels)**2)))
+predictions = np.stack([policy(s) for s in held_states])
+print(f"held-out action RMSE: {np.sqrt(np.mean((predictions - held_labels) ** 2)):.2e}")
 for offset in (0.0, 0.2, 0.4):
     path = IM.rollout(policy, [-0.8, offset])
-    print(offset, "final sideways error:", round(path[-1, 1], 3))
+    print(f"start {offset:.1f} to the side -> final sideways error {path[-1, 1]:.3f}")
 ```
 
-The held-out demonstrations test new starting points along the same line. Inspect the second column of the training labels. Every lateral target is zero, so the fitted policy retains its initial sideways offset. If you could afford only one more expert label, which state would you choose? Compare the expert and learner commands at that state and explain which missing behavior the new label reveals.
-
-## In code
-
-```{python}
-import numpy as np
-from behavior_course.robotics import imitation as IM
-rng = np.random.default_rng(0)
-X, Y = IM.collect_demos(30, rng)
-pi = IM.LinearBCPolicy.fit(X, Y)
-push = np.array([0.0, 0.4])
-for name, pol in [("expert", IM.expert_action), ("BC", pi)]:
-    print(name, "final distance after push:", round(IM.final_distance(IM.rollout(pol, [-0.8, 0], push_at=5, push=push)), 3))
-```
+The held-out error is small, under a fifth of a typical 0.05 step, yet a policy started 0.4 to the side finishes 0.4 to the side. Look at the training labels: every sideways component is zero, and in every training state $y = 0$, so the columns of $\Phi$ for $y$, $xy$ and $y^2$ are all zero. The data says *nothing* about how to act when $y \neq 0$, and the ridge penalty sets those weights to zero. A validation set drawn from the same demonstrations cannot reveal this, because it has the same blind spot.
 
 ![Covariate shift toy (SYNTHETIC).](../figures/covariate_shift.svg){fig-alt="Grey demonstration dots along the x axis, a green expert path returning to the goal after a push, and a red BC path staying at the pushed height."}
 
+## Covariate shift and compounding error
+
+The general problem is that behaviour cloning trains on the state distribution of the *expert*, $d_{\pi^*}$, but the learned policy is tested on its *own* state distribution, $d_{\hat\pi}$. A mistake changes the next state, the next state may be one the data never covered, and there the policy is more likely to err again. Ross and Bagnell turned this into a bound. If the learned policy errs with probability at most $\epsilon$ on states drawn from the expert's distribution, then over a horizon of $T$ steps its cost satisfies
+
+$$J(\hat\pi) \le J(\pi^*) + T^2\epsilon$$
+
+[@ross2010efficient, Theorem 2.1]. The bound is quadratic in $T$, not linear, because an error at step $t$ can spoil all the remaining $T - t$ steps. They also show the bound is tight: some problems really do behave this badly.
+
+You can see the two regimes in a simulation. Each step has a 1% chance of a mistake. A **recovering** learner pays only for the step on which it errs. A **non-recovering** learner, like the BC toy above, pays for every step after its first mistake. **Predict** the ratio of their costs at $T = 100$.
+
 ```{python}
-#| fig-cap: "Change the demo noise: wider demonstrations teach partial recovery. (SYNTHETIC)"
+rng = np.random.default_rng(0)
+epsilon, episodes = 0.01, 20_000
+for T in (10, 30, 100, 300):
+    mistakes = rng.random((episodes, T)) < epsilon
+    first = np.where(mistakes.any(1), mistakes.argmax(1), T)
+    non_recovering = (T - first).mean()
+    recovering = mistakes.sum(1).mean()
+    print(f"T={T:3d}: recovering {recovering:6.2f}   non-recovering {non_recovering:7.2f}   bound T^2*eps {T * T * epsilon:6.0f}")
+```
+
+At $T = 100$ the non-recovering learner pays about 37 times more, and the gap keeps widening with the horizon. BEHAVIOR episodes are thousands of steps long (@sec-m01), so the long-horizon regime is exactly where PiBehavior operates.
+
+## Remedy 1: label the states the learner visits (DAgger)
+
+If the problem is that the data covers the expert's states rather than the learner's, collect labels at the learner's states. That is **DAgger** (Dataset Aggregation) by Ross, Gordon and Bagnell [@ross_dagger, Algorithm 3.1]. Start with the demonstrations. Then repeat: run a policy that mixes expert and learner, $\pi_i = \beta_i\pi^* + (1-\beta_i)\hat\pi_i$; ask the expert what it *would* have done at every visited state; aggregate these labels into the dataset; refit. Because the training distribution now converges toward the learner's own, the cost bound becomes linear in $T$ rather than quadratic.
+
+In the toy, the expert is a function you can query, so DAgger takes a dozen lines:
+
+```{python}
+push = np.array([0.0, 0.4])
+def score(pol):
+    return IM.final_distance(IM.rollout(pol, [-0.8, 0.0], push_at=5, push=push))
+
+X, Y = IM.collect_demos(30, np.random.default_rng(0))
+learner = IM.LinearBCPolicy.fit(X, Y)
+print(f"iteration 0: {len(X):5d} labels, distance after push {score(learner):.3f}")
+for i in range(1, 5):
+    beta, visited = 0.5 ** i, []
+    for episode in range(10):
+        s = np.array([-0.8, 0.0])
+        for t in range(80):
+            if t == 5:
+                s = s + np.array([0.0, rng.uniform(-0.4, 0.4)])         # unmodelled disturbances
+            visited.append(s.copy())
+            s = s + beta * IM.expert_action(s) + (1 - beta) * learner(s)  # mixed control
+            if np.abs(s).max() > 2:
+                break
+    visited = np.array(visited)
+    X = np.concatenate([X, visited])
+    Y = np.concatenate([Y, np.stack([IM.expert_action(s) for s in visited])])  # expert labels
+    learner = IM.LinearBCPolicy.fit(X, Y)
+    print(f"iteration {i}: {len(X):5d} labels, distance after push {score(learner):.3f}")
+```
+
+One iteration cuts the error after a push by an order of magnitude: the expert labels at pushed states finally tell the model what $y \ne 0$ means. The catch for robotics is that a human must label states the robot chose, which is slow and awkward. Two cheaper ways to get similar coverage are widely used. **Synthetic recovery data**: DAVE-2 mounted left and right cameras and synthesised shifted and rotated views, labelling each with "one that would steer the vehicle back", because "the network must learn how to recover from mistakes. Otherwise the car will slowly drift off the road" [@bojarski2016, Sec. 2]. **Noise injection**: DART "injects noise into the supervisor's policy while demonstrating", which "forces the supervisor to demonstrate how to recover from errors" [@laskey2017dart]. The figure below is a crude version of the same idea: demonstrations scattered off the line teach partial recovery.
+
+```{python}
+#| fig-cap: "Wider demonstrations teach partial recovery: final distance after a push versus how far the demonstrations stray from the line. (SYNTHETIC)"
 #| fig-alt: "Line plot of final distance to goal versus demonstration y-noise for the BC policy, decreasing as noise grows."
 import plotly.express as px
 noise = np.linspace(0, 0.4, 9)
-d = [IM.final_distance(IM.rollout(IM.LinearBCPolicy.fit(*IM.collect_demos(30, np.random.default_rng(0), y_noise=s)), [-0.8, 0], push_at=5, push=push)) for s in noise]
+d = [score(IM.LinearBCPolicy.fit(*IM.collect_demos(30, np.random.default_rng(0), y_noise=s))) for s in noise]
 px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverage)", "y": "final distance after push"}, height=320)
 ```
 
-### Pinned implementation
+The BEHAVIOR demonstrations were collected once, before the challenge, so PiBehavior could not run DAgger with human labellers. Its answers to covariate shift are structural instead: action chunks that commit to a short plan rather than reacting to every small perturbation (@sec-m12), a stage tracker that keeps the policy anchored to where it is in the task (@sec-m14), and a hand-written gripper retry rule that encodes one specific recovery the data does not teach (@sec-m16) [CONFLICT · C-GRIP-001]{.claim}.
 
-[general_gripper_correction](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/correction_rules.py#L23-L213)
+## Remedy 2: model the whole action distribution (multimodality)
 
-* The training objective is supervised flow matching on demonstrations (`compute_detailed_loss`; Modules 10 and 17). BC in this chapter is the simplest member of the same family.
-* `correction_rules.py::general_gripper_correction` is a hand-coded recovery behaviour, triggered under task-specific conditions [CONFLICT · C-GRIP-001]{.claim}.
-* This toy is a [TOY_ANALOGUE · C-TOY-002]{.claim}. It says nothing quantitative about PiBehavior.
+The second failure mode is independent of the first. Suppose half the demonstrators pass an obstacle on the left (lateral action $+1$) and half on the right ($-1$), from the same state. Squared-error regression returns the conditional *mean*:
+
+```{python}
+lateral = np.where(rng.random(1000) < 0.5, 1.0, -1.0) + rng.normal(0, 0.1, 1000)
+print(f"squared-error fit: {lateral.mean():+.2f}   (straight into the obstacle)")
+print("samples from the data distribution:", rng.choice(lateral, 6).round(2))
+```
+
+The mean of two good actions is a bad action. Chi et al. make this point with their Push-T task: "the end-effector (blue) can either go left or right to push the block", and the baselines they compare against are either "biased toward one mode" or fail "to commit to a single mode" [@chi2023diffusion, Fig. 3]. Their remedy, Diffusion Policy, and the closely related flow matching used by π0 and PiBehavior learn to *sample* from the full distribution of actions instead of regressing to its mean (@sec-m10). Predicting a whole chunk of future actions also helps, because a sample commits to one mode for many steps instead of switching between them every tick [@chi2023diffusion, Sec. 4.3; @act].
 
 ## Pitfalls
 
-* Judging a BC policy only by validation loss on demo states. Covariate shift is invisible there.
-* Treating "more demos of the same kind" as a fix. Coverage matters more than count.
+* **Judging a BC policy by validation loss on demonstration states.** Covariate shift is invisible there; roll the policy out from perturbed states.
+* **Adding more of the same demonstrations.** Coverage of off-path states matters more than the count of on-path ones.
+* **Using squared error when demonstrators disagree.** The average of two valid actions may be invalid.
+* **Reading a toy result as a statement about PiBehavior.** The 2D world here is a [TOY_ANALOGUE · C-TOY-002]{.claim}.
 
-**Debugging.** Plot visited states under the policy over the demo state density. Off-support regions are where failures start.
+**Debugging.** Plot the states the policy visits on top of the density of demonstration states. Off-support regions are where failures start.
+
+## Summary
+
+* Behaviour cloning is supervised regression on expert state–action pairs; it can be perfect on demonstration states and blind off them.
+* Because a mistake changes future inputs, the cost of a non-recovering learner grows like $T^2\epsilon$, against $T\epsilon$ for one that recovers.
+* DAgger fixes the data distribution by labelling learner-visited states; synthetic recovery views and noise injection buy similar coverage more cheaply.
+* Regression averages multimodal demonstrations; generative action models such as diffusion and flow matching sample one mode instead.
+* PiBehavior, trained once on fixed demonstrations, addresses these with flow matching, action chunks, stage tracking and a gripper retry rule.
+
+## Sources and further reading
+
+* Ross and Bagnell, [Efficient Reductions for Imitation Learning](https://proceedings.mlr.press/v9/ross10a.html) [@ross2010efficient]. Theorem 2.1 gives the quadratic bound.
+* Ross, Gordon and Bagnell, [A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning](https://proceedings.mlr.press/v15/ross11a.html) [@ross_dagger]. Algorithm 3.1 is DAgger.
+* Bojarski et al., [End to End Learning for Self-Driving Cars](https://arxiv.org/abs/1604.07316) [@bojarski2016]. Sec. 2 describes the recovery data from shifted and rotated views.
+* Laskey et al., [DART: Noise Injection for Robust Imitation Learning](https://arxiv.org/abs/1703.09327) [@laskey2017dart].
+* Chi et al., [Diffusion Policy](https://arxiv.org/abs/2303.04137) [@chi2023diffusion]. Sec. 4.1 covers multimodality, Sec. 4.3 action sequences.
+* Zhao et al., [Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware (ACT)](https://arxiv.org/abs/2304.13705) [@act]: action chunking as a defence against compounding error.
+
+### Videos
+
+* Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf) (slides), from the [Fall 2023 lecture recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps) linked on the [course page](https://rail.eecs.berkeley.edu/deeprlcourse/). It covers distribution shift, DAgger and multimodal behaviour in the same order as this chapter.
 
 ## Practice
 
-**Starter.** [ex03_bc.py](../downloads/exercises/starter/ex03_bc.py): implement `fit_bc` (ridge least squares).
+**Starter.** [ex03_bc.py](../downloads/exercises/starter/ex03_bc.py): implement `fit_bc` (ridge least squares) and confirm that the fitted $y$-weights are zero on line-only data.
 
-**Progressive.** Add DAgger: roll out, query the expert at visited states, refit, and measure the improvement.
+**Progressive.** Vary $\beta_i$ in the DAgger loop: compare $\beta_i = 0.5^i$, $\beta_i = 1$ for the first iteration then 0, and $\beta_i = 0$ throughout. Which converges fastest, and which visits states that make the fit unstable?
 
-**Challenge.** Make the expert sometimes "fail" a grasp-like step and see whether BC learns a retry.
+**Challenge.** Make the expert multimodal: around a circular obstacle at $(0.2, 0)$ it passes left or right at random. Show that the BC fit drives into the obstacle, then replace the regression with a two-component mixture fitted by assigning each demonstration to the nearer mode, and sample from it.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why does ridge set the $y$-weights to ≈ 0?
-2. What kind of data would fix it? *(Perturbed or corrected demos, DAgger-style labels, RL.)*
-3. Which two PiBehavior components compensate for missing recovery data?
+1. Why does ridge regression set the $y$-weights to zero? *(The corresponding feature columns are identically zero, so the penalty is the only thing acting on them.)*
+2. Why is the BC bound quadratic in $T$? *(An error at step $t$ can spoil all $T - t$ remaining steps.)*
+3. What does DAgger change about the training data? *(Its state distribution: labels come from states the learner visits.)*
+4. Why does squared-error regression fail on left-or-right demonstrations? *(It returns the conditional mean, which lies between the modes.)*
+5. Which PiBehavior components respond to each failure mode? *(Covariate shift: chunks, stage tracker, gripper retry. Multimodality: flow matching.)*
 
 **Quick quiz**
 
 1. Name the distribution mismatch at the heart of BC failures. *(Covariate shift.)*
 2. Which evaluation reveals a missing recovery action? *(Roll out from a displaced state and measure the remaining displacement.)*
+3. Roughly how many hours of demonstrations are in the challenge dataset? *(About 1,100.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -153,7 +205,10 @@ px.line(x=noise, y=d, markers=True, labels={"x": "demo y-noise (recovery coverag
 **Acceptance criteria**
 
 - [x] Toy shows on-distribution success and post-push failure (tested).
-- [x] Explicitly labelled TOY_ANALOGUE and linked to C-RECOV-001.
+- [x] Compounding error simulated against the $T^2\epsilon$ bound.
+- [x] DAgger implemented and shown to repair the missing recovery.
+- [x] Multimodal averaging demonstrated and linked to flow matching.
+- [x] Explicitly labelled TOY_ANALOGUE.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/foundations/03-imitation-learning.ipynb)
