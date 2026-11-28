@@ -228,3 +228,5 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 24 · Checkpoint reproduction (parameter accounting leaves ~0.18 B unexplained, set as an exercise; checkpoints 2 and 4 compared from saved extracts)
   - [x] 25 · Simulator smoke (dropout characterised: clustered spells, threshold gap, ~47% blind decisions)
   - [x] 13, 18 revisited with real checkpoint-4 parameters
+  - [x] 27 · First rollout (time split; stage oscillation)
+  - [x] 28 · Radio and popcorn (pilot corrected: rollbacks are the tracker's, not the radio rule; evidence limits)

@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** What can two failed episodes establish?
+**Chapter question.** Two recorded episodes, radio and popcorn, both scored zero. What do they establish about the policy, what do they establish about this evaluation setup, and what evidence would change the interpretation?
 
 ```{python}
 #| include: false
@@ -54,7 +54,7 @@ A replay with a running commentary track: what the robot thought it was doing, a
 
 ### Worked example
 
-Radio has 5 stages, so its final stage is 4. Each time the tracker reaches 4, the radio rule sends it back to 2 (C-STAGE-006). Expect repeated 3 → 4 → 2 patterns in failed radio episodes.
+Radio has 5 stages, so its final stage is 4. Each time the tracker reaches 4, the radio rule sends it back to 2 (C-STAGE-006), so a radio episode that got far would show repeated 3 → 4 → 2 patterns. The recorded episode never gets that far: its stage trace only moves between 0 and 1 (below), so the radio rule never fired and every rollback in it is the tracker's own.
 
 ### What can two failed episodes establish?
 
@@ -81,6 +81,27 @@ The first 128 encoded frames of each completed episode yield the following cross
 At 30 frames per second these faults appear within the first 0.034 seconds of encoded video. Compare their timing to the first stage event printed above. This orders the observations at episode scale; encoding timestamps and policy input timestamps can differ.
 
 Submit two rows giving a frame observation, policy event, and terminal goal score. Cite each run name. The records support visual corruption and incomplete goals. Establishing that one particular stage flip was caused by a particular frame needs synchronized policy-input timestamps; these terminal metrics contain no per-frame predicate trace. A matched replay with clean camera inputs would distinguish alternative explanations.
+
+## How much can two episodes say?
+
+The talk reports popcorn as the task with the highest success rate, "around 80 to 90%" [VERIFIED_TRANSCRIPT · C-RES-005]{.claim}. Suppose that is the true rate on this platform with clean rendering. **Predict:** how surprising is one failed popcorn episode, and how surprising are both failures together if radio's true rate were, say, 50%?
+
+```{python}
+from behavior_course.metrics.scores import wilson_ci
+for p_popcorn in (0.8, 0.9):
+    for p_radio in (0.3, 0.5):
+        print(f"popcorn {p_popcorn:.0%}, radio {p_radio:.0%}: P(both fail) = {(1 - p_popcorn) * (1 - p_radio):.3f}")
+low, high = wilson_ci(0, 2)
+print(f"95% Wilson interval for 0 successes in 2 episodes: [{low:.2f}, {high:.2f}]")
+```
+
+Two failures are unlikely under the reported rates, a few percent, but not impossible, and the interval for 0 out of 2 still covers most of the range from 0 to 1. On their own these episodes say little about the policy's success rate. They say much more about this setup. Both start with a blind head camera within the first video frames, both stage traces stall between stages 0 and 1, and the same render fault appears with no policy at all (@sec-m25). The defensible conclusion is therefore about the evaluation: **on this host, the evaluation is confounded by the render fault, and the policy's performance is unmeasured.** It is not "the policy fails radio and popcorn".
+
+What would change that conclusion? Three pieces of evidence, in order of strength:
+
+1. **A matched clean-render replay**: the same instances, seeds and checkpoint on a host without the fault. If those succeed, the fault explains the zeros.
+2. **Per-decision input logs**: the exact frames the policy received at each call, timestamped, so that each stage flip can be tied to a blind or clean frame.
+3. **More episodes on this host**: they would sharpen the interval but cannot remove the confound, because every episode shares it.
 
 ## In code
 
@@ -112,9 +133,26 @@ f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
 ## Pitfalls
 
 * Reporting one episode's q as "the" task score.
-* Reading radio rollbacks as tracker noise. They come from the correction rule.
+* Attributing radio rollbacks to the radio rule without checking the stages. The rule only acts at stage 4; rollbacks from 1 to 0 are the tracker's own.
 
 **Debugging.** Line up the stage events with the video using the step counter (30 steps = 1 s).
+
+## Summary
+
+* The recorded radio and popcorn episodes both scored q = 0 and both timed out; both stage traces only moved between stages 0 and 1.
+* The radio rule never fired, because the tracker never reached stage 4; all rollbacks were the tracker's own.
+* Two failures are improbable under the talk's reported success rates, but a 0-of-2 interval is wide, and the shared render fault confounds both episodes.
+* The supported conclusion is about the evaluation setup; a matched clean-render replay is the evidence that would change it.
+
+## Sources and further reading
+
+* Mitchell et al., [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) [@modelcards]: report results per condition, not pooled.
+* NIST/SEMATECH, [confidence intervals for proportions](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm) [@wilson_nist]: the Wilson interval used above.
+* The saved run folders `experiments/results/rollout_*_official_*` and the render diagnostics in `simulator/smoke/`.
+
+### Videos
+
+* The challenge demonstrations for [turning on the radio](https://player.vimeo.com/video/1109198872) and microwave popcorn (linked in [task_data.json](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/task_data.json)): what the stages look like when the cameras work.
 
 ## Practice
 
