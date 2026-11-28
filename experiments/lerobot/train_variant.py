@@ -16,6 +16,9 @@ PiBehavior-lite patches (Part B, experiments/lerobot/variants.py), combinable wi
   --corr-noise assets/libero_chunk_L.pt    B1 correlated noise
   --task-ids assets/libero_task_ids.json   B2 opaque task ids instead of language
   --multisample K                          B5 K flow-matching draws per VLM pass
+  --kv-mix                                 B6 mixed-layer KV (eval must pass --kv-mix too)
+  --fast-aux assets/fast_tokenizer         B4 FAST auxiliary loss (training only; needs a trainable VLM)
+  --stage assets/libero_task_ids.json      B3 stage token + stage head (eval must pass --stage too)
 
 Usage: envs/lerobot/.venv/bin/python experiments/lerobot/train_variant.py --variant stock [patches] -- <lerobot-train args>
 """
@@ -76,6 +79,10 @@ if __name__ == "__main__":
     ap.add_argument("--corr-noise", default=None)
     ap.add_argument("--task-ids", default=None)
     ap.add_argument("--multisample", type=int, default=1)
+    ap.add_argument("--kv-mix", action="store_true")
+    ap.add_argument("--fast-aux", default=None)
+    ap.add_argument("--fast-weight", type=float, default=0.1)
+    ap.add_argument("--stage", default=None)
     a, rest = ap.parse_known_args()
     if rest and rest[0] == "--":
         rest = rest[1:]
@@ -92,6 +99,16 @@ if __name__ == "__main__":
         V.patch_task_id_prompts(a.task_ids)
     if a.multisample > 1:
         V.patch_multisample(a.multisample)
+    if a.kv_mix:
+        V.patch_kv_mix()  # after B5 so the two-pass forward keeps K
+    if a.stage and a.fast_aux:
+        sys.exit("B3 and B4 each replace the training forward; combine them in one forward first")
+    if a.stage:
+        V.patch_stage(a.stage)
+    if a.fast_aux:  # last: replaces the forward, keeping B5's K; B6's hook lives in the VLM forward
+        from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
+        V.patch_fast_aux(a.fast_aux, Path(LeRobotDatasetMetadata("HuggingFaceVLA/libero").root) / "meta/stats.json",
+                         weight=a.fast_weight)
     try:
         report_trainable()
     except Exception as e:  # non-SmolVLA policies

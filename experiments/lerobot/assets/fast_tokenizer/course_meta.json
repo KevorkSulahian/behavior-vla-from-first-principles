@@ -1,0 +1,20 @@
+{
+  "vocab": 1024,
+  "scale": 10.0,
+  "horizon": 50,
+  "action_dim": 7,
+  "n_fit_chunks": 20000,
+  "symbol_range": [
+    -71,
+    71
+  ],
+  "token_len_quantiles": {
+    "0.5": 85.0,
+    "0.95": 116.04999999999995,
+    "0.99": 128.0,
+    "1.0": 142.0
+  },
+  "symbols_per_chunk": 350,
+  "roundtrip_rmse_quantile_units": 0.02360178852048816,
+  "normalisation": "global q01/q99 -> [-1, 1], clipped"
+}

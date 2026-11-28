@@ -13,8 +13,10 @@ libero_object with 10 trials per task. Scale --steps/--trials/--suites up for th
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -45,10 +47,23 @@ RUNS = {
            ["--corr-noise", str(A / "libero_chunk_L.pt")], "Noise shaped like real action chunks (β=0.5)."),
     "B2": ("task ids instead of language", "B", ["--task-ids", str(A / "libero_task_ids.json")], SMOL,
            ["--task-ids", str(A / "libero_task_ids.json")], "Does the language path matter, or only task identity?"),
+    "B3": ("+ stage token, stage head, voting tracker", "B", ["--stage", str(A / "libero_task_ids.json")], SMOL,
+           ["--stage", str(A / "libero_task_ids.json")],
+           "System 2: 5 equal-time stages per demo, a stage head on the VLM, 2-of-3 voting at run time."),
+    "B4": ("+ FAST auxiliary loss (on C3: LM trainable)", "B", ["--fast-aux", str(A / "fast_tokenizer")],
+           SMOL + ["--policy.freeze_vision_encoder=true", "--policy.train_expert_only=false"], [],
+           "Teach the VLM to predict tokenised action chunks (weight 0.1). Compare with C3, not A3."),
     "B5": ("+ multi-sample flow matching K=8", "B", ["--multisample", "8"], SMOL, [],
            "8 noise/time draws per VLM pass: lower-variance gradients at small extra cost."),
+    "B6": ("+ mixed-layer KV", "B", ["--kv-mix"], SMOL, ["--kv-mix"],
+           "Expert attends to learned mixes of all VLM layers, not one layer each (identity init)."),
+    "B7": ("+ correlated inpainting (eval only, reuses B1)", "B", None, None,
+           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--inpaint", str(A / "libero_chunk_L.pt")],
+           "Pin the 4 actions the previous chunk planned next; correct the rest through Σ. Compare with B1."),
     "B8": ("+ action compression 26->20 (eval only, reuses A3)", "B", None, None, ["--compress", "26", "20"],
            "Execute 26 predicted actions in 20 steps: faster episodes; does success drop?"),
+    "B9": ("+ gripper retry rule (eval only, reuses A3)", "B", None, None, ["--gripper-retry"],
+           "LIBERO analogue of the correction rules: reopen after a grasp closed on nothing, then retry."),
     "C2": ("train vision encoder, freeze LM", "C", ["--variant", "vision_only"], SMOL, [],
            "Do the robot's 'eyes' need adapting?"),
     "C3": ("train LM, freeze vision", "C", [], SMOL + ["--policy.freeze_vision_encoder=true",
@@ -79,6 +94,17 @@ def ensure_libero_config():
         ("init_states", "init_files")]) + "\n")
 
 
+def prune_checkpoints(ckdir: Path):
+    """Keep only the checkpoint `last` points to (each SmolVLA checkpoint is ~1.6 GB)."""
+    last = ckdir / "last"
+    if not last.is_symlink():
+        return
+    keep = last.resolve().name
+    for d in ckdir.iterdir():
+        if d.is_dir() and not d.is_symlink() and d.name.isdigit() and d.name != keep:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run", nargs="?")
@@ -86,7 +112,10 @@ def main():
     ap.add_argument("--steps", type=int, default=10_000)
     ap.add_argument("--trials", type=int, default=10, help="episodes per task")
     ap.add_argument("--suites", default="libero_spatial,libero_object")
-    ap.add_argument("--from-run", default=None, help="B8: folder of a finished A3 run to reuse its checkpoint")
+    ap.add_argument("--from-run", default=None, help="eval-only runs: folder of the finished run whose checkpoint "
+                    "is reused (B7: a B1 run, B8: an A3 run)")
+    ap.add_argument("--seed", type=int, default=1000, help="training + eval seed (LeRobot default 1000)")
+    ap.add_argument("--max-retries", type=int, default=3, help="resume training after a crash (WSL GPU faults)")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -97,19 +126,21 @@ def main():
     title, part, wargs, targs, eargs, why = RUNS[a.run]
     steps, trials = (20, 1) if a.smoke else (a.steps, a.trials)
     suites = ["libero_spatial"] if a.smoke else a.suites.split(",")
-    run = ROOT / "experiments/results/phase2" / f"{a.run}{'_smoke' if a.smoke else ''}_{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+    tag = ("_smoke" if a.smoke else "") + (f"_s{a.seed}" if a.seed != 1000 else "")
+    run = ROOT / "experiments/results/phase2" / f"{a.run}{tag}_{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     cmds = []
     if targs is not None:
         cmds.append(("train", [str(PY), str(HERE / "train_variant.py"), *wargs, "--",
                                "--dataset.repo_id=HuggingFaceVLA/libero", *targs, f"--steps={steps}",
-                               f"--save_freq={steps}", "--log_freq=50", f"--output_dir={run / 'train'}",
+                               f"--save_freq={min(1000, steps)}", "--log_freq=50", f"--seed={a.seed}",
+                               f"--output_dir={run / 'train'}",
                                "--policy.push_to_hub=false", f"--job_name={a.run}"]))
         ckpt = run / "train/checkpoints/last/pretrained_model"
     else:
         if not a.from_run and not a.dry_run:
-            sys.exit("B8 needs --from-run <A3 run folder>")
-        ckpt = Path(a.from_run or "<A3 run>") / "train/checkpoints/last/pretrained_model"
-    uses_rename = (targs is None) or (RENAME in targs)  # B8 reuses an A3 checkpoint
+            sys.exit(f"{a.run} is eval-only and needs --from-run <run folder> (B7: B1, B8/B9: A3)")
+        ckpt = Path(a.from_run or "<source run>") / "train/checkpoints/last/pretrained_model"
+    uses_rename = (targs is None) or (RENAME in targs)  # B7/B8 reuse a SmolVLA checkpoint
     for s in suites:
         cmds.append((f"eval_{s}", [str(PY), str(HERE / "eval_variant.py"), *eargs, "--", f"--policy.path={ckpt}",
                                    *([RENAME] if uses_rename else []),
@@ -117,7 +148,7 @@ def main():
                                    # render at the dataset's 256x256 (LiberoEnv default is 360x360): Diffusion's
                                    # spatial-softmax encoder is size-fixed, and every policy then sees training-size images
                                    "--env.type=libero", "--env.observation_height=256", "--env.observation_width=256",
-                                   f"--env.task={s}", f"--eval.n_episodes={trials}",
+                                   f"--env.task={s}", f"--eval.n_episodes={trials}", f"--seed={a.seed}",
                                    "--eval.batch_size=1", *(["--env.task_ids=[0]"] if a.smoke else []),
                                    f"--output_dir={run / f'eval_{s}'}"]))
     if a.dry_run:
@@ -127,19 +158,44 @@ def main():
     run.mkdir(parents=True)
     ensure_libero_config()
     meta = {"run": a.run, "title": title, "part": part, "teaches": why, "steps": steps, "trials_per_task": trials,
-            "suites": suites, "smoke": a.smoke, "eval_n_action_steps": None if a.run == "B8" else EXEC_STEPS, "commands": {n: c for n, c in cmds},
+            "suites": suites, "smoke": a.smoke, "seed": a.seed, "from_run": a.from_run, "eval_n_action_steps": None if a.run == "B8" else EXEC_STEPS, "commands": {n: c for n, c in cmds},
             "label": {"A": "BASELINE_MODEL", "B": "PIBEHAVIOR_LITE_ABLATION", "C": "VLA_ANATOMY"}[part]}
     (run / "run.json").write_text(json.dumps(meta, indent=2))
     # LIBERO asks an interactive question on first import unless a config exists; assets download on first use.
     env = dict(os.environ, MUJOCO_GL="egl" if os.environ.get("MUJOCO_GL") == "egl" else "glx",
                DISPLAY=os.environ.get("DISPLAY", ":0"), LIBERO_CONFIG_PATH=str(ROOT / "envs/lerobot/libero_config"))
     for name, c in cmds:
-        with open(run / f"{name}.log", "w") as log:
-            rc = subprocess.run(c, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
+        attempt, rc = 0, None
+        while True:
+            with open(run / f"{name}.log", "a") as log:
+                if attempt:
+                    log.write(f"\n===== retry {attempt} at {datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}: {' '.join(c)}\n")
+                    log.flush()
+                proc = subprocess.Popen(c, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
+                while (rc := proc.poll()) is None:
+                    time.sleep(60)
+                    if name == "train":
+                        prune_checkpoints(run / "train/checkpoints")
+            meta.setdefault("attempts", {})[name] = attempt + 1
+            if not rc or attempt >= a.max_retries:
+                break
+            attempt += 1
+            time.sleep(90)  # let the GPU recover after a device fault
+            if name == "train":
+                last = run / "train/checkpoints/last/pretrained_model/train_config.json"
+                if last.exists():  # resume from the newest checkpoint (LeRobot restores optimiser + step)
+                    c = [str(PY), str(HERE / "train_variant.py"), *wargs, "--", f"--config_path={last}",
+                         "--resume=true"]
+                else:  # crashed before the first checkpoint: start over in a clean directory
+                    shutil.rmtree(run / "train", ignore_errors=True)
+            else:
+                shutil.rmtree(run / name, ignore_errors=True)
+        if name == "train":
+            prune_checkpoints(run / "train/checkpoints")
         meta.setdefault("returncodes", {})[name] = rc
         (run / "run.json").write_text(json.dumps(meta, indent=2))
         if rc:
-            sys.exit(f"{name} failed (rc={rc}); see {run / f'{name}.log'}")
+            sys.exit(f"{name} failed (rc={rc}) after {attempt + 1} attempts; see {run / f'{name}.log'}")
     print("done:", run)
 
 

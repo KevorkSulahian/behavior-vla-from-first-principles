@@ -68,3 +68,168 @@ def test_compression_preserves_raw_displacement():
     assert out_raw.shape == (20, 3)
     assert np.allclose(out_raw[:, :2].sum(0), raw[:26, :2].sum(0))  # same total displacement
     assert np.allclose(out_raw[:, 2], 1.0)                          # gripper not scaled
+
+
+# ------------------------------------------------------------------ B6 mixed-layer KV / B7 inpainting
+import torch  # noqa: E402
+
+from behavior_course.attention.core import KVMix  # noqa: E402
+from behavior_course.inpainting.correlated import correction_matrix, index_sets, sample_with_inpainting  # noqa: E402
+
+
+def test_kv_mix_identity_is_noop_and_matches_course_kvmix():
+    torch.manual_seed(0)
+    L, B, H, T, Dh = 4, 2, 3, 5, 8
+    x = torch.randn(L, B, H, T, Dh)
+    assert torch.equal(V.kv_mix(x, torch.eye(L), torch.zeros(L, H, Dh)), x)
+    ref = KVMix(L, H, Dh)
+    with torch.no_grad():
+        ref.k_coeffs.copy_(torch.randn(L, L)); ref.k_bias.copy_(torch.randn(L, H, Dh))
+    # course KVMix uses PiBehavior's layout [L, B, T, H, Dh]; DynamicCache is [L, B, H, T, Dh]
+    k_ref, _ = ref(x.transpose(2, 3), x.transpose(2, 3))
+    got = V.kv_mix(x, ref.k_coeffs.detach(), ref.k_bias.detach())
+    assert torch.allclose(got, k_ref.transpose(2, 3), atol=1e-5)
+
+
+def test_kv_mix_keeps_dtype():
+    x = torch.randn(3, 1, 2, 4, 8, dtype=torch.bfloat16)
+    assert V.kv_mix(x, torch.eye(3), torch.zeros(3, 2, 8)).dtype == torch.bfloat16
+
+
+def _ar1_sigma(H, D, rho=0.9, beta=0.5):
+    t = np.arange(H)
+    C = np.kron(rho ** np.abs(t[:, None] - t[None]), np.eye(D))  # time-major [t*D + d]
+    return beta * C + (1 - beta) * np.eye(H * D)
+
+
+def test_inpaint_matrix_matches_course_and_is_zero_for_identity():
+    H, D, keep = 6, 2, 2
+    S = _ar1_sigma(H, D)
+    O, U = index_sets(keep, D, H, D)
+    assert np.allclose(V.inpaint_correction_matrix(S, keep * D), correction_matrix(S, O, U))
+    assert np.allclose(V.inpaint_correction_matrix(np.eye(H * D), keep * D), 0)
+
+
+def test_inpainting_loop_matches_course_numpy_sampler():
+    """Same Euler loop + correction as behavior_course.inpainting.sample_with_inpainting (production port)."""
+    H, D, keep, n = 6, 2, 2, 10
+    S = _ar1_sigma(H, D)
+    M = V.inpaint_correction_matrix(S, keep * D)
+    O, U = index_sets(keep, D, H, D)
+    rng = np.random.default_rng(0)
+    noise = rng.standard_normal((3, H * D)); x0_O = 0.3 * rng.standard_normal((3, keep * D))
+    vel = lambda x, t: 0.5 * x  # noqa: E731  (any deterministic field)
+    ref, _ = sample_with_inpainting(vel, noise, x0_O, O, U, M, num_steps=n, threshold=0.3)
+    x, t, dt = torch.tensor(noise), 1.0, -1.0 / n
+    for _ in range(n):
+        x = x + dt * vel(x, t); t_new = t + dt
+        if t_new > 0.3:
+            x, _ = V.inpaint_correct(x, t_new, torch.tensor(x0_O), torch.tensor(noise[:, :keep * D]), torch.tensor(M))
+        t = t_new
+    assert np.allclose(x.numpy(), ref, atol=1e-10)
+
+
+def test_inpainting_pins_prefix_when_enforced_to_the_end():
+    H, D, keep = 5, 1, 2
+    M = torch.tensor(V.inpaint_correction_matrix(_ar1_sigma(H, D), keep * D))
+    x0 = torch.tensor([[0.2, -0.1]], dtype=torch.float64); z = torch.zeros(1, keep * D, dtype=torch.float64)
+    x, _ = V.inpaint_correct(torch.randn(1, H * D, dtype=torch.float64) * 0.1, 0.0, x0, z, M)
+    assert torch.allclose(x[:, :keep], x0)  # at t=0 the pinned actions equal the previous chunk's plan
+
+
+# ------------------------------------------------------------------ B9 gripper retry (LIBERO analogue)
+
+
+def _drive(rule, cmds, gaps):
+    out = []
+    for c, g in zip(cmds, gaps):
+        rule.should_trigger(g)
+        out.append(rule.after_action(c))
+    return out
+
+
+def test_gripper_retry_fires_on_empty_closure_and_opens_for_one_replan():
+    r = V.GripperRetry(gap_thr=0.002, min_closed=3, open_steps=2, max_retries=5)
+    over = _drive(r, [1, 1, 1, 1, 1, 1], [0.03, 0.001, 0.001, 0.001, 0.001, 0.001])
+    assert over == [False, False, False, True, True, False] and r.retries == 1
+
+
+def test_gripper_retry_ignores_a_held_object_and_open_gripper():
+    r = V.GripperRetry(gap_thr=0.002, min_closed=3)
+    assert not any(_drive(r, [1] * 20, [0.028] * 20))        # closed on an object: gap 2.8 cm
+    r.reset()
+    assert not any(_drive(r, [-1] * 20, [0.0005] * 20))      # gap small but gripper never commanded closed
+    assert r.retries == 0
+
+
+def test_gripper_retry_is_capped_per_episode():
+    r = V.GripperRetry(gap_thr=0.002, min_closed=1, open_steps=1, max_retries=2)
+    _drive(r, [1] * 50, [0.0] * 50)
+    assert r.retries == 2
+    r.reset()
+    assert (r.retries, r.close_run, r.open_left) == (0, 0, 0)
+
+
+# ------------------------------------------------------------------ B4 FAST auxiliary (data side)
+import pytest  # noqa: E402
+
+_fspec = importlib.util.spec_from_file_location("fast_tokenizer", ROOT / "experiments/lerobot/fast_tokenizer.py")
+FT = importlib.util.module_from_spec(_fspec)
+_fspec.loader.exec_module(FT)
+
+
+def test_fast_quantile_normalize_maps_quantiles_to_unit_interval():
+    q01, q99 = np.array([-2.0, 0.0]), np.array([2.0, 1.0])
+    out = V.fast_quantile_normalize(np.array([[-2.0, 0.0], [2.0, 1.0], [0.0, 0.5], [9.0, -9.0]]), q01, q99)
+    assert np.allclose(out, [[-1, -1], [1, 1], [0, 0], [1, -1]])  # last row is clipped
+
+
+def test_fast_dct_is_frequency_major_and_invertible():
+    rng = np.random.default_rng(0)
+    x = np.cumsum(rng.standard_normal((4, 50, 7)), axis=1) / 20
+    q = FT.quantize(x, 1e6)
+    assert q.shape == (4, 350)
+    assert np.allclose(FT.dequantize(q, 1e6, 50, 7), x, atol=1e-5)
+    # smooth signals put their energy in the first (low-frequency) symbols
+    assert np.abs(q[:, :7]).mean() > 10 * np.abs(q[:, -70:]).mean()
+
+
+def test_pad_and_shift_fast_tokens():
+    ids, mask = V.pad_fast_tokens([[5, 6, 7], [8]], 4)
+    assert ids.tolist() == [[5, 6, 7, 0], [8, 0, 0, 0]] and mask.sum(1).tolist() == [3, 1]
+    ids_in, mask_in = V.shift_right(ids, mask)
+    assert ids_in.tolist() == [[0, 5, 6, 7], [0, 8, 0, 0]] and mask_in.sum(1).tolist() == [4, 2]
+    assert V.pad_fast_tokens([list(range(10))], 4)[0].tolist() == [[0, 1, 2, 3]]  # truncation
+
+
+def test_fast_bpe_roundtrip_is_lossless_up_to_quantisation():
+    pytest.importorskip("tokenizers")
+    rng = np.random.default_rng(1)
+    x = np.clip(np.cumsum(rng.standard_normal((300, 20, 3)), axis=1) / 15, -1, 1)
+    tok = FT.FastTokenizer.fit(x, scale=10, vocab_size=300)
+    ids = tok.encode(x[:20])
+    assert np.mean([len(t) for t in ids]) < 60  # BPE compresses the 60 symbols
+    assert np.allclose(tok.decode(ids), FT.dequantize(FT.quantize(x[:20], 10), 10, 20, 3))
+
+
+# ------------------------------------------------------------------ B3 stage labels + voting tracker
+from behavior_course.robotics.r1pro import TASK_NUM_STAGES  # noqa: E402
+from behavior_course.system2.tracker import StageTracker  # noqa: E402
+
+
+def test_stage_label_equal_time_split():
+    assert V.stage_label(np.arange(10), 10, 5).tolist() == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+    assert V.stage_label([0, 139, 500], 140, 5).tolist() == [0, 4, 4]  # clamped past the end
+
+
+def test_voting_tracker_matches_course_port_of_upstream():
+    """Same stage trajectory as behavior_course StageTracker (parity-tested against the original source)."""
+    assert TASK_NUM_STAGES[0] == 5
+    rng = np.random.default_rng(0)
+    for _ in range(300):
+        ref, new = StageTracker(task_id=0), V.VotingTracker(5)
+        for _ in range(40):
+            logits = rng.standard_normal(15)  # upstream head has 15 outputs; argmax may exceed the max stage
+            near = min(ref.current_stage + rng.integers(-1, 3), 4)
+            logits[max(near, 0)] += rng.uniform(0, 3)
+            assert ref.update(logits) == new.update(logits)
