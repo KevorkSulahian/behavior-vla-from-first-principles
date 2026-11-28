@@ -218,3 +218,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 14 · System 2 (finding: the voting tracker is fragile to neighbour-stage errors; an HMM filter is not, in simulation)
   - [x] 15 · Attention isolation (multi-hop reachability through 18 layers)
   - [x] 16 · Gripper retry
+  - [x] 17 · Correlated flow matching (shortcut computed on the real temporal correlation; attribution to the report's own claims)

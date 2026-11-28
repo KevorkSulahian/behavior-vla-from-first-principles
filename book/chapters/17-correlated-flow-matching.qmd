@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** What changes when the same noise draws are correlated?
+**Chapter question.** Flow matching usually starts from independent noise. What can a network get away with when the actions are smooth and the noise is not, how much of that does correlated noise remove on PiBehavior's real statistics, and what does the evidence actually show?
 
 ```{python}
 #| include: false
@@ -15,13 +15,16 @@ correlated in time. A denoiser fed **independent** noise can recover much of the
 without looking at the cameras: a shortcut. Sampling the noise with the actions' own correlation removes
 the shortcut [VERIFIED_CODE · C-CORR-003, C-CORR-004]{.claim}.
 
+The technical report states the contribution plainly: "Our primary contribution is correlated noise for flow matching, which improves training efficiency and enables correlation-aware inpainting for smooth action sequences" [@larchenko2025behavior, abstract], and frames it as "modeling action correlations explicitly in the noise distribution", in contrast to the standard $\varepsilon \sim \mathcal{N}(0, I)$ [@larchenko2025behavior, Sec. 2.2]. The noise is $\mathcal{N}(0, \beta\Sigma + (1-\beta)I)$ with $\beta = 0.5$ [@larchenko2025behavior, Sec. 1.3]. The *shortcut* analysis in this chapter is the book's explanation of why that helps. It is consistent with the report's own framing of balancing difficulty across denoising steps, which this book has read only in summary form.
+
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
 1. Reproduce the video's synthetic 0.9999-correlation shortcut and quantify it.
 2. Show that correlated noise removes it.
 3. Read the real 690 (960) matrix block by block.
-4. Run a controlled β ablation (toy) and interpret it honestly.
+4. Compute, on the real temporal correlation, how much of the action an observation-free estimator can recover under white, β = 0.5 and β = 1 noise.
+5. Run a controlled β ablation (toy) and interpret it honestly.
 
 **Before you start:** @sec-m05, @sec-m06, @sec-m10.
 :::
@@ -95,6 +98,34 @@ for corr in (False, True):
 
 ![Shortcut MSE across ρ and t, independent vs correlated noise (SYNTHETIC, exp17a).](../figures/exp_shortcut.svg){fig-alt="Three panels for rho 0.9, 0.99, 0.9999 showing shortcut MSE versus flow time; solid independent-noise curves are far lower than dashed correlated-noise curves at small t."}
 
+### The shortcut on the real statistics
+
+The 0.9999 toy exaggerates on purpose. How big is the shortcut with PiBehavior's real chunk smoothness? For Gaussian actions $a \sim \mathcal{N}(0, \Sigma_a)$ and noise $\varepsilon \sim \mathcal{N}(0, \Sigma_\varepsilon)$, the best estimate of $a$ from $x_t = t\varepsilon + (1-t)a$ *without* any observation is the conditional mean from @sec-m05, and its error covariance is
+
+$$\Sigma_a - (1-t)^2\,\Sigma_a\big[(1-t)^2\Sigma_a + t^2\Sigma_\varepsilon\big]^{-1}\Sigma_a.$$
+
+Its trace, divided by the prior variance, is the share of the action that the observation still has to supply. Use the real 30×30 temporal correlation from the book's summary of checkpoint 2 as $\Sigma_a$. **Predict** the share at $t = 0.5$ for white noise, for PiBehavior's $\beta = 0.5$, and for fully correlated noise.
+
+```{python}
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+summary = json.loads((REPO_ROOT / "artifacts" / "tables" / "real_action_correlation_summary.json").read_text())
+Sigma_a = np.array(summary["temporal_correlation_30"]); I = np.eye(30)
+
+def share_left_to_observation(Sigma_noise, t):
+    C = (1 - t) ** 2 * Sigma_a + t ** 2 * Sigma_noise
+    posterior = Sigma_a - (1 - t) ** 2 * Sigma_a @ np.linalg.solve(C, Sigma_a)
+    return np.trace(posterior) / np.trace(Sigma_a)
+
+print(" t    white noise   beta = 0.5   beta = 1")
+for t in (0.1, 0.3, 0.5, 0.7, 0.9):
+    row = [share_left_to_observation(S_n, t) for S_n in (I, 0.5 * Sigma_a + 0.5 * I, Sigma_a + 1e-9 * I)]
+    print(f"{t:.1f}   " + "   ".join(f"{v:10.1%}" for v in row))
+```
+
+With white noise, smoothing $x_t$ alone recovers all but 9% of the action at $t = 0.5$, so a network could learn most of its job at mid-noise levels without looking at the cameras. Fully correlated noise leaves exactly $t^2/((1-t)^2 + t^2)$, half at $t = 0.5$, because noise and action are then indistinguishable by shape. PiBehavior's $\beta = 0.5$ sits between: it removes most of the shortcut at mid-to-high noise but not all of it. That is the price of the shrinkage @sec-m06 showed is needed for a well-conditioned factor.
+
 ![Real 690-dim correlation, checkpoint 2 (REAL).](../figures/real_action_correlation.svg){fig-alt="Heatmap of real action correlation and temporal decay curves."}
 
 ```{python}
@@ -104,7 +135,9 @@ import json, numpy as np, plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from behavior_course.data.provenance import REPO_ROOT
 p = REPO_ROOT / "data/samples/norm_stats_ckpt2/norm_stats.json"
-if p.exists():
+if not p.exists():
+    print("The full 960x960 matrix needs `make fetch-normstats`; the temporal block above uses the checked-in summary.")
+else:
     Lr = np.array(json.loads(p.read_text())["norm_stats"]["actions"]["action_correlation_cholesky"]); S = Lr @ Lr.T
     pairs = [(7, 7, "left_arm_0 × itself"), (14, 14, "left_gripper × itself"), (7, 15, "left_arm_0 × right_arm_0"), (0, 2, "base vx × base yaw")]
     f = make_subplots(1, 4, subplot_titles=[c for *_, c in pairs])
@@ -149,6 +182,25 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 * Claiming the 0.9999 number is measured. It is a didactic value [TOY_ANALOGUE · C-TOY-001]{.claim}.
 
 **Debugging.** Sample 10k chunks of $\varepsilon$ and check that `np.corrcoef` ≈ $\Sigma_{reg}$. Off-diagonals should be about half the data's correlations.
+
+## Summary
+
+* With independent noise and smooth actions, a denoiser can recover much of the action by smoothing $x_t$, without the observation: a shortcut.
+* On PiBehavior's real temporal correlation, white noise leaves only 9% of the action to the observation at $t = 0.5$; correlated noise with $\beta = 0.5$ leaves 36%, and fully correlated noise 50%.
+* Production samples $\varepsilon = Lz$ with $LL^\top = 0.5\Sigma + 0.5I$, estimated from standardised delta chunks and padded to 960 dimensions.
+* The toy ablation shows the learned field relying more on the observation with correlated noise; it is not evidence about PiBehavior's task success.
+
+## Sources and further reading
+
+* Larchenko, Zarin and Karnatak, [technical report](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]: abstract, Sec. 1.3 and Sec. 2.2 state the contribution; Sec. 5 describes the estimation and shrinkage.
+* Lipman et al., [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]: the framework, which allows any source distribution.
+* Christopher Bishop, [*PRML*](https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/) [@bishop_prml], §2.3: the Gaussian conditioning used for the real-statistics calculation.
+* The pinned [`load_correlation_matrix`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355) and [`generate_correlated_noise`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L396-L401).
+
+### Videos
+
+* MIT 6.S184, [Introduction to Flow Matching and Diffusion Models](https://diffusion.csail.mit.edu/2025/) (Holderrieth and Erives): the lectures on probability paths make clear that the source distribution is a design choice.
+* Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): the flow-matching action expert that this chapter modifies.
 
 ## Practice
 
