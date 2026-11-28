@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** When does an adapter support a fair comparison?
+**Chapter question.** A score is only meaningful next to a reference. Which references exist for BEHAVIOR, what do the official baselines actually do, when does adapting another model to R1Pro give a fair comparison, and how large must a gap between two entries be before it means anything?
 
 A score means little without a reference. The organisers shipped baselines with **verified R1Pro adapters**.
 Other VLAs mentioned in the video are *architectural* references, not drop-in R1Pro controllers.
@@ -51,6 +51,47 @@ The deep-research report's list ("ACT, Diffusion Policy, BC-RNN, WB-VIMA, OpenVL
 
 Referenced architectures (π0.5, SmolVLA, GR00T, DOT, RTC) have **no** official R1Pro adapter in the pinned sources.
 Any run of them is an [OPTIONAL_EXTENSION]{.claim} and must pass the adapter contract first.
+
+### What the baselines are
+
+The families differ in how they produce actions, which is the comparison that matters for this book:
+
+* **Diffusion Policy** generates action chunks by iterative denoising (@sec-m03, [@chi2023diffusion]); **3D Diffusion Policy** (DP3) adds 3D representations "extracted from sparse point clouds with an efficient point encoder" [@ze2024dp3], which is why the IL_LIB tutorial needs locally generated point clouds.
+* **ACT** predicts action chunks with a transformer trained as a conditional VAE (@sec-m12, [@act]).
+* **WB-VIMA** is the whole-body imitation policy introduced with the BEHAVIOR Robot Suite, which structures its predictions around the robot's body hierarchy of base, torso and arms (@sec-m01, [@brs]).
+* **OpenVLA-OFT** fine-tunes a VLA with "parallel decoding, action chunking, a continuous action representation" and an L1 regression loss, which raised OpenVLA's LIBERO average "from 76.5% to 97.1%" and its throughput 26-fold [@kim2025oft].
+* **π0** via openpi's `pi0_b1k` config is the closest relative of PiBehavior: same fork, same serving script, without the additions of @sec-m13–@sec-m23.
+
+### What makes a comparison fair
+
+Lipton and Steinhardt list "failure to identify the sources of empirical gains" among the troubling trends in machine-learning papers, including gains that "actually stem from hyper-parameter tuning", and note "lineages of purported improvements being overturned by simple baselines" [@lipton2018troubling, Sec. 3.2, Sec. 6]. For a robot benchmark, a fair comparison means: the same observation access (Standard versus Privileged track), the same evaluation instances and timeout, the same action interface, and comparable effort on each method. The adapter contract below makes the interface part checkable.
+
+### The leaderboard as the reference
+
+The challenge's provisional leaderboard reports held-out results verified by the organisers [@behavior_leaderboard]. The top Standard-track entries:
+
+| Rank | Team | Held-out Q | Held-out full success |
+|---|---|---:|---:|
+| 1 | Robot Learning Collective | 0.2599 | 0.1240 |
+| 2 | Comet (NVIDIA Research) | 0.2514 | 0.1140 |
+| 3 | SimpleAI Robot | 0.1591 | 0.1080 |
+| 4 | The North Star (Huawei) | 0.1204 | 0.0760 |
+
+The page lists ACT, Diffusion Policy, BC-RNN, WB-VIMA, OpenVLA and π0 as baseline methods but gives no scores for them, so the official baselines provide adapters, not reference numbers. **Predict:** the final held-out evaluation used 10 instances for each of the 50 tasks (@sec-m01), about 500 episodes per entry. Is the gap in full success between first and second place larger than chance would produce?
+
+```{python}
+from scipy import stats
+from behavior_course.metrics.scores import wilson_ci
+episodes = 500
+for name, rate in (("1st", 0.124), ("2nd", 0.114), ("3rd", 0.108), ("4th", 0.076)):
+    k = round(rate * episodes)
+    low, high = wilson_ci(k, episodes)
+    print(f"{name}: {k}/{episodes} successes, 95% Wilson [{low:.3f}, {high:.3f}]")
+first, second = round(0.124 * episodes), round(0.114 * episodes)
+print(f"Fisher exact test, 1st vs 2nd: p = {stats.fisher_exact([[first, episodes - first], [second, episodes - second]]).pvalue:.2f}")
+```
+
+The first three entries' intervals overlap heavily, and the difference between first and second place is far from significant. The ranking uses Q, not binary success, and Q's partial credit makes it less noisy, but per-episode scores were not published, so its uncertainty cannot be computed here; and episodes cluster by task (@sec-m29b), which widens every interval further. The defensible summary is that the top two entries performed similarly and clearly better than the fourth.
 
 ### Worked example
 
@@ -109,6 +150,24 @@ The PiBehavior adapter fields come from `process_obs`, `extract_state_from_propr
 * Comparing a self-evaluated public score with the leaderboard's private score.
 
 **Debugging.** Run the contract check before any rollout. Any mismatched field blocks the run.
+
+## Summary
+
+* The organisers shipped adapters for IL baselines (Diffusion Policy, DP3, ACT, BC-RNN, WB-VIMA), OpenVLA-OFT and π0; other VLAs have no R1Pro adapter in the pinned sources.
+* A fair comparison fixes the track, the evaluation instances, the action interface and the tuning effort; an adapter contract makes the interface checkable.
+* The leaderboard's top two Standard-track entries differ by one percentage point of full success on about 500 episodes, well within noise.
+
+## Sources and further reading
+
+* The pinned [baselines documentation](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/baselines.md) and [`b1k-baselines`](https://github.com/StanfordVL/b1k-baselines/tree/59cee351) tutorials.
+* BEHAVIOR team, [2025 Challenge leaderboard](https://behavior.stanford.edu/challenge/archive/2025/leaderboard.html) [@behavior_leaderboard] (provisional).
+* Kim, Finn and Liang, [OpenVLA-OFT](https://arxiv.org/abs/2502.19645) [@kim2025oft]; Ze et al., [3D Diffusion Policy](https://arxiv.org/abs/2403.03954) [@ze2024dp3]; Chi et al., [Diffusion Policy](https://arxiv.org/abs/2303.04137) [@chi2023diffusion]; Zhao et al., [ACT](https://arxiv.org/abs/2304.13705) [@act]; Jiang et al., [BEHAVIOR Robot Suite](https://arxiv.org/abs/2503.05652) [@brs].
+* Lipton and Steinhardt, [Troubling Trends in Machine Learning Scholarship](https://arxiv.org/abs/1807.03341) [@lipton2018troubling].
+
+### Videos
+
+* The [OpenVLA-OFT project page](https://openvla-oft.github.io/) and the [BEHAVIOR Robot Suite project page](https://behavior-robot-suite.github.io/): videos of two of the baseline families on real robots.
+* Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): the π0 baseline's design.
 
 ## Practice
 
