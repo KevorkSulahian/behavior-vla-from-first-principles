@@ -2,18 +2,26 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Which axis chooses the source layer?
+**Chapter question.** Different layers of a transformer hold different kinds of information. What changes when each action-expert layer may read a learned mixture of all VLM layers instead of only its own, how do you initialise that mixture without breaking a pretrained model, and how do you catch the axis error that a shape check misses?
 
 In π0.5, action-expert layer $\ell$ reads VLM layer $\ell$ only. PiBehavior lets every expert layer read a
 **learned linear mixture** of all 18 VLM layers' keys and values, initialised to the identity so training starts
 exactly at π0.5 behaviour [VERIFIED_CODE · C-KV-001]{.claim}.
+
+## Why read other layers?
+
+Layers of a deep network specialise. Peters et al. found that in a language model "lower-level states model aspects of syntax" while "higher-level LSTM states capture context-dependent aspects of word meaning", and built ELMo as "a task specific combination of the intermediate layer representations", using "softmax-normalized weights" over layers [@peters2018elmo, Sec. 1, Sec. 3.2]. Tenney et al. found the same ordering inside BERT: "basic syntactic information appears earlier in the network, while high-level semantic information appears at higher layers" [@tenney2019bert, Sec. 4]. Robot policies built on VLMs report the same lesson. GR00T N1 found "using middle-layer instead of final-layer LLM embeddings resulted in both faster inference speed and higher downstream policy success rate" [@groot2025, Sec. 2.1], and SmolVLA notes that "the best features for downstream tasks are not necessarily obtained from the last layer of a VLM" [@shukor2025smolvla, Sec. 3.1].
+
+π0.5 fixes the reading pattern: expert layer $\ell$ reads VLM layer $\ell$ (@sec-m09). PiBehavior's `KVCacheTransform` lets the data decide, ELMo-style, but per destination layer and without the softmax, so coefficients can be negative and need not sum to one. It is an implementation in the authors' codebase rather than an idea the report presents as new, and it adds fewer than ten thousand parameters.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
 1. Write $K'_d = \sum_s W^K_{ds}K_s + b^K_d$ (and the same for V) and implement it.
 2. Prove numerically that identity init plus zero bias is an exact no-op.
-3. Train a tiny analogue and read the learned coefficients.
+3. Show why identity is the right initialisation, and that training can still move away from it.
+4. Catch a destination/source swap with an asymmetric test.
+5. Train a tiny analogue and read the learned coefficients.
 
 **Before you start:** @sec-m08, @sec-m09.
 :::
@@ -65,6 +73,33 @@ print("Destination rows:", mix @ cache, "transposed:", mix.T @ cache)
 
 The transpose gives zero at destination zero and forty at destination two. Identity and symmetric permutations conceal this bug because transposing them does nothing. Inspect a learned off-diagonal coefficient by naming its destination first, then its source. These layer coefficients can be negative and need not sum to one.
 
+### Why initialise to the identity?
+
+The VLM and expert start from π0.5's pretrained weights, which were trained with layer-aligned reading. Any other initial mixture feeds every expert layer keys and values it has never seen. Build a tiny stand-in: six "VLM layers" with distinct features, and a fixed "pretrained expert" that reads layer $d$ at layer $d$. **Predict** how far its output moves at step 0 under three initialisations, and whether the gradient can move the identity at all.
+
+```{python}
+import numpy as np
+import torch
+torch.manual_seed(0)
+n_layers, tokens, width = 6, 10, 8
+K = torch.randn(n_layers, tokens, width)                     # per-layer keys from the VLM
+readout = [torch.randn(width) for _ in range(n_layers)]      # the expert's fixed use of each layer
+def expert(K_mixed):
+    return sum((K_mixed[d] @ readout[d]).mean() for d in range(n_layers))
+pretrained = expert(K).detach()
+for name, W in (("identity", torch.eye(n_layers)), ("uniform average", torch.full((n_layers, n_layers), 1 / n_layers)),
+                ("random", torch.randn(n_layers, n_layers) / n_layers ** 0.5)):
+    mixed = torch.einsum("ds,s...->d...", W, K)
+    print(f"{name:16s}: change in the pretrained output {float((expert(mixed) - pretrained).abs()):.3f}")
+
+W = torch.eye(n_layers, requires_grad=True)
+loss = (expert(torch.einsum("ds,s...->d...", W, K)) - (pretrained + 1.0)) ** 2   # a new target to fine-tune toward
+loss.backward()
+print(f"largest gradient on an off-diagonal coefficient at the identity: {float((W.grad - torch.diag(torch.diag(W.grad))).abs().max()):.2f}")
+```
+
+The identity is an exact no-op, so fine-tuning starts from π0.5's behaviour, the same principle as the zero-initialised AdaRMS gate in @sec-m09 and RT-1's "identity-initialized FiLM layers" in @sec-m13. Uniform averaging or random mixing changes the output before any learning has happened. And the identity is not a trap: the gradient on the off-diagonal coefficients is nonzero, so training can open cross-layer reads where they help.
+
 ## In code
 
 ```{python}
@@ -92,6 +127,25 @@ Toy result (`exp18`): test MSE 0.0134 without mixing vs 0.0108 with mixing. Lear
 * Initialising randomly, which destroys the pretrained alignment at step 0.
 
 **Debugging.** Run the identity-init regression test whenever the module changes.
+
+## Summary
+
+* Transformer layers specialise; ELMo, GR00T N1 and SmolVLA all found value in reading layers other than the last.
+* PiBehavior's `KVCacheTransform` computes $K'_d = \sum_s W^K_{ds}K_s + b^K_d$ (and the same for values) with separate 18×18 matrices for keys and values, about 9,900 parameters in total.
+* Initialising to the identity with zero bias reproduces π0.5 exactly at step 0, while leaving nonzero gradients for the off-diagonal coefficients.
+* The einsum's first index is the destination; only an asymmetric test catches a swap.
+
+## Sources and further reading
+
+* Peters et al., [Deep contextualized word representations (ELMo)](https://arxiv.org/abs/1802.05365) [@peters2018elmo]. Sec. 3.2 gives the learned layer mixture.
+* Tenney, Das and Pavlick, [BERT Rediscovers the Classical NLP Pipeline](https://arxiv.org/abs/1905.05950) [@tenney2019bert].
+* NVIDIA, [GR00T N1](https://arxiv.org/abs/2503.14734) [@groot2025], Sec. 2.1, and Shukor et al., [SmolVLA](https://arxiv.org/abs/2506.01844) [@shukor2025smolvla], Sec. 3.1: intermediate-layer features for action generation.
+* The pinned [`KVCacheTransform`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L35-L90).
+
+### Videos
+
+* Andrej Karpathy, [Let's build GPT: from scratch, in code, spelled out](https://www.youtube.com/watch?v=kCc8FmEb1nY): residual streams and stacked blocks, the structure whose layers are mixed here.
+* Grant Sanderson (3Blue1Brown), [How might LLMs store facts](https://www.3blue1brown.com/lessons/mlp) (Deep Learning chapter 7): what the per-layer feed-forward blocks add to the residual stream.
 
 ## Practice
 

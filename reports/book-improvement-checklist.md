@@ -219,3 +219,4 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 15 · Attention isolation (multi-hop reachability through 18 layers)
   - [x] 16 · Gripper retry
   - [x] 17 · Correlated flow matching (shortcut computed on the real temporal correlation; attribution to the report's own claims)
+  - [x] 18 · Mixed-layer KV (pilot extended: ELMo, probing, GR00T/SmolVLA precedents; identity-init demonstration)
