@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** At what tick does evidence change the stage?
+**Chapter question.** Why does a policy that sees the scene still need to be told where it is in the task, how does PiBehavior estimate that from its own noisy predictions, and how reliable is its voting rule compared with a proper filter?
 
 ```{python}
 #| include: false
@@ -13,6 +13,29 @@ plotly_template()  # theme-neutral Plotly styling (transparent background, mid-g
 Long tasks contain moments that look identical but need different actions. Lifting the radio near the start
 looks like putting it back near the end. PiBehavior predicts its own **stage**,
 filters that prediction with a voting tracker, and feeds the filtered stage back as input.
+
+## Why a policy needs a stage
+
+A policy $\pi(a \mid o)$ assumes the current observation says everything needed to act, the **Markov** assumption. Long household tasks break it. In the radio task the robot lifts the radio near the start and puts it back near the end; at the moment of grasping, the images can be almost identical. Without memory, the policy must guess which half of the task it is in. Two remedies are common: give the model a history of observations, which is expensive with three cameras at 256 tokens each, or give it a compact summary of progress. PiBehavior does the second, with a **stage** index it predicts itself.
+
+This is a small instance of a broader idea. π0.5's inference "first infers a high-level subtask, and then predicts the actions based on this subtask" [@pi05, Sec. I]. Physical Intelligence's Hi Robot splits a VLA into a high-level VLM that turns the user's request into "atomic commands (e.g., 'grasp the cup')" and a low-level VLA that executes them, and borrows Kahneman's framing: the "'automatic' System 1 corresponds to a policy capable of executing straightforward commands by triggering pre-learned skills", while the deliberative System 2 decides which skill comes next [@shi2025hirobot, Sec. 1]. PiBehavior's "System 2" is far simpler: a stage classifier on the VLM, filtered by a hand-written tracker, fed back as an input token.
+
+How long is a stage? The stage count per task comes from the pinned `TASK_NUM_STAGES` table, and the mean demonstration durations from the challenge task list (@sec-m13). The policy is called once per executed chunk, every 20 ticks (@sec-m12). **Predict** the typical number of policy calls per stage.
+
+```{python}
+import json
+import numpy as np
+from behavior_course.system2.tracker import TASK_NUM_STAGES
+from behavior_course.data.provenance import REPO_ROOT
+tasks = json.loads((REPO_ROOT / "artifacts" / "tables" / "challenge_tasks_summary.json").read_text())["tasks"]
+stages = np.array([TASK_NUM_STAGES[t["task_id"]] for t in tasks])
+seconds = np.array([t["mean_demo_seconds"] for t in tasks])
+print(f"stages per task: {stages.min()}-{stages.max()} (median {np.median(stages):.0f})")
+print(f"seconds per stage at human speed: {np.min(seconds / stages):.1f}-{np.max(seconds / stages):.1f} (median {np.median(seconds / stages):.1f})")
+print(f"policy calls per stage: at least {np.min(seconds * 30 / stages / 20):.0f}, median {np.median(seconds * 30 / stages / 20):.0f}")
+```
+
+A stage lasts tens of policy calls, so a filter that waits two or three calls before advancing costs little time. What matters is how often it advances, or fails to advance, wrongly.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
@@ -128,6 +151,50 @@ stateDiagram-v2
   sMax --> sMax: no transitions at the final stage
 ```
 
+## How good is a voting rule?
+
+The tracker is a filter: it turns a sequence of noisy per-call predictions into a stable estimate. The textbook alternative is a **hidden Markov model (HMM) forward filter**: keep a probability for every stage, multiply by a transition model (stay, or move one stage forward) and by the likelihood of the latest prediction, and renormalise (Bishop, *PRML*, §13.2 [@bishop_prml]). Compare the two in simulation, with the pinned tracker port and a 15-stage task in which each stage lasts 40 calls. Two error models matter. **Neighbour** errors confuse a stage with the one before or after it, which is what you would expect from a classifier of progress. **Uniform** errors pick any wrong stage. **Predict** which filter suffers more from neighbour errors as the classifier gets worse. All of this is a [TOY_ANALOGUE]{.claim}: the real classifier's error pattern is not measured here.
+
+```{python}
+from behavior_course.system2.tracker import StageTracker
+
+def simulate(accuracy, errors, calls_per_stage=40, task=2, seed=0):
+    rng = np.random.default_rng(seed)
+    S = TASK_NUM_STAGES[task]
+    true = np.repeat(np.arange(S), calls_per_stage)
+    raw = true.copy()
+    wrong = rng.random(len(true)) > accuracy
+    if errors == "neighbour":
+        raw[wrong] = np.clip(true[wrong] + rng.choice([-1, 1], wrong.sum()), 0, S - 1)
+    else:
+        raw[wrong] = (true[wrong] + rng.integers(1, S, wrong.sum())) % S
+    tracker = StageTracker(task)
+    tracked = np.array([tracker.update(np.eye(15)[r]) for r in raw])
+    # HMM forward filter with a left-to-right transition model and the matching error model
+    stay = 1 - 1 / calls_per_stage
+    A = np.eye(S) * stay + np.eye(S, k=1) * (1 - stay); A[-1, -1] = 1
+    B = np.zeros((S, S))
+    for i in range(S):
+        if errors == "neighbour":
+            B[i, i] = accuracy
+            for j in (i - 1, i + 1):
+                B[i, min(max(j, 0), S - 1)] += (1 - accuracy) / 2
+        else:
+            B[i] = (1 - accuracy) / (S - 1); B[i, i] = accuracy
+    belief, filtered = np.eye(S)[0], []
+    for r in raw:
+        belief = (belief @ A) * B[:, r]; belief /= belief.sum()
+        filtered.append(belief.argmax())
+    return {name: np.mean(est != true) for name, est in (("raw argmax", raw), ("voting tracker", tracked), ("HMM filter", np.array(filtered)))}
+
+for errors in ("neighbour", "uniform"):
+    for accuracy in (0.9, 0.7, 0.5):
+        r = simulate(accuracy, errors)
+        print(f"{errors:9s} errors, accuracy {accuracy}: " + ", ".join(f"{k} wrong {v:5.1%}" for k, v in r.items()))
+```
+
+With uniform errors the voting rule works well: two of three random wrong votes rarely agree. With neighbour errors it degrades sharply, and at 50% accuracy it is *worse than the raw classifier*. Two of three votes for "next stage" arrive quickly when half the errors point forward, so the tracker advances early, and rolling back needs three unanimous votes, which neighbour errors rarely provide. The HMM filter stays accurate because it weighs every vote by how likely it is under each stage and accumulates evidence instead of discarding it after every change. This is the motivation for the chapter's challenge exercise, and a reason to measure the real classifier's confusion matrix before trusting the voting rule.
+
 ### Implementation notes
 
 [ComputeSubtaskStateFromMeta](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L102-L185) · [compute_detailed_loss (stage head)](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L715-L731) · [fuse_task_and_subtask / embed_prefix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L452-L590) · [B1KPolicyWrapper.update_current_stage](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L126-L161)
@@ -143,6 +210,25 @@ stateDiagram-v2
 * Forgetting the tracker resets on task change.
 
 **Debugging.** Log `tr.events`. A healthy rollout shows a monotone sequence of advances with rare backs.
+
+## Summary
+
+* Long tasks are not Markov in the current image; a progress index gives the policy memory cheaply.
+* PiBehavior labels stages by equal-time slices, predicts them with a linear head, fuses the stage into four prefix tokens, and filters predictions with a voting tracker that moves at most one stage per change.
+* A stage lasts tens of policy calls, so tracker latency is negligible; its weakness is false advances when errors point to neighbouring stages.
+* A probabilistic forward filter accumulates evidence and is much more robust to neighbour errors in simulation.
+
+## Sources and further reading
+
+* Shi et al., [Hi Robot: Open-Ended Instruction Following with Hierarchical Vision-Language-Action Models](https://arxiv.org/abs/2502.19417) [@shi2025hirobot]: the System 1 / System 2 split for VLAs.
+* Physical Intelligence, [π0.5](https://arxiv.org/abs/2504.16054) [@pi05]: high-level subtask inference followed by action generation.
+* Christopher Bishop, [*Pattern Recognition and Machine Learning*](https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/) [@bishop_prml], §13.2: hidden Markov models and the forward recursion.
+* The pinned [`update_current_stage`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L126-L161) and [`ComputeSubtaskStateFromMeta`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L102-L185).
+
+### Videos
+
+* Physical Intelligence, [Hi Robot](https://www.pi.website/research/hirobot): videos of a hierarchical VLA following and revising open-ended instructions (linked from the paper's abstract).
+* Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): discusses high-level and low-level inference in the π family.
 
 ## Practice
 
