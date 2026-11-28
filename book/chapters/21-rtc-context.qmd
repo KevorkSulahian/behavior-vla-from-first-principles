@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Which old action actually meets the replacement?
+**Chapter question.** When one chunk hands over to the next, which old actions are already committed, why do naive handovers jerk or pause, and how do real-time chunking and PiBehavior's rolling inpainting each solve the problem?
 
 Independent chunks make the robot jerk at every chunk boundary.
 PiBehavior's rolling inpainting borrows the *idea* of real-time chunking (RTC): condition the new chunk on what
@@ -44,7 +44,7 @@ Relay runners hand over the baton while both are running. The next runner matche
 
 1. Two independent draws from a multimodal policy can pick different modes, so the jump can be large.
 2. Overlap: force the first $O$ steps of the new chunk toward the old chunk's steps $E..E+O-1$.
-3. RTC (Physical Intelligence) does this with a guidance-style correction during denoising, motivated by executing while the next chunk is being computed. Source to verify: S-RTC is registered as UNVERIFIED.
+3. RTC (Black, Galliker and Levine, Physical Intelligence) does this with a guidance-style correction during denoising, motivated by executing while the next chunk is being computed (details below).
 4. PiBehavior: the simulator waits for the policy, so latency is not the issue. Smoothness and mode consistency are.
 
 ### Worked example
@@ -65,6 +65,45 @@ for delay in (1, 2, 3):
 ```
 
 At delay two the boundary jump happens to be zero: the first new action repeats the previous one. A small jump alone can therefore reward a stalled trajectory. Inspect the time index and forward progress together before drawing a conclusion about smoothness.
+
+## Real-time chunking, from the paper
+
+Black, Galliker and Levine start from a real-robot problem. A VLA takes tens of milliseconds or more to produce a chunk; call the number of control ticks this takes the **inference delay** $d$. Waiting for each chunk "introduces visible pauses between chunks", while switching to a new chunk the moment it arrives makes the transition "arbitrarily discontinuous and out-of-distribution" [@rtc, Sec. 2]. Their method, RTC, "poses asynchronous action chunking as an inpainting problem" [@rtc, Sec. 1]:
+
+* the first $d$ actions of the new chunk are **frozen** "to the values that we know will be executed", because the robot will have executed them before the new chunk arrives;
+* the following overlapping actions are guided toward the previous chunk with weights that "exponentially decay from 1 to 0" across the overlap (soft masking, their Eq. 5);
+* the guidance is "a gradient-based guidance term to the learned velocity field" at each denoising step, built on pseudoinverse guidance (ΠGDM), with a clipped maximum weight $\beta$ [@rtc, Sec. 3.1–3.2];
+* the execution horizon $s$ (how many actions are executed per chunk) must satisfy $d \le s \le H - d$ [@rtc, Fig. 3].
+
+On a real robot with π0.5, RTC tolerated delays "in excess of 300 milliseconds", was "completely robust to injected delay, showing no degradation, whereas synchronous degrades linearly", and performed the same motion 20% faster than synchronous inference [@rtc, Fig. 1, Sec. 4.2].
+
+### Worked example: the soft-masking weights
+
+Compute RTC's Eq. 5 weights for PiBehavior's chunk geometry, $H = 30$, executing $s = 26$, with a delay of $d = 2$ ticks. **Predict** which steps get weight 1, which get 0, and how the rest fall off.
+
+```{python}
+import numpy as np
+def rtc_weights(H, s, d):
+    i = np.arange(H)
+    c = (H - s - i) / (H - s - d + 1)
+    w = np.where(i < d, 1.0, c * (np.exp(c) - 1) / (np.e - 1))
+    return np.where(i >= H - s, 0.0, w)
+print("H=30, s=26, d=2:", rtc_weights(30, 26, 2)[:6].round(3), "... all later steps 0")
+print("H=50, s=25, d=6:", rtc_weights(50, 25, 6)[:26:3].round(3))
+```
+
+With $s = 26$ there are only four steps outside the execution horizon, so the overlap is tiny: two frozen steps, two decaying ones, then free. With π0.5's longer chunks and a larger delay, the decaying overlap spans many steps.
+
+### RTC versus PiBehavior's rolling inpainting
+
+| | RTC [@rtc] | PiBehavior (@sec-m22) |
+|---|---|---|
+| Problem | inference delay on a real robot | smoothness and mode consistency; the simulator waits for the policy |
+| What is pinned | first $d$ steps frozen, then exponentially decaying soft mask | 4 kept steps (26–29 of the old chunk) as the first steps of the new one |
+| How | ΠGDM gradient guidance on the velocity, clipped weight $\beta$ | correlation-aware Gaussian correction of the free steps; constraint released when $t \le 0.3$ [CONFLICT · C-INP-003]{.claim} |
+| Training | training-free | training-free |
+
+Both treat the handover as inpainting with a frozen flow model. They differ in why they need it and in how the pinned values influence the rest of the chunk.
 
 ## In code
 
@@ -91,13 +130,31 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 
 **Debugging.** Plot executed actions with vertical lines at chunk boundaries and look for steps.
 
+## Summary
+
+* Independent chunks from a multimodal policy can start in a different mode from where the last one ended, causing jumps at every boundary.
+* On real robots the inference delay $d$ means the first $d$ actions of a new chunk are already committed; RTC freezes them and softly guides the overlap.
+* PiBehavior faces no latency in simulation, but uses the same inpainting idea for smoothness: it keeps steps 26–29 of each chunk and pins them as the start of the next.
+* A small boundary jump alone can reward a stalled trajectory; check progress and timing too.
+
+## Sources and further reading
+
+* Black, Galliker and Levine, [Real-Time Execution of Action Chunking Flow Policies](https://arxiv.org/abs/2506.07339) [@rtc]. Sec. 2 covers the delay problem, Sec. 3 the method (Eq. 5 soft masking), Sec. 4.2 the real-robot results.
+* Zhao et al., [ACT](https://arxiv.org/abs/2304.13705) [@act]: temporal ensembling, the earlier answer to chunk boundaries.
+* The pinned [`B1KWrapperConfig`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L21-L31) and [`B1KPolicyWrapper.act`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L247-L266).
+
+### Videos
+
+* Physical Intelligence, [Real-Time Action Chunking with Large Models](https://www.pi.website/research/real_time_chunking): the authors' research page with videos of RTC on real robots (linked from the paper).
+* The [ALOHA / ACT project page](https://tonyzhaozh.github.io/aloha/): videos of chunked policies, for contrast with temporal ensembling.
+
 ## Practice
 
 **Starter.** [ex21_jump.py](../downloads/exercises/starter/ex21_jump.py): compute boundary jumps for a list of chunks.
 
 **Progressive.** Vary the overlap length (2, 4, 8) in exp22 and plot the jump against freedom.
 
-**Challenge.** Read the RTC paper and write the precise differences as a table, with sources.
+**Challenge.** Implement RTC's soft masking in the exp22 toy, with weights from `rtc_weights` and a simple guidance step that pulls the masked steps of the denoised estimate toward the previous chunk. Compare its boundary jump and its distance travelled with PiBehavior-style hard pinning.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does a multimodal policy make independent chunks worse?
