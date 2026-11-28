@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** What evidence connects a released code tree to a particular run?
+**Chapter question.** Three sources describe the same robot policy and disagree. Which one tells you what actually ran, and how would you show it?
 
 ```{python}
 #| include: false
@@ -10,149 +10,288 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-The same solution is described in three places: a spoken video, a technical report, and a code repository. They
-**do not fully agree**. Disagreements are logged ([contradictions.md](../downloads/research/contradictions.md)). For example, the
-paper says the noise covariance is 690×690, and the code builds a 960×960 matrix
-[CONFLICT · C-CORR-001]{.claim}. If you can't tell *which* source describes what actually ran, you will
-reproduce the wrong thing.
+This book studies one system, the policy that won the 2025 BEHAVIOR challenge, which we call PiBehavior. It is described in three places: a recorded talk, a technical report, and a code repository with released checkpoints. They mostly agree, but not everywhere. The report describes the action-noise covariance as a 690×690 matrix; the code builds a 960×960 one. The talk and the report describe training budgets that differ from each other and from the shipped configuration. Before you can learn from a system, you need to know which description matches the thing that was run.
+
+This is not a quirk of one project. When NeurIPS introduced a reproducibility programme in 2019, only 40% of submitted papers came with code, rising to 74.4% at the camera-ready stage once code was strongly encouraged [@pineau2021reproducibility, Table 1]. Even with code in hand, an exact rerun can drift because of library versions, hardware and random seeds. This chapter gives you the tools to pin down what a release contains, decide which value actually ran, and judge whether a difference between two results is real.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Tell primary sources apart from secondary ones, and documentation from executable evidence.
-2. Pin software by full commit hash and record submodule state.
-3. Write a claim record that someone else can verify in five minutes.
-4. Separate *historical reproduction* from *current compatibility*.
+1. Explain what a git commit hash pins, compute one by hand, and read a submodule pin.
+2. Find the value that actually ran when a default, a config and a README disagree.
+3. Reconcile a paper–code discrepancy by working out whether the two describe different behaviour or the same behaviour in different words.
+4. Explain why identical code can give different numbers, and which sources of variation you can control.
+5. Decide, with seeds and intervals, whether a difference between two results is evidence.
 
-**Before you start:** Basic `git` (clone, log). Nothing else.
+**Before you start:** basic `git` (clone, log, checkout) and Python. No machine learning is needed for this chapter.
 :::
 
-## The idea
+## An evidence ladder
 
-Treat each fact like a court exhibit. Before you use it, you need to know who said it, where it was
-written down, and whether you can check it yourself. Running code is the strongest witness, because it
-can't misremember what it did.
+Not all descriptions are equally strong evidence about what ran. From weakest to strongest:
 
-::: {.callout-tip title="Analogy"}
-A recipe card says "bake 30 minutes". The chef's video says "about half an hour". The oven's log says
-it ran 34 minutes. If you want *the same cake*, trust the oven log, and keep the card as the explanation
-of *why*.
-:::
+1. **A talk or blog post.** Written for understanding; numbers are often rounded or remembered.
+2. **A paper or technical report.** Carefully written, but it describes the method its authors *intended*, sometimes before the last code change.
+3. **Code at a known commit.** Shows what *could* run, including defaults the paper never mentions.
+4. **The configuration that was actually launched.** Overrides defaults; this is where "what could run" becomes "what did run".
+5. **Artifacts from the run itself.** Checkpoints, logged configs, normalisation statistics, evaluation logs. These cannot misremember.
 
-## How it works
+Each rung answers a different question, and you need all of them: the paper tells you *why* a choice was made, the artifacts tell you *what* was done. When they disagree, you do not throw one away; you record the disagreement and decide what each one is evidence for. This book keeps those records in a ledger, introduced at the end of the chapter.
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Symbol / term | Meaning |
-|---|---|
-| `SHA` / commit | 40-hex-character identity of one exact repository state |
-| pin | the commit a dependency is frozen to |
-| claim | a single checkable technical statement, with an id like `C-CORR-003` |
-| status | one of the nine tags (see Welcome) |
-| drift | the upstream has moved past the pin |
+Two questions are easy to mix up. **Historical reproduction** asks what the released system did, so it needs the exact versions that were used. **Current compatibility** asks whether the code still works with today's libraries. A test passing on today's upstream branch answers the second question and says nothing about the first.
 
-**Units and shapes.** None. The "shapes" here are records: one claim has 17 fields (`CLAIM_FIELDS` in
-`src/behavior_course/data/provenance.py`), and one traceability row has 19 columns.
-:::
+## What a commit pins
 
-*From statement to verified claim*
+"Use the code at commit `ca556f74…`" is a strong statement because of how git stores data. Git is a content-addressed store: every object is named by a hash of its content [@progit, Git Objects]. There are three kinds of object that matter here:
 
-1. Write one claim with a scope narrow enough to test.
-2. Locate its primary source. Record a timestamp for a talk, a section for a report, or a revision and symbol for code.
-3. Find the code symbol at the pinned commit.
-4. Record the commit and build a **permalink** that embeds the commit, never `main`.
-5. Record config values.
-6. Write a tiny test.
-7. Only then teach it.
+* a **blob** holds the bytes of one file, with no name or metadata;
+* a **tree** is a directory: a list of names, each pointing to a blob or another tree by hash;
+* a **commit** points to one top-level tree, to its parent commit(s), and records author and message.
 
-### Worked example
+Because each object's name is a hash of its content, and the content includes the hashes of everything below it, changing a single byte anywhere changes the blob hash, which changes the tree hash, which changes the commit hash. A commit hash therefore pins the entire tree. Branch names like `main` are different: they are movable labels that point to some commit today and a different one tomorrow.
 
-Statement (transcript 44:30): *"We average this correlation with identity matrix."*
+The MIT *Missing Semester* course teaches git in exactly this order, data model first and commands second. Its [Version Control (Git) lecture](https://missing.csail.mit.edu/2020/version-control/) (Lecture 6, with [video](https://www.youtube.com/watch?v=2sjqTHE0zok)) is the best single introduction if this is new to you.
 
-* [Technical report, §5.3, Eq. 8](https://arxiv.org/abs/2512.06951): $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$ with $\beta = 0.5$.
-* Code: `pi_behavior.py` line 342, `Sigma_reg = beta * Sigma + (1 - beta) * jnp.eye(...)`. Config line 74 sets `correlation_beta: float = 0.5`.
-* Permalink: [Correlation regularization at the pinned revision](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355).
-* Test: `tests/unit/test_cholesky.py::test_beta_endpoints` (β=0 gives I, β=1 gives Σ).
-* All three sources agree, so the status is [VERIFIED_CODE · C-CORR-003]{.claim}.
+### Worked example: compute a blob hash by hand
 
-### What can a commit prove?
-
-Suppose two installation guides name different forks of a dependency. Both forks may contain a branch with the same name. The remote URL identifies the repository, and the commit identifies its tree. For a submodule, the URL lives in the parent’s .gitmodules file while the revision is a separate entry in the parent tree. You need both to reconstruct the released dependency. GitHub’s permalink guide shows how pressing **y** on a file replaces the moving branch reference with a commit. [Getting permanent links to files](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files) [@github_permalinks]
+The Pro Git book gives the recipe: prepend the header `blob <size in bytes>` and a null byte to the content, then take the SHA-1 [@progit, Git Objects]. The book's own example is the 16-byte string `what is up, doc?`. **Predict** whether a single extra space would change only the last few hex digits or all of them.
 
 ```{python}
-from behavior_course.data.provenance import load_claims
-fork = next(row for row in load_claims() if row["id"] == "C-SRC-002")
-print(fork["claim"])
-print(fork["permalink"])
-assert f'/blob/{fork["commit"]}/' in fork["permalink"]
+import hashlib, subprocess
+from behavior_course.data.provenance import REPO_ROOT
+
+def git_blob_hash(content: bytes) -> str:
+    return hashlib.sha1(b"blob %d\0" % len(content) + content).hexdigest()
+
+print(git_blob_hash(b"what is up, doc?"))      # Pro Git: bd9dbf5aae1a3862dd1526723246b20206e5fc37
+print(git_blob_hash(b"what is up, doc? "))     # one extra space
+
+readme = (REPO_ROOT / "README.md").read_bytes()
+print("by hand:       ", git_blob_hash(readme))
+try:
+    print("git hash-object", subprocess.run(["git", "hash-object", "README.md"], cwd=REPO_ROOT,
+                                            capture_output=True, text=True, check=True).stdout.strip())
+except (OSError, subprocess.CalledProcessError):
+    print("git hash-object unavailable here (not a git checkout)")
 ```
 
-A colleague reports a passing test on the current upstream branch. Open the pinned file above and name the fork you would fetch to repeat the historical setup. What additional evidence would establish that a particular training job used it? The tree establishes the released dependency. A job manifest tying that tree to the job would establish what ran. The passing test today answers a third question about compatibility.
+The first line matches the book, the second shares nothing visible with it, and the hand-computed hash of this repository's README equals what git itself reports. Nothing more than this is happening when git "pins" a file.
 
-## In code
+### Submodules: pinning a dependency, and which copy of it
+
+PiBehavior's repository includes two others as **submodules**: the BEHAVIOR-1K simulator stack and openpi, the training code for π0. A submodule is stored in the parent tree as a special entry with mode `160000` that records a commit of the other repository rather than a file [@progit_submodules]. *Where* to fetch that commit from is a separate piece of information, a URL in the committed file `.gitmodules`.
+
+You need both. Here is the pin recorded when this book froze its evidence:
+
+```{python}
+snapshot = (REPO_ROOT / "research" / "snapshots" / "2025-solution-version.txt").read_text()
+section = snapshot.split("## git submodule status --recursive")[1].split("## submodule commit dates")[0]
+print(section.strip())
+```
+
+The openpi entry pins commit `01177e02…`, and PiBehavior's [`.gitmodules`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/.gitmodules#L1-L8) says to fetch it from `github.com/wensi-ai/openpi`, a fork, on branch `behavior`, not from Physical Intelligence's own repository [CONFLICT · C-SRC-002]{.claim}. If you cloned the official openpi and checked out "the same branch name", you would be running different code. The commit identifies the tree; the URL tells you which repository has it.
+
+Links follow the same rule. A GitHub link containing `blob/main/` points at whatever `main` is when someone clicks it, so its line numbers drift. Pressing **y** on a GitHub file page rewrites the URL to embed the current commit [@github_permalinks]. Every code link in this book is of that form.
+
+Python environments are pinned the same way. This repository's `uv.lock` records the exact version and hash of every installed package, and `uv sync --frozen` installs exactly those, refusing to update the lock. A `requirements.txt` with `torch>=2.0` is the environment equivalent of linking to `main`.
+
+## Which value actually ran?
+
+Code at a commit can still run in many ways. A value can be set in at least three places: a default in a class definition, a named configuration that overrides it, and a command line in a README that overrides that. The one that ran is the last one applied in the launch that produced the artifact. A small model of the pattern:
+
+```{python}
+from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class ModelConfig:                 # the class default a reader sees first
+    use_knowledge_insulation: bool = True
+    batch_size: int = 32
+
+shipped = replace(ModelConfig(), use_knowledge_insulation=False)   # the named training config
+readme_launch = replace(shipped, batch_size=2048)                   # a README command-line override
+
+for name, cfg in (("class default", ModelConfig()), ("shipped config", shipped), ("README command", readme_launch)):
+    print(f"{name:15s} {cfg}")
+```
+
+All three cases are real in PiBehavior. The model class enables knowledge insulation by default ([`pi_behavior_config.py` L100](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior_config.py#L100)) but the only shipped training configuration turns it off ([`config.py` L350](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/training/config.py#L350)); @sec-m09 and @sec-m20 explain what that switch does. The README's training commands pass `--batch_size=2048 --num_train_steps=200000`, while the talk and the report describe training by elapsed time and epochs, and the three accounts do not reconcile into one schedule [CONFLICT · C-TRAIN-001]{.claim}. Without a logged config from the original run, the honest statement is that the training schedule is uncertain, and this book says so wherever it matters.
+
+## When the paper and the code disagree
+
+Back to the covariance. The report describes a 690×690 matrix; the code stores 960×960 [CONFLICT · C-CORR-001]{.claim}. The first instinct is to decide that one of them is wrong. Do the arithmetic first. An action chunk has $H = 30$ steps, and the R1Pro robot has 23 action dimensions:
+
+$$30 \times 23 = 690, \qquad 30 \times 32 = 960.$$
+
+openpi pads every action vector to 32 dimensions, and PiBehavior's statistics script pads the actions *before* computing the correlation ([`compute_norm_stats.py` L279–L292](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/scripts/compute_norm_stats.py#L279-L292)). So the two numbers describe different coordinate systems. The real question is whether the extra 270 padded coordinates change the behaviour. The record for this claim shows that the padded block is an exact identity, so the padded coordinates are independent unit noise. You can check what that implies on a small example, with 2 real dimensions padded to 3:
+
+```{python}
+import numpy as np
+rng = np.random.default_rng(0)
+real = np.array([[1.0, 0.8], [0.8, 1.0]])                # correlation of the real dimensions
+padded = np.eye(3); padded[:2, :2] = real                 # pad dimension: identity block
+L_real, L_padded = np.linalg.cholesky(real), np.linalg.cholesky(padded)
+print(L_padded.round(3))
+
+z = rng.normal(size=(3, 100_000))
+noise = L_padded @ z
+print("real block of the padded factor equals the unpadded factor:", np.allclose(L_padded[:2, :2], L_real))
+print("empirical correlation, real dims:", np.corrcoef(noise[:2])[0, 1].round(3))
+```
+
+The factor is block diagonal: the real dimensions get exactly the noise they would have got without padding, and the pad dimension gets independent noise that the model discards. The report and the code describe the same behaviour on the real dimensions. The record adds one more detail: one of the 23 real dimensions has zero variance in the data and also ends up as identity, so the genuinely correlated part is $30 \times 22 = 660$. The general lesson: a disagreement can be a difference in *description* or a difference in *behaviour*, and only a test tells you which. @sec-m06 and @sec-m17 use this matrix.
+
+## Why identical code gives different numbers
+
+Suppose you have the right commit, the right environment and the right config. You may still not get the same numbers.
+
+**Randomness you control.** Weight initialisation, minibatch order, data augmentation and the noise used by diffusion and flow models all come from random number generators. Karpathy's widely read *A Recipe for Training Neural Networks* puts "fix random seed" first in its list of habits for setting up a training run: "Always use a fixed random seed to guarantee that when you run the code twice you will get the same outcome" [@karpathy_recipe, step 2]. In PyTorch that means seeding Python, NumPy and torch, and seeding DataLoader workers explicitly with a `generator` and a `worker_init_fn` [@pytorch_randomness].
+
+**Arithmetic you do not fully control.** Floating-point addition is not associative: $(a+b)+c$ and $a+(b+c)$ can differ because each sum is rounded. Tom Scott's Computerphile video [Floating Point Numbers](https://www.youtube.com/watch?v=PZRI1IfStY0) explains why with nothing more than scientific notation in binary. **Predict** the two results below, then run.
+
+```{python}
+big, one = np.float32(1e8), np.float32(1.0)
+print("(1e8 + 1) - 1e8 =", (big + one) - big, "   (1e8 - 1e8) + 1 =", (big - big) + one)
+
+values = np.random.default_rng(1).normal(size=100_000).astype(np.float32)
+print("forward sum ", float(np.sum(values)))
+print("reverse sum ", float(np.sum(values[::-1])))
+print("running sum ", float(np.cumsum(values)[-1]))
+print("float64 sum ", float(np.sum(values.astype(np.float64))))
+```
+
+In float32, adding 1 to $10^8$ is lost to rounding, so the order of operations decides the answer. Summing the same 100,000 numbers in three orders gives three answers that differ around the fifth significant digit. A GPU splits a large sum across thousands of threads, and the order in which partial sums are combined can change from run to run. That is why the PyTorch documentation says plainly that "completely reproducible results are not guaranteed across PyTorch releases, individual commits, or different platforms", and that results "may not be reproducible between CPU and GPU executions, even when using identical seeds" [@pytorch_randomness]. You can ask for determinism with `torch.use_deterministic_algorithms(True)` and `torch.backends.cudnn.benchmark = False`, at some cost in speed, but you cannot get bitwise agreement across different hardware.
+
+The practical consequence for this book: a reproduced checkpoint should give *close* outputs, not identical ones, and "close" needs a tolerance chosen in advance. @sec-m24 does exactly that.
+
+## Is a difference real? Seeds and intervals
+
+If two runs of the same code can differ, then a single run of method A against a single run of method B tells you very little. Henderson et al. made this concrete for deep reinforcement learning. They ran one algorithm (TRPO on HalfCheetah) with one hyperparameter setting and ten random seeds, split the ten runs into two groups of five, and found the two groups' average learning curves to be statistically different ($t = -9.09$, $p = 0.0016$) [@henderson, Fig. 5]. In their words, "the variance between runs is enough to create statistically different distributions just from varying random seeds".
+
+You can reproduce the phenomenon in a second. Train the same tiny network on the same data ten times, changing only the seed, and record the test error:
+
+```{python}
+from itertools import combinations
+from scipy import stats
+
+def train_once(seed, steps=400, hidden=16, lr=0.05):
+    rng = np.random.default_rng(seed)
+    x = np.linspace(-1, 1, 64)[:, None]; y = np.sin(3 * x)
+    x_test = np.linspace(-1, 1, 200)[:, None]; y_test = np.sin(3 * x_test)
+    W1, b1 = rng.normal(size=(1, hidden)), np.zeros(hidden)
+    W2, b2 = rng.normal(size=(hidden, 1)) / np.sqrt(hidden), np.zeros(1)
+    for _ in range(steps):                                  # minibatch SGD; the seed sets init and batch order
+        i = rng.choice(64, 16, replace=False)
+        h = np.tanh(x[i] @ W1 + b1); err = h @ W2 + b2 - y[i]
+        gh = err @ W2.T * (1 - h ** 2)
+        W2 -= lr * h.T @ err / 16; b2 -= lr * err.mean(0)
+        W1 -= lr * x[i].T @ gh / 16; b1 -= lr * gh.mean(0)
+    return float(((np.tanh(x_test @ W1 + b1) @ W2 + b2 - y_test) ** 2).mean())
+
+errors = np.array([train_once(seed) for seed in range(10)])
+print("test MSE per seed:", errors.round(3))
+```
+
+**Predict:** if you split these ten runs of the *same* method into a "method A" group of five and a "method B" group of five, how different can the two averages look?
+
+```{python}
+splits = [(list(g), [i for i in range(10) if i not in g]) for g in combinations(range(10), 5)]
+results = [(stats.ttest_ind(errors[a], errors[b], equal_var=False).pvalue, errors[a].mean(), errors[b].mean())
+           for a, b in splits]
+p, mean_a, mean_b = min(results)
+worse, better = max(mean_a, mean_b), min(mean_a, mean_b)
+print(f"most extreme split: {worse:.3f} vs {better:.3f}, the 'worse method' has {worse / better - 1:.0%} higher error, p = {p:.4f}")
+print(f"share of the {len(splits)} splits with p < 0.05: {np.mean([r[0] < 0.05 for r in results]):.1%}")
+```
+
+The unluckiest split gives one "method" about 75% higher error than the other, with $p \approx 0.01$. Yet only about 5% of all splits reach $p < 0.05$, which is exactly the false-positive rate the threshold promises. Both facts matter. Any single comparison with few seeds can mislead you, and if you try enough comparisons, or enough seeds and keep the best, one of them will look significant.
+
+Agarwal et al. surveyed deep RL papers and found that "3-10 runs are prevalent", often five or fewer, and that comparing point estimates such as means "gives a false impression of fast scientific progress" [@agarwal, Sec. 1]. They recommend reporting **interval estimates**: bootstrap confidence intervals over runs (stratified across tasks), the interquartile mean as a robust aggregate, and performance profiles that show the whole distribution of scores, all implemented in their [rliable](https://github.com/google-research/rliable) library [@agarwal, Sec. 4]. They also advise using confidence intervals and statistical thinking rather than significance tests. A bootstrap interval for our ten runs:
+
+```{python}
+rng = np.random.default_rng(0)
+boot_means = [rng.choice(errors, size=errors.size).mean() for _ in range(10_000)]
+low, high = np.percentile(boot_means, [2.5, 97.5])
+print(f"mean test MSE {errors.mean():.3f}, 95% bootstrap CI [{low:.3f}, {high:.3f}]")
+```
+
+The interval is wide relative to the mean. A new method that claimed a 10% improvement over this baseline from one seed each would be inside the noise. Later chapters report evaluation results with intervals for this reason: Wilson intervals for success rates in @sec-m29b and @sec-m31, and matched seeds for ablations in @sec-m33.
+
+## How this book records claims
+
+Every technical statement in this book that depends on the source material carries a small badge such as [VERIFIED_CODE · C-CORR-003]{.claim}. The first part is a status: VERIFIED_CODE means checked against the pinned code, CONFLICT means the sources disagree and the disagreement is recorded, TOY_ANALOGUE marks one of our own teaching models, and so on (the full list is on the welcome page). The second part is a claim ID you can look up in the ledger, `research/claims.yaml`, which stores for each claim the talk timestamp, the report section, the code symbol and a permalink at the pinned commit. Conflicts are also listed in [contradictions.md](../downloads/research/contradictions.md).
+
+Here is one complete record, for the shrinkage rule used in @sec-m06. The talk (44:30) says the correlation is averaged with the identity matrix; the [report, §5.3, Eq. 8](https://arxiv.org/abs/2512.06951) gives $\Sigma_{reg} = \beta\Sigma + (1-\beta)I$; the [code at the pinned commit](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L335-L355) computes exactly that, with $\beta = 0.5$ in the config. Three sources agree, so the status is VERIFIED_CODE.
 
 ```{python}
 from behavior_course.data import provenance as P
 claims = P.load_claims()
+record = next(c for c in claims if c["id"] == "C-CORR-003")
+print({k: record[k] for k in ("status", "transcript_timestamp", "paper_section", "symbol")})
 print(len(claims), "claims;", dict(P.status_counts(claims)))
-print("schema problems:", P.validate_claims(claims))
-c = next(c for c in claims if c["id"] == "C-CORR-003")
-{k: c[k] for k in ("claim", "transcript_timestamp", "paper_section", "symbol", "permalink")}
 ```
-
-The provenance dashboard (`make dashboard` → `artifacts/tables/provenance_dashboard.html`) is a
-filterable table of every claim. Below is the status breakdown:
 
 ```{python}
-#| fig-cap: "Claim status counts (live from research/claims.yaml)."
+#| fig-cap: "Claim status counts in the book's ledger (live from research/claims.yaml)."
 #| fig-alt: "Horizontal bar chart with one bar per claim status; VERIFIED_CODE is the longest bar, followed by CONFLICT."
 import plotly.express as px
-cnt = P.status_counts(claims)
-px.bar(x=list(cnt.values()), y=list(cnt.keys()), orientation="h", labels={"x": "claims", "y": ""}, height=320)
+counts = P.status_counts(claims)
+px.bar(x=list(counts.values()), y=list(counts.keys()), orientation="h", labels={"x": "claims", "y": ""}, height=320)
 ```
-
-### Pinned implementation
-
-[.gitmodules](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/.gitmodules#L1-L8)
-
-The evidence freeze is in `research/snapshots/2025-solution-version.txt`:
-
-* solution `ca556f74a455cef7987a2be4537b5ac85cc56dd7`
-* BEHAVIOR-1K `684a83050ddd398de231e6aa7fc605bc34458d4b`
-* openpi `01177e0242a1c7e8fad2547caa0e987def614cda`, from the **wensi-ai** fork, not Physical-Intelligence [CONFLICT · C-SRC-002]{.claim}
-
-`tests/regression/test_pins.py` fails if the local clone ever drifts.
 
 ## Pitfalls
 
-* Linking to `blob/main/...`. The line numbers move later and the link starts lying.
-* Treating the README's CLI defaults (`num_train_steps=200_000`) as the historical schedule [CONFLICT · C-TRAIN-001]{.claim}.
-* Calling q_score a "success rate" [CONFLICT · C-METRIC-002]{.claim}.
-* Copying a secondary report's numbers without re-checking them. The deep-research report's 260 GB vs HF's 248 GB is one example [CONFLICT · C-DATA-002]{.claim}.
+* **Reading the default and assuming it ran.** Defaults are overridden by configs, configs by command lines. Find the launch.
+* **Pinning the commit but not the source.** A commit hash without the repository URL can send you to the wrong fork; a URL without a commit gives you whatever is there today.
+* **Treating "the paper says X, the code says Y" as a bug report.** Do the arithmetic and run a test first; 690 and 960 turned out to describe the same behaviour.
+* **Expecting bitwise equality.** Floating-point order and hardware make exact reruns impossible across machines. Decide a tolerance before you compare.
+* **Comparing single runs.** One seed per method is an anecdote. Report several seeds and an interval, and be suspicious of a result that appears only for some seeds.
 
-**Debugging.** `pytest tests/unit/test_provenance.py -q` prints every schema problem by claim id. If a VERIFIED_CODE claim
-fails the "pinned commit" check, someone pasted a link to a different revision.
+## Summary
+
+* Evidence about a system ranges from talks to run artifacts; each rung answers a different question, and disagreements are recorded, not discarded.
+* A git commit hash pins every byte of a tree because objects are content-addressed. A submodule pin needs both the commit and the URL of the repository that holds it.
+* The value that ran is the last override in the actual launch, not the class default or the paper's description.
+* Paper–code conflicts are sometimes differences of description; test before you choose.
+* Identical code can give different numbers because of seeds and floating-point order. Comparisons need several seeds and interval estimates.
+
+## Sources and further reading
+
+* Pineau et al., [Improving Reproducibility in Machine Learning Research](https://arxiv.org/abs/2003.12206) [@pineau2021reproducibility]: the NeurIPS 2019 programme (code policy, reproducibility challenge, checklist) and what it found.
+* Henderson et al., [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]: the ten-seed experiment and recommendations for reporting.
+* Agarwal et al., [Deep RL at the Edge of the Statistical Precipice](https://arxiv.org/abs/2108.13264) [@agarwal]: interval estimates, IQM and performance profiles, with the [rliable](https://github.com/google-research/rliable) library.
+* Chacon and Straub, *Pro Git*, [Git Objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) [@progit] and [Submodules](https://git-scm.com/book/en/v2/Git-Tools-Submodules) [@progit_submodules]: the object model and gitlinks.
+* GitHub Docs, [Getting permanent links to files](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files) [@github_permalinks].
+* PyTorch, [Reproducibility](https://docs.pytorch.org/docs/stable/notes/randomness.html) [@pytorch_randomness]: what can and cannot be made deterministic.
+* Andrej Karpathy, [A Recipe for Training Neural Networks](https://karpathy.github.io/2019/04/25/recipe/) [@karpathy_recipe]: fixing seeds, dumb baselines, and other habits that make runs debuggable.
+* Mitchell et al., [Model Cards](https://arxiv.org/abs/1810.03993) [@modelcards], and Gebru et al., [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]: what to write down about a released model and dataset.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings and course pages.
+
+* MIT Missing Semester, [Lecture 6: Version Control (Git)](https://www.youtube.com/watch?v=2sjqTHE0zok) ([notes](https://missing.csail.mit.edu/2020/version-control/)): git's data model, then the commands.
+* Tom Scott (Computerphile), [Floating Point Numbers](https://www.youtube.com/watch?v=PZRI1IfStY0): why $0.1 + 0.2$ is not $0.3$ and why order matters.
+* Joelle Pineau, [Reproducibility, Reusability, and Robustness in Deep Reinforcement Learning](https://tube.switch.ch/videos/ea935702) (EPFL IC Colloquium, 31 October 2018): the problem from the person who led the NeurIPS programme.
 
 ## Practice
 
-**Starter.** [ex00_trace_claim.py](../downloads/exercises/starter/ex00_trace_claim.py): implement `trace(claim_id)`. It returns the transcript timestamp,
-paper section, and permalink for a claim.
+**Starter.** [ex00_trace_claim.py](../downloads/exercises/starter/ex00_trace_claim.py): implement `trace(claim_id)`, which returns the talk timestamp, report section and permalink for a claim in the ledger. Use it on `C-CORR-001` and explain the conflict in two sentences.
 
-**Progressive.** Add a validator rule: a `CONFLICT` claim must also appear in [contradictions.md](../downloads/research/contradictions.md). (The reference
-test already checks this. Re-implement it yourself.)
+**Progressive.** Extend `git_blob_hash` to compute a **tree** hash for a directory with two files, following the Pro Git description of tree entries, and check it against `git write-tree` in a scratch repository. Then change one byte in one file and list every hash that changes.
 
-**Challenge.** Pick an UNVERIFIED item (Gemma licence terms, C-LIC-001). Find the primary source and propose the updated
-record.
+**Challenge.** Rerun the seed experiment with 30 seeds instead of 10. Does the most extreme 5-vs-5 split get more or less extreme? Does the share of splits with $p < 0.05$ change? Compute the bootstrap interval of the mean and say how many seeds you would need for its width to fall below 10% of the mean.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. What can a code permalink establish about the release, and what evidence would connect it to a particular run?
-2. Which openpi fork does the released tree specify?
-3. Which extra detail in the configuration makes the spoken shrinkage rule executable?
+1. Why does changing one byte in one file change the commit hash? *(The blob hash changes, so the tree entry and tree hash change, so the commit, which hashes its tree, changes.)*
+2. What two pieces of information do you need to fetch a pinned submodule? *(The commit, from the parent tree's gitlink, and the repository URL, from `.gitmodules`.)*
+3. Why are 690 and 960 not a contradiction in behaviour? *(960 = 30×32 includes padded dimensions whose block is identity; the real 30×23 block is the same.)*
+4. In the seed experiment, why is the 5%-of-splits figure reassuring and the most extreme split alarming? *(5% is the expected false-positive rate at p < 0.05; the extreme split shows what a single unlucky comparison looks like.)*
 
 **Quick quiz**
 
-1. (T/F) The paper is the final authority on what the released checkpoints do. *(F: the code and checkpoint are.)*
-2. What does `C-` + `SRC-002` describe? *(The openpi fork conflict.)*
-3. Which status would you give "0.9999 adjacent correlation"? *(TOY_ANALOGUE, C-TOY-001.)*
+1. (T/F) The paper is the final authority on what the released checkpoints do. *(F: the code at the pinned commit, the launched config and the checkpoints are.)*
+2. Which openpi repository does PiBehavior pin? *(The wensi-ai fork, branch `behavior`, commit 01177e02.)*
+3. Is knowledge insulation on in the shipped training config? *(No.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -169,10 +308,10 @@ record.
 
 **Acceptance criteria**
 
-- [x] Core source registry populated ([sources.yaml](../downloads/research/sources.yaml), 13 primary/core entries plus related works registered).
-- [x] Claim registry validates with zero problems.
-- [x] Every claim appears in `traceability.csv`.
-- [x] Every CONFLICT is in the ledger.
+- [x] The blob hash is computed by hand and matches git.
+- [x] One paper–code conflict is resolved by calculation and a numerical test.
+- [x] The seed experiment shows both a misleading split and the expected false-positive rate.
+- [x] Every external claim is linked to the source section it came from.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/foundations/00-reproducibility.ipynb)
