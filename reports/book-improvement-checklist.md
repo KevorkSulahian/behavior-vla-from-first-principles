@@ -1,6 +1,6 @@
 # Book improvement checklist
 
-**Status:** All 40 chapters have had the depth, source and attribution passes, and final verification (E) is complete; see `reports/book-completion-summary.md`. Reader feedback on the three pilots (B1–B4) is pending.
+**Status:** Depth rework reopened (section F) after user review on 2026-11-26. Chapter 09 rewritten as the template, awaiting sign-off. Final verification (E) must be re-run after the rework. Reader pilots (B1–B4) pending.
 
 ## How we’ll work
 
@@ -190,3 +190,15 @@ Use saved evidence on the default lab path. Put prerequisites and compute costs 
 - **Evidence inspected.** The historical chapters read checked-in checkpoint manifests, inference smoke records, simulator diagnostics, stage logs, episode metrics, LIBERO trial records and saved toy ablations. The Chapter 28 camera measurements were checked against the local original videos. Its printed measurements and figures remain usable without the videos.
 - **Live work.** Renderer-valid BEHAVIOR trials, paired closed-loop comparisons, full retraining and proposed extension experiments remain open under their respective gates. The educational notebooks run on CPU using recorded evidence.
 - **Reader pilot.** The three answer checks above have been exercised technically. B1–B4 retain their reader acceptance criteria. The reader has not attempted the pilots yet.
+
+## F. Depth rework (reopened 2026-11-26)
+
+User review found the C-section depth passes were not done to standard: explanations too short, too few researched sources, weak worked examples, and project-internal bookkeeping presented as teaching content (e.g. Chapter 00's Pitfalls and Practice are about claim IDs and link hygiene). The C checkboxes above overstate the state of the chapters until this section is complete.
+
+**Standard per chapter.** Teach the topic in depth from researched sources (papers, technical blogs, documentation, well-known videos), each read and linked at the point of use with its specific contribution stated; tie mechanism claims to pinned code lines; use worked examples that compute something real and teach the mechanism (predict, run, interpret); end with a short summary and a "Sources and further reading" list.
+
+**Videos.** For each chapter topic, run a web search (e.g. "<topic> explained video") and take the top, most-viewed or best-known video results it returns. Cite them from the search listing (title, creator, link). Do not open youtube.com pages directly. Add a timestamp only when the listing shows one.
+
+- [ ] **09 · VLM and action expert (template chapter).** Rewritten: SigLIP patching, PaliGemma prefix-LM, parameter-budget calculation from pinned configs, two-stream attention implemented and verified, two routes from image to action, MoE vs modality experts table, AdaRMS zero-init gate, knowledge insulation (shipped config off), per-decision compute budget, 9 new bibliography entries. Rendered and notebook passes from a fresh kernel. Videos added from web-search listings (ViT and CLIP by Yannic Kilcher, PaliGemma from scratch by Umar Jamil, IBM's MoE explainer, Sergey Levine on TWIML), inline and in a Videos list. Still to do: user sign-off on this as the pattern.
+- [ ] **00 · Reproducibility.** Replace project-internal pitfalls/practice with teaching content on reproducibility (pinning, provenance, how to verify a claim against code), with sources.
+- [ ] Apply the agreed pattern to the remaining 38 chapters, one at a time, and re-run section E afterwards.
