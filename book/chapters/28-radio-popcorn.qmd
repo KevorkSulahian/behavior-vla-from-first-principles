@@ -95,7 +95,7 @@ low, high = wilson_ci(0, 2)
 print(f"95% Wilson interval for 0 successes in 2 episodes: [{low:.2f}, {high:.2f}]")
 ```
 
-Two failures are unlikely under the reported rates, between about 2% and 14% for these combinations, but not impossible, and the interval for 0 out of 2 still covers most of the range from 0 to 1. On their own these episodes say little about the policy's success rate. They say much more about this setup. Both start with a blind head camera within the first video frames, both stage traces stall between stages 0 and 1, and the same render fault appears with no policy at all (@sec-m25). The defensible conclusion is therefore about the evaluation: **on this host, the evaluation is confounded by the render fault, and the policy's performance is unmeasured.** It is not "the policy fails radio and popcorn".
+Two failures are unlikely under the reported rates, between 5% and 14% for these combinations, but not impossible, and the interval for 0 out of 2 still covers most of the range from 0 to 1. On their own these episodes say little about the policy's success rate. They say much more about this setup. Both start with a blind head camera within the first video frames, both stage traces stall between stages 0 and 1, and the same render fault appears with no policy at all (@sec-m25). The defensible conclusion is therefore about the evaluation: **on this host, the evaluation is confounded by the render fault, and the policy's performance is unmeasured.** It is not "the policy fails radio and popcorn".
 
 What would change that conclusion? Three pieces of evidence, in order of strength:
 
