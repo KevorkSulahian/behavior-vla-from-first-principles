@@ -488,7 +488,7 @@ def patch_fast_aux(tok_dir: str | Path, stats_path: str | Path, weight: float = 
         self.model._course_aux = None
         ce, acc = aux
         loss = loss + weight * (ce if reduction == "none" else ce.mean())
-        d["fast_loss"], d["fast_accuracy"] = float(ce.mean()), float(acc)
+        d["fast_loss"], d["fast_accuracy"] = float(ce.detach().mean()), float(acc)
         counter["step"] += 1; counter["ce"] += d["fast_loss"]; counter["acc"] += d["fast_accuracy"]
         if log_every and counter["step"] % log_every == 0:
             print(f"[variants] B4 step {counter['step']}: fast_ce={counter['ce'] / log_every:.3f} "
