@@ -635,7 +635,7 @@ def patch_stage(mapping_path: str | Path, num_stages: int = 5, weight: float = 0
         ce = F.cross_entropy(logits, stage, reduction="none")
         loss = loss + weight * (ce if reduction == "none" else ce.mean())
         acc = float((logits.argmax(-1) == stage).float().mean())
-        d["stage_loss"], d["stage_accuracy"] = float(ce.mean()), acc
+        d["stage_loss"], d["stage_accuracy"] = float(ce.detach().mean()), acc
         stats["train_steps"] += 1; stats["ce"] += d["stage_loss"]; stats["acc"] += acc
         if log_every and stats["train_steps"] % log_every == 0:
             print(f"[variants] B3 step {stats['train_steps']}: stage_ce={stats['ce'] / log_every:.3f} "
@@ -660,13 +660,15 @@ def patch_stage(mapping_path: str | Path, num_stages: int = 5, weight: float = 0
             n_events = len(tr.events)
             tr.update(logits[0].detach().float().cpu().numpy())
             stats["replans"] += 1; stats["events"] += len(tr.events) - n_events
+            if stats["final_stages"]:  # one slot per episode, opened by reset(); holds its latest stage
+                stats["final_stages"][-1] = tr.stage
         return a
 
     def reset(self):
         orig_reset(self)
-        tr = getattr(self, "_course_tracker", None)
-        if tr is not None and stats["replans"]:
-            stats["final_stages"].append(tr.stage)
+        # LeRobot calls reset() at episode start, so the slot is opened here and filled by select_action;
+        # recording at reset time would drop the last episode.
+        stats["final_stages"].append(0)
         self._course_tracker = VotingTracker(num_stages)
         stats["episodes"] += 1
 
