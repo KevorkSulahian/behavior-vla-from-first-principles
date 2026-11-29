@@ -31,3 +31,36 @@ def phase2_table(root: Path = PHASE2, include_smoke: bool = False) -> pd.DataFra
                          "episodes": n, "success": k / n if n else None, "ci95_low": lo, "ci95_high": hi,
                          "folder": r.parent.name})
     return pd.DataFrame(rows)
+
+
+def episode_outcomes(folder: Path) -> pd.DataFrame:
+    """One row per evaluated episode of a run folder: suite, task_id, episode (index within the task), success.
+
+    In LeRobot's LIBERO env, episode k of a task starts from that task's fixed initial state k, so two runs with
+    the same trials-per-task see the same starting scenes episode by episode: outcomes can be paired."""
+    rows = []
+    for ev in sorted(Path(folder).glob("eval_*/eval_info.json")):
+        for t in json.loads(ev.read_text()).get("per_task", []):
+            for k, s in enumerate(t["metrics"]["successes"]):
+                rows.append({"suite": ev.parent.name.removeprefix("eval_"), "task_id": int(t["task_id"]),
+                             "episode": k, "success": bool(s)})
+    return pd.DataFrame(rows, columns=["suite", "task_id", "episode", "success"])
+
+
+def paired_vs_baseline(folder: Path, baseline: Path, n_boot: int = 10_000, seed: int = 0) -> pd.DataFrame:
+    """Per suite: success difference (run − baseline) on matched episodes, with a 95% interval from a bootstrap
+    that resamples whole tasks (outcomes within a task are correlated; Module 29b), plus the discordant counts
+    (run won / baseline won) that McNemar's test uses."""
+    import numpy as np
+    m = episode_outcomes(folder).merge(episode_outcomes(baseline), on=["suite", "task_id", "episode"],
+                                       suffixes=("", "_base"))
+    rng, rows = np.random.default_rng(seed), []
+    for suite, g in m.groupby("suite"):
+        d = g.success.astype(int) - g.success_base.astype(int)
+        per_task = d.groupby(g.task_id).agg(["sum", "count"]).to_numpy(float)  # [tasks, (sum, n)]
+        idx = rng.integers(0, len(per_task), (n_boot, len(per_task)))
+        boot = per_task[idx, 0].sum(1) / per_task[idx, 1].sum(1)
+        rows.append({"suite": suite, "episodes": len(d), "diff": float(d.mean()),
+                     "ci95_low": float(np.quantile(boot, 0.025)), "ci95_high": float(np.quantile(boot, 0.975)),
+                     "run_only": int((d == 1).sum()), "baseline_only": int((d == -1).sum())})
+    return pd.DataFrame(rows)

@@ -4,9 +4,10 @@
   python3 experiments/lerobot/run_queue.py [--wait-pid PID] [--only-smoke]
   touch experiments/results/phase2/STOP     # finish the current job, then stop (delete the file to resume)
 
-Order: plumbing smoke checks of every new patch (minutes each), then the full runs (≈4 h each on a 4090
-laptop), then the eval-only variants on their source checkpoints. A run whose newest finished folder already
-exists is skipped, so the queue can be restarted after a stop. Log: experiments/results/phase2/queue.log
+Order: plumbing smoke checks of every new patch (minutes each), then ORDER (full runs ≈3 h each on a 4090
+laptop, eval-only runs ≈1.2 h). A finished run is skipped; an unfinished run folder is resumed (--resume-run), so
+the queue can simply be restarted after a stop or crash. A failed job is logged and the queue moves on; a GPU that
+fails a tiny CUDA test (after a driver reset) stops the queue. Log: experiments/results/phase2/queue.log
 """
 import argparse
 import json
@@ -25,9 +26,11 @@ LOG = RES / "queue.log"
 
 SMOKES = ["B3", "B4", "B6"]                       # training-side patches, 20 steps + 1 episode
 EVAL_SMOKES = [("B7", "A3"), ("B9", "A3")]        # eval-side patches on an existing checkpoint (plumbing only)
-FULL = ["B1", "B6", "B3", "C3", "B4"]             # one change per run; C3 is B4's baseline
+# Overnight order: B1 then B7 (which needs B1's checkpoint), the training ablations, then cheap eval-only runs.
+ORDER = [("B1", None), ("B7", "B1"), ("B6", None), ("B3", None), ("C3", None), ("B4", None),
+         ("B9", "A3"), ("B8", "A3")]
 SEEDS = [("A3", 2000)]                            # second baseline seed: run-to-run noise
-EVAL_ONLY = [("B7", "B1"), ("B8", "A3"), ("B9", "A3")]
+PY = ROOT / "envs/lerobot/.venv/bin/python"
 
 
 def log(msg):
@@ -52,16 +55,58 @@ def finished(run_id, smoke=False, seed=1000):
     return best
 
 
-def job(args, label):
+def unfinished(run_id, seed=1000):
+    """Newest non-smoke folder for this run that has not completed (to resume instead of restarting)."""
+    best = None
+    for d in sorted(RES.glob(f"{run_id}_*")):
+        try:
+            m = json.loads((d / "run.json").read_text())
+        except (OSError, ValueError):
+            continue
+        rc = m.get("returncodes", {})
+        if not m.get("smoke") and m.get("seed", 1000) == seed and not (
+                rc and len(rc) == len(m.get("commands", {})) and not any(rc.values())):
+            best = d
+    return best
+
+
+def gpu_ok(tries=4, wait=300):
+    """A tiny CUDA op in a fresh process. After a driver reset the GPU can stay unusable in WSL: then stop."""
+    for i in range(tries):
+        try:
+            r = subprocess.run([str(PY), "-c", "import torch; print(torch.ones(2, device='cuda').sum().item())"],
+                               capture_output=True, text=True, timeout=180)
+            if r.returncode == 0 and "2.0" in r.stdout:
+                return True
+            why = f"rc={r.returncode} {r.stderr.strip()[-200:]}"
+        except subprocess.TimeoutExpired:
+            why = "timed out (hung driver)"
+        log(f"GPU check failed ({i + 1}/{tries}): {why}")
+        time.sleep(wait)
+    return False
+
+
+FAILED = []
+
+
+def job(args, label, resume_seed=None):
+    """Run one job; on failure log it and move on (run.py already retries crashes from checkpoints).
+    A job whose run folder exists unfinished is resumed with --resume-run."""
     if STOP.exists():
         log(f"STOP file present: stopping before {label}")
         sys.exit(0)
+    if not gpu_ok():
+        log(f"GPU unusable: stopping the queue before {label} (restart Windows/WSL, then rerun this script)")
+        sys.exit(2)
+    if resume_seed is not None and (u := unfinished(args[0], resume_seed)) is not None:
+        args = ["--resume-run", str(u)]
+        label += f" (resume {u.name})"
     log(f"start {label}: {' '.join(args)}")
     rc = subprocess.run(RUN + args, cwd=ROOT).returncode
     log(f"end {label}: rc={rc}")
     if rc:
-        log(f"{label} failed: stopping the queue (fix, then restart; finished runs are skipped)")
-        sys.exit(rc)
+        FAILED.append(label)
+        log(f"{label} failed: continuing with the next job (rerun the queue later to resume it)")
 
 
 def main():
@@ -85,16 +130,19 @@ def main():
             job([r, "--smoke", "--from-run", str(finished(src))], f"{r} smoke on {src}")
     if a.only_smoke:
         return
-    for r in FULL:
-        if not finished(r):
-            job([r], r)
+    for r, src in ORDER:
+        if finished(r):
+            continue
+        if src is None:
+            job([r], r, resume_seed=1000)
+        elif (s := finished(src)) is not None:
+            job([r, "--from-run", str(s)], f"{r} on {src}", resume_seed=1000)
+        else:
+            log(f"skip {r}: its source run {src} has not finished")
     for r, seed in SEEDS:
         if not finished(r, seed=seed):
-            job([r, "--seed", str(seed)], f"{r} seed {seed}")
-    for r, src in EVAL_ONLY:
-        if not finished(r):
-            job([r, "--from-run", str(finished(src))], f"{r} on {src}")
-    log("queue complete")
+            job([r, "--seed", str(seed)], f"{r} seed {seed}", resume_seed=seed)
+    log(f"queue complete; failed: {FAILED or 'none'}")
 
 
 if __name__ == "__main__":
