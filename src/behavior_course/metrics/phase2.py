@@ -32,7 +32,7 @@ def phase2_table(root: Path = PHASE2, include_smoke: bool = False) -> pd.DataFra
             rows.append({"run": meta["run"], "title": meta["title"], "part": meta["part"], "label": meta["label"],
                          "suite": ev.parent.name.removeprefix("eval_"), "steps": meta["steps"], "successes": k,
                          "episodes": n, "success": k / n if n else None, "ci95_low": lo, "ci95_high": hi,
-                         "folder": r.parent.name})
+                         "seed": meta.get("seed", 1000), "folder": r.parent.name})
     return pd.DataFrame(rows)
 
 
@@ -63,7 +63,66 @@ def paired_vs_baseline(folder: Path, baseline: Path, n_boot: int = 10_000, seed:
         per_task = d.groupby(g.task_id).agg(["sum", "count"]).to_numpy(float)  # [tasks, (sum, n)]
         idx = rng.integers(0, len(per_task), (n_boot, len(per_task)))
         boot = per_task[idx, 0].sum(1) / per_task[idx, 1].sum(1)
+        b_, c_ = int((d == 1).sum()), int((d == -1).sum())
         rows.append({"suite": suite, "episodes": len(d), "diff": float(d.mean()),
                      "ci95_low": float(np.quantile(boot, 0.025)), "ci95_high": float(np.quantile(boot, 0.975)),
-                     "run_only": int((d == 1).sum()), "baseline_only": int((d == -1).sum())})
+                     "run_only": b_, "baseline_only": c_, "mcnemar_p": mcnemar_exact(b_, c_)})
     return pd.DataFrame(rows)
+
+
+def mcnemar_exact(b: int, c: int) -> float:
+    """Two-sided exact McNemar test on the discordant pairs: under H0 each of the b + c discordant episodes is
+    equally likely to favour either run, so min(b, c) ~ Binomial(b + c, 1/2). It treats episodes as independent,
+    which overstates certainty when outcomes cluster by task; read it next to the task-level bootstrap."""
+    from math import comb
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(comb(n, k) for k in range(min(b, c) + 1)) / 2 ** n
+    return min(1.0, 2 * tail)
+
+
+def variant_stats(folder: Path) -> dict:
+    """The diagnostic dicts each patch prints at the end of a run ("[variants] B7 inpainting stats: {...}"),
+    keyed by "<log name>:<label>". Values are parsed with ast.literal_eval (plain literals only)."""
+    import ast
+    import re
+    out = {}
+    for log in sorted(Path(folder).glob("*.log")):
+        for line in log.read_text(errors="replace").replace("\r", "\n").splitlines():
+            m = re.match(r"\[variants\] (.+? stats): (\{.*?\})", line)
+            if m:
+                out[f"{log.stem}:{m.group(1)}"] = ast.literal_eval(m.group(2))
+    return out
+
+
+def train_log_series(folder: Path, pattern: str) -> pd.DataFrame:
+    """Numbers logged by a patch during training, e.g. pattern r"B3 step (\d+): stage_ce=([\d.]+)
+    stage_acc=([\d.]+)" -> one row per match (columns c0, c1, ...). Progress bars use carriage returns, so the
+    log is split on both newline kinds first."""
+    import re
+    text = (Path(folder) / "train.log").read_text(errors="replace").replace("\r", "\n")
+    rows = [tuple(float(g) for g in m.groups()) for m in re.finditer(pattern, text)]
+    return pd.DataFrame(rows, columns=[f"c{i}" for i in range(len(rows[0]))] if rows else None)
+
+
+def read_safetensors(path: Path, keys=None) -> dict:
+    """Read float tensors from a .safetensors file with numpy only (8-byte header length, JSON header, raw
+    little-endian data), so the book can inspect a checkpoint without torch."""
+    import numpy as np
+    raw = Path(path).read_bytes()
+    n = int.from_bytes(raw[:8], "little")
+    header = json.loads(raw[8:8 + n])
+    dtypes = {"F32": np.float32, "F16": np.float16, "F64": np.float64}
+    out = {}
+    for k, v in header.items():
+        if k == "__metadata__" or (keys is not None and k not in keys):
+            continue
+        lo, hi = v["data_offsets"]
+        buf = raw[8 + n + lo:8 + n + hi]
+        if v["dtype"] == "BF16":  # bfloat16 = the top 16 bits of a float32
+            a = (np.frombuffer(buf, np.uint16).astype(np.uint32) << 16).view(np.float32)
+        else:
+            a = np.frombuffer(buf, dtypes[v["dtype"]])
+        out[k] = a.reshape(v["shape"])
+    return out

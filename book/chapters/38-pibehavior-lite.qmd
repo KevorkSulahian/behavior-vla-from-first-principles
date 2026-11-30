@@ -1,92 +1,689 @@
-# PiBehavior-lite: one addition per run (Phase 2, Part B) {#sec-m38}
+# PiBehavior-lite: which parts of a winning recipe transfer to a small VLA? (Phase 2, Part B) {#sec-m38}
 
 <!-- layout: v2 -->
 
-**Chapter question.** Can one training update expose the effect of correlated noise?
+**Chapter question.** The 2025 BEHAVIOR Challenge was won by a π0.5 policy with nine additions that were never ablated. Ported one at a time, and then all together, onto a 450M-parameter VLA on LIBERO, which of them help?
+
+```{python}
+#| include: false
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from behavior_course.viz import plotly_template
+from behavior_course.metrics.phase2 import (PHASE2, phase2_table, paired_vs_baseline, episode_outcomes,
+                                            variant_stats, train_log_series, read_safetensors)
+plotly_template()
+
+RUNS = phase2_table()
+
+def folder(run, seed=1000):
+    """Newest full (non-smoke) folder of a run with this seed, or None if it has not finished yet."""
+    r = RUNS[(RUNS.run == run) & (RUNS.seed == seed)] if len(RUNS) else RUNS
+    return PHASE2 / r.folder.iloc[-1] if len(r) else None
+
+# (run, seed, baseline run, baseline seed): every addition is read against the model it changes
+COMPARISONS = [("B1", 1000, "A3", 1000), ("B2", 1000, "A3", 1000), ("B3", 1000, "A3", 1000),
+               ("B4", 1000, "C3", 1000), ("B5", 1000, "A3", 1000), ("B6", 1000, "A3", 1000),
+               ("B7", 1000, "B1", 1000), ("B8", 1000, "A3", 1000), ("B9", 1000, "A3", 1000),
+               ("D1", 1000, "A3", 1000), ("A3", 2000, "A3", 1000)]
+```
 
 ::: {.callout-important}
-## Class experiment on SmolVLA
-PiBehavior's additions were trained on π0.5 (3B) with BEHAVIOR data. Fine-tuning π0.5 needs more than 22.5 GB,
-so here each addition is **ported onto SmolVLA** and trained on LIBERO, **one change per run**. Results show what a
-mechanism does in this setting. They do not show how much it helped the winning entry. Label: `PIBEHAVIOR_LITE_ABLATION`.
-The runs are class exercises.
+## A class experiment, not a reproduction
+PiBehavior's additions were built for π0.5 (3B parameters), trained for about a month on 8 H200 GPUs on BEHAVIOR's
+long household tasks. Here each addition is **ported onto SmolVLA** (450M) and trained for 10,000 steps on LIBERO
+on one laptop GPU. The results say what a mechanism does *in this setting*. They do not say how much it helped the
+winning entry. Label: `PIBEHAVIOR_LITE_ABLATION`. Numbers in the tables below are recomputed from the run folders
+each time the book is rendered; numbers quoted in the prose are from the runs that had finished when it was written.
 :::
-
-The toy
-versions of Modules 13–23 show the mechanics. This chapter puts them on a real (small) VLA, on real robot data,
-in a closed loop.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Map each PiBehavior addition to the exact place in a VLA where it acts (noise, prompt, loss, sampler, executor).
-2. Run a one-variable ablation and read it as a paired comparison against the same baseline (A3).
-3. Read how each addition was ported to SmolVLA, what was changed to fit LIBERO, and how each port was checked
-   before any GPU time was spent.
+1. Map each of PiBehavior's additions to the exact place in a VLA where it acts: noise sampler, prompt, loss,
+   attention, sampler or executor.
+2. Port a mechanism from one model to another and verify the port *before* spending GPU time on it.
+3. Design a one-change-per-run ablation, and a combined run, and read both as paired comparisons with honest
+   intervals.
+4. Tell an effect apart from run-to-run noise, and say what a null or negative result does and does not show.
 
-**Before you start:** @sec-m37, plus the mechanism chapters linked in the table.
+**Before you start:** @sec-m37 (the baselines), @sec-m29b and @sec-m33 (the statistics), plus the mechanism chapters
+@sec-m13 to @sec-m23 for whichever additions you want to understand in depth.
 :::
 
-## The idea
+## Abstract
 
-Take one working recipe (SmolVLA on LIBERO). Change one ingredient. Bake again. Compare with the same tasters.
+The winning entry of the 2025 BEHAVIOR Challenge [@larchenko2025behavior], here called PiBehavior, adapted π0.5
+[@pi05] with correlated flow-matching noise, task embeddings in place of language, a stage ("System 2") head and
+tracker, a FAST auxiliary loss, many noise draws per training example, attention to a learned mix of VLM layers,
+correlated inpainting between action chunks, action compression, and hand-written gripper correction rules. Its
+authors state that they "prioritized winning over rigorous ablation study"; the only addition they measured in
+isolation was the gripper rule. We port all nine additions onto SmolVLA [@shukor2025smolvla], train each one as a
+single change against the same baseline on LIBERO [@libero], and then train them together. Every port is checked
+against the unmodified model on CPU before it touches a GPU. Evaluation uses 200 episodes per run (10 per task on
+`libero_spatial` and `libero_object`), paired episode by episode with the baseline, with intervals from a
+bootstrap over tasks. At this budget no single addition has yet shown a reliable gain. Correlated inpainting is
+clearly harmful in our setting. The stage head barely learns on a frozen VLM. A diagnostic run whose learned
+change stayed close to the identity still moved by 18 points on one suite, which shows that run-to-run variation
+at this budget is as large as most of the effects being measured. The chapter explains why each of these happens,
+and what would have to change to test the recipe properly.
 
-::: {.callout-tip title="Analogy"}
-A/B testing, with the same oven and the same tasters for every variant.
-:::
+## 1. Introduction
 
-## How it works
+### 1.1 Why ablate somebody else's winning recipe?
 
-::: {.callout-note collapse="true" title="Notation and shapes"}
-| Run | Addition | PiBehavior mechanism chapter | Acts on | Status here |
+A competition rewards the final score, not an understanding of where the score came from. PiBehavior's report is
+candid about this. Its authors write that "we prioritized winning over rigorous ablation study", that "we did not
+have the budget to run full ablations", that they "propose several novel ideas but lack proper ablations", and that
+"none of our models fully converged" after roughly two epochs [@larchenko2025behavior, §§1.4, 9.3, 10]. The one
+component they did measure, a rule that reopens the gripper after a failed grasp, gave a 2.2× increase in q-score
+on 13 tasks with 3 episodes each (39 episodes) [@larchenko2025behavior, §9.3].
+
+This leaves a reader of the report with nine design choices and no way to rank them. Some may carry the result.
+Some may be neutral. Some may even hurt and have been outweighed by the others. The only way to find out is an
+**ablation**: change one thing, hold everything else fixed, measure the difference, repeat.
+
+### 1.2 Why not ablate on BEHAVIOR with π0.5?
+
+Because it is out of reach. The winning model took "15 days of non-stop training on 8×H200 GPUs" for its first
+phase and about a week per task group after that, at a cost of about \$13k [@larchenko2025behavior, §§6.4–6.5].
+Fine-tuning all of π0.5's 3B parameters needs roughly 50 GB of GPU memory for weights, gradients and optimiser
+state. Our hardware is one 16 GB laptop GPU, and our attempts to run the BEHAVIOR simulator locally failed with
+rendering faults (@sec-m37). So the experiment moves to a model and a benchmark that fit:
+
+* **SmolVLA** keeps the architecture family of π0: a pretrained vision-language model (VLM) that reads images and
+  an instruction, plus a smaller **action expert** that produces a chunk of actions by flow matching (@sec-m09).
+  It is 450M parameters, and with the VLM frozen only 100M of them are trained.
+* **LIBERO** is a simulated tabletop benchmark with 40 language-conditioned tasks and 1,693 demonstrations. Each
+  run here takes about 1.5 hours to train and 1.2 hours to evaluate.
+
+The price of the move is that every conclusion is conditional on the smaller model, the shorter tasks and the much
+smaller training budget. @sec-discussion-38 lists which of PiBehavior's additions should be expected to matter
+less on LIBERO, and why.
+
+### 1.3 What this chapter contributes
+
+1. A working, tested port of all nine additions to SmolVLA in LeRobot, each as a small patch with a CPU check
+   against the unmodified model (`experiments/lerobot/variants.py`).
+2. One-change-per-run results for each addition, and a combined run (D1) that applies all the additions that can
+   coexist, compared with the same baseline on the same 200 episodes.
+3. Diagnostics that look inside each mechanism: whether the stage head learned, how far the layer mix moved from
+   its starting point, how often inpainting and the gripper rule fired.
+4. An estimate of run-to-run variation (a second seed of the baseline), without which no difference below can be
+   interpreted.
+
+## 2. Background
+
+### 2.1 The winning recipe
+
+@tbl-38-recipe lists PiBehavior's components with the settings from the authors' code and report. The run id in
+the last column is this chapter's port of it.
+
+| Component | What PiBehavior does | Setting | Section | Here |
 |---|---|---|---|---|
-| B0 | baseline (= A3) | – | – | reference |
-| B1 | correlated noise $\epsilon = Lz$, $LL^\top = \beta C + (1-\beta)I$ | @sec-m17 | noise sampler (train + infer) | **implemented** |
-| B2 | task identity instead of language | @sec-m13 | prompt | **implemented** (opaque ids) |
-| B3 | stage token + stage head + voting tracker | @sec-m14 | prompt, extra head, executor | **implemented** |
-| B4 | FAST auxiliary loss | @sec-m20 | extra AR loss on the (unfrozen) VLM | **implemented**, compared with C3 |
-| B5 | multi-sample flow matching | @sec-m19 | loss (K draws per VLM pass) | **implemented** |
-| B6 | mixed-layer KV | @sec-m18 | expert ↔ VLM attention (prefix cache) | **implemented** |
-| B7 | correlated inpainting | @sec-m21, @sec-m22 | sampler (infer), on the B1 checkpoint | **implemented** |
-| B8 | action compression 26→20 | @sec-m23 | executor (infer) | **implemented** |
-| B9 | gripper retry rule (LIBERO analogue) | @sec-m16 | executor (infer), on the A3 checkpoint | **implemented** |
+| Base model | π0.5, initialised from the released base weights | 3B params, trained end to end | §4 | SmolVLA, VLM frozen |
+| Task embeddings | 50 learned task embeddings replace the language instruction | no text at all | §4.1 | B2 |
+| Stage head and tracker | predict the current stage of the task from the VLM; a vote over the last 3 predictions moves the stage; the stage is fed back as input | 5–15 stages per task, loss weight 0.1 | §4.2, §7.3 | B3 |
+| Mixed-layer KV | every action-expert layer attends to a learned linear mix of *all* VLM layers' keys and values | identity-like start | §4.3 | B6 |
+| FAST auxiliary loss | the VLM also predicts the action chunk as FAST tokens | weight 0.05 (0.1 early) | §4.7, §6.3.3 | B4 |
+| Correlated noise | flow-matching noise drawn from $\mathcal N(0, \beta\Sigma + (1-\beta)I)$ with $\Sigma$ the action correlation matrix | $\beta = 0.5$, $\Sigma$ 690×690 | §5 | B1 |
+| Multi-sample flow matching | many (noise, time) draws per VLM forward pass | 15 draws | §6.2 | B5 |
+| Correlated inpainting | keep the last 4 actions of the previous chunk; correct the rest through $\Sigma$ while $t > 0.3$ | predict 30, execute 26, keep 4 | §7.1 | B7 |
+| Action compression | execute 26 predicted actions in 20 control steps with cubic splines | 1.3× speed-up, off when the gripper changes | §7.2 | B8 |
+| Correction rules | open the gripper when it is closed at a stage where the demos never close it | general rule + one task rule | §7.4 | B9 |
+| Task-group checkpoints | 4 checkpoints, each fine-tuned on a subset of tasks | – | §6.4 | not ported |
+| Delta actions | actions relative to the current joint positions, normalised per time step | – | §4.5 | not ported |
 
-**Units and shapes.** SmolVLA: chunk 50 × 7 real action dims (padded to 32). B1's matrix: 350 × 350 (50 time steps × 7 dims,
-time-major), built from 20,000 real chunks.
-:::
+: PiBehavior's components [@larchenko2025behavior] and this chapter's ports. {#tbl-38-recipe}
 
-*The exact commands*
+The result: a q-score (average partial task completion) of 0.2605 on the public test set and 0.2599 on the private
+one, first of all entries; second place scored 0.2514 on the private set [@larchenko2025behavior, Table 1]. A gap of
+0.0085 in average partial success is small, and @sec-m30 shows it is within the noise of an evaluation of this size.
+That is one more reason to want to know which parts of the recipe mattered.
 
-```bash
-envs/lerobot/.venv/bin/python experiments/lerobot/prepare_assets.py          # B1 matrix + B2 id map (CPU, ~10 s)
-envs/lerobot/.venv/bin/python experiments/lerobot/prepare_fast_tokenizer.py  # B4 tokenizer (CPU, ~1 min)
-python3 experiments/lerobot/run.py B1    # correlated noise
-python3 experiments/lerobot/run.py B2    # task ids
-python3 experiments/lerobot/run.py B3    # stage token + head + tracker
-python3 experiments/lerobot/run.py C3    # unfrozen VLM: the reference for B4
-python3 experiments/lerobot/run.py B4    # C3 + FAST auxiliary loss
-python3 experiments/lerobot/run.py B5    # multi-sample K=8
-python3 experiments/lerobot/run.py B6    # mixed-layer KV
-python3 experiments/lerobot/run.py B7 --from-run experiments/results/phase2/B1_<stamp>   # eval-only
-python3 experiments/lerobot/run.py B8 --from-run experiments/results/phase2/A3_<stamp>   # eval-only
-python3 experiments/lerobot/run.py B9 --from-run experiments/results/phase2/A3_<stamp>   # eval-only
-python3 experiments/lerobot/run.py --resume-run experiments/results/phase2/<RUN>_<stamp> # continue a stopped run
+### 2.2 SmolVLA
+
+SmolVLA [@shukor2025smolvla] pairs a SmolVLM2 vision-language model, cut to its first 16 layers, with an action
+expert of the same depth. The expert alternates cross-attention to the VLM's keys and values with self-attention
+over the action tokens. Facts that matter for the ports:
+
+* The VLM has 16 layers, 5 key/value heads of size 64 and hidden size 960. Its prefix is
+  [images | language (48 tokens) | robot state].
+* An action chunk has 50 steps. LIBERO's actions are 7-dimensional (6 end-effector deltas and a gripper command),
+  padded to 32.
+* Flow matching uses the convention "noise at $t = 1$": $x_t = t\,\epsilon + (1-t)\,a$, the network predicts the
+  velocity $u = \epsilon - a$, and sampling integrates from $t = 1$ to $t = 0$ in 10 Euler steps (@sec-m10).
+* In LeRobot the VLM is frozen by default and only the expert and projections train (100M of 450M parameters).
+  The optimiser is AdamW at $10^{-4}$ with 1,000 warm-up steps and cosine decay over 30,000 steps.
+
+### 2.3 LIBERO
+
+LIBERO [@libero] contains four 10-task suites. We train on all 40 tasks at once (1,693 demonstrations, 273,465
+frames at 10 Hz) and evaluate on two suites: `libero_spatial` (the same objects in different layouts; the policy
+must find *which* bowl) and `libero_object` (different objects; the policy must pick the named one). Each task has
+50 fixed initial scenes; episode $k$ of a task always starts from scene $k$. That one fact makes paired comparisons
+possible (§4.3).
+
+## 3. Method: porting the additions
+
+All patches live in `experiments/lerobot/variants.py`. Each one replaces a method of LeRobot 0.7.0's SmolVLA
+classes with a wrapper around the original, prints a `[variants] ...` line when applied, and is applied in both
+training (`train_variant.py`) and evaluation (`eval_variant.py`) wherever it acts at both times.
+
+### 3.1 A shared change: the two-pass forward
+
+Stock SmolVLA training runs the prefix (images, language, state) and the suffix (noisy actions) through the model
+in one joint pass. Four additions (B3, B4, B5, B6) need the prefix's key/value cache on its own, so training is
+rewritten as two passes: one prefix pass that fills the cache, then the action expert over that cache. This is the
+same path SmolVLA already uses at inference time. In float32 it reproduces the joint pass's loss to $2.7\times10^{-5}$
+(`check_multisample.py`). In bfloat16 the two mathematically equal paths differ by up to 0.17 per entry, from
+rounding alone.
+
+### 3.2 B1: correlated noise (@sec-m17)
+
+Real action chunks are smooth: neighbouring time steps of a joint are strongly correlated. Independent Gaussian
+noise is not. PiBehavior shapes the noise like the data. With $C$ the empirical correlation matrix of real chunks,
+
+$$
+\Sigma_\beta = \beta C + (1-\beta) I, \qquad \Sigma_\beta = L L^\top, \qquad \epsilon = L z, \quad z \sim \mathcal N(0, I).
+$$
+
+The shrinkage towards $I$ keeps $\Sigma_\beta$ well conditioned and keeps some independent noise in every direction.
+Here $C$ is 350×350 (50 steps × 7 dimensions, time-major), estimated from 20,000 chunks sampled within episodes
+(@fig-38-corr), with $\beta = 0.5$ as upstream. The patch replaces `sample_noise`, so it applies at training *and*
+at inference; the policy must start sampling from the same distribution it was trained on.
+
+![LIBERO action-chunk correlation used by B1 (REAL, 350 × 350, time-major).](../figures/libero_chunk_correlation.svg){#fig-38-corr fig-alt="Heatmap with diagonal banding: each action dimension is strongly correlated with itself at nearby time steps; the correlation fades within about one to two seconds."}
+
+### 3.3 B2: task identity instead of language (@sec-m13)
+
+PiBehavior removed text entirely and gave each of its 50 tasks a learned embedding. The port keeps SmolVLA's
+tokeniser and replaces each instruction with an opaque string ("task 17"), mapped from the dataset's own task
+index. The question it asks is the same: does the policy use the *meaning* of the instruction, or only which task
+it is? On LIBERO a single scene layout can host several tasks, so identity is enough to disambiguate.
+
+### 3.4 B3: stage token, stage head and voting tracker (@sec-m14)
+
+Long tasks have phases, and an image alone often cannot say which phase the robot is in (is the drawer about to be
+opened, or already closed again?). PiBehavior gives the model a memory of progress:
+
+* **Labels.** Each demonstration is cut into stages by time alone, 5–15 per task. LIBERO's demonstrations are
+  short (median 140 frames), so the port uses 5 equal-time stages for every task.
+* **Input.** A learned embedding per (task, stage) is appended to the prefix after the state token, in its own
+  causal block, so the images and language cannot see it. The action expert reads it through the cache.
+* **Head.** A linear layer on the mean of the VLM's outputs at the language positions predicts the stage, with
+  cross-entropy added to the loss at weight 0.1. Because of the causal block, the prediction cannot read the stage
+  it is given; `check_stage.py` confirms the logits are identical whatever stage is fed in.
+* **Tracker.** At evaluation the stage starts at 0. After every replan the head votes; the stage moves forward when
+  2 of the last 3 predictions say "next stage", as upstream [@larchenko2025behavior, §7.3].
+
+During training the true stage is fed in (teacher forcing). At evaluation the tracker's estimate is fed in, so a
+head that predicts badly also feeds the expert bad input.
+
+### 3.5 B4: FAST auxiliary loss (@sec-m20)
+
+FAST [@fast] turns an action chunk into a short sequence of discrete tokens: a discrete cosine transform along time
+(as in JPEG), rounding, then byte-pair encoding. PiBehavior asks the VLM to predict these tokens as well as feeding
+the expert, which gives the VLM a direct training signal about actions. The port:
+
+* fits a FAST tokenizer on 20,000 LIBERO chunks with our own implementation (`fast_tokenizer.py`; no remote code):
+  vocabulary 1,024, median 85 tokens per chunk, 99th percentile 128 (the cap), round-trip error 0.024 in
+  normalised units;
+* appends the tokens after the state as a causal block and adds the next-token cross-entropy, weight 0.1;
+* crops them from the cache before the expert runs, so the expert never sees the answer.
+
+The loss trains the VLM, so B4 needs a trainable VLM. Its baseline is therefore **C3** (the same unfrozen language
+model, no FAST loss), not A3. Comparing B4 with A3 would mix two changes.
+
+### 3.6 B5: multi-sample flow matching (@sec-m19)
+
+With a frozen VLM, nearly all the compute of a training step is the prefix pass. PiBehavior reuses one prefix
+for 15 different (noise, time) draws, which averages away much of the variance of the flow-matching loss at little
+cost. The port uses $K = 8$ (memory on 16 GB).
+
+### 3.7 B6: mixed-layer KV (@sec-m18)
+
+In π0 and SmolVLA, expert layer $\ell$ attends to the keys and values of VLM layer $\ell$ only. PiBehavior lets every
+expert layer read a learned combination of all VLM layers:
+
+$$
+\tilde K_\ell = \sum_{s=1}^{16} c_{\ell s} K_s + b_\ell, \qquad \tilde V_\ell = \sum_{s=1}^{16} d_{\ell s} V_s + b'_\ell .
+$$
+
+That is two 16 × 16 coefficient matrices and two 16 × 5 × 64 biases, about 11k parameters. They start at the
+identity, so step 0 is exactly the baseline: the identity mix changes actions by 0 and the loss by $4\times10^{-5}$
+(rounding), while a random mix moves actions by up to 1.1 (`check_kv_inpaint.py`). The authors expected this to
+"have larger effects for models trained from scratch" [@larchenko2025behavior, §4.3.2].
+
+### 3.8 B7: correlated inpainting (@sec-m21, @sec-m22)
+
+A chunked policy replans every few steps, and the new chunk can disagree with the old one, which shows up as a jerk
+at the boundary. Real-time chunking [@rtc] treats the next chunk as an **inpainting** problem: the first actions
+are already decided, generate the rest consistently with them. PiBehavior keeps the 4 actions the previous chunk
+had planned next. During denoising, while $t > 0.3$, it forces those 4 to their kept values and moves the remaining
+actions along with them, using the regression of the unknown part on the known part under $\Sigma$:
+
+$$
+\delta_U = \Sigma_{UO}\Sigma_{OO}^{-1}\,\delta_O .
+$$
+
+Here $M = \Sigma_{UO}\Sigma_{OO}^{-1}$ is 322 × 28 (46 free steps × 7 dimensions by 4 kept steps × 7), with a small
+ridge, and corrections are clipped at 1.0. B7 is inference-only. It runs on the **B1** checkpoint, whose noise
+matches the $\Sigma$ it uses, and is compared with B1. A check confirms the kept actions are reproduced exactly.
+
+### 3.9 B8: action compression (@sec-m23)
+
+Execute 26 predicted actions in 20 control steps. On LIBERO the end-effector deltas are rescaled so that the total
+displacement is preserved. This is a speed trick: the question is whether success drops. Inference-only, on A3.
+
+### 3.10 B9: a gripper retry rule (@sec-m16)
+
+PiBehavior's general rule opens the gripper when it is closed at a stage where the demonstrations never close it.
+That rule needs stage tables per task. The LIBERO analogue keeps the idea and uses the physical symptom of a missed
+grasp instead: if the gripper has been commanded closed for 15 steps and the finger gap is below 2 mm (in the
+demonstrations a settled grasp leaves a median gap of 28 mm), open it for 10 steps and let the policy replan, at
+most 5 times per episode. Inference-only, on A3. This is an analogue, not a port, and is reported as such.
+
+### 3.11 D1: everything at once
+
+D1 applies every addition that can coexist on a frozen-VLM SmolVLA: B1, B2, B3, B5 and B6 in training, and B7 and
+B9 at evaluation. Two are left out. B4 needs the VLM trainable and its own training forward, which has not been
+merged with B3's. B8 trades accuracy for speed, so it would only blur an accuracy comparison. The patches compose
+because each wraps the method it changes rather than replacing it, and the multi-sample count set by B5 is carried
+through by the forward that B3 installs.
+
+### 3.12 How faithful are the ports?
+
+| | PiBehavior | Here | Consequence |
+|---|---|---|---|
+| Model | π0.5, 3B, VLM trained | SmolVLA, 450M, VLM frozen (except B4) | heads on the VLM (B3, B4) learn far less |
+| Training | ~2 epochs, 8×H200, about a month | 0.59 epochs, 10k steps × batch 16, 1.5 h | additions that pay off late cannot show |
+| Chunk | predict 30, execute 26 | predict 50, execute 10 | 5× more replans per episode for B3, B7 |
+| Actions | 23-D whole-body, deltas, per-step normalisation | 7-D end-effector deltas, global normalisation | smaller, simpler $\Sigma$ |
+| Multi-sample | 15 | 8 | – |
+| FAST weight | 0.05 (0.1 early) | 0.1 | – |
+| Stages | 5–15 by task | 5 | LIBERO tasks are short |
+| Task identity | learned embeddings | opaque prompt strings | same information, different parametrisation |
+| Correction rule | stage-based, per task | finger-gap based | an analogue |
+
+: Where the ports differ from the original. {#tbl-38-fidelity}
+
+## 4. Experimental setup
+
+### 4.1 Training
+
+Every trained run starts from `lerobot/smolvla_base` and trains for 10,000 steps at batch 16 (0.59 epochs of the
+40-task dataset) with seed 1000, LeRobot's default optimiser and schedule, and the two LIBERO cameras renamed to
+SmolVLA's camera slots. The only difference between runs is the patch. A checkpoint is saved every 1,000 steps.
+
+One consequence of the budget deserves attention before any result. The learning rate decays over 30,000 steps, so
+at step 10,000 it is still about 80% of its peak. The models are stopped while the optimiser is still taking
+large steps, and two runs that differ only in their random draws can end at noticeably different weights.
+
+### 4.2 Evaluation
+
+Each run is evaluated on all 10 tasks of `libero_spatial` and `libero_object`, 10 episodes per task, 200 episodes
+in all, executing 10 actions per chunk. Images are rendered at the dataset's 256 × 256. An episode succeeds if the
+task's goal predicate holds before the step limit.
+
+### 4.3 Statistics
+
+Two runs are compared on the **same** 200 initial scenes. For each suite we report:
+
+* the paired difference in success rate (run − baseline), averaged over matched episodes;
+* a 95% interval from a bootstrap that resamples whole **tasks**, not episodes. Outcomes within a task are
+  correlated: an easy task is easy for both runs. Resampling episodes would pretend there are 100 independent
+  observations when there are closer to 10 (@sec-m29b);
+* the discordant counts, episodes only the run solved and episodes only the baseline solved. These are what carry
+  the information; episodes both runs solved or both failed say nothing about the difference;
+* an exact McNemar p-value on the discordant pairs. It assumes independent episodes, so it is optimistic for the
+  same reason; we read it next to the task bootstrap, never instead of it.
+
+Both the bootstrap and McNemar's test answer a narrow question: *given these two trained models*, how sure are we
+which one solves more of these scenes? They treat each model as fixed and account only for **evaluation noise**,
+which episodes and tasks happened to be drawn. They say nothing about **training noise**: train the same
+configuration again with a different seed and you get a different model, which may score 10 points higher or lower.
+An ablation asks about the *configuration*, not about one trained instance of it, so it needs both. Training noise
+is the expensive one to measure; here it is estimated from a second seed of the baseline (A3, seed 2000).
+
+With about ten comparisons per suite, one of them will cross $p < 0.05$ by chance about two times in five even if
+nothing works. We therefore treat a difference as real only if the task-bootstrap interval excludes zero *and* it
+exceeds the run-to-run variation measured by the second seed of the baseline.
+
+### 4.4 Compute, and what went wrong
+
+All runs ran on one RTX 4090 Laptop GPU (16 GB) under WSL2. Training took 1.3–2.5 hours per run and evaluation
+about 1.2 hours. The WSL GPU driver failed repeatedly under sustained load (`CUDA error: unknown error`; the Windows
+event log shows the NVIDIA driver being reset). The launcher therefore resumes training from the newest checkpoint
+after a crash, at most 1,000 steps back, and the queue checks that the GPU still works before each job. Resumption
+restores the optimiser, the schedule and the data order, so a resumed run is the same experiment, but a crash
+inside an evaluation restarts that evaluation from its first episode.
+
+## 5. Verifying the ports before training
+
+A port that silently does something different from the original wastes hours of GPU time and, worse, produces a
+plausible number. Each patch was therefore checked against the unmodified model on CPU, in float32, before any GPU
+run (@tbl-38-checks), and then smoke-tested on the GPU (20 training steps, one evaluation episode).
+
+| Check | Script | Result |
+|---|---|---|
+| Two-pass forward equals the joint forward | `check_multisample.py` | loss differs by 2.7e-5 |
+| B6 at identity equals the baseline; a random mix does not | `check_kv_inpaint.py` | Δactions 0 at identity, up to 1.1 random |
+| B7 reproduces the kept actions exactly | `check_kv_inpaint.py` | error 0 |
+| B4 leaves the flow loss unchanged; its CE starts near $\ln 1024$; gradients reach the VLM | `check_fast_aux.py` | Δloss 5.7e-6; CE 7.1 vs 6.93 |
+| B3's prediction cannot read its input; training and inference paths agree; CE starts near $\ln 5$ | `check_stage.py` | Δlogits 0; CE 1.71 vs 1.61 |
+| Pure maths: chunk windows, correlation layout, Cholesky, inpainting matrix, FAST round trip, tracker, gripper rule | `tests/unit/test_lerobot_variants.py` | pass, including parity with the course's reference implementations |
+
+: Checks run before any GPU time. {#tbl-38-checks}
+
+The checks caught three real bugs before they cost anything: a FAST check that showed zero gradient into the VLM
+(the model had been loaded frozen), a stage head whose default initialisation started the loss at 2.85 instead of
+$\ln 5 = 1.61$, and a gripper test that leaked state between scenarios. GPU runs caught three more that no CPU test
+could: a helper script named `queue.py` that shadowed Python's standard `queue` module inside training, a
+checkpoint-pruning step that deleted the checkpoint LeRobot was still writing, and a stage statistic that dropped
+the last episode of every evaluation.
+
+## 6. Results
+
+### 6.1 Success rates
+
+```{python}
+#| label: tbl-38-results
+#| tbl-cap: "Success per run and suite, with 95% Wilson intervals (REAL; recomputed at render)."
+if len(RUNS):
+    t = RUNS[RUNS.part.isin(["A", "B", "C", "D"]) & RUNS.run.isin([c[0] for c in COMPARISONS] + ["C3"])].copy()
+    t["run"] = t.run + np.where(t.seed != 1000, " (seed " + t.seed.astype(str) + ")", "")
+    t["success"] = (100 * t.success).round(0).astype(int).astype(str) + "% [" + (100 * t.ci95_low).round(0).astype(int).astype(str) + ", " + (100 * t.ci95_high).round(0).astype(int).astype(str) + "]"
+    display(t.pivot_table(index=["run", "title"], columns="suite", values="success", aggfunc="first").reset_index())
+else:
+    print("No Phase 2 runs found.")
 ```
 
-Each full run is 10,000 steps at batch 16 (about half an epoch of LIBERO) and 10 episodes on each of the 10 tasks of
-`libero_spatial` and `libero_object`. On one RTX 4090 Laptop that is about 1.5 h of training and 1.2 h of evaluation.
-The launcher saves a checkpoint every 1,000 steps and resumes after a crash (see Pitfalls).
+```{python}
+#| echo: false
+done = {c[0] if c[1] == 1000 else f"{c[0]} seed {c[1]}" for c in COMPARISONS if folder(c[0], c[1]) is not None}
+todo = [c[0] if c[1] == 1000 else f"{c[0]} seed {c[1]}" for c in COMPARISONS if folder(c[0], c[1]) is None]
+print("finished:", ", ".join(sorted(done)) or "none")
+print("still queued:", ", ".join(todo) or "none")
+```
 
-### Worked example
+The baseline, A3, solves 53 of 100 `libero_spatial` episodes and 79 of 100 `libero_object` episodes. That is well
+below what SmolVLA reaches on these suites with a full training run (about 90% or more on both
+[@shukor2025smolvla]), as expected after 0.59 epochs. It is the right baseline for an ablation all the same, because
+every variant gets exactly the same budget. Its per-task spread is wide: on `libero_spatial` one task is solved
+once in 10 episodes and two are solved 9 times.
 
-**B5's cost.** With a frozen VLM the prefix pass dominates. One prefix plus K=8 expert passes costs much less than
-8 full forwards. The implementation reuses SmolVLA's own KV-cache path. With K=1 it reproduces the stock loss to
-2.7e-5 in float32 (`experiments/lerobot/check_multisample.py`). In bfloat16 the two mathematically equal paths
-differ by up to 0.17 per entry, from rounding alone, which is a useful lesson about mixed precision.
+### 6.2 Paired comparisons {#sec-38-paired}
 
-### Can one training update expose the effect of correlated noise?
+```{python}
+#| label: tbl-38-paired
+#| tbl-cap: "Each run against its baseline on matched episodes. diff = success difference (run − baseline); interval from a task-level bootstrap; run_only / baseline_only = discordant episodes (REAL)."
+rows = []
+for run, seed, base, bseed in COMPARISONS:
+    f, b = folder(run, seed), folder(base, bseed)
+    if f is None or b is None:
+        continue
+    p = paired_vs_baseline(f, b)
+    p.insert(0, "comparison", f"{run}{'' if seed == 1000 else f' s{seed}'} vs {base}")
+    rows.append(p)
+PAIRED = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+display(PAIRED.round(3) if len(PAIRED) else "No comparisons available yet.")
+```
 
-Use a two-step action chunk and a one-layer velocity predictor. Hold the clean data, base noise, initial weights and learning rate fixed. Replace only the noise transform. This small calculation exercises batching, interpolation, target construction, backward propagation and an optimizer step on CPU. [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]
+```{python}
+#| label: fig-38-forest
+#| fig-cap: "Paired success differences with 95% task-bootstrap intervals. The shaded band is the difference between two seeds of the same baseline, when available: effects inside it cannot be told apart from run-to-run noise (REAL)."
+if len(PAIRED):
+    fig = go.Figure()
+    noise = PAIRED[PAIRED.comparison.str.startswith("A3 s")]
+    for i, (suite, g) in enumerate(PAIRED.groupby("suite")):
+        y = [c for c in g.comparison]
+        fig.add_trace(go.Scatter(x=100 * g["diff"], y=y, mode="markers", name=suite,
+                                 marker=dict(size=10, symbol=["circle", "diamond"][i % 2]),
+                                 error_x=dict(type="data", symmetric=False,
+                                              array=100 * (g.ci95_high - g["diff"]),
+                                              arrayminus=100 * (g["diff"] - g.ci95_low))))
+    if len(noise):
+        w = 100 * noise["diff"].abs().max()
+        fig.add_vrect(x0=-w, x1=w, fillcolor="grey", opacity=0.15, line_width=0)
+    fig.add_vline(x=0, line_dash="dot")
+    fig.update_layout(xaxis_title="success difference vs baseline (percentage points)", height=480,
+                      yaxis=dict(autorange="reversed"), legend_title_text="suite")
+    fig.show()
+```
+
+At the time of writing, three comparisons had finished:
+
+* **B1 (correlated noise) vs A3:** −8 points on `libero_spatial` (interval −22 to +7) and −18 on `libero_object`
+  (−31 to −3; A3 alone solved 32 of the 46 discordant episodes).
+* **B6 (mixed-layer KV) vs A3:** +3 on `libero_spatial` (−6 to +11) and −18 on `libero_object` (−26 to −10).
+* **B7 (inpainting) vs B1:** −12 on `libero_spatial` (−21 to −3) and −15 on `libero_object` (−28 to −2).
+
+Read naively, both B1 and B6 hurt on `libero_object`. The next section shows why that reading is premature for B6,
+and therefore for B1 too.
+
+B7 is different in kind. It uses **the same trained weights** as its baseline B1; only the sampler changes at
+inference. Training noise therefore cannot explain its drop, and the evaluation intervals are the right ones to read.
+The inference-only comparisons (B7, B8, B9) are the most trustworthy in this chapter for exactly this reason.
+
+### 6.3 Looking inside the mechanisms {#sec-38-inside}
+
+**Did B6's mix move?**
+
+```{python}
+#| label: fig-38-kvmix
+#| fig-cap: "B6's learned key-mixing coefficients after 10,000 steps, minus the identity they started from (REAL). Row = expert layer, column = VLM layer read."
+f = folder("B6")
+if f is not None:
+    ck = next(f.glob("train/checkpoints/last/pretrained_model/model.safetensors"))
+    w = read_safetensors(ck, {"model.vlm_with_expert.kv_mix.k_coeffs", "model.vlm_with_expert.kv_mix.v_coeffs"})
+    dk = w["model.vlm_with_expert.kv_mix.k_coeffs"] - np.eye(16)
+    dv = w["model.vlm_with_expert.kv_mix.v_coeffs"] - np.eye(16)
+    print(f"largest change from identity: keys {np.abs(dk).max():.3f}, values {np.abs(dv).max():.3f}")
+    fig = go.Figure(go.Heatmap(z=dk, colorscale="RdBu", zmid=0, colorbar_title="Δc"))
+    fig.update_layout(xaxis_title="VLM layer s", yaxis_title="expert layer ℓ", height=420,
+                      yaxis=dict(autorange="reversed"))
+    fig.show()
+```
+
+After 10,000 steps the largest coefficient had moved 0.07 from where it started, and most moved by less than 0.01.
+Each expert layer still reads, almost entirely, the one VLM layer it read before. **B6 ended training as nearly the
+same function as A3**, yet it scored 18 points lower on `libero_object`. The most economical explanation is not
+that a 0.07 change in mixing weights cost 18 points. It is that two runs of nearly the same model can differ by
+that much on one suite at this budget: different random draws during training, weights stopped at 80% of the peak
+learning rate, and only 10 tasks per suite to average over. That makes A3's 79/100 on `libero_object` look like a
+favourable draw, and every comparison against it on that suite (B1's included) suspect until the second baseline
+seed is in. On `libero_spatial`, where A3 is not unusually high, B6 and A3 agree (+3 points).
+
+Note what the statistics in @tbl-38-paired said about this same comparison: a task-bootstrap interval of −26 to
+−10 points and a McNemar p-value of 0.001. Both are correct, and both answer a different question. They say that
+*this trained B6 model* solves fewer of these scenes than *this trained A3 model*, which it does. They cannot say
+whether that is because of the mixed-layer KV or because of which random draws each training run happened to get
+(§4.3). The parameters answer that: a mechanism that barely moved cannot be responsible for most of the gap.
+
+Two lessons follow. First, a single seed of the baseline is not enough to judge differences of 10–20 points at
+200 episodes, however small the evaluation p-value. Second, a diagnostic that looks *inside* the mechanism (here,
+how far the parameters moved) can tell you that a measured difference cannot have come from the mechanism at all.
+
+**Did B3's stage head learn?**
+
+```{python}
+#| label: fig-38-stage
+#| fig-cap: "B3 training: stage-prediction cross-entropy and accuracy on training batches, averaged over 50 steps. Chance level is ln 5 = 1.61 and 20% (REAL)."
+f = folder("B3")
+if f is not None:
+    s = train_log_series(f, r"B3 step (\d+): stage_ce=([\d.]+) stage_acc=([\d.]+)")
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=s.c0, y=s.c1, name="cross-entropy"))
+    fig.add_trace(go.Scatter(x=s.c0, y=s.c2, name="accuracy", yaxis="y2"))
+    fig.add_hline(y=np.log(5), line_dash="dot")
+    fig.update_layout(xaxis_title="training step", yaxis_title="cross-entropy",
+                      yaxis2=dict(title="accuracy", overlaying="y", side="right", range=[0, 1]), height=380)
+    fig.show()
+    print(f"last 1,000 steps: CE {s[s.c0 > s.c0.max() - 1000].c1.mean():.2f}, "
+          f"accuracy {s[s.c0 > s.c0.max() - 1000].c2.mean():.2f}")
+```
+
+PiBehavior reports about 99% stage accuracy on training data [@larchenko2025behavior, §4.2.1]. B3 ends near 50%,
+with cross-entropy 1.30 against 1.61 for guessing. The difference is architectural. PiBehavior trains its VLM, so the
+VLM can learn features that reveal progress. In B3 the VLM is frozen and the head is a single linear layer on its
+pooled language outputs. Those features were trained for image-text tasks, not for telling the third fifth of a
+pick-and-place from the fourth. A stage head with 50% accuracy then feeds a tracker that advances on 2-of-3 votes,
+and the tracker's stage is what the action expert sees at test time, while in training it always saw the true
+stage. That mismatch can only hurt. The fair version of this experiment needs a trainable VLM, as in C3 and B4.
+
+**How often did inpainting and the gripper rule act?**
+
+```{python}
+#| label: tbl-38-diag
+#| tbl-cap: "Counters printed by the inference-time patches at the end of each evaluation (REAL)."
+rows = []
+for run in ["B3", "B7", "B9", "D1"]:
+    f = folder(run)
+    if f is None:
+        continue
+    for k, v in variant_stats(f).items():
+        log, label = k.split(":", 1)
+        rows.append({"run": run, "suite": log.removeprefix("eval_"), "counter": label,
+                     **{kk: (vv if not isinstance(vv, list) else str(np.bincount(vv, minlength=5).tolist()))
+                        for kk, vv in v.items()}})
+display(pd.DataFrame(rows) if rows else "No diagnostics yet.")
+```
+
+Inpainting acted on about 95% of chunks (every chunk except the first of each episode), so B7's drop is not a
+plumbing failure: the mechanism ran, and it hurt. @sec-why-b7 discusses why.
+
+### 6.4 Where the differences come from, task by task
+
+```{python}
+#| label: fig-38-tasks
+#| fig-cap: "Successes out of 10 per task, for every finished run (REAL). Rows are runs, columns are tasks."
+rows = {}
+for run, seed, *_ in COMPARISONS + [("A3", 1000, None, None), ("C3", 1000, None, None)]:
+    f = folder(run, seed)
+    if f is None:
+        continue
+    e = episode_outcomes(f)
+    rows[run if seed == 1000 else f"{run} s{seed}"] = e.groupby(["suite", "task_id"]).success.sum()
+if rows:
+    m = pd.DataFrame(rows).T.sort_index(axis=1)
+    fig = go.Figure(go.Heatmap(z=m.values, x=[f"{s.split('_')[1][:3]} {t}" for s, t in m.columns], y=list(m.index),
+                               colorscale="Viridis", zmin=0, zmax=10, colorbar_title="/10"))
+    fig.update_layout(height=60 + 34 * len(m), yaxis=dict(autorange="reversed"))
+    fig.show()
+```
+
+The task view shows how uneven the suites are. A handful of tasks are solved almost always or almost never by every
+run and contribute nothing to any comparison. The differences between runs concentrate in a few middle-difficulty
+tasks. This is why the bootstrap resamples tasks: with effectively a few informative tasks per suite, the true
+uncertainty is wider than 100 independent episodes would suggest.
+
+### 6.5 All together: D1
+
+```{python}
+#| echo: false
+if folder("D1") is None:
+    print("D1 has not finished yet; it runs after the single-addition queue.")
+else:
+    display(paired_vs_baseline(folder("D1"), folder("A3")).round(3))
+```
+
+## 7. Discussion {#sec-discussion-38}
+
+### 7.1 Why would additions that won BEHAVIOR not help here?
+
+Four differences between the settings predict that several additions should matter less on LIBERO:
+
+1. **Training budget.** PiBehavior trained for about two epochs over a month and still had not converged. Ours is
+   0.59 epochs. Some additions change what the model learns *eventually*: correlated noise changes the target
+   distribution, and mixed-layer KV starts at the identity and must learn to move. Neither can be expected to show
+   its value in a fraction of an epoch. Stopping at 80% of the peak learning rate makes the end point noisy as well.
+2. **Task length.** BEHAVIOR tasks run for thousands of steps with many phases; LIBERO tasks for about 140. A
+   stage tracker helps when the current image cannot tell you how far along you are. In a 14-second pick-and-place
+   the image almost always can.
+3. **Which parts can learn.** With the VLM frozen, anything that relies on the VLM learning something new (the stage
+   head, task identity, FAST) is limited to a thin layer on fixed features. PiBehavior trained all 3B parameters.
+4. **Chunking.** PiBehavior executes 26 of 30 predicted actions; SmolVLA here executes 10 of 50. Mechanisms that act
+   at chunk boundaries (inpainting, the tracker's votes) act five times as often here, so their errors accumulate
+   five times as fast.
+
+### 7.2 Why did inpainting hurt? {#sec-why-b7}
+
+Inpainting commits the next chunk to the 4 actions the *previous* chunk planned. That is valuable when those plans
+are good and the main problem is jerk at the boundary, which is the situation RTC was designed for: real robots,
+real latency, and long chunks [@rtc]. In our setting three things work against it:
+
+* **The commitment is long relative to the replan interval.** With 10 actions executed per chunk, 4 pinned actions
+  are 40% of everything the next chunk will execute. PiBehavior pins 4 of 26 (15%).
+* **The previous plan is stale.** It was made 10 steps earlier, before the last observation. In a manipulation phase
+  where the gripper is closing on an object, the newest image is exactly what should change the plan.
+* **The correction propagates through $\Sigma$.** Pinning 4 steps also pulls the remaining 46 toward the regression
+  prediction from those 4, until $t = 0.3$. If the pinned actions are wrong, the whole chunk inherits the error.
+
+The prediction is testable: keeping 1 or 2 actions instead of 4 (`--inpaint-keep`), or executing more actions per
+chunk, should shrink the harm. That is the first follow-up experiment in the Practice section.
+
+### 7.3 What a null result does and does not show
+
+None of the results here shows that one of PiBehavior's additions is a bad idea. A null or negative result at this
+budget, on this benchmark, with this model, shows that the addition is not a free improvement that works anywhere,
+which is how such tricks are often presented. That is still useful to know. It also shows something about the
+original report: since none of the additions shows a large, robust effect alone at small scale, the winning score
+was probably the product of a strong base model, a month of training, and engineering around the specific failure
+modes of BEHAVIOR (which is where the one measured addition, the gripper rule, came from).
+
+## 8. Threats to validity
+
+* **One seed per variant.** Only the baseline gets a second seed. A variant's own run-to-run variation is assumed
+  similar to the baseline's.
+* **Short training.** Effects that need longer training are invisible; effects that only speed up early learning
+  look larger than they would at convergence.
+* **Two suites.** `libero_goal` and `libero_10` (long-horizon tasks) were not evaluated. `libero_10` is where stage
+  tracking would be most likely to help.
+* **Port fidelity.** @tbl-38-fidelity lists where the ports differ. B9 in particular is an analogue.
+* **Multiple comparisons.** About ten comparisons per suite: expect at least one nominally significant difference by
+  chance.
+* **Resumed runs.** Some runs were resumed after driver crashes. Resumption restores optimiser state, schedule and
+  data order, so the runs are equivalent, but they are not bit-identical to uninterrupted runs.
+
+## 9. Reproducing this chapter
+
+```bash
+envs/lerobot/.venv/bin/python experiments/lerobot/prepare_assets.py          # B1 matrix + task-id map (CPU, ~10 s)
+envs/lerobot/.venv/bin/python experiments/lerobot/prepare_fast_tokenizer.py  # B4 tokenizer (CPU, ~1 min)
+CUDA_VISIBLE_DEVICES="" envs/lerobot/.venv/bin/python experiments/lerobot/check_stage.py  # and the other check_*.py
+python3 experiments/lerobot/run.py --list                     # every run id with what it changes
+python3 experiments/lerobot/run.py A3                         # baseline
+python3 experiments/lerobot/run.py B1                         # one addition (B1..B6, C3, D1 train)
+python3 experiments/lerobot/run.py B7 --from-run experiments/results/phase2/B1_<stamp>   # eval-only (B7, B8, B9)
+python3 experiments/lerobot/run.py A3 --seed 2000             # second seed of the baseline
+python3 experiments/lerobot/run.py --resume-run experiments/results/phase2/<RUN>_<stamp> # continue a stopped run
+python3 experiments/lerobot/run_queue.py                      # everything above, one job at a time
+```
+
+`touch experiments/results/phase2/STOP` stops the queue after the current job. Restarting it is safe: finished runs
+are skipped and unfinished ones resume. A full run needs about 6 GB of GPU memory (B5 and D1 more), 2.5–4 hours,
+and about 3 GB of disk for its newest checkpoint.
+
+## Pitfalls
+
+* **Changing the noise at training time but not at inference** (B1, D1). The launcher applies the patch in both.
+* **Reading one seed's difference as an effect.** @sec-38-inside shows a run that barely changed scoring 18 points lower.
+* **Comparing B4 with A3.** B4 also unfreezes the language model; its baseline is C3.
+* **Expecting a missing-key warning to mean failure.** Loading `smolvla_base` into a patched model *should* report
+  the new parameters (`stage_head`, `kv_mix`, `fast_embed`) as missing at the start of training. At evaluation the
+  same warning would mean the patch was not applied. B4's evaluation instead reports the FAST layers as
+  *unexpected*: they are only used in training, so that one is expected.
+* **Trusting a long run on a laptop GPU.** Under WSL the driver can reset mid-run. Save checkpoints often, resume
+  automatically, never delete a checkpoint newer than the one `last` points to, and check the GPU before each job.
+
+**Debugging.** Every patch prints a `[variants] ...` line in `train.log`. If it is missing, the patch was not applied.
+
+### Worked example: what one update does under correlated noise
+
+Before trusting a 4-hour run, it helps to see the mechanism in a calculation small enough to follow by hand. Use a
+two-step action chunk and a one-layer velocity predictor. Hold the clean data, base noise, initial weights and
+learning rate fixed, and replace only the noise transform. [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]
 
 ```{python}
 import torch
@@ -104,152 +701,88 @@ for rho in (0., 0.6):
     print(rho, loss.item(), model.weight.detach())
 ```
 
-Explain why the same base draw now changes both input and regression target. Record the loss and parameter change for each run. A single update verifies the wiring; comparison of trained policies requires multiple seeds and a held-out outcome.
+The same base draw now changes both the input $x_t$ and the regression target $u$, so the first update differs in
+its off-diagonal weights: the predictor starts to couple the two time steps, as the noise does. A single update
+verifies the wiring. Whether that coupling helps a policy is the question the rest of this chapter answers with
+trained models and held-out episodes.
 
-## In code
+## Summary
 
-`experiments/lerobot/variants.py`. The pure maths is unit-tested in `tests/unit/test_lerobot_variants.py`:
-chunk sampling never crosses episodes, the correlation is time-major, the shrunk Cholesky reconstructs, the noise
-has the target covariance, and compression preserves displacement.
+* PiBehavior's nine additions were never ablated by their authors. Ported one at a time onto SmolVLA and LIBERO,
+  with every port verified against the unmodified model, none has shown a reliable gain at a 10,000-step budget.
+* Correlated inpainting hurts clearly here, most likely because it pins 40% of each executed chunk to a stale plan.
+* The stage head reaches about 50% accuracy on a frozen VLM, against 99% upstream with a trained VLM; the tracker
+  then feeds the expert unreliable input.
+* B6's learned mix barely moved from the identity, yet the run differs from the baseline by 18 points on one suite:
+  at this budget, run-to-run variation is as large as the effects being measured. A second baseline seed is
+  essential, and every difference is read against it.
+* Evaluation intervals and p-values cover which episodes were drawn, not which training run you got. Inference-only
+  comparisons on shared weights (B7, B8, B9) are immune to training noise; trained variants need a second seed.
+* Paired, task-level statistics, plus diagnostics that look inside each mechanism, are what make a small ablation
+  readable at all.
 
-```{python}
-from behavior_course.metrics.phase2 import phase2_table
-df = phase2_table()
-b = df[(df.part == "B") | (df.run == "A3")] if len(df) else df
-display(b[["run", "title", "suite", "successes", "episodes", "success", "ci95_low", "ci95_high"]] if len(b)
-        else "No Part B runs yet.")
-```
+## Sources and further reading
 
-### The baseline these runs are compared with
+* Larchenko, Zarin and Karnatak, [Task adaptation of Vision-Language-Action model: 1st Place Solution for the 2025 BEHAVIOR Challenge](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]. §4 is the architecture, §5 correlated noise, §6 training (compute in §6.4–6.5), §7 inference (inpainting, compression, voting, correction rules), §9.3 the small-scale checks, §10 limitations. Code: [behavior-1k-solution](https://github.com/IliaLarchenko/behavior-1k-solution); blog: [Winning the BEHAVIOR-1K challenge](https://robot-learning-collective.github.io/winning-behavior-1k-challenge).
+* Shukor et al., [SmolVLA](https://arxiv.org/abs/2506.01844) [@shukor2025smolvla], and the Hugging Face [SmolVLA blog post](https://huggingface.co/blog/smolvla): the model every run here fine-tunes.
+* Physical Intelligence, [π0.5](https://arxiv.org/abs/2504.16054) [@pi05], and Black et al., [π0](https://arxiv.org/abs/2410.24164) [@pi0]: the VLM + action-expert design PiBehavior builds on.
+* Liu et al., [LIBERO](https://arxiv.org/abs/2306.03310) [@libero]: the benchmark, its suites and its fixed initial states.
+* Pertsch et al., [FAST](https://arxiv.org/abs/2501.09747) [@fast], with the [project page](https://pi.website/research/fast): the DCT + BPE tokenizer behind B4.
+* Black, Galliker and Levine, [Real-Time Execution of Action Chunking Flow Policies](https://arxiv.org/abs/2506.07339) [@rtc]: inpainting at chunk boundaries, the idea behind B7.
+* Lipman et al., [Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) [@lipman2023flow]: the training objective all the B runs modify.
+* Henderson et al., [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson], and Agarwal et al., [Deep RL at the Edge of the Statistical Precipice](https://arxiv.org/abs/2108.13264) [@agarwal]: why single seeds mislead, and how to report few-run results with intervals.
 
-A3 (= B0) is stock SmolVLA fine-tuned for 10,000 steps, seed 1000 (REAL, `A3_20261128T210128Z`):
+### Videos
 
-| Suite | Successes | 95% Wilson interval | Per task (out of 10) |
-|---|---|---|---|
-| `libero_spatial` | 53 / 100 | 43–62% | 5, 9, 9, 4, 4, 1, 5, 7, 6, 3 |
-| `libero_object` | 79 / 100 | 70–86% | 8, 4, 9, 8, 10, 6, 6, 10, 10, 8 |
+Found through ordinary web search; titles and creators are taken from the public listings.
 
-This is well below the roughly 90% reported for SmolVLA on these suites, because the budget is far smaller (half an
-epoch, not tens of thousands of steps at larger batch). That is acceptable for an ablation: every variant gets the
-same budget, seed and episodes. Two consequences follow. A variant that mainly speeds up learning can look better
-here than it would at convergence. And the task-to-task spread (1/10 to 9/10 on `libero_spatial`) is wider than the
-gap between most variants, so the overall rate alone is a weak comparison.
-
-### Reading a Part B run against A3
-
-Episode $k$ of a task always starts from LIBERO's fixed initial state $k$, so A3 and a B run face the same 200
-scenes. Compare them **paired**: per suite, the mean of (run − baseline) over matched episodes, with a bootstrap that
-resamples whole tasks, because outcomes within a task are correlated (@sec-m29b). The two counts at the end are the
-discordant pairs: episodes only the run solved, and episodes only the baseline solved.
-
-```{python}
-from behavior_course.metrics.phase2 import PHASE2, paired_vs_baseline
-runs = phase2_table()
-if len(runs):
-    base = PHASE2 / runs[runs.run == "A3"].folder.iloc[0]
-    for _, r in runs[runs.part == "B"].drop_duplicates("folder").iterrows():
-        print(r.run, r.title)
-        display(paired_vs_baseline(PHASE2 / r.folder, base).round(3))
-```
-
-B4 is the exception: it trains the VLM, so its baseline is C3 (same unfrozen VLM, no FAST loss), not A3.
-
-![LIBERO action-chunk correlation used by B1 (REAL, 350 × 350 time-major).](../figures/libero_chunk_correlation.svg){fig-alt="Heatmap with diagonal banding: each action dimension is strongly correlated with itself at nearby time steps; the correlation fades within about one to two seconds."}
-
-### Implementation notes
-
-B1 ↔ `pi_behavior.py` correlated noise + `norm_stats.json action_correlation_cholesky` (β = 0.5); B2 ↔
-`task_embeddings` in `embed_prefix`; B5 ↔ `num_flow_samples` in `compute_detailed_loss`; B8 ↔
-`eval_b1k_wrapper.py` (actions_to_execute = 26, execute_in_n_steps = 20). See [traceability.csv](../downloads/research/traceability.csv).
-
-## How the five later additions were ported
-
-B1, B2, B5 and B8 came first because they are small. The other five need either new parameters inside the model or
-a new sampler, and each needed one decision about how BEHAVIOR's version maps to LIBERO. All of them live in
-`experiments/lerobot/variants.py` as patches on LeRobot 0.7.0's SmolVLA. Each patch prints a `[variants]` line.
-
-**A shared change: the two-pass forward.** Stock SmolVLA runs prefix (images, language, state) and suffix (noisy
-actions) in one joint pass. B3, B4, B6 and B5 all need the prefix KV cache on its own, so training uses the cached
-path SmolVLA already has for inference: one prefix pass that fills the cache, then the action expert over that cache.
-It matches the joint pass to 2.7e-5 in float32 (`check_multisample.py`).
-
-* **B6 mixed-layer KV.** Upstream's `KVCacheTransform`: every expert layer reads a learned linear mix of *all*
-  VLM layers' keys and values, plus a per-layer bias, $\tilde K_\ell = \sum_s c_{\ell s} K_s + b_\ell$. SmolVLA has 16 layers,
-  5 KV heads of size 64, so the mix is two 16 × 16 matrices and two 16 × 5 × 64 biases (about 11k parameters). It is
-  initialised to the identity, so step 0 is exactly the baseline: the identity mix changes actions by 0 and the
-  loss by 4e-5 (rounding), while a random mix moves actions by up to 1.1 (`check_kv_inpaint.py`).
-* **B7 correlated inpainting.** At each replan the policy keeps the next 4 actions it had already planned and
-  generates the rest conditioned on them. The overwrite is upstream's, not plain clamping: the unobserved part is
-  corrected with $M = \Sigma_{UO}\Sigma_{OO}^{-1}$ from the B1 covariance (here $M$ is 322 × 28: 46 free steps × 7
-  dims by 4 kept steps × 7 dims), so neighbouring actions move consistently with the kept ones. Corrections stop at
-  flow time 0.3 and are clipped to 1.0. It is inference-only and runs on the B1 checkpoint, whose noise matches the
-  covariance it uses. A check confirms the kept prefix is reproduced exactly.
-* **B4 FAST auxiliary loss.** FAST compresses a 50 × 7 chunk with a DCT along time, rounds the coefficients,
-  and runs byte-pair encoding over them. The tokenizer was re-implemented locally (`fast_tokenizer.py`, no remote
-  code) and fitted on 20,000 LIBERO chunks: vocab 1024, median 85 tokens per chunk, 99th percentile 128 (the cap),
-  round-trip error 0.024 in normalised units. The tokens are appended after the state as a causal block and
-  predicted by the VLM with weight 0.1, then cropped from the cache so the action expert never sees them (that
-  would leak the answer). Because the loss trains the VLM, B4 needs an unfrozen VLM, and its fair reference is C3.
-* **B3 stage token and head.** LIBERO has no stage annotations, so each episode is cut into 5 equal-time stages
-  (upstream's rule; with LIBERO's short episodes its floor of 5 applies to every task). A learned embedding per
-  (task, stage) is added after the state; a head on the language tokens' VLM outputs predicts the stage. At
-  evaluation a tracker promotes the stage when 2 of the last 3 predictions agree, and feeds it back. A check shows
-  the prediction cannot read the stage it is given (Δ logits = 0), so the head cannot cheat.
-* **B9 gripper retry (an analogue, not a port).** Upstream's correction rules are written for BEHAVIOR's R1Pro
-  grippers and tasks. The LIBERO analogue keeps the idea: if the gripper has been commanded closed for 15 steps but
-  the finger gap is under 2 mm (it closed on nothing), open it for 10 steps and let the policy replan; at most 5
-  retries per episode. It runs on the A3 checkpoint and logs how often it fires.
-
-Every port was checked on CPU against stock SmolVLA or the course's reference code before GPU time, then
-smoke-tested on GPU (20 steps, 1 episode) for B3, B4, B6, B7 and B9. A smoke run proves the code path, not an effect.
-
-## Pitfalls
-
-* Changing the noise at training time but not at inference time (B1 must be applied in both, and the launcher does this).
-* Reading a 2-point difference at n = 100 as an effect. Look at the paired interval and the discordant counts.
-* Expecting a missing-key warning to mean failure. Loading `smolvla_base` into a patched model *should* report the
-  new parameters (`stage_head`, `kv_mix`, `fast_embed`) as missing at the start of training. At evaluation the
-  same warning would mean the patch was not applied. B4's evaluation instead reports the FAST layers as
-  *unexpected*: they are only used in training, so that one is expected.
-* Long runs on a laptop GPU under WSL can fail with `CUDA error: unknown error`. Here it happened four times in one
-  10,000-step run, with and without other work on the machine. The launcher resumes from the last checkpoint; it
-  only deletes checkpoints *older* than the newest one, because deleting one LeRobot was still writing crashed the
-  run. If even `nvidia-smi` fails, restart WSL (`wsl --shutdown` from Windows).
-
-**Debugging.** Every patch prints a `[variants] ...` line in `train.log`. If it is missing, the patch was not applied.
+* Robot Learning Collective, [the winning team's video](https://www.youtube.com/watch?v=J4wpO0EdCZs), linked from their repository: the solution and its rollouts.
+* Peter Holderrieth and colleagues, [MIT 6.S184: Introduction to Flow Matching and Diffusion Models](https://diffusion.csail.mit.edu/2026/): lecture recordings and notes; lecture 2 derives the flow-matching objective that B1 and B5 change.
+* Physical Intelligence, [Real-Time Action Chunking](https://pi.website/research/real_time_chunking): videos of chunk-boundary jerk with and without inpainting on real robots.
+* Josh Starmer (StatQuest), [Bootstrapping Main Ideas!!!](https://www.youtube.com/watch?v=Xz0x-8-cgaQ): the resampling idea behind every interval in @sec-38-paired.
 
 ## Practice
 
-**Starter.** `python3 experiments/lerobot/run.py B1 --smoke`.
+**Starter.** Run `python3 experiments/lerobot/run.py B9 --smoke --from-run <A3 folder>` and find the
+`[variants] B9 gripper retry stats` line. How many times did the rule fire, and in which episode?
 
-**Progressive.** Run B1 and B7, and read B7 against both A3 and B1: which part of any gain is the noise, and
-which is the inpainting?
+**Progressive.** Test the explanation in @sec-why-b7. Evaluate the B1 checkpoint with
+`--inpaint-keep 1` and `--inpaint-keep 2` (add them to B7's eval arguments) and plot success against the number of
+kept actions. Does the harm shrink?
 
-**Challenge.** Re-implement B9 with a different trigger (for example, the gripper closing while the end effector
-is far from every object), run it on the A3 checkpoint, and compare firings and successes with the rule above.
+**Challenge.** Make B3 a fair test: run it on top of C3 (trainable language model), so the VLM can learn features
+that reveal progress, and compare it with C3. Report the stage accuracy curve as well as success.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why must B2's id mapping be identical at train and eval time?
-2. Why is B5 cheap only when the VLM is frozen? *(Otherwise every draw also back-propagates through the VLM.)*
+1. Why is B7 compared with B1 and not with A3? *(It runs on B1's checkpoint and uses B1's covariance; comparing
+   with A3 would mix the noise change and the inpainting.)*
+2. Why does the bootstrap resample tasks rather than episodes? *(Outcomes within a task are correlated; there are
+   effectively about 10 independent units per suite, not 100.)*
+3. B6's coefficients moved by at most 0.07, yet B6 differs from A3 by 18 points on one suite. What does that tell
+   you? *(The difference is mostly run-to-run variation; the baseline's own score on that suite is a noisy draw.)*
+4. Why might a stage tracker help on BEHAVIOR and not on LIBERO? *(Long multi-phase tasks make the current phase
+   ambiguous from one image; short LIBERO tasks rarely do, and here the head sits on a frozen VLM.)*
 
 **Quick quiz**
 
-1. Which additions need retraining? *(B1–B6.)* Which are inference-only? *(B7–B9; B1 and B3 also act at inference.)*
-2. Why is B4 compared with C3 and not with A3? *(Its loss trains the VLM; A3 keeps the VLM frozen, so the
-   comparison would mix two changes.)*
+1. Which additions need retraining? *(B1–B6 and D1.)* Which are inference-only? *(B7–B9; B1 and B3 also act at
+   inference.)*
+2. Why is B4 compared with C3? *(Its loss trains the VLM; A3 keeps the VLM frozen, so the comparison would mix two
+   changes.)*
 3. Why does B6 start from the identity mix? *(So step 0 is exactly the baseline, and any difference is learned.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** Start from `GripperRetry` in `variants.py`: the rule is a small pure class, and `patch_gripper_retry`
-only wires it to `select_action`.
+**Hints.** For the Progressive exercise, `eval_variant.py` takes `--inpaint-keep`; add an entry to `RUNS` in
+`run.py` with the extra argument rather than editing B7. For the Challenge, B3 and C3's flags combine: put C3's
+`--policy.freeze_vision_encoder=true --policy.train_expert_only=false` in the new entry's training arguments.
 
-**Solution.** All nine additions: `variants.py`. The B9 re-trigger challenge is open.
+**Solution.** All nine additions and D1: `experiments/lerobot/variants.py`, with the run registry in `run.py`.
+The Progressive and Challenge exercises are open.
 :::
 
-
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
-**Public tests.** `tests/unit/test_lerobot_variants.py`.
+**Public tests.** `tests/unit/test_lerobot_variants.py`, `tests/unit/test_phase2_table.py`.
 
 **Reference tests.** `experiments/lerobot/check_multisample.py` (two-pass equivalence, float32),
 `check_kv_inpaint.py` (B6 identity, B7 kept prefix), `check_fast_aux.py` (B4 loss, gradients reach the VLM),
@@ -257,7 +790,10 @@ only wires it to `select_action`.
 
 **Acceptance criteria**
 
-- Every Part B run compared with A3 (B4: with C3) on the same suites and episodes, paired, with intervals.
+- Every Part B run compared with its baseline (A3; B4 with C3; B7 with B1) on the same suites and episodes, paired,
+  with task-level intervals.
+- At least one mechanism diagnostic per addition that has one (B3 accuracy, B6 coefficients, B7 and B9 counters).
+- Any claimed effect larger than the difference between two seeds of the baseline.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/38-pibehavior-lite.ipynb)
