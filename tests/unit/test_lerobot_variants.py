@@ -233,3 +233,39 @@ def test_voting_tracker_matches_course_port_of_upstream():
             near = min(ref.current_stage + rng.integers(-1, 3), 4)
             logits[max(near, 0)] += rng.uniform(0, 3)
             assert ref.update(logits) == new.update(logits)
+
+
+def test_geco_scale_matches_eq8():
+    g = np.array([0.0, 0.05, 0.1, 0.55, 1.0])
+    c = V.geco_scale(g)
+    assert np.allclose(c, [4.0, 4.0, 4.0, 4.0 * 0.45 / 0.9, 0.0])  # λ up to α0, then linear to 0 at γ = 1
+
+
+def test_geco_target_vanishes_at_data_and_points_away_from_it():
+    rng = np.random.default_rng(0)
+    a, eps = rng.standard_normal(5), rng.standard_normal(5)
+    assert np.allclose((eps - a) * V.geco_scale(1.0), 0)  # expert action = zero of the field
+    g = 0.5
+    x = g * a + (1 - g) * eps
+    f = (eps - a) * V.geco_scale(g)
+    assert np.linalg.norm(x - 0.05 * f - a) < np.linalg.norm(x - a)  # the update a <- a - η f moves toward the data
+
+
+def test_geco_step_sizes_appendix_a3():
+    eta = V.geco_step_sizes(30)
+    assert len(eta) == 30 and eta[0] == 0.1 and eta[1:4] == [0.05] * 3
+    assert eta[4:16] == [0.02] * 12 and eta[16:] == [0.01] * 14
+    assert V.geco_step_sizes(10) == eta[:10]
+
+
+def test_geco_tau_scales_with_sqrt_dims():
+    assert abs(V.geco_tau(112) - 0.4) < 1e-12
+    assert abs(V.geco_tau(350) - 0.4 * np.sqrt(350 / 112)) < 1e-12
+
+
+def test_ood_filters():
+    assert V.moving_average_flags([0.1] * 10) is None
+    assert V.moving_average_flags([0.1, 0.1, 2.0, 2.0, 2.0]) == 2  # mean of the first three = 0.73 > 0.6
+    assert V.leaky_bucket_flags([0.65] * 10) == 4  # 0.15 excess per call: 0.75 >= 0.7 at the 5th call
+    assert V.leaky_bucket_flags([0.5] * 50) is None
+    assert V.leaky_bucket_flags([1.3]) == 0

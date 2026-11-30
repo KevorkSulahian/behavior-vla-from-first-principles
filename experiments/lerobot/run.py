@@ -30,6 +30,9 @@ RENAME = '--rename_map={"observation.images.image": "observation.images.camera1"
 SMOL_BATCH = 16  # largest that fits full fine-tuning (C4) on 16 GB; kept equal for every SmolVLA run
 SMOL = ["--policy.type=smolvla", "--policy.pretrained_path=lerobot/smolvla_base", f"--batch_size={SMOL_BATCH}", RENAME]
 
+GOAL_EPISODES = "--dataset.episodes=" + json.dumps(json.loads((A / "libero_goal_episodes.json").read_text())).replace(" ", "")
+SUITES = {"G0": "libero_goal,libero_spatial", "G1": "libero_goal,libero_spatial"}  # default otherwise: --suites
+
 # Actions executed per prediction at eval time, fixed for every run (B8 uses its own 26->20 rule). LeRobot's default
 # executes the whole 50-action chunk open-loop; HuggingFaceVLA/smolvla_libero used 1 (re-plan every step). Published
 # SmolVLA LIBERO numbers are sensitive to this, so it is recorded in run.json and kept equal across runs.
@@ -74,6 +77,12 @@ RUNS = {
             "--kv-mix", "--inpaint", str(A / "libero_chunk_L.pt"),
             "--stage", str(A / "libero_task_ids.json"), "--gripper-retry"],
            "All composable additions at once, as the winning entry used them. Compare with A3."),
+    # Part G: GeCO reproduction (NeurIPS 2026, arXiv 2603.17834, Table 5). Both trained on LIBERO-Goal only (dataset
+    # tasks 10-19); evaluated on libero_goal (in distribution) and libero_spatial (out of distribution).
+    "G0": ("Goal-only SmolVLA, flow-matching-loss OOD score (GeCO baseline)", "G", [], SMOL + [GOAL_EPISODES],
+           ["--fm-score"], "Baseline detector: one-sample flow-matching loss of the policy's own chunk."),
+    "G1": ("Goal-only SmolVLA trained with GeCO, residual-norm OOD score", "G", ["--geco"], SMOL + [GOAL_EPISODES],
+           ["--geco"], "Time-unconditional flow matching: expert actions are zeros of the field; ‖f‖ flags OOD."),
     "C2": ("train vision encoder, freeze LM", "C", ["--variant", "vision_only"], SMOL, [],
            "Do the robot's 'eyes' need adapting?"),
     "C3": ("train LM, freeze vision", "C", [], SMOL + ["--policy.freeze_vision_encoder=true",
@@ -180,7 +189,7 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--steps", type=int, default=10_000)
     ap.add_argument("--trials", type=int, default=10, help="episodes per task")
-    ap.add_argument("--suites", default="libero_spatial,libero_object")
+    ap.add_argument("--suites", default=None, help="default libero_spatial,libero_object (G runs: goal,spatial)")
     ap.add_argument("--from-run", default=None, help="eval-only runs: folder of the finished run whose checkpoint "
                     "is reused (B7: a B1 run, B8: an A3 run)")
     ap.add_argument("--seed", type=int, default=1000, help="training + eval seed (LeRobot default 1000)")
@@ -198,7 +207,8 @@ def main():
         return
     title, part, wargs, targs, eargs, why = RUNS[a.run]
     steps, trials = (20, 1) if a.smoke else (a.steps, a.trials)
-    suites = ["libero_spatial"] if a.smoke else a.suites.split(",")
+    suites = (a.suites or SUITES.get(a.run, "libero_spatial,libero_object")).split(",")
+    suites = suites[:1] if a.smoke else suites
     tag = ("_smoke" if a.smoke else "") + (f"_s{a.seed}" if a.seed != 1000 else "")
     run = ROOT / "experiments/results/phase2" / f"{a.run}{tag}_{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
     cmds = []
@@ -233,7 +243,7 @@ def main():
     meta = {"run": a.run, "title": title, "part": part, "teaches": why, "steps": steps, "trials_per_task": trials,
             "suites": suites, "smoke": a.smoke, "seed": a.seed, "from_run": a.from_run, "eval_n_action_steps": None if a.run == "B8" else EXEC_STEPS, "commands": {n: c for n, c in cmds},
             "label": {"A": "BASELINE_MODEL", "B": "PIBEHAVIOR_LITE_ABLATION", "C": "VLA_ANATOMY",
-                      "D": "PIBEHAVIOR_LITE_COMBINED"}[part]}
+                      "D": "PIBEHAVIOR_LITE_COMBINED", "G": "GECO_REPRO"}[part]}
     (run / "run.json").write_text(json.dumps(meta, indent=2))
     execute(run, meta, cmds, wargs, a.max_retries)
     print("done:", run)

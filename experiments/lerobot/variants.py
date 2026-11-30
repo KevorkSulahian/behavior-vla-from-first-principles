@@ -710,3 +710,154 @@ def patch_compression(n_exec: int, n_steps: int, stats_path: str | Path, delta_d
 
     S.SmolVLAPolicy.select_action = select_action
     print(f"[variants] B8 compression: {n_exec} actions -> {n_steps} steps (delta dims scaled)", flush=True)
+
+
+# ------------------------------------------------------------------ GeCO (arXiv 2603.17834), NeurIPS 2026 repro
+# Generative Control as Optimization: a TIME-UNCONDITIONAL velocity field whose zeros are the expert actions.
+# Paper convention: x_γ = γ a + (1-γ) ε (γ=0 noise), target g = (ε - a) c(γ), update a ← a - η_k f(a).
+# SmolVLA convention: noise at t=1, x_t = t ε + (1-t) a, target ε - a. So γ = 1 - t and the update is SmolVLA's
+# Euler step with GeCO's step sizes. Following the paper's VLA recipe (Sec. 4.2), the time input is fixed (t=0).
+
+GECO_LAMBDA, GECO_ALPHA0 = 4.0, 0.1  # Appendix A.4
+
+
+def geco_scale(gamma, lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0):
+    """c(γ) of Eq. 8: λ for γ ≤ α0, then linear to 0 at γ = 1. Works on numpy arrays and torch tensors."""
+    lin = lam * (1.0 - gamma) / (1.0 - alpha0)
+    return lin * (gamma > alpha0) + lam * (gamma <= alpha0)
+
+
+def geco_step_sizes(k_max: int = 30) -> list[float]:
+    """Appendix A.3: η_1 = 0.1, η_2..4 = 0.05, η_5..16 = 0.02, η_17..30 = 0.01 (truncated at k_max)."""
+    eta = [0.1] + [0.05] * 3 + [0.02] * 12 + [0.01] * 14
+    return eta[:k_max] + [0.01] * max(0, k_max - len(eta))
+
+
+def geco_tau(dims: int, tau_paper: float = 0.4, paper_dims: int = 16 * 7) -> float:
+    """The early-stop threshold is a norm over the whole chunk, so it grows like sqrt(dims). The paper's 0.4 is for
+    16 x 7 = 112 dims; SmolVLA's chunk is 50 x 7 = 350, giving 0.4 * sqrt(350/112) = 0.71. (Our choice, documented.)"""
+    return tau_paper * math.sqrt(dims / paper_dims)
+
+
+def moving_average_flags(scores, w: int = 5, thr: float = 0.6):
+    """Sec. 4.3 moving-average filter over one episode's per-call scores. Early calls average what exists (the paper
+    does not say how k < w is handled). Returns the index of the first flagged call, or None."""
+    s = np.asarray(scores, float)
+    for k in range(len(s)):
+        if s[max(0, k - w + 1):k + 1].mean() > thr:
+            return k
+    return None
+
+
+def leaky_bucket_flags(scores, tau: float = 0.5, leak: float = 0.0, cap: float = 0.7):
+    """Sec. 4.3 leaky bucket: b_k = max(0, (1-λ) b_{k-1} + (r_k - τ)+), flag when b_k ≥ B. (τ, λ, B) = (0.5, 0, 0.7)."""
+    b = 0.0
+    for k, r in enumerate(np.asarray(scores, float)):
+        b = max(0.0, (1.0 - leak) * b + max(0.0, r - tau))
+        if b >= cap:
+            return k
+    return None
+
+
+def _episode_tracker(S, stats):
+    orig_reset = S.SmolVLAPolicy.reset
+
+    def reset(self):
+        orig_reset(self)
+        stats["episode"] += 1  # LeRobot calls reset() at the start of every episode (and once at load)
+
+    S.SmolVLAPolicy.reset = reset
+
+
+def _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state):
+    import torch
+    pe, pp, pa = self.embed_prefix(images, img_masks, lang_tokens, lang_masks, state=state)
+    _, pkv = self.vlm_with_expert.forward(attention_mask=S.make_att_2d_masks(pp, pa),
+                                          position_ids=torch.cumsum(pp, 1) - 1, past_key_values=None,
+                                          inputs_embeds=[pe, None], use_cache=True)
+    return pp, pkv
+
+
+def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_input: float = 0.0,
+               lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0):
+    """GeCO on SmolVLA, train + infer. Training: γ ~ U(0,1), x = γ a + (1-γ) ε, target (ε - a) c(γ), fixed time input.
+    Inference: a ← a - η_k f(a) from noise, stop when ‖f‖ (real dims, whole chunk) < τ or after k_max steps.
+    Every planning call records its final residual norm ‖f(a_K)‖, the OOD score of Eq. 6."""
+    import torch
+    import torch.nn.functional as F
+    S = _vla()
+    tau = geco_tau(50 * real_dims) if tau is None else tau
+    eta = geco_step_sizes(k_max)
+    stats = {"episode": -1, "calls": []}  # calls: [episode, final_norm, steps_used]
+
+    def forward(self, images, img_masks, lang_tokens, lang_masks, state, actions, noise=None, time=None):
+        B, dev = actions.shape[0], actions.device
+        eps = self.sample_noise(actions.shape, dev) if noise is None else noise
+        gamma = torch.rand(B, device=dev, dtype=torch.float32) if time is None else 1.0 - time
+        g = gamma[:, None, None]
+        x = g * actions + (1.0 - g) * eps
+        target = (eps - actions) * geco_scale(g, lam, alpha0)
+        pp, pkv = _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state)
+        v = self.denoise_step(pp, pkv, x, torch.full((B,), t_input, dtype=torch.float32, device=dev))
+        return F.mse_loss(target, v, reduction="none")
+
+    def sample_actions(self, images, img_masks, lang_tokens, lang_masks, state, noise=None, **kw):
+        B, dev = state.shape[0], state.device
+        x = (self.sample_noise((B, self.config.chunk_size, self.config.max_action_dim), dev) if noise is None
+             else noise.to(dev, torch.float32))
+        pp, pkv = _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state)
+        tin = torch.full((B,), t_input, dtype=torch.float32, device=dev)
+        k = 0
+        while True:
+            f = self.denoise_step(pp, pkv, x, tin)
+            r = f[:, :, :real_dims].flatten(1).norm(dim=1)
+            if k >= k_max or bool((r < tau).all()):
+                break
+            x = x - eta[k] * f
+            k += 1
+        for b in range(B):
+            stats["calls"].append([stats["episode"], float(r[b]), k])
+        return x
+
+    # SmolVLA's forward runs the prefix and suffix jointly (one attention pass); ours runs the prefix once and the
+    # expert against its KV cache, which is the same computation SmolVLA uses at inference (and B5 uses in training).
+    S.VLAFlowMatching.forward = forward
+    S.VLAFlowMatching.sample_actions = sample_actions
+    _episode_tracker(S, stats)
+    print(f"[variants] GeCO: lambda={lam} alpha0={alpha0} t_input={t_input} k_max={k_max} tau={tau:.3f} "
+          f"eta={eta}", flush=True)
+    return stats
+
+
+def patch_fm_score(real_dims: int = 7, score_times=(1.0, 0.5)):
+    """Baseline OOD score for a standard (time-conditioned) SmolVLA, inference only (Sec. 4.3 / App. D). After the
+    usual Euler sampling of chunk x0, draw one ε and score ‖v(x_t, t) - (ε - x0)‖² on the real dims for each t in
+    score_times (t=1, pure noise, is the paper's 'fixed timestep t=1'; t=0.5 is reported as a robustness check)."""
+    import torch
+    S = _vla()
+    stats = {"episode": -1, "calls": [], "times": list(score_times)}  # calls: [episode, score_t1, score_t2, ...]
+
+    def sample_actions(self, images, img_masks, lang_tokens, lang_masks, state, noise=None, **kw):
+        B, dev = state.shape[0], state.device
+        shape = (B, self.config.chunk_size, self.config.max_action_dim)
+        x = self.sample_noise(shape, dev) if noise is None else noise.to(dev, torch.float32)
+        pp, pkv = _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state)
+        n = self.config.num_steps
+        dt, t = -1.0 / n, 1.0
+        for _ in range(n):
+            x = x + dt * self.denoise_step(pp, pkv, x, torch.full((B,), t, dtype=torch.float32, device=dev))
+            t += dt
+        eps = self.sample_noise(shape, dev)
+        scores = []
+        for ts in score_times:
+            xt = ts * eps + (1.0 - ts) * x
+            v = self.denoise_step(pp, pkv, xt, torch.full((B,), ts, dtype=torch.float32, device=dev))
+            scores.append(((v - (eps - x))[:, :, :real_dims] ** 2).flatten(1).sum(1))
+        for b in range(B):
+            stats["calls"].append([stats["episode"], *[float(s[b]) for s in scores]])
+        return x
+
+    S.VLAFlowMatching.sample_actions = sample_actions
+    _episode_tracker(S, stats)
+    print(f"[variants] FM-loss OOD score at t={list(score_times)}", flush=True)
+    return stats

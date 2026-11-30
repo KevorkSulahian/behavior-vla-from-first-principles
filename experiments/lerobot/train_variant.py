@@ -19,6 +19,7 @@ PiBehavior-lite patches (Part B, experiments/lerobot/variants.py), combinable wi
   --kv-mix                                 B6 mixed-layer KV (eval must pass --kv-mix too)
   --fast-aux assets/fast_tokenizer         B4 FAST auxiliary loss (training only; needs a trainable VLM)
   --stage assets/libero_task_ids.json      B3 stage token + stage head (eval must pass --stage too)
+  --geco                                   GeCO time-unconditional flow matching (arXiv 2603.17834; eval --geco too)
 
 Usage: envs/lerobot/.venv/bin/python experiments/lerobot/train_variant.py --variant stock [patches] -- <lerobot-train args>
 """
@@ -83,6 +84,7 @@ if __name__ == "__main__":
     ap.add_argument("--fast-aux", default=None)
     ap.add_argument("--fast-weight", type=float, default=0.1)
     ap.add_argument("--stage", default=None)
+    ap.add_argument("--geco", action="store_true")
     a, rest = ap.parse_known_args()
     if rest and rest[0] == "--":
         rest = rest[1:]
@@ -103,6 +105,10 @@ if __name__ == "__main__":
         V.patch_kv_mix()  # after B5 so the two-pass forward keeps K
     if a.stage and a.fast_aux:
         sys.exit("B3 and B4 each replace the training forward; combine them in one forward first")
+    if a.geco and (a.stage or a.fast_aux or a.multisample > 1):
+        sys.exit("GeCO replaces the training forward; it is not combined with B3/B4/B5")
+    if a.geco:
+        V.patch_geco()
     if a.stage:
         V.patch_stage(a.stage)
     if a.fast_aux:  # last: replaces the forward, keeping B5's K; B6's hook lives in the VLM forward

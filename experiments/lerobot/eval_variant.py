@@ -6,6 +6,8 @@
   --kv-mix              B6 (must match training)        --inpaint PATH    B7 correlated inpainting with Σ = L Lᵀ
   --gripper-retry       B9 reopen after a grasp that closed on nothing (LIBERO analogue)
   --stage PATH          B3 stage token + head + voting tracker (must match training)
+  --geco [--geco-kmax K]  GeCO optimisation sampler; per-call residual norms -> <output_dir>/ood_scores.json
+  --fm-score            standard SmolVLA + flow-matching-loss OOD score per call -> <output_dir>/ood_scores.json
 
 Usage: envs/lerobot/.venv/bin/python experiments/lerobot/eval_variant.py [patches] -- <lerobot-eval args>
 """
@@ -32,6 +34,9 @@ if __name__ == "__main__":
     ap.add_argument("--inpaint-keep", type=int, default=4)
     ap.add_argument("--gripper-retry", action="store_true", help="B9 LIBERO analogue of the gripper correction rule")
     ap.add_argument("--stage", default=None, help="B3: task-id mapping; stage token + head + voting tracker")
+    ap.add_argument("--geco", action="store_true")
+    ap.add_argument("--geco-kmax", type=int, default=10, help="App. D uses K_max = 10 for the OOD experiment")
+    ap.add_argument("--fm-score", action="store_true")
     a, rest = ap.parse_known_args()
     rest = rest[1:] if rest and rest[0] == "--" else rest
     spec = importlib.util.spec_from_file_location("variants", Path(__file__).with_name("variants.py"))
@@ -56,6 +61,17 @@ if __name__ == "__main__":
                         ("episodes", "replans", "events")}, "final stage histogram:",
                         np.bincount(sst["final_stages"], minlength=5).tolist() if sst["final_stages"] else [],
                         flush=True))
+    if a.geco or a.fm_score:
+        import atexit
+        import json
+        out = Path(next(r.split("=", 1)[1] for r in rest if r.startswith("--output_dir=")))
+        ost = V.patch_geco(k_max=a.geco_kmax) if a.geco else V.patch_fm_score()
+
+        def dump():
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "ood_scores.json").write_text(json.dumps({"kind": "geco" if a.geco else "fm_loss", **ost}))
+            print(f"[variants] OOD scores: {len(ost['calls'])} planning calls -> {out / 'ood_scores.json'}", flush=True)
+        atexit.register(dump)
     if a.gripper_retry:  # last: wraps whichever select_action the patches above installed
         import atexit
         gst = V.patch_gripper_retry(dataset_root() / "meta/stats.json")
