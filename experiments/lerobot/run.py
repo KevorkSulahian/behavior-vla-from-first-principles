@@ -64,6 +64,15 @@ RUNS = {
            "Execute 26 predicted actions in 20 steps: faster episodes; does success drop?"),
     "B9": ("+ gripper retry rule (eval only, reuses A3)", "B", None, None, ["--gripper-retry"],
            "LIBERO analogue of the correction rules: reopen after a grasp closed on nothing, then retry."),
+    # Everything that composes on a frozen-VLM SmolVLA, the closest this course gets to the full PiBehavior recipe.
+    # Left out: B2 (task ids replace language; PiBehavior keeps both), B4 (needs the LM trainable and its own
+    # forward; not yet merged with B3's), B8 (a speed trick, not accuracy).
+    "D1": ("PiBehavior-lite combined: B1+B3+B5+B6 (train), B7+B9 (eval)", "D",
+           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--multisample", "8", "--kv-mix",
+            "--stage", str(A / "libero_task_ids.json")], SMOL,
+           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--kv-mix", "--inpaint", str(A / "libero_chunk_L.pt"),
+            "--stage", str(A / "libero_task_ids.json"), "--gripper-retry"],
+           "All composable additions at once, as the winning entry used them. Compare with A3."),
     "C2": ("train vision encoder, freeze LM", "C", ["--variant", "vision_only"], SMOL, [],
            "Do the robot's 'eyes' need adapting?"),
     "C3": ("train LM, freeze vision", "C", [], SMOL + ["--policy.freeze_vision_encoder=true",
@@ -222,7 +231,8 @@ def main():
     ensure_libero_config()
     meta = {"run": a.run, "title": title, "part": part, "teaches": why, "steps": steps, "trials_per_task": trials,
             "suites": suites, "smoke": a.smoke, "seed": a.seed, "from_run": a.from_run, "eval_n_action_steps": None if a.run == "B8" else EXEC_STEPS, "commands": {n: c for n, c in cmds},
-            "label": {"A": "BASELINE_MODEL", "B": "PIBEHAVIOR_LITE_ABLATION", "C": "VLA_ANATOMY"}[part]}
+            "label": {"A": "BASELINE_MODEL", "B": "PIBEHAVIOR_LITE_ABLATION", "C": "VLA_ANATOMY",
+                      "D": "PIBEHAVIOR_LITE_COMBINED"}[part]}
     (run / "run.json").write_text(json.dumps(meta, indent=2))
     execute(run, meta, cmds, wargs, a.max_retries)
     print("done:", run)

@@ -142,6 +142,14 @@ def main():
     for r, seed in SEEDS:
         if not finished(r, seed=seed):
             job([r, "--seed", str(seed)], f"{r} seed {seed}", resume_seed=seed)
+    # D1 (all composable additions together): plumbing smoke first, the full run only if the smoke passed.
+    if not finished("D1"):
+        if not finished("D1", smoke=True):
+            job(["D1", "--smoke"], "D1 smoke")
+        if finished("D1", smoke=True):
+            job(["D1"], "D1", resume_seed=1000)
+        else:
+            log("skip D1: its smoke run did not pass")
     log(f"queue complete; failed: {FAILED or 'none'}")
 
 
