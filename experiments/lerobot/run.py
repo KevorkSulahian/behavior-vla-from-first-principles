@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-PY = ROOT / "envs/lerobot/.venv/bin/python"
+PY = Path(os.environ.get("COURSE_PY", ROOT / "envs/lerobot/.venv/bin/python"))  # Modal: the image's python
 A = HERE / "assets"
 # smolvla_base was pre-trained with cameras camera1..3; LIBERO provides image (agentview) + image2 (wrist).
 # Same map at train and eval time; SmolVLA skips the absent camera3. (C5 trains from scratch: no rename needed.)
@@ -127,11 +127,14 @@ def prune_checkpoints(ckdir: Path):
             shutil.rmtree(d, ignore_errors=True)
 
 
-def execute(run, meta, cmds, wargs, max_retries, resume_train=False):
+def execute(run, meta, cmds, wargs, max_retries, resume_train=False, only=None):
     # LIBERO asks an interactive question on first import unless a config exists; assets download on first use.
-    env = dict(os.environ, MUJOCO_GL="egl" if os.environ.get("MUJOCO_GL") == "egl" else "glx",
+    gl = os.environ.get("MUJOCO_GL")
+    env = dict(os.environ, MUJOCO_GL=gl if gl in ("egl", "osmesa") else "glx",
                DISPLAY=os.environ.get("DISPLAY", ":0"), LIBERO_CONFIG_PATH=str(ROOT / "envs/lerobot/libero_config"))
     for name, c in cmds:
+        if only and name not in only:
+            continue  # Modal: training and each suite's eval run in separate containers
         if meta.get("returncodes", {}).get(name) == 0:
             continue  # finished in an earlier launch
         attempt, rc = 0, None
@@ -174,12 +177,12 @@ def execute(run, meta, cmds, wargs, max_retries, resume_train=False):
             sys.exit(f"{name} failed (rc={rc}) after {attempt + 1} attempts; see {run / f'{name}.log'}")
 
 
-def resume_run(run, max_retries):
+def resume_run(run, max_retries, only=None):
     meta = json.loads((run / "run.json").read_text())
     wargs = RUNS[meta["run"]][2]
     cmds = list(meta["commands"].items())
     meta.setdefault("relaunches", []).append(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
-    execute(run, meta, cmds, wargs, max_retries, resume_train=True)
+    execute(run, meta, cmds, wargs, max_retries, resume_train=True, only=only)
     print("done:", run)
 
 
@@ -196,11 +199,12 @@ def main():
     ap.add_argument("--resume-run", default=None, help="continue an existing run folder: resume training from its "
                     "last checkpoint, skip finished phases")
     ap.add_argument("--max-retries", type=int, default=8, help="resume training after a crash (WSL GPU faults)")
+    ap.add_argument("--only", default=None, help="comma-separated phases to run (train, eval_<suite>); others skipped")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if a.resume_run:
-        return resume_run(Path(a.resume_run).resolve(), a.max_retries)
+        return resume_run(Path(a.resume_run).resolve(), a.max_retries, a.only and a.only.split(","))
     if a.list or not a.run:
         for k, v in RUNS.items():
             print(f"{k:3} [{v[1]}] {v[0]:48} {v[5]}")
@@ -245,7 +249,7 @@ def main():
             "label": {"A": "BASELINE_MODEL", "B": "PIBEHAVIOR_LITE_ABLATION", "C": "VLA_ANATOMY",
                       "D": "PIBEHAVIOR_LITE_COMBINED", "G": "GECO_REPRO"}[part]}
     (run / "run.json").write_text(json.dumps(meta, indent=2))
-    execute(run, meta, cmds, wargs, a.max_retries)
+    execute(run, meta, cmds, wargs, a.max_retries, only=a.only and a.only.split(","))
     print("done:", run)
 
 
