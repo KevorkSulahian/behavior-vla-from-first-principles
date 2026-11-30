@@ -19,7 +19,10 @@ PHASE2 = REPO_ROOT / "experiments" / "results" / "phase2"
 def phase2_table(root: Path = PHASE2, include_smoke: bool = False) -> pd.DataFrame:
     rows = []
     for r in sorted(root.glob("*/run.json")) if root.exists() else []:
-        meta = json.loads(r.read_text())
+        try:
+            meta = json.loads(r.read_text())
+        except ValueError:  # empty/partial run.json left by a crash mid-launch
+            continue
         if meta.get("smoke") and not include_smoke:
             continue
         for ev in sorted(r.parent.glob("eval_*/eval_info.json")):
