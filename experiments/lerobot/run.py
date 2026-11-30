@@ -64,13 +64,14 @@ RUNS = {
            "Execute 26 predicted actions in 20 steps: faster episodes; does success drop?"),
     "B9": ("+ gripper retry rule (eval only, reuses A3)", "B", None, None, ["--gripper-retry"],
            "LIBERO analogue of the correction rules: reopen after a grasp closed on nothing, then retry."),
-    # Everything that composes on a frozen-VLM SmolVLA, the closest this course gets to the full PiBehavior recipe.
-    # Left out: B2 (task ids replace language; PiBehavior keeps both), B4 (needs the LM trainable and its own
-    # forward; not yet merged with B3's), B8 (a speed trick, not accuracy).
-    "D1": ("PiBehavior-lite combined: B1+B3+B5+B6 (train), B7+B9 (eval)", "D",
-           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--multisample", "8", "--kv-mix",
-            "--stage", str(A / "libero_task_ids.json")], SMOL,
-           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--kv-mix", "--inpaint", str(A / "libero_chunk_L.pt"),
+    # Everything that composes on a frozen-VLM SmolVLA, the closest this course gets to the full PiBehavior recipe
+    # (which replaced language with task embeddings, hence B2). Left out: B4 (needs the LM trainable and its own
+    # forward; not yet merged with B3's) and B8 (a speed trick, not accuracy).
+    "D1": ("PiBehavior-lite combined: B1+B2+B3+B5+B6 (train), B7+B9 (eval)", "D",
+           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--task-ids", str(A / "libero_task_ids.json"),
+            "--multisample", "8", "--kv-mix", "--stage", str(A / "libero_task_ids.json")], SMOL,
+           ["--corr-noise", str(A / "libero_chunk_L.pt"), "--task-ids", str(A / "libero_task_ids.json"),
+            "--kv-mix", "--inpaint", str(A / "libero_chunk_L.pt"),
             "--stage", str(A / "libero_task_ids.json"), "--gripper-retry"],
            "All composable additions at once, as the winning entry used them. Compare with A3."),
     "C2": ("train vision encoder, freeze LM", "C", ["--variant", "vision_only"], SMOL, [],

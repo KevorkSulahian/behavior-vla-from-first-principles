@@ -652,7 +652,9 @@ def patch_stage(mapping_path: str | Path, num_stages: int = 5, weight: float = 0
         dev = batch[S.OBS_STATE].device
         replan = len(self._queues[S.ACTION]) == 0
         tr = self._course_tracker
-        self.model._course_stage_in = (torch.tensor([mapping[tasks[0].strip()]], device=dev),
+        key = tasks[0].strip()  # the instruction, or "task N" if B2 already replaced it (D1 combines both)
+        tid = mapping[key] if key in mapping else int(key.split()[-1]) if key.startswith("task ") else mapping[key]
+        self.model._course_stage_in = (torch.tensor([tid], device=dev),
                                        torch.tensor([tr.stage], device=dev))
         a = orig_select(self, batch, **kw)
         if replan:
