@@ -43,8 +43,13 @@ DROP_TURNS = {
 # the person's message alone is removed; the agent's work that followed stays, as a continuation of the turn before
 DROP_MESSAGE_ONLY = {"2026-11-30T22:31", "2026-12-01T00:29",  # "Is it done?"
                      "2026-12-01T01:35", "2026-12-01T07:23", "2026-12-01T13:39"}  # other status questions
-# everything from here on is editing and publishing this trace itself
-DROP_FROM = "2026-12-01T20:54"
+# turns about editing this trace itself, or another agent's run status
+DROP_TURNS.update({t: "editing this trace" for t in ("2026-12-01T20:54", "2026-12-01T20:56", "2026-12-01T20:58",
+                                                    "2026-12-01T20:59", "2026-12-01T21:00", "2026-12-01T22:24")})
+DROP_TURNS["2026-12-01T21:06"] = "another agent's run status"
+# the person's message is kept as written, after this introduction
+PREFIX = {"2026-12-01T21:32": "An independent review of the published Space, run by another agent (Lor) in its own "
+                              "environment, reported the following. Check each point and act on what holds.\n\n"}
 KEEP_TYPES = {"user", "assistant"}
 # The person's messages in kept turns are replaced by neutral paraphrases (typos, chat and filler removed); the agent's
 # work in those turns is unchanged. Each replaced message starts with PARAPHRASE_MARK so a reader can tell.
@@ -70,6 +75,7 @@ PARAPHRASE = {
     "2026-12-01T18:22": "Explain item 1. For item 2, I expected the trace to be visualised.",
     "2026-12-01T18:35": "What does the choice of verdict mean?",
     "2026-12-01T20:31": "Then the verdict is falsified.",
+    "2026-12-01T21:38": "Yes: do A and B.",
 }
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")
@@ -151,15 +157,20 @@ def main():
             if since and (not ts or ts < since):
                 continue
             if person_text(d) is not None:
-                why = DROP_TURNS.get(ts[:16]) or ("editing and publishing this trace" if ts[:16] >= DROP_FROM else None)
+                why = DROP_TURNS.get(ts[:16])
                 if not why and ts[:16] in DROP_MESSAGE_ONLY:
                     dropping = False  # the work after this message is kept, even if the turn before was dropped
                     continue
                 if not why:
-                    para = PARAPHRASE.get(ts[:16])
-                    if para is None:
+                    if ts[:16] in PREFIX:
+                        d["message"]["content"] = PREFIX[ts[:16]] + person_text(d)
+                        para = None
+                    else:
+                        para = PARAPHRASE.get(ts[:16])
+                    if para is None and ts[:16] not in PREFIX:
                         sys.exit(f"no paraphrase for the person's message at {ts[:16]}: add one or drop the turn")
-                    d["message"]["content"] = PARAPHRASE_MARK + para
+                    if para is not None:
+                        d["message"]["content"] = PARAPHRASE_MARK + para
                 dropping = why is not None
                 if dropping:
                     dropped[ts[:16]] = why
