@@ -104,6 +104,9 @@ def job(args, label, resume_seed=None):
     log(f"start {label}: {' '.join(args)}")
     rc = subprocess.run(RUN + args, cwd=ROOT).returncode
     log(f"end {label}: rc={rc}")
+    # keep the model and sample videos of every finished run (hard links; see keep_artifacts.py)
+    subprocess.run([sys.executable, str(ROOT / "experiments/lerobot/keep_artifacts.py")], cwd=ROOT,
+                   stdout=subprocess.DEVNULL)
     if rc:
         FAILED.append(label)
         log(f"{label} failed: continuing with the next job (rerun the queue later to resume it)")
