@@ -7,9 +7,14 @@ tags: [agent-trace, neurips2026-repro]
 # Agent trace: GeCO reproduction on SmolVLA
 
 The Claude Code session log behind the GeCO reproduction Space (arXiv 2603.17834, Table 5 on SmolVLA / LIBERO).
-`trace.jsonl` is the raw session transcript (one JSON event per line: user messages, agent messages, tool calls and
-results), from the moment the hackathon was brought up (2026-11-30, 19:52 UTC) to the final write-up. It also
-contains unrelated work done in the same session (a local PiBehavior-lite training queue).
+`trace.jsonl` holds one JSON event per line (the person's messages, the agent's messages, tool calls and their
+results), from the moment the hackathon was brought up (2026-11-30, 19:52 UTC) to the final write-up.
 
-Personal data was removed before publishing: email addresses, the owner's name and account names, local paths
+**Filtered to the GeCO work.** The same sessions also ran an unrelated local training queue and handled accounts.
+Those turns were left out with `filter_trace.py` (in the project repository): account sign-ups, logins and tokens,
+starting, stopping and resuming the local queue, local GPU questions, and setting up another agent (18 turns and
+the Modal browser-login steps). Client bookkeeping records and token-usage counters were removed too. Nothing in a
+kept turn was edited except for the scrubbing below.
+
+**Scrubbed of personal data** before publishing: email addresses, the owner's name and account names, local paths
 (`<repo>`, `<home>`, `<tmp>`), Modal workspace names, token ids and login links.
