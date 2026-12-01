@@ -181,3 +181,29 @@ def kmax_pipeline(folder: str, kmaxes: list[int], schedule: str = "a3") -> list[
 def geco_kmax(folder: str = "G1_20261130T222906Z", kmaxes: str = "30,100", schedule: str = "a3"):
     """Closed-loop LIBERO evaluations of a trained GeCO run with other sampler settings (one container each)."""
     print("done:", kmax_pipeline.remote(folder, [int(k) for k in kmaxes.split(",")], schedule))
+
+
+@app.function(cpu=1, memory=1024, timeout=12 * 3600)
+def resume_pipeline(folder: str, phases: list[str], extra: list[str] | None = None) -> list[str]:
+    """Continue a run folder on Modal: training resumes from its last checkpoint (L40S), then the given eval phases run
+    in parallel (L4). Finished phases are skipped by run.py."""
+    results.reload()
+    if "train" in phases:
+        train_resume.remote(folder)
+    jobs = [(folder, p, extra or []) for p in phases if p != "train"]
+    return [str(r) for r in evaluate.starmap(jobs, return_exceptions=True)]
+
+
+@app.function(gpu="L40S", cpu=8, memory=32768, volumes=VOLS, timeout=6 * 3600)
+def train_resume(folder: str) -> str:
+    results.reload()
+    return _launch(["--resume-run", f"{REPO}/experiments/results/phase2/{folder}", "--only", "train"])
+
+
+@app.local_entrypoint()
+def resume(folder: str, phases: str, extra: str = ""):
+    """Fire-and-forget: `modal run --detach app.py::resume --folder G2_... --phases train,eval_libero_goal,...`.
+    The job is spawned on Modal and this client returns at once, so a dropped laptop connection cannot stop it
+    (on 2026-12-02 a "Deadline exceeded" in a waiting client stopped two detached apps)."""
+    call = resume_pipeline.spawn(folder, phases.split(","), extra.split() if extra else [])
+    print("spawned", call.object_id)
