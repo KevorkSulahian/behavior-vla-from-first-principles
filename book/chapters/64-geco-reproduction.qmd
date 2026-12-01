@@ -53,9 +53,11 @@ DIAG = json.loads((G1 / "geco_diagnose.json").read_text()) if (G1 / "geco_diagno
   LIBERO-Goal → LIBERO-Spatial: AUROC ≈ 0.46 in closed loop, while the baseline reaches ≈ 0.79 (@sec-geco-sim).
 * The field *did* learn GeCO's central property: it is small at expert actions and larger on unseen scenes. The
   problem is that 10 steps never reach it: the residual is still ~30 when the paper's stopping threshold is ~0.7.
-  Run for 100 steps, the same model scores AUROC ≈ 0.85 on dataset frames (@sec-geco-diag).
-* Even then, GeCO does not beat the baseline on SmolVLA (≈ 0.87 on the same frames). The paper's large gap comes
-  from a weak baseline that SmolVLA does not share.
+  Run longer, the same trained model improves steadily in closed loop: AUROC 0.46 → 0.66 → 0.75 at 10, 30 and 100
+  steps (@sec-geco-kmax), and ≈ 0.85 at 100 steps on dataset frames (@sec-geco-diag).
+* Even then, GeCO does not beat the baseline on SmolVLA (0.75 against 0.79 in closed loop, intervals overlapping),
+  and 100 steps cost task success (Goal 73% → 55%). The paper's large gap comes from a weak baseline that SmolVLA
+  does not share.
 
 The paper's authors have not released code ("Code soon" on the project page, December 2026), so everything here is
 a reimplementation from the paper's text, and every place where we had to choose is listed in @sec-geco-deviations.
@@ -268,14 +270,15 @@ What the diagnosis shows:
    scene and the instruction through a pretrained VLM, and LIBERO-Spatial's layouts and wording are new, so even the
    plain training loss jumps on them (median ≈ 49 ID against ≈ 85 OOD).
 
-## 6. Closed loop with more steps
+## 6. Closed loop with more steps {#sec-geco-kmax}
 
 The diagnosis used demonstration frames. The test that matters is the paper's protocol with the sampler run longer:
-the same trained G1, evaluated in the simulator with $K_{\max}$ = 30 and 100.
+the same trained G1, evaluated in the simulator with $K_{\max}$ = 30 and 100 (no retraining; the stopping threshold
+is never reached, so every call runs all $K_{\max}$ steps).
 
 ```{python}
 #| label: tbl-geco-kmax
-#| tbl-cap: "Closed-loop GeCO (G1) with more optimisation steps per planning call (REAL when present; rows appear as the runs finish)."
+#| tbl-cap: "Closed-loop GeCO (G1) with more optimisation steps per planning call (REAL; recomputed at render)."
 rows = []
 for K, suffix in ((10, ""), (30, "_k30"), (100, "_k100")):
     d = det(G1, suffix)
@@ -289,6 +292,16 @@ for K, suffix in ((10, ""), (30, "_k30"), (100, "_k100")):
                  "success Spatial": f"{success(G1, 'libero_spatial' + suffix):.0f}%"})
 pd.DataFrame(rows)
 ```
+
+The closed loop confirms the diagnosis. Each increase in the step budget moves the AUROC up, and the 10-step and
+100-step intervals do not overlap: the paper's setting, not the trained field, is what made the score useless. The
+gains are smaller than offline (0.75 against 0.85 at 100 steps), because in closed loop the ID frames are new states,
+and the policy also drifts into states no demonstration covers.
+
+Two costs come with more steps. The best closed-loop GeCO score, 0.75 [0.71, 0.79], still sits below the baseline's
+0.79 [0.75, 0.82] at no extra cost to the baseline. And at 100 steps the policy itself gets worse: Goal success falls
+from 73% to 55% (100 episodes each). With step sizes summing to 1.33, the long tail of 0.01 steps keeps moving the
+chunk after it is good enough, so the actions that score best for OOD detection are not the ones that act best.
 
 ## 7. Discussion
 
@@ -335,10 +348,10 @@ The same commands run locally with `python3 experiments/lerobot/run.py G0` / `G1
 * GeCO trains a flow field without a time input whose zeros are the expert actions, samples by optimisation, and
   uses the final field norm as an OOD score.
 * On SmolVLA, with the paper's 10 steps, that score is at chance; the paper's 0.93 does not reproduce.
-* The learned field has the property GeCO relies on; the iteration just never gets there in 10 steps. Run to 100
-  steps, the score separates ID from OOD (≈ 0.85 offline).
+* The learned field has the property GeCO relies on; the iteration just never gets there in 10 steps. Run longer,
+  the score separates ID from OOD: closed-loop AUROC 0.46 → 0.66 → 0.75 at 10, 30, 100 steps (≈ 0.85 offline).
 * A pretrained VLA's plain flow-matching loss is already a strong OOD score (≈ 0.79 closed loop, ≈ 0.87 offline),
-  so GeCO's advantage over the baseline does not carry over.
+  so GeCO's advantage over the baseline does not carry over, and 100 steps lower task success (73% → 55%).
 * The step budget is part of the method: an OOD score read before convergence measures the noise, not the state.
 
 ## Sources
