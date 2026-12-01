@@ -182,6 +182,7 @@ def resume_run(run, max_retries, only=None):
     wargs = RUNS[meta["run"]][2]
     cmds = list(meta["commands"].items())
     meta.setdefault("relaunches", []).append(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
+    ensure_libero_config()  # a fresh machine (a Modal eval container) has none: LIBERO would prompt and crash
     execute(run, meta, cmds, wargs, max_retries, resume_train=True, only=only)
     print("done:", run)
 

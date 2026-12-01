@@ -131,6 +131,18 @@ def pipeline(runs: list[str], trials: int, steps: int) -> list[str]:
     return folders
 
 
+@app.function(cpu=1, memory=1024, timeout=12 * 3600)
+def eval_pipeline(folders: list[str]) -> list[str]:
+    jobs = [(f, f"eval_{s}") for f in folders for s in ("libero_goal", "libero_spatial")]
+    return [str(r) for r in evaluate.starmap(jobs, return_exceptions=True)]
+
+
+@app.local_entrypoint()
+def evals(folders: str):
+    """Re-run only the evaluations of already-trained run folders (comma-separated names), e.g. after a crash."""
+    print("done:", eval_pipeline.remote(folders.split(",")))
+
+
 @app.local_entrypoint()
 def full(runs: str = "G0,G1", trials: int = 10, steps: int = 10_000):
     # Launch with `modal run --detach`: the pipeline runs remotely and keeps going if this client disconnects.
