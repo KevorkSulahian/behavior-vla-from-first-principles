@@ -36,6 +36,8 @@ DROP_TURNS = {
     "2026-12-01T20:42": "another agent's credits",
     "2026-12-01T20:44": "HF token and publishing credentials",
 }
+# the person's message alone is removed; the agent's work that followed stays, as a continuation of the turn before
+DROP_MESSAGE_ONLY = {"2026-11-30T22:31", "2026-12-01T00:29"}  # "Is it done?"
 # everything from here on is editing and publishing this trace itself
 DROP_FROM = "2026-12-01T20:54"
 KEEP_TYPES = {"user", "assistant"}
@@ -48,8 +50,6 @@ PARAPHRASE = {
     "2026-11-30T19:58": "Which option is the easiest and best, and also fits the book?",
     "2026-11-30T20:43": "Yes, go ahead.",
     "2026-11-30T21:32": "Go ahead and set it up.",
-    "2026-11-30T22:31": "Is it done?",
-    "2026-12-01T00:29": "Is it done?",
     "2026-12-01T01:35": "What was last run, and what is still running?",
     "2026-12-01T07:23": "Any updates?",
     "2026-12-01T12:01": "Focus on the paper results on Modal. Why did we not reproduce the claim: a problem with the "
@@ -154,6 +154,8 @@ def main():
                 continue
             if person_text(d) is not None:
                 why = DROP_TURNS.get(ts[:16]) or ("editing and publishing this trace" if ts[:16] >= DROP_FROM else None)
+                if not why and ts[:16] in DROP_MESSAGE_ONLY:
+                    continue
                 if not why:
                     para = PARAPHRASE.get(ts[:16])
                     if para is None:
