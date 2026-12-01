@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: false
 license: apache-2.0
-short_description: GeCO (arXiv 2603.17834) Table 5 reproduced on SmolVLA / LIBERO
+short_description: GeCO OOD claim (arXiv 2603.17834) tested on SmolVLA
 ---
 
 # Reproduction: Generative Control as Optimization (GeCO), Table 5
