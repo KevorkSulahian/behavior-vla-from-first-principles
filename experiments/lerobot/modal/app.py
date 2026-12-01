@@ -101,9 +101,9 @@ def train(run: str, extra: list[str] | None = None) -> str:
 
 
 @app.function(gpu="L4", cpu=8, memory=32768, volumes=VOLS, timeout=6 * 3600)
-def evaluate(folder: str, phase: str) -> str:
+def evaluate(folder: str, phase: str, extra: list[str] | None = None) -> str:
     results.reload()
-    _launch(["--resume-run", f"{REPO}/experiments/results/phase2/{folder}", "--only", phase])
+    _launch(["--resume-run", f"{REPO}/experiments/results/phase2/{folder}", "--only", phase, *(extra or [])])
     return phase
 
 
@@ -164,3 +164,16 @@ def diagnose_job(g0: str, g1: str, frames: int, k_max: int) -> str:
 @app.local_entrypoint()
 def diagnose(g0: str = "G0_20261130T222645Z", g1: str = "G1_20261130T222906Z", frames: int = 400, k_max: int = 100):
     print("wrote", diagnose_job.remote(g0, g1, frames, k_max))
+
+
+@app.function(cpu=1, memory=1024, timeout=12 * 3600)
+def kmax_pipeline(folder: str, kmaxes: list[int]) -> list[str]:
+    jobs = [(folder, f"eval_{s}_k{k}", ["--geco-kmax", str(k)]) for k in kmaxes
+            for s in ("libero_goal", "libero_spatial")]
+    return [str(r) for r in evaluate.starmap(jobs, return_exceptions=True)]
+
+
+@app.local_entrypoint()
+def geco_kmax(folder: str = "G1_20261130T222906Z", kmaxes: str = "30,100"):
+    """Closed-loop LIBERO evaluations of a trained GeCO run with more sampler iterations (one container each)."""
+    print("done:", kmax_pipeline.remote(folder, [int(k) for k in kmaxes.split(",")]))
