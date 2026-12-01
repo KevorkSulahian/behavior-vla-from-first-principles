@@ -28,3 +28,12 @@ experiments/results/phase2/*/eval_*/videos/
 experiments/results/libero_*/videos/
 
 book/downloads/
+experiments/results/keep/
+submissions/scrub_terms.txt
+# built by submissions/build_geco_space.sh (copies of results/logs; published to HF, not kept in git)
+submissions/geco-space/index.html
+submissions/geco-space/code/experiments/
+submissions/geco-space/code/src/
+submissions/geco-space/results/
+submissions/geco-space/logs/
+submissions/geco-trace/trace.jsonl

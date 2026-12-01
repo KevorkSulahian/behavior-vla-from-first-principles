@@ -173,13 +173,21 @@ simulator for 10 episodes per task on Goal (ID) and Spatial (OOD), and every pla
 Code: `experiments/lerobot/variants.py` (`patch_geco`, `patch_fm_score`), `run.py` (runs G0, G1),
 `src/behavior_course/metrics/geco.py` (metrics).
 
-The paper's OOD experiment uses a different model from its VLA experiments. Where we differ, and why:
+The paper's OOD experiment uses a different model from its VLA experiments. Its abstract pairs two claims, that
+the final field norm is "a robust out-of-distribution (OOD) detector" and that GeCO shows "seamless scaling to
+pi0-series Vision-Language-Action (VLA) models" as a "plug-and-play replacement for standard flow-matching heads",
+but its only OOD experiment (Table 5) uses a non-VLA policy; π0 and π0.5 are evaluated for task success only. This
+reproduction therefore tests whether the OOD claim carries over to a VLA, which the paper implies but does not test.
+
+Both models are frozen pretrained encoders plus a small trained action generator. They differ in how vision and
+language are combined (separate encoders read by cross-attention, against one VLM that reads image and text
+jointly) and in whether the action generator starts from robot pretraining. Where we differ, and why:
 
 | | Paper (Table 5 / App. A-D) | Ours | Why |
 |---|---|---|---|
-| Model | rectified-flow 1D transformer with a frozen vision-language conditioner (T5 for language), two RGB views | SmolVLA, 450M: SmolVLM2 backbone + flow-matching action expert, two RGB views | the hackathon target is VLAs; the paper's own VLA recipe (fixed $t$) applies directly; the paper's model is not released |
-| Initialisation | not stated for this experiment | pretrained SmolVLA, then fine-tuned | same budget for G0 and G1 |
-| Training | not stated (VLA runs: 30k steps) | 10k steps, batch 16, about 3 epochs | Modal credit budget |
+| Model | DiT-style 1D transformer policy (rectified flow; 12 layers, width 384, 6 heads; roughly 20-30M parameters by our estimate, not stated), conditioned by cross-attention on frozen DINOv2-base (vision, two RGB views) and frozen T5-base (language) embeddings; not a VLA (App. A.2, A.4) | SmolVLA, 450M: SmolVLM2 (SigLIP vision + SmolLM2, 16 layers, frozen) reads images and instruction jointly; a flow-matching action expert (100M, the only trained part) attends to its features | the hackathon target is VLAs; the paper's own VLA recipe (fixed $t$) applies directly; the paper's model is not released |
+| Initialisation | encoders pretrained; policy not stated (most likely from scratch) | action expert pretrained on community robot data (`lerobot/smolvla_base`), then fine-tuned | same starting point for G0 and G1 |
+| Training | not stated for this policy (LIBERO policies: 30k steps, App. B) | 10k steps, batch 16, about 3 epochs | Modal credit budget |
 | Action chunk | 16 steps, first 8 executed | 50 steps, first 10 executed | SmolVLA's native chunk |
 | Stopping threshold $\tau$ | 0.4 | 0.71 = 0.4 x sqrt(350/112) | the norm is over the whole chunk, so it grows like sqrt(dims) |
 | $K_{\max}$ for OOD scoring | 10 (Sec. 4.3) | 10; also 30 and 100 as diagnostics | matches the paper, then tests it |

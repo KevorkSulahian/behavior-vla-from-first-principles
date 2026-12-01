@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Rebuild the GeCO hackathon Space (submissions/geco-space) and the agent-trace dataset (submissions/geco-trace)
+# from the repo: code snapshot, results, logs, standalone report page, scrubbed of personal data.
+#   bash submissions/build_geco_space.sh
+# Needs: .venv (book deps), quarto, submissions/scrub_terms.txt (private terms, not committed).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+S=submissions/geco-space
+P=experiments/results/phase2
+RUNS="G0_20261130T222645Z G1_20261130T222906Z"
+QUARTO=$(command -v quarto || echo "$HOME/.local/bin/quarto")
+
+# code: the full experiment package plus the metrics module (README.md and run_geco.sh are kept)
+rm -rf "$S/code/experiments" "$S/code/src" "$S/results" "$S/logs"
+mkdir -p "$S/code/experiments" "$S/code/src/behavior_course/metrics" "$S/results" "$S/logs/smoke"
+rsync -a --exclude __pycache__ experiments/lerobot "$S/code/experiments/"
+cp src/behavior_course/__init__.py "$S/code/src/behavior_course/"
+cp src/behavior_course/metrics/__init__.py src/behavior_course/metrics/geco.py "$S/code/src/behavior_course/metrics/"
+
+# results and logs (every run, including smoke runs and the retried evaluations)
+for r in $RUNS; do
+  mkdir -p "$S/results/$r" "$S/logs/$r"
+  cp "$P/$r/run.json" "$S/results/$r/"
+  [ -f "$P/$r/geco_diagnose.json" ] && cp "$P/$r/geco_diagnose.json" "$S/results/$r/"
+  for d in "$P/$r"/eval_*/; do
+    n=$(basename "$d"); mkdir -p "$S/results/$r/$n"
+    cp "$d"/eval_info.json "$d"/ood_scores.json "$d"/task_descriptions.json "$S/results/$r/$n/" 2>/dev/null || true
+  done
+  cp "$P/$r"/*.log "$S/logs/$r/"
+done
+for d in "$P"/G0_smoke_* "$P"/G1_smoke_*; do
+  mkdir -p "$S/logs/smoke/$(basename "$d")"; cp "$d"/*.log "$d"/run.json "$S/logs/smoke/$(basename "$d")/" 2>/dev/null || true
+done
+cp "$P/geco_smoke.out" "$S/logs/smoke/" 2>/dev/null || true
+cp "$P/geco_kmax_launch.log" "$S/logs/" 2>/dev/null || true
+.venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --g1 "$P/G1_20261130T222906Z" \
+  --json "$S/results/geco_report.json" > /dev/null
+
+# standalone report page from the book chapter (book cross-references turned into plain text)
+B=$(mktemp -d)
+.venv/bin/python - "$B" <<'EOF'
+import re, sys
+B = sys.argv[1]
+s = open("book/chapters/64-geco-reproduction.qmd").read()
+s = re.sub(r"flow matching \(@sec-m10\), action chunks \(@sec-m12\),\s*SmolVLA.s VLM \+ action expert \(@sec-m09\),"
+           r"\s*and the Phase 2 setup on LIBERO \(@sec-m38\)",
+           "flow matching, action chunks, SmolVLA (a VLM plus a flow-matching action expert), and LIBERO", s)
+s = s.replace("see @sec-m10", "see the flow-matching chapter of the companion book")
+s = re.sub(r"\s*\(@sec-m\d+\)", "", s)
+s = re.sub(r"@sec-m\d+", "the companion book", s)
+s = re.sub(r"\n\[Download the chapter notebook\]\([^)]*\)\n", "\n", s)
+s = re.sub(r"^# [^\n]*\n", "", s, count=1)
+head = ('---\ntitle: "Reproduction: Generative Control as Optimization (GeCO), OOD detection on a VLA"\n'
+        "format:\n  html:\n    embed-resources: true\n    toc: true\nbibliography: references.bib\n"
+        "execute:\n  echo: false\n---\n")
+open(f"{B}/index.qmd", "w").write(head + s)
+EOF
+cp book/references.bib "$B/"
+(cd "$B" && PATH="$OLDPWD/.venv/bin:$PATH" QUARTO_PYTHON="$OLDPWD/.venv/bin/python" "$QUARTO" render index.qmd --quiet)
+cp "$B/index.html" "$S/index.html"
+rm -rf "$B"
+
+# scrub and verify (fails if anything personal is left)
+python3 submissions/scrub.py "$S" submissions/geco-trace > /dev/null
+python3 submissions/scrub.py --check "$S" submissions/geco-trace
+du -sh "$S" submissions/geco-trace
