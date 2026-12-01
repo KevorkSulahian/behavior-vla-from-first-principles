@@ -35,6 +35,10 @@ DROP_TURNS = {
     "2026-12-01T20:41": "another agent's settings",
     "2026-12-01T20:42": "another agent's credits",
     "2026-12-01T20:44": "HF token and publishing credentials",
+    "2026-12-01T17:40": "plain-language explanation of GeCO",
+    "2026-12-01T17:44": "plain-language explanation of GeCO",
+    "2026-12-01T17:49": "plain-language explanation of GeCO",
+    "2026-12-01T17:54": "plain-language explanation of GeCO",
 }
 # the person's message alone is removed; the agent's work that followed stays, as a continuation of the turn before
 DROP_MESSAGE_ONLY = {"2026-11-30T22:31", "2026-12-01T00:29",  # "Is it done?"
@@ -61,10 +65,6 @@ PARAPHRASE = {
     "2026-12-01T17:34": "Could the paper's high score come from chance or a small test set?",
     "2026-12-01T17:37": "Does the paper make claims about VLAs, or only about its own architecture? How does its "
                         "architecture compare with a VLA?",
-    "2026-12-01T17:40": "Explain GeCO in plain terms.",
-    "2026-12-01T17:44": "Does GeCO add new language, planning or annotated data to the model?",
-    "2026-12-01T17:49": "What exactly is the model taught to output, and what does the nudging?",
-    "2026-12-01T17:54": "So the output is the action table, not text, and GeCO changes the flow-matching training?",
     "2026-12-01T17:55": "Give a status report and the plan for the remaining work.",
     "2026-12-01T17:59": "Yes, go ahead.",
     "2026-12-01T18:22": "Explain item 1. For item 2, I expected the trace to be visualised.",
