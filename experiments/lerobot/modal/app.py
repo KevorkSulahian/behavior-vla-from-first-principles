@@ -147,3 +147,20 @@ def evals(folders: str):
 def full(runs: str = "G0,G1", trials: int = 10, steps: int = 10_000):
     # Launch with `modal run --detach`: the pipeline runs remotely and keeps going if this client disconnects.
     print("all done:", pipeline.remote(runs.split(","), trials, steps))
+
+
+@app.function(gpu="L4", cpu=8, memory=32768, volumes=VOLS, timeout=3 * 3600)
+def diagnose_job(g0: str, g1: str, frames: int, k_max: int) -> str:
+    """Offline GeCO diagnostics (experiments/lerobot/geco_diagnose.py) on dataset frames; no simulator."""
+    results.reload()
+    r = f"{REPO}/experiments/results/phase2"
+    out = f"{r}/{g1}/geco_diagnose{'_smoke' if frames < 50 else ''}.json"
+    subprocess.run([PY, f"{REPO}/experiments/lerobot/geco_diagnose.py", "--g0", f"{r}/{g0}", "--g1", f"{r}/{g1}",
+                    "--frames", str(frames), "--k-max", str(k_max), "--out", out], cwd=REPO, check=True)
+    results.commit()
+    return out
+
+
+@app.local_entrypoint()
+def diagnose(g0: str = "G0_20261130T222645Z", g1: str = "G1_20261130T222906Z", frames: int = 400, k_max: int = 100):
+    print("wrote", diagnose_job.remote(g0, g1, frames, k_max))
