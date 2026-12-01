@@ -54,7 +54,7 @@ PARAPHRASE = {
     "2026-12-01T12:01": "Focus on the paper results on Modal. Why did we not reproduce the claim: a problem with the "
                         "paper's code, or something we changed?",
     "2026-12-01T12:38": "Yes, run those tests.",
-    "2026-12-01T13:09": "Is this enough for the hackathon submission?",
+    "2026-12-01T13:09": "Give a status report against the hackathon requirements: what is done and what is missing?",
     "2026-12-01T13:15": "Do items 1 and 2. For item 3, the book chapter can serve as the write-up.",
     "2026-12-01T13:31": "Is this one chapter? One chapter per paper should be enough.",
     "2026-12-01T17:32": "What does this result mean for the paper?",
@@ -65,7 +65,7 @@ PARAPHRASE = {
     "2026-12-01T17:44": "Does GeCO add new language, planning or annotated data to the model?",
     "2026-12-01T17:49": "What exactly is the model taught to output, and what does the nudging?",
     "2026-12-01T17:54": "So the output is the action table, not text, and GeCO changes the flow-matching training?",
-    "2026-12-01T17:55": "What are the next steps?",
+    "2026-12-01T17:55": "Give a status report and the plan for the remaining work.",
     "2026-12-01T17:59": "Yes, go ahead.",
     "2026-12-01T18:22": "Explain item 1. For item 2, I expected the trace to be visualised.",
     "2026-12-01T18:35": "What does the choice of verdict mean?",
