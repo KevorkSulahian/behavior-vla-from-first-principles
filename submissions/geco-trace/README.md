@@ -13,8 +13,10 @@ results), from the moment the hackathon was brought up (2026-11-30, 19:52 UTC) t
 **Filtered to the GeCO work.** The same sessions also ran an unrelated local training queue and handled accounts.
 Those turns were left out with `filter_trace.py` (in the project repository): account sign-ups, logins and tokens,
 starting, stopping and resuming the local queue, local GPU questions, and setting up another agent (18 turns and
-the Modal browser-login steps). Client bookkeeping records and token-usage counters were removed too. Nothing in a
-kept turn was edited except for the scrubbing below.
+the Modal browser-login steps). Client bookkeeping records and token-usage counters were removed too. In kept turns
+the person's messages were rewritten as short, neutral instructions (typos and chat removed, meaning unchanged); the
+agent's messages, tool calls and results are as recorded, apart from the scrubbing below and the removal of one
+listing that printed the original messages.
 
 **Scrubbed of personal data** before publishing: email addresses, the owner's name and account names, local paths
 (`<repo>`, `<home>`, `<tmp>`), Modal workspace names, token ids and login links.

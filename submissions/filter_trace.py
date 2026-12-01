@@ -35,12 +35,65 @@ DROP_TURNS = {
     "2026-12-01T20:41": "another agent's settings",
     "2026-12-01T20:42": "another agent's credits",
     "2026-12-01T20:44": "HF token and publishing credentials",
-    "2026-12-01T20:54": "editing this trace",
 }
+# everything from here on is editing and publishing this trace itself
+DROP_FROM = "2026-12-01T20:54"
 KEEP_TYPES = {"user", "assistant"}
+# The person's messages in kept turns are replaced by neutral paraphrases (typos, chat and filler removed); the agent's
+# work in those turns is unchanged. Each replaced message starts with PARAPHRASE_MARK so a reader can tell.
+PARAPHRASE_MARK = ""  # no per-message marker (owner's choice); the dataset card says the messages were rewritten
+PARAPHRASE = {
+    "2026-11-30T19:52": "We have credits from the NeurIPS 2026 ML Intern reproduction hackathon "
+                        "(huggingface.co/Neurips-2026-MLIntern-Repro). Could we use them for a paper that fits this project?",
+    "2026-11-30T19:58": "Which option is the easiest and best, and also fits the book?",
+    "2026-11-30T20:43": "Yes, go ahead.",
+    "2026-11-30T21:32": "Go ahead and set it up.",
+    "2026-11-30T22:31": "Is it done?",
+    "2026-12-01T00:29": "Is it done?",
+    "2026-12-01T01:35": "What was last run, and what is still running?",
+    "2026-12-01T07:23": "Any updates?",
+    "2026-12-01T12:01": "Focus on the paper results on Modal. Why did we not reproduce the claim: a problem with the "
+                        "paper's code, or something we changed?",
+    "2026-12-01T12:38": "Yes, run those tests.",
+    "2026-12-01T13:09": "Is this enough for the hackathon submission?",
+    "2026-12-01T13:15": "Do items 1 and 2. For item 3, the book chapter can serve as the write-up.",
+    "2026-12-01T13:31": "Is this one chapter? One chapter per paper should be enough.",
+    "2026-12-01T13:39": "When will it finish?",
+    "2026-12-01T17:32": "What does this result mean for the paper?",
+    "2026-12-01T17:34": "Could the paper's high score come from chance or a small test set?",
+    "2026-12-01T17:37": "Does the paper make claims about VLAs, or only about its own architecture? How does its "
+                        "architecture compare with a VLA?",
+    "2026-12-01T17:40": "Explain GeCO in plain terms.",
+    "2026-12-01T17:44": "Does GeCO add new language, planning or annotated data to the model?",
+    "2026-12-01T17:49": "What exactly is the model taught to output, and what does the nudging?",
+    "2026-12-01T17:54": "So the output is the action table, not text, and GeCO changes the flow-matching training?",
+    "2026-12-01T17:55": "What are the next steps?",
+    "2026-12-01T17:59": "Yes, go ahead.",
+    "2026-12-01T18:22": "Explain item 1. For item 2, I expected the trace to be visualised.",
+    "2026-12-01T18:35": "What does the choice of verdict mean?",
+    "2026-12-01T20:31": "Then the verdict is falsified.",
+}
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")
 DROP_BLOCK_BEFORE = "2026-12-01T00:00"  # later mentions are the scrub tool's own patterns
+# tool calls (and their results) removed anywhere: a listing that printed the person's original messages
+DROP_TOOL_IDS = {"toolu_01JgTHL7iCT3tBKq3PyL2AA8"}
+
+
+# phrases removed wherever they appear (e.g. in a notes file the agent read)
+TEXT_EDITS = [(" with thin content, and the user called it plain stupid.", " with thin content.")]
+
+
+def edit_strings(o):
+    if isinstance(o, str):
+        for a, b in TEXT_EDITS:
+            o = o.replace(a, b)
+        return o
+    if isinstance(o, list):
+        return [edit_strings(x) for x in o]
+    if isinstance(o, dict):
+        return {k: edit_strings(v) for k, v in o.items()}
+    return o
 
 
 def person_text(d) -> str | None:
@@ -69,8 +122,13 @@ def clean(d):
 def drop_blocks(d, removed_ids):
     """Remove login steps from one event; returns False if nothing is left of it."""
     c = d.get("message", {}).get("content")
-    if d.get("timestamp", "") >= DROP_BLOCK_BEFORE or not isinstance(c, list):
+    if not isinstance(c, list):
         return True
+    if d.get("timestamp", "") >= DROP_BLOCK_BEFORE:
+        keep = [b for b in c if not (isinstance(b, dict) and
+                                     (b.get("id") in DROP_TOOL_IDS or b.get("tool_use_id") in DROP_TOOL_IDS))]
+        d["message"]["content"] = keep
+        return bool(keep)
     keep = []
     for b in c:
         s = json.dumps(b)
@@ -95,7 +153,12 @@ def main():
             if since and (not ts or ts < since):
                 continue
             if person_text(d) is not None:
-                why = DROP_TURNS.get(ts[:16])
+                why = DROP_TURNS.get(ts[:16]) or ("editing and publishing this trace" if ts[:16] >= DROP_FROM else None)
+                if not why:
+                    para = PARAPHRASE.get(ts[:16])
+                    if para is None:
+                        sys.exit(f"no paraphrase for the person's message at {ts[:16]}: add one or drop the turn")
+                    d["message"]["content"] = PARAPHRASE_MARK + para
                 dropping = why is not None
                 if dropping:
                     dropped[ts[:16]] = why
@@ -106,10 +169,11 @@ def main():
                 continue
             if d.get("type") == "assistant" and not d.get("message", {}).get("content"):
                 continue  # an assistant event that held only a thinking signature
-            out.append(json.dumps(d, ensure_ascii=False))
+            out.append(json.dumps(edit_strings(d), ensure_ascii=False))
             kept += 1
     Path(sys.argv[1]).write_text("\n".join(out) + "\n")
     missing = set(DROP_TURNS) - set(dropped)
+    dropped = {k: v for k, v in dropped.items()}
     print(f"kept {kept} events; dropped {len(dropped)} turns" + (f"; NOT FOUND: {sorted(missing)}" if missing else ""))
 
 
