@@ -61,6 +61,7 @@ book:
         - chapters/38-pibehavior-lite.qmd
         - chapters/39-vla-anatomy.qmd
         - chapters/40-jepa-world-models.qmd
+        - chapters/64-geco-reproduction.qmd
   appendices:
     - glossary.qmd
     - reproducibility.qmd
