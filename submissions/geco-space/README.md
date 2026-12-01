@@ -72,6 +72,7 @@ to validity.
 | Path | What |
 |---|---|
 | `index.html` | the full report (method from first principles, results, diagnosis, discussion) |
+| `trace.html` | the agent session as a readable timeline: messages, replies, every tool call (expandable), search |
 | `code/run_geco.sh` | **one script, start to finish**: data → train G0 and G1 → closed-loop evals → K_max evals → offline diagnosis → report |
 | `code/experiments/lerobot/` | the implementation: `variants.py` (`patch_geco`, `patch_fm_score`), `run.py`, `train_variant.py`, `eval_variant.py`, `geco_diagnose.py`, `geco_report.py`, `modal/app.py` |
 | `code/src/behavior_course/metrics/geco.py` | AUROC, operating point, bootstrap, filters, time saved |
@@ -84,5 +85,5 @@ local paths, workspace names) was removed from logs with `scrub.py`.
 
 ## Agent
 
-Built with **Claude Code** (Anthropic), with the human directing scope and reviewing results. Agent trace: see the
-linked Hub dataset (scrubbed of personal data).
+Built with **Claude Code** (Anthropic), with the human directing scope and reviewing results. Read the session in
+`trace.html`; the raw log is in the linked Hub dataset (both scrubbed of personal data).

@@ -60,7 +60,8 @@ cp book/references.bib "$B/"
 cp "$B/index.html" "$S/index.html"
 rm -rf "$B"
 
-# scrub and verify (fails if anything personal is left)
+# scrub, then the readable trace page (built from the scrubbed trace), then verify everything
 python3 submissions/scrub.py "$S" submissions/geco-trace > /dev/null
+python3 submissions/trace_viewer.py submissions/geco-trace/trace.jsonl "$S/trace.html"
 python3 submissions/scrub.py --check "$S" submissions/geco-trace
 du -sh "$S" submissions/geco-trace
