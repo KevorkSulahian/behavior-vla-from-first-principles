@@ -170,13 +170,14 @@ def diagnose(g0: str = "G0_20261130T222645Z", g1: str = "G1_20261130T222906Z", f
 
 
 @app.function(cpu=1, memory=1024, timeout=12 * 3600)
-def kmax_pipeline(folder: str, kmaxes: list[int]) -> list[str]:
-    jobs = [(folder, f"eval_{s}_k{k}", ["--geco-kmax", str(k)]) for k in kmaxes
+def kmax_pipeline(folder: str, kmaxes: list[int], schedule: str = "a3") -> list[str]:
+    tag = "" if schedule == "a3" else f"_{schedule}"
+    jobs = [(folder, f"eval_{s}_k{k}{tag}", ["--geco-kmax", str(k), "--geco-schedule", schedule]) for k in kmaxes
             for s in ("libero_goal", "libero_spatial")]
     return [str(r) for r in evaluate.starmap(jobs, return_exceptions=True)]
 
 
 @app.local_entrypoint()
-def geco_kmax(folder: str = "G1_20261130T222906Z", kmaxes: str = "30,100"):
-    """Closed-loop LIBERO evaluations of a trained GeCO run with more sampler iterations (one container each)."""
-    print("done:", kmax_pipeline.remote(folder, [int(k) for k in kmaxes.split(",")]))
+def geco_kmax(folder: str = "G1_20261130T222906Z", kmaxes: str = "30,100", schedule: str = "a3"):
+    """Closed-loop LIBERO evaluations of a trained GeCO run with other sampler settings (one container each)."""
+    print("done:", kmax_pipeline.remote(folder, [int(k) for k in kmaxes.split(",")], schedule))
