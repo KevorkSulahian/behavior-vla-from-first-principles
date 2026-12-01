@@ -85,13 +85,20 @@ def inputs(pol, pre, raw):
 
 
 @torch.no_grad()
-def score_geco(pol, args, noise, k_max: int):
+def score_geco(pol, args, noise, k_max: int, schedule: str = "a3", zero_pad: bool = False):
     S = V._vla()
     m = pol.model
     images, img_masks, lt, lm, state, a_star = args
     pp, pkv = V._prefix_cache(m, S, images, img_masks, lt, lm, state)
     tin = torch.zeros(noise.shape[0], device="cuda")
-    eta = V.geco_step_sizes(k_max)
+    eta = V.geco_step_sizes(k_max, schedule)
+
+    def mask(x):
+        if zero_pad:
+            x = x.clone()
+            x[:, :, REAL:] = 0
+        return x
+    noise = mask(noise)
     norm = lambda f: (f[:, :, :REAL].flatten(1).norm(dim=1), f[:, :H16, :REAL].flatten(1).norm(dim=1))
     x, full, h16 = noise.clone(), [], []
     for k in range(k_max + 1):
@@ -99,7 +106,7 @@ def score_geco(pol, args, noise, k_max: int):
         r, r16 = norm(f)
         full.append(r.cpu()), h16.append(r16.cpu())
         if k < k_max:
-            x = x - eta[k] * f
+            x = mask(x - eta[k] * f)
     at_expert, at_expert16 = norm(m.denoise_step(pp, pkv, a_star, tin))
     return {"resid": torch.stack(full, 1).numpy(), "resid16": torch.stack(h16, 1).numpy(),
             "noise_norm": noise[:, :, :REAL].flatten(1).norm(dim=1).cpu().numpy(),
@@ -135,6 +142,8 @@ def main():
     ap.add_argument("--k-max", type=int, default=100)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--schedule", default="a3", choices=["a3", "e"], help="GeCO step sizes: App. A.3 or App. E")
+    ap.add_argument("--zero-pad", action="store_true", help="the GeCO model was trained with padded dims at 0 (G2)")
     ap.add_argument("--out", default=None, help="default: <g1>/geco_diagnose.json")
     a = ap.parse_args()
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
@@ -154,7 +163,7 @@ def main():
             cfg = models["g1"][0].config
             noise = torch.randn((B, cfg.chunk_size, cfg.max_action_dim), generator=gen, device="cuda")
             eps2 = torch.randn((B, cfg.chunk_size, cfg.max_action_dim), generator=gen, device="cuda")
-            parts = {**score_geco(models["g1"][0], inputs(*models["g1"], raw), noise, a.k_max),
+            parts = {**score_geco(models["g1"][0], inputs(*models["g1"], raw), noise, a.k_max, a.schedule, a.zero_pad),
                      **score_fm(models["g0"][0], inputs(*models["g0"], raw), noise, eps2)}
             for k, v in parts.items():
                 res[suite].setdefault(k, []).append(v)
@@ -162,7 +171,7 @@ def main():
         res[suite] = {k: np.concatenate(v) for k, v in res[suite].items()}
     I, O = res["goal"], res["spatial"]
     rows = {}
-    for K in (1, 10, 30, 100):
+    for K in (1, 5, 10, 30, 100):
         if K > a.k_max:
             continue
         rows[f"geco ‖f‖ after K={K}"] = (I["resid"][:, K], O["resid"][:, K])
@@ -183,7 +192,8 @@ def main():
     print("\nmedian ‖f‖ by step K (ID / OOD):", *[f"K={k}: {curve['goal']['median'][k]:.2f}/{curve['spatial']['median'][k]:.2f}"
                                                   for k in (0, 1, 5, 10, 20, 30, 50, 100) if k <= a.k_max])
     out = Path(a.out) if a.out else Path(a.g1) / "geco_diagnose.json"
-    out.write_text(json.dumps({"frames_per_suite": a.frames, "k_max": a.k_max, "seed": a.seed, "summary": summary,
+    out.write_text(json.dumps({"frames_per_suite": a.frames, "k_max": a.k_max, "seed": a.seed, "schedule": a.schedule,
+                               "zero_pad": a.zero_pad, "summary": summary,
                                "resid_curve": curve, "raw": {s: {k: v.tolist() for k, v in r.items()} for s, r in res.items()}}))
     print("wrote", out)
 

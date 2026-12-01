@@ -31,7 +31,7 @@ SMOL_BATCH = 16  # largest that fits full fine-tuning (C4) on 16 GB; kept equal 
 SMOL = ["--policy.type=smolvla", "--policy.pretrained_path=lerobot/smolvla_base", f"--batch_size={SMOL_BATCH}", RENAME]
 
 GOAL_EPISODES = "--dataset.episodes=" + json.dumps(json.loads((A / "libero_goal_episodes.json").read_text())).replace(" ", "")
-SUITES = {"G0": "libero_goal,libero_spatial", "G1": "libero_goal,libero_spatial"}  # default otherwise: --suites
+SUITES = {"G0": "libero_goal,libero_spatial", "G1": "libero_goal,libero_spatial", "G2": "libero_goal,libero_spatial"}  # default otherwise: --suites
 
 # Actions executed per prediction at eval time, fixed for every run (B8 uses its own 26->20 rule). LeRobot's default
 # executes the whole 50-action chunk open-loop; HuggingFaceVLA/smolvla_libero used 1 (re-plan every step). Published
@@ -83,6 +83,9 @@ RUNS = {
            ["--fm-score"], "Baseline detector: one-sample flow-matching loss of the policy's own chunk."),
     "G1": ("Goal-only SmolVLA trained with GeCO, residual-norm OOD score", "G", ["--geco"], SMOL + [GOAL_EPISODES],
            ["--geco"], "Time-unconditional flow matching: expert actions are zeros of the field; ‖f‖ flags OOD."),
+    "G2": ("G1 with SmolVLA's padded action dims held at 0 (train + infer)", "G", ["--geco", "--geco-zero-pad"],
+           SMOL + [GOAL_EPISODES], ["--geco", "--geco-zero-pad"],
+           "Without it the 25 padded dims leak the noise level to the time-unconditional field (found in review)."),
     "C2": ("train vision encoder, freeze LM", "C", ["--variant", "vision_only"], SMOL, [],
            "Do the robot's 'eyes' need adapting?"),
     "C3": ("train LM, freeze vision", "C", [], SMOL + ["--policy.freeze_vision_encoder=true",

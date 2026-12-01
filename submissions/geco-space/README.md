@@ -35,15 +35,17 @@ for that model; the claim does not transfer to a VLA as specified.
 
 | Closed loop, LIBERO-Goal (ID) vs LIBERO-Spatial (OOD) | AUROC [95% CI] | OOD flagged at 90% ID kept | Goal success |
 |---|---|---|---|
-| Paper: GeCO | 0.93 | 82-84% | — |
-| Paper: baseline (FM loss, t = 1) | 0.53 | 14.4% | — |
+| Paper: GeCO | 0.93 | 82.4-84.0% (at 89.7-90.0% ID kept) | — |
+| Paper: baseline (FM loss, t = 1) | 0.53 | 14.4% (at 27.8% ID kept, not 90%) | — |
 | **Ours: GeCO, 10 steps (paper's setting)** | **0.455 [0.388, 0.524]** | 0% | 73% |
 | Ours: GeCO, 30 steps | 0.657 [0.597, 0.719] | 3% | 74% |
 | Ours: GeCO, 100 steps | 0.752 [0.714, 0.787] | 14% | 55% |
 | **Ours: baseline (FM loss, t = 1)** | **0.787 [0.752, 0.821]** | 27% | 84% |
 
-Intervals: bootstrap over episodes (2,000 resamples), 20 planning calls sampled per episode, 100 ID and 100 OOD
-episodes. Neither policy solves any Spatial episode (expected: unseen layouts and instructions).
+Intervals: bootstrap over episodes (2,000 resamples, the 20-call subsample redrawn each time), 20 planning calls
+sampled at random per episode as in the paper (all calls when an episode has fewer: successful Goal episodes are
+short, so they carry less weight), 100 ID and 100 OOD episodes. Weighting every episode equally instead gives
+0.505 / 0.715 / 0.757 for GeCO at 10 / 30 / 100 steps and 0.813 for the baseline: the same ordering. Neither policy solves any Spatial episode (expected: unseen layouts and instructions).
 
 **Why (the proof):** `code/experiments/lerobot/geco_diagnose.py` scores 400 demonstration frames per suite with both
 models and the same noise, following GeCO's optimisation for 100 steps (`results/G1_*/geco_diagnose.json`). The
@@ -62,7 +64,11 @@ on a VLA, and the paper's comparison depends on a baseline that is weak only for
 | Action chunk | 16 (8 executed) | 50 (10 executed) |
 | Stopping threshold | 0.4 | 0.71 (= 0.4 × sqrt(350/112), the norm grows with chunk size) |
 | Episodes per suite | 500 | **100** (10 per task) |
-| GeCO constants | λ = 4, α₀ = 0.1, step sizes 0.1 / 0.05 / 0.02 / 0.01, K_max = 10 | same; K_max 30 and 100 added as diagnostics |
+| Step sizes η_k | not stated for Table 5. App. A.3 (general sampler, DiT): 0.1 / 0.05 / 0.02 / 0.01 with K_max 30, τ 0.4. App. E (real-robot VLA): 0.25 decaying to 0.02, K_max 10, τ 1.5 | **our choice: A.3**, truncated at K_max = 10 (Table 5's K_max); App. E tested offline |
+| α₀ (onset of the target decay) | **conflicting**: App. A.4 says 0.1; Sec. 4.4 / Table 6 call α = 0.8 best | 0.1 (App. A.4) |
+| λ, K_max for OOD | λ = 4; K_max = 10 (Sec. 4.3) | same; K_max 30 and 100 added as diagnostics |
+| Padded action dims | none (the DiT's action size is the real one) | **SmolVLA pads 7 → 32 dims and trains only 7**; in G1 the 25 padded dims of x carried (1-γ)ε and were moved by untrained outputs at inference (found in an independent review); G2 holds them at 0 |
+| Online filters | moving average / leaky bucket over the residuals of the refinement steps **inside one planning call** (App. D) | G1 recorded only the final residual per call, so its filters and Time Saved cannot be computed; runs from G2 on record every step |
 
 The book chapter in `index.html` gives the full method, every deviation with its reason, the diagnosis, and threats
 to validity.

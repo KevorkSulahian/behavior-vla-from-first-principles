@@ -25,4 +25,4 @@ for f in "$G0" "$G1"; do
   modal volume get --force behavior-results "phase2/$f" experiments/results/phase2/
 done
 PYTHONPATH=src python3 experiments/lerobot/geco_report.py --g0 "experiments/results/phase2/$G0" \
-  --g1 "experiments/results/phase2/$G1" --json geco_report.json
+  --geco "experiments/results/phase2/$G1" --json geco_report.json

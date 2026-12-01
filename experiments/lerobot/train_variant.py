@@ -85,6 +85,7 @@ if __name__ == "__main__":
     ap.add_argument("--fast-weight", type=float, default=0.1)
     ap.add_argument("--stage", default=None)
     ap.add_argument("--geco", action="store_true")
+    ap.add_argument("--geco-zero-pad", action="store_true", help="GeCO with SmolVLA's padded action dims held at 0")
     a, rest = ap.parse_known_args()
     if rest and rest[0] == "--":
         rest = rest[1:]
@@ -108,7 +109,7 @@ if __name__ == "__main__":
     if a.geco and (a.stage or a.fast_aux or a.multisample > 1):
         sys.exit("GeCO replaces the training forward; it is not combined with B3/B4/B5")
     if a.geco:
-        V.patch_geco()
+        V.patch_geco(zero_pad=a.geco_zero_pad)
     if a.stage:
         V.patch_stage(a.stage)
     if a.fast_aux:  # last: replaces the forward, keeping B5's K; B6's hook lives in the VLM forward

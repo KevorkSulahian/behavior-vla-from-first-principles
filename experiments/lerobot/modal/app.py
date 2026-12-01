@@ -150,20 +150,23 @@ def full(runs: str = "G0,G1", trials: int = 10, steps: int = 10_000):
 
 
 @app.function(gpu="L4", cpu=8, memory=32768, volumes=VOLS, timeout=3 * 3600)
-def diagnose_job(g0: str, g1: str, frames: int, k_max: int) -> str:
+def diagnose_job(g0: str, g1: str, frames: int, k_max: int, schedule: str = "a3", zero_pad: bool = False) -> str:
     """Offline GeCO diagnostics (experiments/lerobot/geco_diagnose.py) on dataset frames; no simulator."""
     results.reload()
     r = f"{REPO}/experiments/results/phase2"
-    out = f"{r}/{g1}/geco_diagnose{'_smoke' if frames < 50 else ''}.json"
+    tag = ("_smoke" if frames < 50 else "") + ("" if schedule == "a3" else f"_sched{schedule}")
+    out = f"{r}/{g1}/geco_diagnose{tag}.json"
     subprocess.run([PY, f"{REPO}/experiments/lerobot/geco_diagnose.py", "--g0", f"{r}/{g0}", "--g1", f"{r}/{g1}",
-                    "--frames", str(frames), "--k-max", str(k_max), "--out", out], cwd=REPO, check=True)
+                    "--frames", str(frames), "--k-max", str(k_max), "--schedule", schedule,
+                    *(["--zero-pad"] if zero_pad else []), "--out", out], cwd=REPO, check=True)
     results.commit()
     return out
 
 
 @app.local_entrypoint()
-def diagnose(g0: str = "G0_20261130T222645Z", g1: str = "G1_20261130T222906Z", frames: int = 400, k_max: int = 100):
-    print("wrote", diagnose_job.remote(g0, g1, frames, k_max))
+def diagnose(g0: str = "G0_20261130T222645Z", g1: str = "G1_20261130T222906Z", frames: int = 400, k_max: int = 100,
+             schedule: str = "a3", zero_pad: bool = False):
+    print("wrote", diagnose_job.remote(g0, g1, frames, k_max, schedule, zero_pad))
 
 
 @app.function(cpu=1, memory=1024, timeout=12 * 3600)

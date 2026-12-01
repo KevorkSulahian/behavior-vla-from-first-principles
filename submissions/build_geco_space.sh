@@ -33,7 +33,7 @@ for d in "$P"/G0_smoke_* "$P"/G1_smoke_*; do
 done
 cp "$P/geco_smoke.out" "$S/logs/smoke/" 2>/dev/null || true
 cp "$P/geco_kmax_launch.log" "$S/logs/" 2>/dev/null || true
-.venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --g1 "$P/G1_20261130T222906Z" \
+.venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --geco "$P/G1_20261130T222906Z" $(ls -d "$P"/G2_2* 2>/dev/null | grep -v smoke | sed "s/^/--geco /") \
   --json "$S/results/geco_report.json" > /dev/null
 
 # standalone report page from the book chapter (book cross-references turned into plain text)

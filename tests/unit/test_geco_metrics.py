@@ -34,6 +34,19 @@ def test_load_and_table(tmp_path):
 
 
 def test_time_saved():
-    eps = [np.array([0.0, 0.0, 5.0]), np.zeros(30)]
-    r = G.time_saved(eps, lambda e: next((i for i, v in enumerate(e) if v > 1), None), exec_steps=10, T_total=300)
+    # per episode, per planning call, the residuals of that call's refinement steps (App. D filters run inside a call)
+    quiet, loud = np.zeros(10), np.array([0.0, 5.0, 5.0])
+    eps = [[quiet, quiet, loud], [quiet] * 30]
+    flag = lambda r: next((i for i, v in enumerate(r) if v > 1), None)
+    r = G.time_saved(eps, flag, exec_steps=10, T_total=300)
     assert abs(r["time_saved"] - (1 - 20 / 300) / 2) < 1e-12 and r["episodes_flagged"] == 0.5
+
+
+def test_auroc_weighted_matches_unweighted_and_equal_weight():
+    rng = np.random.default_rng(1)
+    a, b = rng.normal(size=50), rng.normal(0.7, 1, size=60)
+    assert abs(G.auroc_weighted(a, b, np.ones(50), np.ones(60)) - G.auroc(a, b)) < 1e-12
+    # equal weight per episode: one long ID episode no longer dominates
+    ids, oods = [np.zeros(100), np.full(1, 2.0)], [np.ones(1)]
+    d = G.detection_table(ids, oods, J=1000, n_boot=20)
+    assert abs(d["auroc"] - 100 / 101) < 1e-12 and abs(d["auroc_equal_weight"] - 0.5) < 1e-12

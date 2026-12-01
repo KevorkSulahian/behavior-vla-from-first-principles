@@ -727,8 +727,14 @@ def geco_scale(gamma, lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0):
     return lin * (gamma > alpha0) + lam * (gamma <= alpha0)
 
 
-def geco_step_sizes(k_max: int = 30) -> list[float]:
-    """Appendix A.3: η_1 = 0.1, η_2..4 = 0.05, η_5..16 = 0.02, η_17..30 = 0.01 (truncated at k_max)."""
+def geco_step_sizes(k_max: int = 30, schedule: str = "a3") -> list[float]:
+    """Step sizes η_k. "a3": Appendix A.3 (the paper's general sampler, CleanDiffuser DiT): η_1 = 0.1, η_2..4 = 0.05,
+    η_5..16 = 0.02, η_17..30 = 0.01, then 0.01. "e": Appendix E (the paper's only VLA inference setting, real robot,
+    K_max = 10): "initialized at 0.25 and decaying to 0.02"; the decay law is not given, so ours is geometric over 10
+    steps, then 0.02. The paper does not say which schedule its Table 5 OOD experiment used."""
+    if schedule == "e":
+        eta = [0.25 * (0.02 / 0.25) ** (k / 9) for k in range(10)]
+        return eta[:k_max] + [0.02] * max(0, k_max - len(eta))
     eta = [0.1] + [0.05] * 3 + [0.02] * 12 + [0.01] * 14
     return eta[:k_max] + [0.01] * max(0, k_max - len(eta))
 
@@ -740,8 +746,9 @@ def geco_tau(dims: int, tau_paper: float = 0.4, paper_dims: int = 16 * 7) -> flo
 
 
 def moving_average_flags(scores, w: int = 5, thr: float = 0.6):
-    """Sec. 4.3 moving-average filter over one episode's per-call scores. Early calls average what exists (the paper
-    does not say how k < w is handled). Returns the index of the first flagged call, or None."""
+    """Moving-average filter: index of the first k whose mean of the last w values exceeds thr (early k average what
+    exists), or None. The paper (Sec. 4.3, App. D) applies it to the residuals r_k of the refinement steps INSIDE one
+    planning call; patch_geco records those per call ("steps" in ood_scores.json) since the zero-pad runs."""
     s = np.asarray(scores, float)
     for k in range(len(s)):
         if s[max(0, k - w + 1):k + 1].mean() > thr:
@@ -750,7 +757,8 @@ def moving_average_flags(scores, w: int = 5, thr: float = 0.6):
 
 
 def leaky_bucket_flags(scores, tau: float = 0.5, leak: float = 0.0, cap: float = 0.7):
-    """Sec. 4.3 leaky bucket: b_k = max(0, (1-λ) b_{k-1} + (r_k - τ)+), flag when b_k ≥ B. (τ, λ, B) = (0.5, 0, 0.7)."""
+    """Leaky bucket: b_k = max(0, (1-λ) b_{k-1} + (r_k - τ)+), flag when b_k ≥ B; App. D: (τ, λ, B) = (0.5, 0, 0.7),
+    over the refinement steps inside one planning call (see moving_average_flags)."""
     b = 0.0
     for k, r in enumerate(np.asarray(scores, float)):
         b = max(0.0, (1.0 - leak) * b + max(0.0, r - tau))
@@ -779,20 +787,30 @@ def _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state):
 
 
 def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_input: float = 0.0,
-               lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0):
+               lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0, zero_pad: bool = False, schedule: str = "a3"):
     """GeCO on SmolVLA, train + infer. Training: γ ~ U(0,1), x = γ a + (1-γ) ε, target (ε - a) c(γ), fixed time input.
     Inference: a ← a - η_k f(a) from noise, stop when ‖f‖ (real dims, whole chunk) < τ or after k_max steps.
-    Every planning call records its final residual norm ‖f(a_K)‖, the OOD score of Eq. 6."""
+    Every planning call records its final residual norm ‖f(a_K)‖ (the OOD score of Eq. 6) and every step's ‖f(a_k)‖.
+
+    zero_pad: SmolVLA pads actions from 7 to 32 dims and trains only the first 7. Without this flag the 25 padded
+    dims of x hold (1-γ) ε in training (a clean read-out of the noise level for a time-unconditional model) and are
+    moved by untrained outputs at inference. With it they are 0 in training and at every inference step."""
     import torch
     import torch.nn.functional as F
     S = _vla()
     tau = geco_tau(50 * real_dims) if tau is None else tau
-    eta = geco_step_sizes(k_max)
-    stats = {"episode": -1, "calls": []}  # calls: [episode, final_norm, steps_used]
+    eta = geco_step_sizes(k_max, schedule)
+    stats = {"episode": -1, "calls": []}  # calls: [episode, final_norm, steps_used, [norm at each step]]
+
+    def mask(x):
+        if zero_pad:
+            x = x.clone()
+            x[:, :, real_dims:] = 0
+        return x
 
     def forward(self, images, img_masks, lang_tokens, lang_masks, state, actions, noise=None, time=None):
         B, dev = actions.shape[0], actions.device
-        eps = self.sample_noise(actions.shape, dev) if noise is None else noise
+        eps = mask(self.sample_noise(actions.shape, dev) if noise is None else noise)
         gamma = torch.rand(B, device=dev, dtype=torch.float32) if time is None else 1.0 - time
         g = gamma[:, None, None]
         x = g * actions + (1.0 - g) * eps
@@ -803,20 +821,22 @@ def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_
 
     def sample_actions(self, images, img_masks, lang_tokens, lang_masks, state, noise=None, **kw):
         B, dev = state.shape[0], state.device
-        x = (self.sample_noise((B, self.config.chunk_size, self.config.max_action_dim), dev) if noise is None
-             else noise.to(dev, torch.float32))
+        x = mask(self.sample_noise((B, self.config.chunk_size, self.config.max_action_dim), dev) if noise is None
+                 else noise.to(dev, torch.float32))
         pp, pkv = _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state)
         tin = torch.full((B,), t_input, dtype=torch.float32, device=dev)
-        k = 0
+        k, hist = 0, []
         while True:
             f = self.denoise_step(pp, pkv, x, tin)
             r = f[:, :, :real_dims].flatten(1).norm(dim=1)
+            hist.append(r)
             if k >= k_max or bool((r < tau).all()):
                 break
-            x = x - eta[k] * f
+            x = mask(x - eta[k] * f)
             k += 1
+        H = torch.stack(hist, 1).cpu()
         for b in range(B):
-            stats["calls"].append([stats["episode"], float(r[b]), k])
+            stats["calls"].append([stats["episode"], float(r[b]), k, [round(float(v), 4) for v in H[b]]])
         return x
 
     # SmolVLA's forward runs the prefix and suffix jointly (one attention pass); ours runs the prefix once and the
@@ -825,7 +845,7 @@ def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_
     S.VLAFlowMatching.sample_actions = sample_actions
     _episode_tracker(S, stats)
     print(f"[variants] GeCO: lambda={lam} alpha0={alpha0} t_input={t_input} k_max={k_max} tau={tau:.3f} "
-          f"eta={eta}", flush=True)
+          f"zero_pad={zero_pad} schedule={schedule} eta={[round(e, 4) for e in eta]}", flush=True)
     return stats
 
 

@@ -36,6 +36,8 @@ if __name__ == "__main__":
     ap.add_argument("--stage", default=None, help="B3: task-id mapping; stage token + head + voting tracker")
     ap.add_argument("--geco", action="store_true")
     ap.add_argument("--geco-kmax", type=int, default=10, help="App. D uses K_max = 10 for the OOD experiment")
+    ap.add_argument("--geco-zero-pad", action="store_true", help="must match training")
+    ap.add_argument("--geco-schedule", default="a3", choices=["a3", "e"], help="step sizes: App. A.3 or App. E")
     ap.add_argument("--fm-score", action="store_true")
     a, rest = ap.parse_known_args()
     rest = rest[1:] if rest and rest[0] == "--" else rest
@@ -65,7 +67,7 @@ if __name__ == "__main__":
         import atexit
         import json
         out = Path(next(r.split("=", 1)[1] for r in rest if r.startswith("--output_dir=")))
-        ost = V.patch_geco(k_max=a.geco_kmax) if a.geco else V.patch_fm_score()
+        ost = V.patch_geco(k_max=a.geco_kmax, zero_pad=a.geco_zero_pad, schedule=a.geco_schedule) if a.geco else V.patch_fm_score()
 
         def dump():
             out.mkdir(parents=True, exist_ok=True)
