@@ -1,0 +1,50 @@
+{
+ "frames": 320,
+ "seed": 0,
+ "start_frac": 0.25,
+ "expert_task_r2": 0.22218981418811024,
+ "methods": {
+  "A3 (standard flow matching)": {
+   "dist10_median": 3.3605728149414062,
+   "cos_xyz_median": 0.9841824769973755,
+   "task_r2": 0.23506809929678285,
+   "grip_agree": 0.9975,
+   "grip_dist_median": 0.01825954020023346
+  },
+  "G3 deployed: App. E, 10 steps": {
+   "dist10_median": 2.9702746868133545,
+   "cos_xyz_median": 0.9875028133392334,
+   "task_r2": 0.2492877970190317,
+   "grip_agree": 0.9990625,
+   "grip_dist_median": 0.01858382485806942
+  },
+  "G3 best of 8 starts (lowest residual)": {
+   "dist10_median": 2.979945421218872,
+   "cos_xyz_median": 0.9886065721511841,
+   "task_r2": 0.2488447960549179,
+   "grip_agree": 0.9990625,
+   "grip_dist_median": 0.01795424520969391
+  },
+  "G3 steps 0.15 -> 0.02, 10 steps": {
+   "dist10_median": 3.0456743240356445,
+   "cos_xyz_median": 0.9860066175460815,
+   "task_r2": 0.2422577354721235,
+   "grip_agree": 0.9984375,
+   "grip_dist_median": 0.03392443805932999
+  },
+  "G3 steps 0.10 -> 0.02, 10 steps": {
+   "dist10_median": 3.2530150413513184,
+   "cos_xyz_median": 0.9845840930938721,
+   "task_r2": 0.23586364106939803,
+   "grip_agree": 0.998125,
+   "grip_dist_median": 0.08836375176906586
+  },
+  "G3 constant 0.10, 20 steps": {
+   "dist10_median": 3.5393946170806885,
+   "cos_xyz_median": 0.9861944913864136,
+   "task_r2": 0.25626935651876764,
+   "grip_agree": 0.99875,
+   "grip_dist_median": 0.020583603531122208
+  }
+ }
+}

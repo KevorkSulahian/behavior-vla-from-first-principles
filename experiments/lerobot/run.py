@@ -183,27 +183,30 @@ def execute(run, meta, cmds, wargs, max_retries, resume_train=False, only=None):
             sys.exit(f"{name} failed (rc={rc}) after {attempt + 1} attempts; see {run / f'{name}.log'}")
 
 
-def geco_kmax_phases(cmds, kmaxes, schedule="a3"):
+GECO_VARIANTS = {"": [], "best8": ["--geco-starts", "8"], "warm": ["--geco-warm"]}
+
+
+def geco_kmax_phases(cmds, kmaxes, schedule="a3", variant=""):
     """Extra GeCO evaluations of a trained G1/G2 folder with K_max = k iterations (the paper's App. D uses 10) and a
     step-size schedule ("a3" or "e", see variants.geco_step_sizes): phase eval_<suite>_k<k> (A.3) or
     eval_<suite>_k<k>_e (App. E), the same command with --geco-kmax/--geco-schedule and its own output folder."""
-    extra, tag = [], "" if schedule == "a3" else f"_{schedule}"
+    extra, tag = [], ("" if schedule == "a3" else f"_{schedule}") + (f"_{variant}" if variant else "")
     for k in kmaxes:
         for name, c in cmds:
             if name.startswith("eval_") and "--geco" in c and "_k" not in name:
                 i = c.index("--geco")
-                c2 = c[:i + 1] + ["--geco-kmax", str(k), "--geco-schedule", schedule] + c[i + 1:]
+                c2 = c[:i + 1] + ["--geco-kmax", str(k), "--geco-schedule", schedule, *GECO_VARIANTS[variant]] + c[i + 1:]
                 c2 = [f"{x}_k{k}{tag}" if x.startswith("--output_dir=") else x for x in c2]
                 extra.append((f"{name}_k{k}{tag}", c2))
     return extra
 
 
-def resume_run(run, max_retries, only=None, geco_kmax=(), geco_schedule="a3"):
+def resume_run(run, max_retries, only=None, geco_kmax=(), geco_schedule="a3", geco_variant=""):
     meta = json.loads((run / "run.json").read_text())
     wargs = RUNS[meta["run"]][2]
     cmds = list(meta["commands"].items())
     known = {n for n, _ in cmds}
-    cmds += [(n, c) for n, c in geco_kmax_phases(cmds, geco_kmax, geco_schedule) if n not in known]
+    cmds += [(n, c) for n, c in geco_kmax_phases(cmds, geco_kmax, geco_schedule, geco_variant) if n not in known]
     meta["commands"] = dict(cmds)
     meta.setdefault("relaunches", []).append(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
     ensure_libero_config()  # a fresh machine (a Modal eval container) has none: LIBERO would prompt and crash
@@ -228,12 +231,13 @@ def main():
     ap.add_argument("--geco-kmax", default="", help="with --resume-run on a G1 folder: comma-separated K_max values; "
                     "adds phases eval_<suite>_k<K> (GeCO sampler run for K iterations instead of 10)")
     ap.add_argument("--geco-schedule", default="a3", help="with --geco-kmax: step sizes (a3, e, geom:F:L:N, const:V)")
+    ap.add_argument("--geco-variant", default="", choices=sorted(GECO_VARIANTS), help="with --geco-kmax: best8 or warm")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if a.resume_run:
         return resume_run(Path(a.resume_run).resolve(), a.max_retries, a.only and a.only.split(","),
-                          [int(k) for k in a.geco_kmax.split(",") if k], a.geco_schedule)
+                          [int(k) for k in a.geco_kmax.split(",") if k], a.geco_schedule, a.geco_variant)
     if a.list or not a.run:
         for k, v in RUNS.items():
             print(f"{k:3} [{v[1]}] {v[0]:48} {v[5]}")

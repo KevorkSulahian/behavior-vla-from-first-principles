@@ -37,6 +37,8 @@ if __name__ == "__main__":
     ap.add_argument("--geco", action="store_true")
     ap.add_argument("--geco-kmax", type=int, default=10, help="App. D uses K_max = 10 for the OOD experiment")
     ap.add_argument("--geco-zero-pad", action="store_true", help="must match training")
+    ap.add_argument("--geco-starts", type=int, default=1, help="best of N noise draws (lowest final residual)")
+    ap.add_argument("--geco-warm", action="store_true", help="start each call from the previous chunk, shifted")
     ap.add_argument("--geco-schedule", default="a3", help="step sizes: a3 (App. A.3), e (App. E), geom:F:L:N, const:V")
     ap.add_argument("--fm-score", action="store_true")
     a, rest = ap.parse_known_args()
@@ -67,7 +69,8 @@ if __name__ == "__main__":
         import atexit
         import json
         out = Path(next(r.split("=", 1)[1] for r in rest if r.startswith("--output_dir=")))
-        ost = V.patch_geco(k_max=a.geco_kmax, zero_pad=a.geco_zero_pad, schedule=a.geco_schedule) if a.geco else V.patch_fm_score()
+        ost = V.patch_geco(k_max=a.geco_kmax, zero_pad=a.geco_zero_pad, schedule=a.geco_schedule,
+                                     starts=a.geco_starts, warm=a.geco_warm) if a.geco else V.patch_fm_score()
 
         def dump():
             out.mkdir(parents=True, exist_ok=True)

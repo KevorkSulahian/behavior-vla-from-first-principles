@@ -794,20 +794,26 @@ def _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state):
 
 
 def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_input: float = 0.0,
-               lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0, zero_pad: bool = False, schedule: str = "a3"):
+               lam: float = GECO_LAMBDA, alpha0: float = GECO_ALPHA0, zero_pad: bool = False, schedule: str = "a3",
+               starts: int = 1, warm: bool = False, exec_steps: int = 10):
     """GeCO on SmolVLA, train + infer. Training: γ ~ U(0,1), x = γ a + (1-γ) ε, target (ε - a) c(γ), fixed time input.
     Inference: a ← a - η_k f(a) from noise, stop when ‖f‖ (real dims, whole chunk) < τ or after k_max steps.
     Every planning call records its final residual norm ‖f(a_K)‖ (the OOD score of Eq. 6) and every step's ‖f(a_k)‖.
 
     zero_pad: SmolVLA pads actions from 7 to 32 dims and trains only the first 7. Without this flag the 25 padded
     dims of x hold (1-γ) ε in training (a clean read-out of the noise level for a time-unconditional model) and are
-    moved by untrained outputs at inference. With it they are 0 in training and at every inference step."""
+    moved by untrained outputs at inference. With it they are 0 in training and at every inference step.
+
+    starts > 1: run the optimisation from that many noise draws and keep, per sample, the chunk with the lowest final
+    residual (GeCO's own confidence). warm: start each planning call from the previous call's chunk shifted forward by
+    exec_steps actions (the tail padded with its last action) instead of fresh noise; reset at every episode."""
     import torch
     import torch.nn.functional as F
     S = _vla()
     tau = geco_tau(50 * real_dims) if tau is None else tau
     eta = geco_step_sizes(k_max, schedule)
     stats = {"episode": -1, "calls": []}  # calls: [episode, final_norm, steps_used, [norm at each step]]
+    warm_state = {"episode": None, "x": None}
 
     def mask(x):
         if zero_pad:
@@ -826,12 +832,7 @@ def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_
         v = self.denoise_step(pp, pkv, x, torch.full((B,), t_input, dtype=torch.float32, device=dev))
         return F.mse_loss(target, v, reduction="none")
 
-    def sample_actions(self, images, img_masks, lang_tokens, lang_masks, state, noise=None, **kw):
-        B, dev = state.shape[0], state.device
-        x = mask(self.sample_noise((B, self.config.chunk_size, self.config.max_action_dim), dev) if noise is None
-                 else noise.to(dev, torch.float32))
-        pp, pkv = _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state)
-        tin = torch.full((B,), t_input, dtype=torch.float32, device=dev)
+    def optimise(self, pp, pkv, x, tin, B):
         k, hist = 0, []
         while True:
             f = self.denoise_step(pp, pkv, x, tin)
@@ -841,7 +842,31 @@ def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_
                 break
             x = mask(x - eta[k] * f)
             k += 1
-        H = torch.stack(hist, 1).cpu()
+        return x, r, k, torch.stack(hist, 1)
+
+    def sample_actions(self, images, img_masks, lang_tokens, lang_masks, state, noise=None, **kw):
+        B, dev = state.shape[0], state.device
+        shape = (B, self.config.chunk_size, self.config.max_action_dim)
+        pp, pkv = _prefix_cache(self, S, images, img_masks, lang_tokens, lang_masks, state)
+        tin = torch.full((B,), t_input, dtype=torch.float32, device=dev)
+        best = None
+        for s_ in range(starts):
+            if warm and s_ == 0 and warm_state["episode"] == stats["episode"] and warm_state["x"] is not None \
+                    and warm_state["x"].shape == shape:
+                prev = warm_state["x"]
+                x0 = torch.cat([prev[:, exec_steps:], prev[:, -1:].expand(-1, exec_steps, -1)], 1)
+            else:
+                x0 = self.sample_noise(shape, dev) if (noise is None or s_ > 0) else noise.to(dev, torch.float32)
+            out = optimise(self, pp, pkv, mask(x0), tin, B)
+            if best is None:
+                best = list(out)
+            else:
+                better = out[1] < best[1]
+                best[0][better], best[1][better] = out[0][better], out[1][better]
+                best[3] = torch.where(better[:, None], out[3], best[3]) if out[3].shape == best[3].shape else best[3]
+        x, r, k, H = best
+        warm_state["episode"], warm_state["x"] = stats["episode"], x.detach().clone()
+        H = H.cpu()
         for b in range(B):
             stats["calls"].append([stats["episode"], float(r[b]), k, [round(float(v), 4) for v in H[b]]])
         return x
@@ -852,7 +877,8 @@ def patch_geco(k_max: int = 10, tau: float | None = None, real_dims: int = 7, t_
     S.VLAFlowMatching.sample_actions = sample_actions
     _episode_tracker(S, stats)
     print(f"[variants] GeCO: lambda={lam} alpha0={alpha0} t_input={t_input} k_max={k_max} tau={tau:.3f} "
-          f"zero_pad={zero_pad} schedule={schedule} eta={[round(e, 4) for e in eta]}", flush=True)
+          f"zero_pad={zero_pad} schedule={schedule} starts={starts} warm={warm} eta={[round(e, 4) for e in eta]}",
+          flush=True)
     return stats
 
 
