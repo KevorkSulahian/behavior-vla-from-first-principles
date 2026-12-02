@@ -29,7 +29,7 @@ the paper's own VLA recipe (fixed time input t = 0).
 **On SmolVLA, GeCO's final residual is a working OOD detector and beats the flow-matching-loss baseline**: closed-loop
 AUROC **0.83 [0.79, 0.87]** against **0.79 [0.75, 0.82]**, and at the same 90% ID retention it flags 44% of OOD
 planning calls against 27%. This holds once SmolVLA's padded action dimensions are handled and with the paper's VLA
-step sizes (App. E), which our tuning on in-distribution data alone also selects. The paper's own model is not
+step sizes (App. E); a sweep run afterwards on in-distribution data alone ranked that schedule first, narrowly. The paper's own model is not
 released, so its exact 0.93 vs 0.53 was not tested. On a VLA the baseline is much stronger (its pretrained
 vision-language backbone already reacts to unseen scenes and instructions), so the margin is about 0.05 rather than
 0.40 and the two intervals overlap. Offline, on demonstration frames, GeCO reaches 0.93 against 0.87.
@@ -69,10 +69,11 @@ Our first run reported AUROC 0.455 and the verdict "falsified". An independent r
    every step: the residual after 10 steps drops from ≈ 16.5 to ≈ 2.8 on ID frames, the field at the expert chunk
    separates the suites (AUROC 0.96 vs 0.82), and task success recovers (59% → 82%).
 
-**Choosing the step sizes without peeking.** We swept 16 schedules on G2 offline (`results/G2_*/
-geco_diagnose_schede_sweep.json`) and picked the one that brings the optimised chunk closest to the expert's on
-**in-distribution frames only**. It selected App. E's schedule itself (distance 10.02; next 10.05). Its OOD AUROC was
-read only afterwards. Any schedule whose early steps are about 0.1 or larger scores 0.87-0.94 offline; App. A.3's is
+**Checking the step-size choice without peeking.** We evaluated App. E's schedule because it is the paper's only VLA
+setting; the closed-loop runs with it were launched before any sweep. Afterwards, to check that choice, we swept 16
+schedules on G2 offline (`results/G2_*/geco_diagnose_schede_sweep.json`) and ranked them by how close the optimised
+chunk ends to the expert's on **in-distribution frames only**. App. E's schedule came first, but only narrowly
+(distance 10.02; next 10.05, a 0.3% difference), so the sweep confirms the choice rather than making it. Any schedule whose early steps are about 0.1 or larger scores 0.87-0.94 offline; App. A.3's is
 the outlier (0.49). Choosing by the OOD column would have inflated the result.
 
 ## What is different from the paper (scale and setup)
@@ -83,7 +84,7 @@ the outlier (0.49). Choosing by the OOD column would have inflated the result.
 | Training | not stated for this policy (LIBERO policies: 30k steps) | **10k steps**, batch 16 (≈ 3 epochs of LIBERO-Goal), one seed per model |
 | Action chunk | 16 (8 executed) | 50 (10 executed) |
 | Episodes per suite | 500 | **100** (10 per task) |
-| Step sizes η_k | **not stated for Table 5**. App. A.3 (general sampler): 0.1 / 0.05 / 0.02 / 0.01, K_max 30, τ 0.4. App. E (real-robot VLA): 0.25 decaying to 0.02 (law not given), K_max 10, τ 1.5 | App. E with a geometric decay over 10 steps (selected by our ID-only sweep); A.3 also reported |
+| Step sizes η_k | **not stated for Table 5**. App. A.3 (general sampler): 0.1 / 0.05 / 0.02 / 0.01, K_max 30, τ 0.4. App. E (real-robot VLA): 0.25 decaying to 0.02 (law not given), K_max 10, τ 1.5 | App. E with a geometric decay over 10 steps (the paper's VLA setting; ranked first, narrowly, by a later ID-only sweep); A.3 also reported |
 | K_max for OOD | 10 (Sec. 4.3) | 10; 30 and 100 as diagnostics |
 | α₀ (onset of the target decay) | **conflicting**: App. A.4 says 0.1; Sec. 4.4 / Table 6 call α = 0.8 best | 0.1 (App. A.4) |
 | Padded action dims | none | SmolVLA pads 7 → 32; G2 holds the padded dims at 0 (train and inference) |
