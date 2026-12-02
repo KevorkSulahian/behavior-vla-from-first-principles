@@ -474,8 +474,11 @@ The inference-only comparisons (B7, B8, B9) are the most trustworthy in this cha
 #| label: fig-38-kvmix
 #| fig-cap: "B6's learned key-mixing coefficients after 10,000 steps, minus the identity they started from (REAL). Row = expert layer, column = VLM layer read."
 f = folder("B6")
-if f is not None:
-    ck = next(f.glob("train/checkpoints/last/pretrained_model/model.safetensors"))
+# the checkpoint is ~1 GB and not in git (a fresh clone or CI has the run folder but not its weights)
+ck = next(f.glob("train/checkpoints/last/pretrained_model/model.safetensors"), None) if f is not None else None
+if ck is None:
+    print("B6's checkpoint is not on this machine (checkpoints are not in git); run B6 or copy its run folder to see this figure.")
+else:
     w = read_safetensors(ck, {"model.vlm_with_expert.kv_mix.k_coeffs", "model.vlm_with_expert.kv_mix.v_coeffs"})
     dk = w["model.vlm_with_expert.kv_mix.k_coeffs"] - np.eye(16)
     dv = w["model.vlm_with_expert.kv_mix.v_coeffs"] - np.eye(16)
