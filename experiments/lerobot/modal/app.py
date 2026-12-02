@@ -186,8 +186,7 @@ def geco_kmax(folder: str = "G1_20261130T222906Z", kmaxes: str = "30,100", sched
 @app.function(cpu=1, memory=1024, timeout=12 * 3600)
 def resume_pipeline(folder: str, phases: list[str], extra: list[str] | None = None) -> list[str]:
     """Continue a run folder on Modal: training resumes from its last checkpoint (L40S), then the given eval phases run
-    in parallel (L4). Finished phases are skipped by run.py."""
-    results.reload()
+    in parallel (L4). Finished phases are skipped by run.py. (No volume here: the worker functions reload it.)"""
     if "train" in phases:
         train_resume.remote(folder)
     jobs = [(folder, p, extra or []) for p in phases if p != "train"]
