@@ -1,0 +1,6 @@
+G0_k10   AUROC 0.761 [0.726, 0.798]  equal-weight 0.791 [0.757, 0.823]  OOD flagged 24.5% at ID kept 90.0%  success goal 83% spatial 0%
+G2_k10_e AUROC 0.849 [0.810, 0.885]  equal-weight 0.869 [0.837, 0.898]  OOD flagged 50.8% at ID kept 90.0%  success goal 80% spatial 0%
+        Moving Avg (App. D: w=5, 0.6)        time saved 100.0%  OOD eps stopped 100%  ID eps wrongly stopped 100%
+        Leaky Bucket (App. D: 0.5, 0, 0.7)   time saved 100.0%  OOD eps stopped 100%  ID eps wrongly stopped 100%
+
+Paper (Table 5): GeCO 0.93 vs baseline 0.53. Eval suffixes: _k<K> = K_max with App. A.3 step sizes, _k<K>_e = App. E step sizes.

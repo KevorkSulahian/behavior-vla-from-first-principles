@@ -1,0 +1,84 @@
+{
+ "paper_table5": {
+  "Baseline (Moving Avg)": {
+   "auroc": 0.53,
+   "ood_flagged": 14.4,
+   "id_kept": 27.8,
+   "time_saved": 10.3
+  },
+  "Ours (Moving Avg)": {
+   "auroc": 0.93,
+   "ood_flagged": 82.4,
+   "id_kept": 89.7,
+   "time_saved": 42.4
+  },
+  "Ours (Leaky Bucket)": {
+   "auroc": 0.93,
+   "ood_flagged": 84.0,
+   "id_kept": 90.0,
+   "time_saved": 44.3
+  }
+ },
+ "baseline": {
+  "folder": "G0_s2000_20261202T122643Z",
+  "eval": "_k10",
+  "kind": "fm_loss",
+  "auroc": 0.7614746543778802,
+  "auroc_equal_weight": 0.7908931964483105,
+  "n_id_calls": 1302,
+  "n_ood_calls": 2000,
+  "n_id_episodes": 100,
+  "n_ood_episodes": 100,
+  "threshold": 129.4051055908203,
+  "id_kept": 0.9001536098310292,
+  "ood_flagged": 0.245,
+  "auroc_ci95": [
+   0.726303550675207,
+   0.798377491651164
+  ],
+  "auroc_equal_weight_ci95": [
+   0.7569538410972053,
+   0.8230080751165219
+  ],
+  "success_goal": 83.0,
+  "success_spatial": 0.0
+ },
+ "geco": [
+  {
+   "folder": "G2_s2000_20261202T122643Z",
+   "eval": "_k10_e",
+   "kind": "geco",
+   "auroc": 0.8491200317965024,
+   "auroc_equal_weight": 0.8690339822279333,
+   "n_id_calls": 1258,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 6.034206867218018,
+   "id_kept": 0.8998410174880763,
+   "ood_flagged": 0.508,
+   "auroc_ci95": [
+    0.8098737540461902,
+    0.8846111117271679
+   ],
+   "auroc_equal_weight_ci95": [
+    0.8373169561290843,
+    0.8980866597322418
+   ],
+   "success_goal": 80.0,
+   "success_spatial": 0.0,
+   "filters": {
+    "Moving Avg (App. D: w=5, 0.6)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    },
+    "Leaky Bucket (App. D: 0.5, 0, 0.7)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    }
+   }
+  }
+ ]
+}

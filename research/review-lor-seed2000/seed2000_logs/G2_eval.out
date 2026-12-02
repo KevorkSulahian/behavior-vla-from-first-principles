@@ -1,0 +1,3 @@
+START G2_eval 2026-12-02T12:59:44Z
+eval_libero_goal_k10_e failed (rc=1) after 9 attempts; see /work/repo/experiments/results/phase2/G2_s2000_20261202T122643Z/eval_libero_goal_k10_e.log
+END G2_eval 2026-12-02T13:20:44Z 1260s rc=1
