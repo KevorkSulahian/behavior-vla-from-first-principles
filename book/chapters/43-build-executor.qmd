@@ -1,0 +1,84 @@
+# Lab 3 — Build the rolling executor {#sec-m43}
+
+A policy inference call produces a chunk, and a control tick consumes one command. Build both clocks, then test the boundaries with an injected backend before running the learned model. See @sec-m14 and @sec-m21 through @sec-m23.
+
+## Test chunk boundaries before training anything
+
+Construct a 30-step command with a visible ramp. Confirm that compression consumes 26 predictions, returns 20 commands, and leaves rows 26–29 as the next prefix. Introduce a gripper transition to exercise the uncompressed path.
+
+```{python}
+import numpy as np
+from behavior_course.reproduction import prepare_chunk, replay
+
+actions = np.zeros((30, 23))
+actions[:, 0] = 0.15
+actions[:, 7] = np.arange(30) * 0.01
+commands, prefix, compressed = prepare_chunk(actions)
+assert compressed and commands.shape == (20, 23)
+np.testing.assert_allclose(commands[:, 0], 0.15 * 26 / 20)
+np.testing.assert_allclose(commands[[0, -1], 7], [0., 0.25])
+np.testing.assert_array_equal(prefix, actions[26:30])
+
+moving_gripper = actions.copy()
+moving_gripper[10:15, 14] = 1
+commands, prefix, compressed = prepare_chunk(moving_gripper)
+assert not compressed
+np.testing.assert_array_equal(commands, moving_gripper[:20])
+np.testing.assert_array_equal(prefix, moving_gripper[20:24])
+```
+
+## Observe stage updates and a correction before command selection
+
+Create an explicit fake backend so every expected output can be calculated by hand. At inference it receives the current stage and previous prefix. A small deterministic correction opens a closed gripper on the first tick. The stage vote is applied after preparing the chunk and becomes visible at the next inference call.
+
+```{python}
+state = np.zeros(23)
+state[14] = -1
+prefixes = []
+
+def fake_backend(observation, stage, previous_prefix):
+    prefixes.append(previous_prefix)
+    return actions.copy(), np.eye(15)[1]
+
+def open_closed_gripper(observation, stage, proposed):
+    if observation[14] < -0.98:
+        proposed[:, 14] = 1
+    return proposed
+
+opened = state.copy()
+opened[14] = 1
+executed, trace = replay(0, [state] + [opened] * 60, fake_backend, open_closed_gripper)
+assert [event["tick"] for event in trace] == [0, 20, 40, 60]
+assert [(event["stage_in"], event["stage_out"]) for event in trace] == [(0, 0), (0, 0), (0, 1), (1, 1)]
+assert prefixes[0] is None
+np.testing.assert_array_equal(prefixes[1][:, 14], 1)
+np.testing.assert_allclose(executed[:20, 14], 1)
+print(trace)
+```
+
+This injected rule isolates sequencing. The production wrapper has task-specific corrections and can modify the stage as well as the commands. Its tracked stage, history, and command policy require parity checks before replacing the released wrapper. [Pinned wrapper, command selection](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L194-L295)
+
+## Replay the learned policy on recorded inputs
+
+The backend from @sec-m42 samples the arm trajectory. When it receives a prefix, it converts the retained absolute arm targets into the current state’s delta frame, normalizes the first four entries and applies covariance-aware correction during the early Euler steps.
+
+```{python}
+import torch
+from behavior_course.reproduction import fit_toy_policy, make_batch, policy_backend
+
+torch.set_num_threads(1)
+batch = make_batch()
+model, _ = fit_toy_policy(batch)
+held = np.flatnonzero((batch.episodes >= 12) & (batch.task == 1))
+observations = [batch.state[held[min(tick, len(held) - 1)]] for tick in range(41)]
+commands, events = replay(1, observations, policy_backend(model, batch, task=1))
+assert commands.shape == (41, 23) and np.isfinite(commands).all()
+assert [event["tick"] for event in events] == [0, 20, 40]
+print("Joint target at each policy call:", commands[[0, 20, 40], 7].round(4))
+```
+
+**Engineering exercise.** Give the query ticks a gripper transition and compare the retained prefix with the compressed path. Add a regression assertion on the first command after each handoff. Extend the recorded input with a task change and decide what state must reset.
+
+Continue to @sec-m44 to score a rollout from goal evidence.
+
+[Download the chapter notebook](../downloads/notebooks/reproduction/43-build-executor.ipynb)

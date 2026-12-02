@@ -207,6 +207,14 @@ A single action moves the joint only a few percent of the way, and reaching 90% 
 * Grant Sanderson and Ben Eater, [Quaternions and 3D rotation, explained interactively](https://www.3blue1brown.com/lessons/quaternions).
 * Brian Douglas (MATLAB Tech Talks), [Understanding PID Control, Part 1: What is PID control?](https://www.mathworks.com/videos/understanding-pid-control-part-1-what-is-pid-control--1527089264373.html)
 
+Watch the camera vector rotate into robot axes, then translate by the camera origin. Its tip lands at (1, 2).
+
+<video controls preload="none" width="960" style="max-width:100%; height:auto" aria-label="Locate a camera point in robot coordinates" src="../downloads/artifacts/animations/camera-transform.mp4"></video>
+
+[Open the animation (MP4, silent)](../downloads/artifacts/animations/camera-transform.mp4)
+
+![An independent landmark test detects a reversed transform even if a round trip passes. (SCHEMATIC)](../figures/chapter_02_guide.svg){fig-alt="Locate a camera point in robot coordinates. Camera coordinates. (2, 0) m Two metres along camera x Rotate the axes. (0, 2) m Camera x points along robot y Add camera origin. (1, 0) + (0, 2) m Robot point = (1, 2) m"}
+
 ## Practice
 
 **Starter.** [ex02_frames.py](../downloads/exercises/starter/ex02_frames.py): implement `invert_homogeneous_2d` using the closed form, not `np.linalg.inv`.

@@ -139,6 +139,8 @@ embodied-reasoning data.
 
 **Debugging.** Check the `[train_variant] params(total, trainable)` line. If C2 shows 0 trainable vision parameters, the patch did not load.
 
+![Check trainable parameters and actual gradient destinations separately. (SCHEMATIC)](../figures/chapter_39_guide.svg){fig-alt="Which parameters receive a gradient?. Shared batch. Keep examples and initial weights fixed. Action loss. Pass through the trunk and head. Both receive gradients. Representation loss. Read the trunk output directly. The unused head has no gradient."}
+
 ## Practice
 
 **Starter.** Run the probes on `lerobot/smolvla_base` (no robot fine-tuning) and predict which depth knows the gripper state.

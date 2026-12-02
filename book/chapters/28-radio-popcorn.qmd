@@ -154,6 +154,8 @@ f.update_layout(height=340, xaxis_title="policy step", yaxis_title="stage"); f
 
 * The challenge demonstrations for [turning on the radio](https://player.vimeo.com/video/1109198872) and microwave popcorn (linked in [task_data.json](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/task_data.json)): what the stages look like when the cameras work.
 
+![Video frame and wrapper step are distinct indices. The figures establish corruption and incomplete goals. (SCHEMATIC)](../figures/chapter_28_guide.svg){fig-alt="Compare the first observable faults. Radio · instance 242. First flagged video frame 0 First stage advance · step 60 Popcorn · instance 59. First flagged video frame 1 First stage advance · step 2220 Terminal scores. Both final q-scores are 0. Goal changes lack frame timing."}
+
 ## Practice
 
 **Starter.** Plot the cumulative gripper corrections per episode.

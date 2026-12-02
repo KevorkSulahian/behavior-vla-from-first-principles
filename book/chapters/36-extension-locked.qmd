@@ -10,4 +10,6 @@ Record the first gate lacking evidence, the file you inspected and the measureme
 
 Read @sec-m40 for the experiment designs.
 
+![The live work stays gated. The CPU design illustration in Chapter 40 remains available. (SCHEMATIC)](../figures/chapter_36_guide.svg){fig-alt="What unlocks a live extension?. Inference evidence. Identify a released checkpoint and its recorded smoke result. Closed-loop evidence. Require renderer-valid results and a matched comparison. Design review. Inspect the audit and gate table. Draft an experiment card."}
+
 [Download the chapter notebook](../downloads/notebooks/evaluation/36-extension-locked.ipynb)

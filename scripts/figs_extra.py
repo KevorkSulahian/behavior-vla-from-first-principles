@@ -96,7 +96,10 @@ def _imgrid(ax, img, title=None):
 
 
 # ------------------------------------------------------------------ WHAT WE LEARN (concepts)
-def fig_flow_snapshots(save, stamp):
+FLOW_TRACERS = (15, 47, 77, 118, 215, 310, 415, 532)
+
+
+def flow_snapshot_trajectory():
     """Exact (analytic) marginal velocity for a mixture target -> 20 Euler steps, pi0 convention t=1 noise."""
     rng = np.random.default_rng(0)
     th = rng.uniform(0, np.pi, 120)
@@ -118,14 +121,18 @@ def fig_flow_snapshots(save, stamp):
     for t0, t1 in zip(ts[:-1], ts[1:]):
         x = x + (t1 - t0) * velocity(x, t0)  # dt negative: integrate from noise (1) to data (0)
         traj.append(x.copy())
-    traj = np.array(traj)
+    return ts, np.array(traj)
+
+
+def fig_flow_snapshots(save, stamp):
+    ts, traj = flow_snapshot_trajectory()
     show = [0, 5, 10, 15, 20]
     fig, axes = plt.subplots(1, 5, figsize=(13, 2.9), sharex=True, sharey=True)
     for ax, k in zip(axes, show):
-        if k:
-            for i in range(0, 700, 12):
-                ax.plot(traj[: k + 1, i, 0], traj[: k + 1, i, 1], color=SEQ_BLUE[1], lw=0.6, zorder=1)
-        ax.scatter(traj[k, :, 0], traj[k, :, 1], s=3, color=SERIES[0], zorder=2)
+        ax.scatter(*traj[k].T, s=4, color=SERIES[0], alpha=0.45, linewidths=0)
+        for index in FLOW_TRACERS:
+            ax.plot(*traj[:k + 1, index].T, color=SERIES[1], lw=1, alpha=0.65, zorder=3)
+        ax.scatter(*traj[k, list(FLOW_TRACERS)].T, color=SERIES[1], s=14, zorder=4)
         ax.set_title(f"step {k}/20  ·  t = {ts[k]:.2f}", fontsize=9)
         ax.set_aspect("equal"); ax.set_xlim(-2.6, 3.2); ax.set_ylim(-2.4, 2.4)
     axes[0].set_ylabel("action dim 2")
@@ -133,10 +140,10 @@ def fig_flow_snapshots(save, stamp):
         ax.set_xlabel("action dim 1")
     stamp(axes[-1], "SYNTHETIC")
     save(fig, "flow_euler_snapshots",
-         "Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Thin lines are the paths travelled so far. "
+         "Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Contrasting points and lines follow the same eight samples as the animation. "
          "The velocity is the exact marginal field of a two-moons mixture, so no network is involved.",
          "Five scatter panels: a round noise cloud at step 0 gradually bends into two interleaved crescents by step 20, "
-         "with faint trajectory lines.",
+         "with eight highlighted trajectories.",
          "behavior_course convention x_t=(1-t)a+t·eps, u=eps-a (pi_behavior.py); analytic mixture posterior", "SYNTHETIC",
          "fig_flow_snapshots")
 

@@ -176,6 +176,8 @@ So each training example carries two labels: the token predictor's next-symbol I
 * Mike Pound (Computerphile), [JPEG DCT, Discrete Cosine Transform (JPEG Pt2)](https://www.youtube.com/watch?v=Q2aEzeMDHMA): the DCT idea that FAST borrows.
 * Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): includes the FAST tokenizer and why it could enable a fully token-based model.
 
+![Token merging preserves the quantized coefficients. Reconstruction error comes from quantization. (SCHEMATIC)](../figures/chapter_11_guide.svg){fig-alt="Where FAST trades precision for a shorter sequence. Transform. DCT along time concentrates smooth signals in low frequencies. Quantize. Round coefficients to integers. Some detail is lost here. Merge symbols. BPE combines common sequences. Decoding restores the integers."}
+
 ## Practice
 
 **Starter.** [ex11_fast.py](../downloads/exercises/starter/ex11_fast.py): implement the global quantile normalisation and check that the 1st and 99th percentiles of a training set map to $-1$ and $+1$.

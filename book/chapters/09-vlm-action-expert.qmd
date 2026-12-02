@@ -312,6 +312,8 @@ Found through ordinary web search; titles, creators and lengths are taken from t
 * Martin Keen (IBM Technology), [What is Mixture of Experts?](https://mediacenter.ibm.com/media/What%20is%20Mixture%20of%20Experts/1_gqzz3cx3): routers, sparsity and load balancing.
 * Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): the π0 design and training recipe from one of its authors.
 
+![The expert can predict a different velocity for the same noisy action when the observation changes. (SCHEMATIC)](../figures/chapter_09_guide.svg){fig-alt="Follow a token through the action expert. Observation prefix. Image and language tokens contribute keys and values. Noisy action suffix. Action and flow time condition the expert’s query. Velocity output. Retrieval informs the expert’s update in action space."}
+
 ## Practice
 
 **Starter.** [ex09_expert.py](../downloads/exercises/starter/ex09_expert.py): build the prefix + suffix mask for 3 prefix and 2 suffix tokens without calling `make_attn_mask`.

@@ -148,6 +148,14 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 * Physical Intelligence, [Real-Time Action Chunking with Large Models](https://www.pi.website/research/real_time_chunking): the authors' research page with videos of RTC on real robots (linked from the paper).
 * The [ALOHA / ACT project page](https://tonyzhaozh.github.io/aloha/): videos of chunked policies, for contrast with temporal ensembling.
 
+Follow the old commands as two ticks elapse, then watch the replacement arrive. It starts with the same value as the last committed command.
+
+<video controls preload="none" width="960" style="max-width:100%; height:auto" aria-label="A chunk boundary compares commands at actual execution ticks" src="../downloads/artifacts/animations/chunk-handoff.mp4"></video>
+
+[Open the animation (MP4, silent)](../downloads/artifacts/animations/chunk-handoff.mp4)
+
+![Here zero jump repeats the previous command. Check time alignment and progress as well as smoothness. (SCHEMATIC)](../figures/chapter_21_guide.svg){fig-alt="A chunk boundary compares commands at actual execution ticks. Observe at tick 0. Old chunk [0, 1, 2, 3] Start computing the replacement. Two ticks elapse. Old commands 0 and 1 execute. The replacement arrives at tick 2. Switch chunks. Replacement starts at 1. Boundary jump is zero."}
+
 ## Practice
 
 **Starter.** [ex21_jump.py](../downloads/exercises/starter/ex21_jump.py): compute boundary jumps for a list of chunks.

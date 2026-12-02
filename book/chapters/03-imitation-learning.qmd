@@ -168,6 +168,8 @@ The mean of two good actions is a bad action. Chi et al. make this point with th
 
 * Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf) (slides), from the [Fall 2023 lecture recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps) linked on the [course page](https://rail.eecs.berkeley.edu/deeprlcourse/). It covers distribution shift, DAgger and multimodal behaviour in the same order as this chapter.
 
+![The toy learner keeps the 0.4 sideways offset while the expert corrects toward the path. (SYNTHETIC)](../figures/chapter_03_guide.svg){fig-alt="Low demonstration error can hide rollout drift. The toy learner keeps the 0.4 sideways offset while the expert corrects toward the path."}
+
 ## Practice
 
 **Starter.** [ex03_bc.py](../downloads/exercises/starter/ex03_bc.py): implement `fit_bc` (ridge least squares) and confirm that the fitted $y$-weights are zero on line-only data.

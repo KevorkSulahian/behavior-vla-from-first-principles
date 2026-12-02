@@ -1,0 +1,51 @@
+# VLA lab — Debug camera preprocessing {#sec-m46}
+
+Test the actual openpi client adapter on a synthetic three-camera observation. Connect this to @sec-m01 and @sec-m41. openpi pads the image after preserving aspect ratio. The fixture distinguishes camera order, channel order, and padding placement.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Import the upstream adapter
+
+Load the checked-in source with no network request. These float inputs already lie in [0, 1], which is the conversion function’s input convention.
+
+```{python}
+import runpy
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+
+upstream = runpy.run_path(str(REPO_ROOT / "exercises/upstream/openpi_image_tools.py"))
+resize = upstream["resize_with_pad"]
+to_uint8 = upstream["convert_to_uint8"]
+frames = np.zeros((3, 4, 8, 3), dtype=np.float32)
+for camera in range(3):
+    frames[camera, :, :, camera] = 1
+rgb = to_uint8(frames)
+assert rgb.dtype == np.uint8
+padded = resize(rgb, height=8, width=8)
+assert padded.shape == (3, 8, 8, 3)
+np.testing.assert_array_equal(padded[:, :2], 0)
+np.testing.assert_array_equal(padded[:, 6:], 0)
+np.testing.assert_array_equal(padded[:, 2:6], rgb)
+print(padded[:, 3, 4, :])
+```
+
+## Check the coordinate mapping
+
+A feature reported in padded pixels needs the scale and offset to recover its source position. Here width is unchanged, and two rows are added above the image.
+
+```{python}
+portrait = np.transpose(rgb, (0, 2, 1, 3))
+square = resize(portrait, 8, 8)
+np.testing.assert_array_equal(square[:, :, 2:6], portrait)
+np.testing.assert_array_equal(square[:, :, :2], 0)
+np.testing.assert_array_equal(resize(rgb, 4, 8), rgb)
+assert list(np.argmax(square[:, 4, 4], axis=1)) == [0, 1, 2]
+```
+
+## Engineering exercise
+
+Pass a CHW frame without converting it to HWC and inspect which check fails. Add validation for float inputs outside [0, 1] and test it before calling the imported converter.
+
+Imported from [Physical Intelligence’s pinned openpi image helpers](https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/packages/openpi-client/src/openpi_client/image_tools.py) [@openpi_camera_lab]. [Local exercise source](../downloads/exercises/upstream/openpi_image_tools.py) · [Apache-2.0 licence](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt).
+
+[Download the chapter notebook](../downloads/notebooks/vla/46-vla-camera-adapter.ipynb)

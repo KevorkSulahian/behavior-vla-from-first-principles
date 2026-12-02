@@ -1,0 +1,55 @@
+# VLA lab — Test guarded inpainting and action compression {#sec-m57}
+
+Build boundary tests for the rolling sampler and the command clock. A known zero velocity lets you predict the output exactly. See @sec-m22 and @sec-m23.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Check the fixed prefix and correction guard
+
+Two Euler steps visit t = 0.5 and t = 0. The prefix is pinned on the first step only, so the applied change at t = 0.5 is easy to compute.
+
+```{python}
+import numpy as np
+from behavior_course.inpainting.correlated import correction_matrix, sample_with_inpainting
+
+covariance = np.array([[1., 0.8], [0.8, 1.]])
+fixed, free = np.array([0]), np.array([1])
+mapping = correction_matrix(covariance, fixed, free)
+noise, target = np.zeros((1, 2)), np.array([[1.]])
+def velocity(x, t):
+    return np.zeros_like(x)
+
+supported, skipped = sample_with_inpainting(velocity, noise, target, fixed, free, mapping, num_steps=2)
+np.testing.assert_allclose(supported, [[0.5, 0.4]], atol=1e-6)
+assert skipped == 0
+guarded, skipped = sample_with_inpainting(velocity, noise, target, fixed, free, mapping,
+                                           num_steps=2, max_correction=0.1)
+np.testing.assert_allclose(guarded, [[0.5, 0.]])
+assert skipped == 1
+```
+
+## Check the control clock in physical units
+
+Compression uses twenty commands to cover the motion of the first twenty-six. Integrate base velocity at 30 Hz to test the intended displacement. The retained suffix lives in uncompressed indices.
+
+```{python}
+from behavior_course.reproduction import prepare_chunk
+
+plan = np.zeros((30, 23))
+plan[:, 0] = 0.3
+plan[:, 7] = np.linspace(0, 1, 30)
+commands, kept, compressed = prepare_chunk(plan)
+assert compressed
+np.testing.assert_allclose(commands[:, 0].sum()/30, plan[:26, 0].sum()/30)
+np.testing.assert_array_equal(kept, plan[26:30])
+plan[8, 14] = 1.0
+_, kept, compressed = prepare_chunk(plan)
+assert not compressed
+np.testing.assert_array_equal(kept, plan[20:24])
+```
+
+## Engineering exercise
+
+Make the free-coordinate variance small and the observed residual large. Record when the guard activates. Then change the command tick rate and explain which velocities must be reinterpreted.
+
+[Download the chapter notebook](../downloads/notebooks/vla/57-vla-inpainting-and-compression.ipynb)

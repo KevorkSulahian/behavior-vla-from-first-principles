@@ -1,0 +1,54 @@
+# VLA lab — Replay overlapping ACT chunks from LeRobot {#sec-m56}
+
+Run LeRobot’s actual ACT temporal ensembling helper on a fixed stream of overlapping predictions. Compare the online output to an independent offline calculation. Relate this inference choice to the executor in @sec-m43 and to @sec-m21.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Import the upstream executor component
+
+The oldest prediction receives weight 1. The next-oldest receives exp(−coefficient), and so on. Each surviving prediction must be indexed at the same absolute execution tick.
+
+```{python}
+import runpy
+import torch
+from behavior_course.data.provenance import REPO_ROOT
+
+exports = runpy.run_path(str(REPO_ROOT / "exercises/upstream/lerobot_act_ensemble.py"))
+Ensemble = exports["ACTTemporalEnsembler"]
+chunks = [torch.tensor(values).view(1, 3, 1) for values in
+          ([1., 2., 3.], [10., 20., 30.], [100., 200., 300.], [1000., 2000., 3000.])]
+coefficient = 0.3
+online = Ensemble(coefficient, chunk_size=3)
+actual = torch.stack([online.update(chunk) for chunk in chunks]).flatten()
+```
+
+## Check against a history-based oracle
+
+For a given tick, collect predictions that cover it and keep them in oldest-first order. Build the weighted average from scratch.
+
+```{python}
+def offline(chunks, coefficient):
+    results = []
+    for tick in range(len(chunks)):
+        begin = max(0, tick - 2)
+        reused = torch.stack([chunks[start][0, tick-start, 0] for start in range(begin, tick+1)])
+        weights = torch.exp(-coefficient * torch.arange(len(reused)))
+        results.append((weights * reused).sum() / weights.sum())
+    return torch.stack(results)
+
+expected = offline(chunks, coefficient)
+torch.testing.assert_close(actual, expected)
+online.reset()
+torch.testing.assert_close(online.update(chunks[0]), chunks[0][:, 0])
+uniform = offline(chunks, 0.)
+torch.testing.assert_close(uniform[2], torch.tensor(41.))
+print(torch.stack([actual, uniform], dim=1))
+```
+
+## Engineering exercise
+
+Compare positive, zero and negative coefficients with the same chunks. Then implement a newest-only controller. Describe how ensembling trades response to new evidence for action continuity.
+
+Imported from [LeRobot’s pinned ACT implementation](https://github.com/huggingface/lerobot/blob/712d75a8ae62b1ddb9219992ad10c118241eb13a/src/lerobot/policies/act/modeling_act.py) [@lerobot_act_lab]. The extracted class retains the copyright notice for Tony Z. Zhao and the Hugging Face team. [Local exercise source](../downloads/exercises/upstream/lerobot_act_ensemble.py) · [Apache-2.0 licence](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt).
+
+[Download the chapter notebook](../downloads/notebooks/vla/56-vla-act-ensemble.ipynb)

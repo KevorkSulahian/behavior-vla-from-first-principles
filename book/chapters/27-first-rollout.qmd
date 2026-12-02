@@ -172,6 +172,8 @@ The tracker went back and forth between stages 0 and 1 for the whole episode and
 * The challenge's [turning-on-radio demonstration](https://player.vimeo.com/video/1109198872): what a successful episode looks like, for comparison with the filmstrips above.
 * Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf) ([recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps)): why closed-loop evaluation is necessary.
 
+![The records order events at episode scale. A per-frame causal claim needs synchronized timestamps. (SCHEMATIC)](../figures/chapter_27_guide.svg){fig-alt="Keep the rollout’s clocks separate. Video frames. Radio: the first flagged frame is frame 0. Policy wrapper steps. First logged stage advance is at wrapper step 60. Evaluator termination. The result records total steps and final q-score."}
+
 ## Practice
 
 **Starter.** Run one radio episode on instance 0.

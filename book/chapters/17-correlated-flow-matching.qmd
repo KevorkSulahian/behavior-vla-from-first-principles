@@ -202,6 +202,8 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 * MIT 6.S184, [Introduction to Flow Matching and Diffusion Models](https://diffusion.csail.mit.edu/2025/) (Holderrieth and Erives): the lectures on probability paths make clear that the source distribution is a design choice.
 * Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): the flow-matching action expert that this chapter modifies.
 
+![The same base draws produce a tilted cloud after the correlation transform. Both target marginal variances are one. (SYNTHETIC)](../figures/chapter_17_guide.svg){fig-alt="Matching marginal spread leaves different joint structure. The same base draws produce a tilted cloud after the correlation transform. Both target marginal variances are one."}
+
 ## Practice
 
 **Starter.** [ex17_shortcut.py](../downloads/exercises/starter/ex17_shortcut.py): compute the shortcut MSE for one setting.

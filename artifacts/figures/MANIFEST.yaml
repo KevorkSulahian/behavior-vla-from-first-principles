@@ -36,10 +36,10 @@ figures:
   script: scripts/make_figures.py::fig_cov_ellipses
   dark_variant: artifacts/figures/covariance_ellipses-dark.svg
 - file: artifacts/figures/cholesky_transform.svg
-  caption: "Cholesky factor L of \u03A3=[[4,2],[2,3]] turns independent noise into correlated noise with covariance\
-    \ \u03A3."
-  alt: 'Left: round cloud of standard normal samples. Right: the same samples stretched and tilted into an ellipse;
-    the title shows the empirical covariance close to [[4,2],[2,3]].'
+  caption: The columns of L show where the basis vectors go. Scaling changes marginal spread. Sharing the first
+    draw tilts the cloud.
+  alt: Three panels on the same scale show a round cloud, a horizontally stretched cloud, then an upward-tilted
+    cloud. Arrows track the two basis vectors and an outline tracks the mapped unit circle.
   provenance: original; mirrors PiBehavior.generate_correlated_noise (C-CORR-004)
   data_label: SYNTHETIC
   script: scripts/make_figures.py::fig_cholesky_transform
@@ -74,10 +74,11 @@ figures:
   script: scripts/make_figures.py::fig_real_kv
   dark_variant: artifacts/figures/real_kv_and_task_embeddings-dark.svg
 - file: artifacts/figures/flow_euler_snapshots.svg
-  caption: Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Thin lines are the paths travelled
-    so far. The velocity is the exact marginal field of a two-moons mixture, so no network is involved.
+  caption: Twenty Euler steps carry Gaussian noise (t=1) onto the data (t=0). Contrasting points and lines follow
+    the same eight samples as the animation. The velocity is the exact marginal field of a two-moons mixture, so
+    no network is involved.
   alt: 'Five scatter panels: a round noise cloud at step 0 gradually bends into two interleaved crescents by step
-    20, with faint trajectory lines.'
+    20, with eight highlighted trajectories.'
   provenance: "behavior_course convention x_t=(1-t)a+t\xB7eps, u=eps-a (pi_behavior.py); analytic mixture posterior"
   data_label: SYNTHETIC
   script: scripts/figs_extra.py::fig_flow_snapshots
@@ -267,3 +268,317 @@ figures:
   provenance: toy experiment, results in experiments/results/exp*
   data_label: SYNTHETIC
   script: scripts/experiments/exp_wp2_wp3.py::exp_compress
+- file: artifacts/figures/chapter_00_guide.svg
+  caption: A commit fixes a code tree. A run manifest connects that tree to an experiment.
+  alt: Published statement. Write one testable claim. Record the source location. Released code. Pin the repository,
+    commit and exact symbol. Observed result. Test the behavior and record the environment.
+  provenance: Chapter 00 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_00_guide-dark.svg
+- file: artifacts/figures/chapter_01_guide.svg
+  caption: All three entries fit in the same vector. The controller interprets them in different units.
+  alt: "Base \xB7 index 0. 0.20 m/s Velocity command Left arm \xB7 index 7. 0.55 \u2212 0.40 = 0.15 rad Joint target\
+    \ relative to state Left gripper \xB7 index 14. +1.0 Normalized opening target"
+  provenance: Chapter 01 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_01_guide-dark.svg
+- file: artifacts/figures/chapter_02_guide.svg
+  caption: An independent landmark test detects a reversed transform even if a round trip passes.
+  alt: Camera coordinates. (2, 0) m Two metres along camera x Rotate the axes. (0, 2) m Camera x points along robot
+    y Add camera origin. (1, 0) + (0, 2) m Robot point = (1, 2) m
+  provenance: Chapter 02 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_02_guide-dark.svg
+- file: artifacts/figures/chapter_08_guide.svg
+  caption: Removing a key redistributes its mass across the visible keys.
+  alt: "Unmasked masses. [1, 2, 1] Normalize to [\xBC, \xBD, \xBC] Hide the middle key. [1, 0, 1] Normalize to [\xBD\
+    , 0, \xBD] Retrieve values. Values [0, 3, 8] Output shifts from 3.5 to 4"
+  provenance: Chapter 08 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_08_guide-dark.svg
+- file: artifacts/figures/chapter_09_guide.svg
+  caption: The expert can predict a different velocity for the same noisy action when the observation changes.
+  alt: "Observation prefix. Image and language tokens contribute keys and values. Noisy action suffix. Action and\
+    \ flow time condition the expert\u2019s query. Velocity output. Retrieval informs the expert\u2019s update in\
+    \ action space."
+  provenance: Chapter 09 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_09_guide-dark.svg
+- file: artifacts/figures/chapter_11_guide.svg
+  caption: Token merging preserves the quantized coefficients. Reconstruction error comes from quantization.
+  alt: Transform. DCT along time concentrates smooth signals in low frequencies. Quantize. Round coefficients to
+    integers. Some detail is lost here. Merge symbols. BPE combines common sequences. Decoding restores the integers.
+  provenance: Chapter 11 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_11_guide-dark.svg
+- file: artifacts/figures/chapter_12_guide.svg
+  caption: Padding belongs to the representation. The validity mask determines which entries supervise the policy.
+  alt: "Episode tail. Last two commands are 4 and 5. The episode ends next. Fixed-size window. [4, 5, 0, 0] Valid\
+    \ = [1, 1, 0, 0] Normalize. [0.5, 1, \u22121.5, \u22121.5] Loss uses only the valid slots."
+  provenance: Chapter 12 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_12_guide-dark.svg
+- file: artifacts/figures/chapter_13_guide.svg
+  caption: In this balanced toy example the observation is ambiguous. The task lookup resolves it.
+  alt: "Task 0. Observation = 2 Select row +1 \u2192 action +2 Task 1. Observation = 2 Select row \u22121 \u2192\
+    \ action \u22122 Task ID omitted. Best constant prediction = 0 Mean squared error = 4"
+  provenance: Chapter 13 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_13_guide-dark.svg
+- file: artifacts/figures/chapter_14_guide.svg
+  caption: The implemented skip rule advances a single stage after three matching votes two stages ahead.
+  alt: "Tick 0. Prediction 2 History [2] \xB7 stage 0 Tick 1. Prediction 2 History [2, 2] \xB7 stage 0 Tick 2. Prediction\
+    \ 2 Advance to 1 and clear history."
+  provenance: Chapter 14 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_14_guide-dark.svg
+- file: artifacts/figures/chapter_15_guide.svg
+  caption: "Check reachability across layers. Blocking the direct protected-token \u2192 output edge is one check."
+  alt: Layer 0. A protected token contains the label. Layer 1. An intermediate token can read the protected token.
+    Layer 2. The output reads the intermediate. Two hops transmit the label.
+  provenance: Chapter 15 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_15_guide-dark.svg
+- file: artifacts/figures/chapter_16_guide.svg
+  caption: This logic reacts to width and task state. Width alone cannot establish whether a grasp succeeded.
+  alt: "Width \u22120.95. The closure test is false. The proposed command remains. Width \u22120.99. The closure\
+    \ test is true. The task and stage forbid closure. Override. Replace the pending chunk. Set the offending gripper\
+    \ to +1."
+  provenance: Chapter 16 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_16_guide-dark.svg
+- file: artifacts/figures/chapter_18_guide.svg
+  caption: An asymmetric mix reveals a transposition that identity initialization cannot detect.
+  alt: Source layer values. [10, 20, 30] Three scalar layer signatures Change row 0. Replace [1, 0, 0] with [0,
+    0, 1]. Destination 0 now reads source 2. Check both axes. Correct result [30, 20, 30] Transpose gives [0, 20,
+    40].
+  provenance: Chapter 18 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_18_guide-dark.svg
+- file: artifacts/figures/chapter_20_guide.svg
+  caption: The two losses push the trunk in opposite directions at this parameter setting.
+  alt: "Action loss. Trunk gradient \u22122 Action head \u22122 \xB7 auxiliary head 0 Auxiliary loss. Trunk gradient\
+    \ +4 Action head 0 \xB7 auxiliary head +4 Auxiliary weight 0.05. Trunk \u22121.8 Action head \u22122 \xB7 auxiliary\
+    \ head +0.2"
+  provenance: Chapter 20 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_20_guide-dark.svg
+- file: artifacts/figures/chapter_21_guide.svg
+  caption: Here zero jump repeats the previous command. Check time alignment and progress as well as smoothness.
+  alt: Observe at tick 0. Old chunk [0, 1, 2, 3] Start computing the replacement. Two ticks elapse. Old commands
+    0 and 1 execute. The replacement arrives at tick 2. Switch chunks. Replacement starts at 1. Boundary jump is
+    zero.
+  provenance: Chapter 21 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_21_guide-dark.svg
+- file: artifacts/figures/chapter_23_guide.svg
+  caption: A smooth joint trajectory and an abrupt gripper transition have different timing requirements.
+  alt: "Predict. The chunk has a smooth arm ramp and a brief gripper pulse. Compare range. Check the gripper\u2019\
+    s full range before resampling. Choose execution. Keep the uncompressed timing when the guard detects variation."
+  provenance: Chapter 23 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_23_guide-dark.svg
+- file: artifacts/figures/chapter_24_guide.svg
+  caption: A passing smoke record establishes execution of the interface. Task outcomes require a closed-loop trial.
+  alt: Release identity. Read the revision and task-to- checkpoint assignment. Load contract. Check the config,
+    parameter metadata and action shape. Dummy inference. Read the measured output. The controller receives 23 values.
+  provenance: Chapter 24 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_24_guide-dark.svg
+- file: artifacts/figures/chapter_25_guide.svg
+  caption: A clean reset frame is one observation. Inspect continuity before accepting the run for evaluation.
+  alt: Scene loads. The initial image can show usable room geometry. Zero-action control. Compare consecutive images
+    with the camera diagnostic. Investigate render. Geometry drops out even without learned policy commands.
+  provenance: Chapter 25 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_25_guide-dark.svg
+- file: artifacts/figures/chapter_27_guide.svg
+  caption: The records order events at episode scale. A per-frame causal claim needs synchronized timestamps.
+  alt: 'Video frames. Radio: the first flagged frame is frame 0. Policy wrapper steps. First logged stage advance
+    is at wrapper step 60. Evaluator termination. The result records total steps and final q-score.'
+  provenance: Chapter 27 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_27_guide-dark.svg
+- file: artifacts/figures/chapter_28_guide.svg
+  caption: Video frame and wrapper step are distinct indices. The figures establish corruption and incomplete goals.
+  alt: "Radio \xB7 instance 242. First flagged video frame 0 First stage advance \xB7 step 60 Popcorn \xB7 instance\
+    \ 59. First flagged video frame 1 First stage advance \xB7 step 2220 Terminal scores. Both final q-scores are\
+    \ 0. Goal changes lack frame timing."
+  provenance: Chapter 28 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_28_guide-dark.svg
+- file: artifacts/figures/chapter_30_guide.svg
+  caption: Resizing an image is testable. Missing control semantics require an explicit adapter and validation.
+  alt: Observations. Match cameras, state fields and task conditioning. Commands. Match robot, units, absolute vs.
+    delta targets and control rate. Protocol. Use the same task instances, termination and scoring.
+  provenance: Chapter 30 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_30_guide-dark.svg
+- file: artifacts/figures/chapter_32_guide.svg
+  caption: Evidence can establish the first symptom while leaving the underlying cause uncertain.
+  alt: Missing room geometry. Video shows a visual dropout. Label observation corruption. Crash during loading.
+    The smoke log ends before control. Label simulator startup failure. Zero q and stage reversals. Physical failure
+    is ambiguous. Request wrist video and width.
+  provenance: Chapter 32 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_32_guide-dark.svg
+- file: artifacts/figures/chapter_34_guide.svg
+  caption: A field inventory is only the starting point. Inspect both static references and executed read paths.
+  alt: "Observation arrives. Both base velocity and global pose are present. Instrument reads. Log dictionary accesses\
+    \ through the policy\u2019s preprocessing path. Audit. Flag a read of global pose. Keep evaluator inputs separate."
+  provenance: Chapter 34 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_34_guide-dark.svg
+- file: artifacts/figures/chapter_35_guide.svg
+  caption: Use the same claim, evidence, calculation and limitation structure for all four submission rows.
+  alt: "Claim. A recorded zero-action run shows repeated dropouts. Recompute. 286 flagged frames / 600 total \u2248\
+    \ 47.7% by the saved threshold. Scope. One run and one threshold. Record the missing control."
+  provenance: Chapter 35 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_35_guide-dark.svg
+- file: artifacts/figures/chapter_36_guide.svg
+  caption: The live work stays gated. The CPU design illustration in Chapter 40 remains available.
+  alt: Inference evidence. Identify a released checkpoint and its recorded smoke result. Closed-loop evidence. Require
+    renderer-valid results and a matched comparison. Design review. Inspect the audit and gate table. Draft an experiment
+    card.
+  provenance: Chapter 36 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_36_guide-dark.svg
+- file: artifacts/figures/chapter_37_guide.svg
+  caption: A pipeline smoke test can justify running an evaluation. Ranking requires comparable evaluation data.
+  alt: Match the interface. State which camera, action and conditioning contracts you support. Match the budget.
+    Fix the task suite and trials. Record compute and seeds. Compare eligible runs. Use matched run records. Treat
+    a smoke pass as readiness.
+  provenance: Chapter 37 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_37_guide-dark.svg
+- file: artifacts/figures/chapter_38_guide.svg
+  caption: One update checks the training path. Replicated held-out scores are needed to rank the policies.
+  alt: Fix the batch. Reuse the clean chunks, noise draws and initial parameters. Change the covariance. Multiply
+    the same draws by a different Cholesky factor. Measure the update. Both interpolated inputs and velocity targets
+    change.
+  provenance: Chapter 38 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_38_guide-dark.svg
+- file: artifacts/figures/chapter_39_guide.svg
+  caption: Check trainable parameters and actual gradient destinations separately.
+  alt: Shared batch. Keep examples and initial weights fixed. Action loss. Pass through the trunk and head. Both
+    receive gradients. Representation loss. Read the trunk output directly. The unused head has no gradient.
+  provenance: Chapter 39 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_39_guide-dark.svg
+- file: artifacts/figures/chapter_40_guide.svg
+  caption: A constant representation can give low loss. Check target spread and action sensitivity.
+  alt: Context and action. Encode the current observation. Condition on the command. Target representation. Encode
+    the future observation. Compare in representation space. Evaluate. Hold out episodes. Compare with persistence
+    and shuffled actions.
+  provenance: Chapter 40 worked example
+  data_label: SCHEMATIC
+  script: scripts/chapter_visuals.py::diagram
+  dark_variant: artifacts/figures/chapter_40_guide-dark.svg
+- file: artifacts/figures/chapter_03_guide.svg
+  caption: The toy learner keeps the 0.4 sideways offset while the expert corrects toward the path.
+  alt: The toy learner keeps the 0.4 sideways offset while the expert corrects toward the path.
+  provenance: Chapter 03 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_03_guide-dark.svg
+- file: artifacts/figures/chapter_04_guide.svg
+  caption: The output for input (2, 3) changes from (7, 10) to (1, 14) when you transpose the weights.
+  alt: The output for input (2, 3) changes from (7, 10) to (1, 14) when you transpose the weights.
+  provenance: Chapter 04 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_04_guide-dark.svg
+- file: artifacts/figures/chapter_05_guide.svg
+  caption: The re-pairing preserves both sample variances and changes the covariance from 13.33 to 0.
+  alt: The re-pairing preserves both sample variances and changes the covariance from 13.33 to 0.
+  provenance: Chapter 05 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_05_guide-dark.svg
+- file: artifacts/figures/chapter_07_guide.svg
+  caption: Starting at weight 1, a step of 0.125 reaches the minimum. A step of 0.30 overshoots and increases loss.
+  alt: Starting at weight 1, a step of 0.125 reaches the minimum. A step of 0.30 overshoots and increases loss.
+  provenance: Chapter 07 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_07_guide-dark.svg
+- file: artifacts/figures/chapter_17_guide.svg
+  caption: The same base draws produce a tilted cloud after the correlation transform. Both target marginal variances
+    are one.
+  alt: The same base draws produce a tilted cloud after the correlation transform. Both target marginal variances
+    are one.
+  provenance: Chapter 17 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_17_guide-dark.svg
+- file: artifacts/figures/chapter_19_guide.svg
+  caption: With between-example variance 1 and within-example variance 4, the total variance approaches a floor
+    of 1.
+  alt: With between-example variance 1 and within-example variance 4, the total variance approaches a floor of 1.
+  provenance: Chapter 19 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_19_guide-dark.svg
+- file: artifacts/figures/chapter_22_guide.svg
+  caption: Fixing the prefix to 0.3 moves the free coordinate down, leaves it unchanged, or moves it up as correlation
+    crosses zero.
+  alt: Fixing the prefix to 0.3 moves the free coordinate down, leaves it unchanged, or moves it up as correlation
+    crosses zero.
+  provenance: Chapter 22 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_22_guide-dark.svg
+- file: artifacts/figures/chapter_29_guide.svg
+  caption: Wilson intervals are computed from the saved ten-trial-per-task runs. They describe those trials, with
+    a separate estimate for each suite.
+  alt: Wilson intervals are computed from the saved ten-trial-per-task runs. They describe those trials, with a
+    separate estimate for each suite.
+  provenance: experiments/results/libero_*_t10_*/summary.json
+  data_label: REAL
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_29_guide-dark.svg
+- file: artifacts/figures/chapter_31_guide.svg
+  caption: The partial episode earns one third on the q-score and zero on binary success. The completed episode
+    earns one on both.
+  alt: The partial episode earns one third on the q-score and zero on binary success. The completed episode earns
+    one on both.
+  provenance: Chapter 31 worked example
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_31_guide-dark.svg
+- file: artifacts/figures/chapter_33_guide.svg
+  caption: Each line joins the reported MSE for one matched training seed. The effect belongs to this toy experiment.
+  alt: Each line joins the reported MSE for one matched training seed. The effect belongs to this toy experiment.
+  provenance: experiments/results/exp17b_beta_ablation_20261124T225528Z/metrics.json
+  data_label: SYNTHETIC
+  script: scripts/chapter_visuals.py::chart
+  dark_variant: artifacts/figures/chapter_33_guide-dark.svg

@@ -1,0 +1,83 @@
+{
+  "run": "C3",
+  "title": "train LM, freeze vision",
+  "part": "C",
+  "teaches": "Does the 'reasoning' part need adapting?",
+  "steps": 10000,
+  "trials_per_task": 10,
+  "suites": [
+    "libero_spatial",
+    "libero_object"
+  ],
+  "smoke": false,
+  "seed": 1000,
+  "from_run": null,
+  "eval_n_action_steps": 10,
+  "commands": {
+    "train": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/train_variant.py",
+      "--",
+      "--dataset.repo_id=HuggingFaceVLA/libero",
+      "--policy.type=smolvla",
+      "--policy.pretrained_path=lerobot/smolvla_base",
+      "--batch_size=16",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.freeze_vision_encoder=true",
+      "--policy.train_expert_only=false",
+      "--steps=10000",
+      "--save_freq=1000",
+      "--log_freq=50",
+      "--seed=1000",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z/train",
+      "--policy.push_to_hub=false",
+      "--job_name=C3"
+    ],
+    "eval_libero_spatial": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "--",
+      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z/train/checkpoints/last/pretrained_model",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.n_action_steps=10",
+      "--env.type=libero",
+      "--env.observation_height=256",
+      "--env.observation_width=256",
+      "--env.task=libero_spatial",
+      "--eval.n_episodes=10",
+      "--seed=1000",
+      "--eval.batch_size=1",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z/eval_libero_spatial"
+    ],
+    "eval_libero_object": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "--",
+      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z/train/checkpoints/last/pretrained_model",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.n_action_steps=10",
+      "--env.type=libero",
+      "--env.observation_height=256",
+      "--env.observation_width=256",
+      "--env.task=libero_object",
+      "--eval.n_episodes=10",
+      "--seed=1000",
+      "--eval.batch_size=1",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z/eval_libero_object"
+    ]
+  },
+  "label": "VLA_ANATOMY",
+  "relaunches": [
+    "2026-12-01T01:38:05Z"
+  ],
+  "attempts": {
+    "train": 2,
+    "eval_libero_spatial": 1,
+    "eval_libero_object": 1
+  },
+  "returncodes": {
+    "train": 0,
+    "eval_libero_spatial": 0,
+    "eval_libero_object": 0
+  }
+}

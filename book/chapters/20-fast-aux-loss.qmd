@@ -169,6 +169,8 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 * Andrej Karpathy, [Building makemore Part 4: Becoming a Backprop Ninja](https://youtu.be/q8SA3rM6ckI): tracing exactly which parameters each term of a loss reaches.
 * Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): FAST tokens alongside the flow expert.
 
+![The two losses push the trunk in opposite directions at this parameter setting. (SCHEMATIC)](../figures/chapter_20_guide.svg){fig-alt="Read gradients at the shared trunk and both heads. Action loss. Trunk gradient −2 Action head −2 · auxiliary head 0 Auxiliary loss. Trunk gradient +4 Action head 0 · auxiliary head +4 Auxiliary weight 0.05. Trunk −1.8 Action head −2 · auxiliary head +0.2"}
+
 ## Practice
 
 **Starter.** [ex20_loss.py](../downloads/exercises/starter/ex20_loss.py): implement `total_loss`.

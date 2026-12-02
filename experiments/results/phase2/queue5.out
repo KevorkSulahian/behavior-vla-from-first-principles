@@ -1,0 +1,4 @@
+2026-12-01T22:30:23Z start D1 (resume D1_20261201T185135Z): --resume-run /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z
+done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z
+2026-12-02T01:44:27Z end D1 (resume D1_20261201T185135Z): rc=0
+2026-12-02T01:44:27Z queue complete; failed: none

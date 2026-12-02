@@ -1,0 +1,187 @@
+✓ Initialized. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-RfdXtacWBm6htoSA6wG1ct
+✓ Created objects.
+├── ✓ Uploaded 
+│   /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app.
+│   py
+├── ✓ Uploaded /home/hero/behavior-vla-from-first-principles/experiments/lerobot
+├── ✓ Created Function prefetch.
+├── ✓ Created Function probe.
+├── ✓ Created Function train.
+├── ✓ Created Function evaluate.
+├── ✓ Created Function smoke_job.
+├── ✓ Created Function pipeline.
+├── ✓ Created Function eval_pipeline.
+├── ✓ Created Function diagnose_job.
+├── ✓ Created Function kmax_pipeline.
+├── ✓ Created Function resume_pipeline.
+└── ✓ Created Function train_resume.
+
+[1AFetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files: 100%|██████████| 4/4 [00:00<00:00, 570.40it/s]
+{'goal': 428, 'spatial': 432} episodes per suite
+WARNING:lerobot.utils.import_utils:Could not load libtorchcodec. Likely causes:
+          1. FFmpeg is not properly installed in your environment. We support
+             versions 4, 5, 6, 7, and 8, and we attempt to load libtorchcodec
+             for each of those versions. Errors for versions not installed on
+             your system are expected; only the error for your installed FFmpeg
+             version is relevant. On Windows, ensure you've installed the
+             "full-shared" version which ships DLLs.
+          2. The PyTorch version (2.11.0+cu128) is not compatible with
+             this version of TorchCodec. Refer to the version compatibility
+             table:
+             https://github.com/pytorch/torchcodec?tab=readme-ov-file#installing-torchcodec.
+          3. Another runtime dependency; see exceptions below.
+
+        The following exceptions were raised as we tried to load libtorchcodec:
+        
+[start of libtorchcodec loading traceback]
+FFmpeg version 8:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+    ctypes.CDLL(path)
+  File "/usr/local/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libnppicc.so.12: cannot open shared object file: No such file or directory
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+    torch.ops.load_library(core_library_path)
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+    raise OSError(f"Could not load this library: {path}") from e
+OSError: Could not load this library: /usr/local/lib/python3.12/site-packages/torchcodec/libtorchcodec_core8.so
+
+FFmpeg version 7:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+    ctypes.CDLL(path)
+  File "/usr/local/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libnppicc.so.12: cannot open shared object file: No such file or directory
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+    torch.ops.load_library(core_library_path)
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+    raise OSError(f"Could not load this library: {path}") from e
+OSError: Could not load this library: /usr/local/lib/python3.12/site-packages/torchcodec/libtorchcodec_core7.so
+
+FFmpeg version 6:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+    ctypes.CDLL(path)
+  File "/usr/local/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libnppicc.so.12: cannot open shared object file: No such file or directory
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+    torch.ops.load_library(core_library_path)
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+    raise OSError(f"Could not load this library: {path}") from e
+OSError: Could not load this library: /usr/local/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so
+
+FFmpeg version 5:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+    ctypes.CDLL(path)
+  File "/usr/local/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libnppicc.so.12: cannot open shared object file: No such file or directory
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+    torch.ops.load_library(core_library_path)
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+    raise OSError(f"Could not load this library: {path}") from e
+OSError: Could not load this library: /usr/local/lib/python3.12/site-packages/torchcodec/libtorchcodec_core5.so
+
+FFmpeg version 4:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+    ctypes.CDLL(path)
+  File "/usr/local/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libnppicc.so.12: cannot open shared object file: No such file or directory
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+    torch.ops.load_library(core_library_path)
+  File "/usr/local/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+    raise OSError(f"Could not load this library: {path}") from e
+OSError: Could not load this library: /usr/local/lib/python3.12/site-packages/torchcodec/libtorchcodec_core4.so
+[end of libtorchcodec loading traceback].
+'torchcodec' is installed but cannot decode videos (see the error above). Falling back to 'pyav' as a default decoder.
+
+[1AFetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]
+[1AFetching 4 files: 100%|██████████| 4/4 [00:00<00:00, 594.18it/s]
+Reducing the number of VLM layers to 16 ...
+Loading weights from local directory
+Reducing the number of VLM layers to 16 ...
+Loading weights from local directory
+goal 32/400
+goal 64/400
+goal 96/400
+goal 128/400
+goal 160/400
+goal 192/400
+goal 224/400
+goal 256/400
+goal 288/400
+goal 320/400
+goal 352/400
+goal 384/400
+goal 400/400
+spatial 32/400
+spatial 64/400
+spatial 96/400
+spatial 128/400
+spatial 160/400
+spatial 192/400
+spatial 224/400
+spatial 256/400
+spatial 288/400
+spatial 320/400
+spatial 352/400
+spatial 384/400
+spatial 400/400
+
+score                                      AUROC   ID median   OOD median
+geco ‖f‖ after K=1                         0.991       7.212      20.052
+geco ‖f‖ first 16, K=1                     0.934       3.630       8.748
+geco ‖f‖/‖ε‖, K=1                          0.991       0.385       1.081
+geco ‖f‖ after K=5                         0.949       3.066       6.174
+geco ‖f‖ first 16, K=5                     0.886       1.769       3.416
+geco ‖f‖/‖ε‖, K=5                          0.949       0.163       0.330
+geco ‖f‖ after K=10                        0.933       2.755       5.328
+geco ‖f‖ first 16, K=10                    0.881       1.618       3.145
+geco ‖f‖/‖ε‖, K=10                         0.933       0.148       0.284
+geco ‖f‖ after K=30                        0.907       2.428       4.376
+geco ‖f‖ first 16, K=30                    0.871       1.427       2.806
+geco ‖f‖/‖ε‖, K=30                         0.908       0.130       0.233
+geco ‖f(a*)‖ at expert chunk               0.956       4.737      13.164
+geco ‖a_K - a*‖ (K=k_max)                  0.963      10.403      23.738
+geco ‖ε‖ (control: AUROC should be ~0.5)   0.465      18.708      18.604
+baseline FM loss t=1                       0.865      48.511      84.549
+baseline FM loss t=0.5                     0.825     114.571     161.481
+
+median ‖f‖ by step K (ID / OOD): K=0: 103.44/97.99 K=1: 7.21/20.05 K=5: 3.07/6.17 K=10: 2.76/5.33 K=20: 2.56/4.78 K=30: 2.43/4.38
+wrote /repo/experiments/results/phase2/G2_20261201T214434Z/geco_diagnose_schede.json
+wrote /repo/experiments/results/phase2/G2_20261201T214434Z/geco_diagnose_schede.json
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-RfdXtacWBm6htoSA6wG1ct

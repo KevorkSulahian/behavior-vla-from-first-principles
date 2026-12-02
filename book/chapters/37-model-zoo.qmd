@@ -132,6 +132,8 @@ LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `
 **Debugging.** `train.log` (loss every 50 steps) and `eval_<suite>.log`. If eval crashes with an EGL error, keep the default
 `MUJOCO_GL=glx` under WSLg.
 
+![A pipeline smoke test can justify running an evaluation. Ranking requires comparable evaluation data. (SCHEMATIC)](../figures/chapter_37_guide.svg){fig-alt="Choose a model under an evaluation budget. Match the interface. State which camera, action and conditioning contracts you support. Match the budget. Fix the task suite and trials. Record compute and seeds. Compare eligible runs. Use matched run records. Treat a smoke pass as readiness."}
+
 ## Practice
 
 **Starter.** Run `A3 --smoke` and read `run.json`.

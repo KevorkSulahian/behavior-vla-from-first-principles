@@ -163,6 +163,8 @@ px.bar(x=list(r["steps"]), y=[v["s"] for v in r["steps"].values()], labels={"x":
 * MIT Missing Semester, [Lecture 8: Metaprogramming](https://www.youtube.com/watch?v=_Ms1Z4xfqv4) ([notes](https://missing.csail.mit.edu/2020/metaprogramming/)): dependency management, semantic versioning and lock files.
 * MIT Missing Semester, [Lecture 6: Version Control (Git)](https://www.youtube.com/watch?v=2sjqTHE0zok): the commit pins of @sec-m00.
 
+![A passing smoke record establishes execution of the interface. Task outcomes require a closed-loop trial. (SCHEMATIC)](../figures/chapter_24_guide.svg){fig-alt="Three checkpoints in a checkpoint smoke test. Release identity. Read the revision and task-to- checkpoint assignment. Load contract. Check the config, parameter metadata and action shape. Dummy inference. Read the measured output. The controller receives 23 values."}
+
 ## Practice
 
 **Starter.** Re-run the smoke test on checkpoint 2 with `--task 0`.

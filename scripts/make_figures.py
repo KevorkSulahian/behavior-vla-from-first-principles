@@ -1,4 +1,4 @@
-"""Generate the static figures for Modules 00-06.
+"""Generate the book’s static figures in both themes.
 
 Usage: uv run python scripts/make_figures.py
 Every figure is listed in artifacts/figures/MANIFEST.yaml with caption, alt text, provenance,
@@ -171,16 +171,27 @@ def fig_cholesky_transform():
     S = np.array([[4.0, 2.0], [2.0, 3.0]])
     L = np.linalg.cholesky(S)
     z = rng.standard_normal((1500, 2))
-    eps = z @ L.T
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), sharex=True, sharey=True)
-    axes[0].plot(z[:, 0], z[:, 1], ".", ms=2, alpha=0.5); axes[0].set_title("z ~ N(0, I)")
-    axes[1].plot(eps[:, 0], eps[:, 1], ".", ms=2, alpha=0.5, color=SERIES[1])
-    axes[1].set_title(f"ε = L z,  L = [[2,0],[1,√2]]\nempirical cov ≈ {np.round(np.cov(eps, rowvar=False), 2).tolist()}")
-    for ax in axes:
-        ax.set_aspect("equal")
-    stamp(axes[1], "SYNTHETIC")
-    save(fig, "cholesky_transform", "Cholesky factor L of Σ=[[4,2],[2,3]] turns independent noise into correlated noise with covariance Σ.",
-         "Left: round cloud of standard normal samples. Right: the same samples stretched and tilted into an ellipse; the title shows the empirical covariance close to [[4,2],[2,3]].",
+    angle = np.linspace(0, 2 * np.pi, 181)
+    circle = np.column_stack((np.cos(angle), np.sin(angle)))
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), sharex=True, sharey=True)
+    stages = (
+        (np.eye(2), "Independent draws", r"$e_1=(1,0),\ e_2=(0,1)$"),
+        (np.diag(L.diagonal()), "Scale each coordinate", r"$e_1\mapsto(2,0),\ e_2\mapsto(0,\sqrt{2})$"),
+        (L, "Share the first draw", r"$e_1\mapsto(2,1),\ e_2\mapsto(0,\sqrt{2})$"),
+    )
+    for ax, (matrix, title, columns) in zip(axes, stages, strict=True):
+        samples = z @ matrix.T
+        ax.scatter(*samples.T, s=4, alpha=0.22, linewidths=0, color=SERIES[0])
+        ax.plot(*(circle @ matrix.T).T, color=INK["secondary"], lw=1.2)
+        ax.quiver([0, 0], [0, 0], *matrix, color=[SERIES[1], SERIES[2]],
+                  angles="xy", scale_units="xy", scale=1, width=0.012, zorder=4)
+        ax.set(title=title, xlabel=columns, xlim=(-6.5, 6.5), ylim=(-5.0, 5.0), aspect="equal")
+    axes[0].set_ylabel("Second coordinate")
+    stamp(axes[2], "SYNTHETIC")
+    save(fig, "cholesky_transform",
+         "The columns of L show where the basis vectors go. Scaling changes marginal spread. Sharing the first draw tilts the cloud.",
+         "Three panels on the same scale show a round cloud, a horizontally stretched cloud, then an upward-tilted cloud. "
+         "Arrows track the two basis vectors and an outline tracks the mapped unit circle.",
          "original; mirrors PiBehavior.generate_correlated_noise (C-CORR-004)", "SYNTHETIC", "fig_cholesky_transform")
 
 
@@ -243,10 +254,12 @@ def fig_real_kv():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    import chapter_visuals  # noqa: PLC0415
     import figs_extra  # noqa: PLC0415  (scripts/ is on sys.path when run as a script)
 
     for theme in ("light", "dark"):  # every figure gets its own selected rendering per page theme
         set_theme(theme)
+        chapter_visuals.render(save)
         for f in [fig_action_map, fig_frames, fig_covariate_shift, fig_cov_ellipses, fig_cholesky_transform,
                   fig_shrinkage_spectrum, fig_real_correlation, fig_real_kv]:
             f()

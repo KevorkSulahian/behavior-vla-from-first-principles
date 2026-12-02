@@ -273,6 +273,8 @@ Found through ordinary web search; titles and creators are taken from the public
 * Tom Scott (Computerphile), [Floating Point Numbers](https://www.youtube.com/watch?v=PZRI1IfStY0): why $0.1 + 0.2$ is not $0.3$ and why order matters.
 * Joelle Pineau, [Reproducibility, Reusability, and Robustness in Deep Reinforcement Learning](https://tube.switch.ch/videos/ea935702) (EPFL IC Colloquium, 31 October 2018): the problem from the person who led the NeurIPS programme.
 
+![A commit fixes a code tree. A run manifest connects that tree to an experiment. (SCHEMATIC)](../figures/chapter_00_guide.svg){fig-alt="Trace a claim to its evidence. Published statement. Write one testable claim. Record the source location. Released code. Pin the repository, commit and exact symbol. Observed result. Test the behavior and record the environment."}
+
 ## Practice
 
 **Starter.** [ex00_trace_claim.py](../downloads/exercises/starter/ex00_trace_claim.py): implement `trace(claim_id)`, which returns the talk timestamp, report section and permalink for a claim in the ledger. Use it on `C-CORR-001` and explain the conflict in two sentences.

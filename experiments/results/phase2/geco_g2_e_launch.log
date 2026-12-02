@@ -1,0 +1,23 @@
+Note that running a local entrypoint in detached mode only keeps the last triggered Modal function alive after the parent process has been killed or disconnected.
+✓ Initialized. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-9oVYlDMjYUuI44R7zuAxaG
+✓ Created objects.
+├── ✓ Uploaded 
+│   /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app.
+│   py
+├── ✓ Uploaded /home/hero/behavior-vla-from-first-principles/experiments/lerobot
+├── ✓ Created Function prefetch.
+├── ✓ Created Function probe.
+├── ✓ Created Function train.
+├── ✓ Created Function evaluate.
+├── ✓ Created Function smoke_job.
+├── ✓ Created Function pipeline.
+├── ✓ Created Function eval_pipeline.
+├── ✓ Created Function diagnose_job.
+├── ✓ Created Function kmax_pipeline.
+├── ✓ Created Function resume_pipeline.
+└── ✓ Created Function train_resume.
+spawned fc-01M8T5HV03J1AZZZQ4XG2E6YW2
+[modal-client] 2026-12-02T05:23:02+0400 Timed out waiting for final app logs.
+✓ App completed. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-9oVYlDMjYUuI44R7zuAxaG

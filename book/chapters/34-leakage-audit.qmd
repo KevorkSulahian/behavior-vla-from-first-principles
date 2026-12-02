@@ -101,6 +101,8 @@ print("forbidden fields used:", (sorted(set(used) & forbidden) or "none among li
 
 **Debugging.** Log the exact obs keys the policy reads, and diff them against the allowed list.
 
+![A field inventory is only the starting point. Inspect both static references and executed read paths. (SCHEMATIC)](../figures/chapter_34_guide.svg){fig-alt="Distinguish an available field from an accessed field. Observation arrives. Both base velocity and global pose are present. Instrument reads. Log dictionary accesses through the policy’s preprocessing path. Audit. Flag a read of global pose. Keep evaluator inputs separate."}
+
 ## Practice
 
 **Starter.** Extend the AST scan to `eval_b1k_wrapper.py`.

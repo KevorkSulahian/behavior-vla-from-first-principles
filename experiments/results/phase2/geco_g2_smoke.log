@@ -1,0 +1,21 @@
+✓ Initialized. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-QkiqTFGsZG62HmDHQt9pq8
+✓ Created objects.
+├── ✓ Uploaded 
+│   /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app.
+│   py
+├── ✓ Uploaded /home/hero/behavior-vla-from-first-principles/experiments/lerobot
+├── ✓ Created Function prefetch.
+├── ✓ Created Function probe.
+├── ✓ Created Function train.
+├── ✓ Created Function evaluate.
+├── ✓ Created Function smoke_job.
+├── ✓ Created Function pipeline.
+├── ✓ Created Function eval_pipeline.
+├── ✓ Created Function diagnose_job.
+└── ✓ Created Function kmax_pipeline.
+done: /repo/experiments/results/phase2/G2_smoke_20261201T213931Z
+smoke folder: G2_smoke_20261201T213931Z
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-QkiqTFGsZG62HmDHQt9pq8

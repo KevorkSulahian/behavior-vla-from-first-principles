@@ -8,6 +8,12 @@ An executable, provenance-first course for understanding and reproducing the **1
 
 Start with [the reading roadmap](book/roadmap.qmd) and [Chapter 00](notebooks/foundations/00-reproducibility.ipynb). After setup, run `.venv/bin/jupyter lab notebooks` from the repository root. Open the notebook in its curriculum folder and select **Restart Kernel and Run All Cells**. Each rendered chapter also links to its notebook. Keep a downloaded copy in the same repository folder so figures and exercises resolve.
 
+## Build a policy in five notebooks
+
+Open [Lab 1](notebooks/reproduction/41-build-action-contract.ipynb), then follow the notebooks in order through conditioning, rolling execution, official metric logic and the reproduction capstone. The default labs run in the repository’s CPU environment with synthetic fixtures and saved historical evidence. Each lab can be restarted independently.
+
+The [VLA workshop](notebooks/vla/46-vla-camera-adapter.ipynb) adds 18 CPU labs covering camera preprocessing through evaluation. Two exercises run locally included, licence-checked implementations from openpi and LeRobot. The [fine-tuning lab](notebooks/vla/60-vla-adaptation-freeze.ipynb) also includes the official ACT and SmolVLA training notebooks as optional GPU exercises. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## Quick start
 ```bash
 make setup            # uv env: Python 3.12, NumPy, CPU PyTorch, Jupyter
@@ -36,6 +42,6 @@ make dashboard        # provenance dashboard -> artifacts/tables/provenance_dash
 | `STATUS.md` | current state, blockers, next task |
 
 ## Status
-The course covers Modules 00–40. Module 26 is taught in Chapter 27. Checkpoints 2 and 4 passed dummy inference. Saved BEHAVIOR rollouts show a render fault and zero final scores. The LIBERO reference run scored 384/400. See the [roadmap](book/roadmap.qmd) for evidence and open evaluation gates.
+The course covers Modules 00–63. Module 26 is taught in Chapter 27. Checkpoints 2 and 4 passed dummy inference. Saved BEHAVIOR rollouts show a render fault and zero final scores. The LIBERO reference run scored 384/400. See the [roadmap](book/roadmap.qmd) for evidence and open evaluation gates.
 
 Licence: Apache-2.0 for this repository's original material. See `THIRD_PARTY_NOTICES.md` for upstream components.

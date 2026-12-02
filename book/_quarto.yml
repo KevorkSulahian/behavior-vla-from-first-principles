@@ -62,6 +62,39 @@ book:
         - chapters/39-vla-anatomy.qmd
         - chapters/40-jepa-world-models.qmd
         - chapters/64-geco-reproduction.qmd
+    - part: "Engineering labs: build a policy and reproduce the result"
+      chapters:
+        - chapters/41-build-action-contract.qmd
+        - chapters/42-train-chunk-policy.qmd
+        - chapters/43-build-executor.qmd
+        - chapters/44-build-evaluator.qmd
+        - chapters/45-reproduction-capstone.qmd
+    - part: "VLA workshop: observations, data and baseline"
+      chapters:
+        - chapters/46-vla-camera-adapter.qmd
+        - chapters/47-vla-frames-and-control.qmd
+        - chapters/48-vla-episode-loader.qmd
+        - chapters/49-vla-bc-baseline.qmd
+    - part: "VLA workshop: architecture and training"
+      chapters:
+        - chapters/50-vla-vision-language-fusion.qmd
+        - chapters/51-vla-prefix-mask-cache.qmd
+        - chapters/52-vla-fast-token-roundtrip.qmd
+        - chapters/53-vla-gradient-routing.qmd
+        - chapters/54-vla-flow-noise-ablation.qmd
+    - part: "VLA workshop: execution and checkpoint inspection"
+      chapters:
+        - chapters/55-vla-stage-and-recovery.qmd
+        - chapters/56-vla-act-ensemble.qmd
+        - chapters/57-vla-inpainting-and-compression.qmd
+        - chapters/58-vla-checkpoint-fingerprints.qmd
+    - part: "VLA workshop: evaluation and advanced engineering"
+      chapters:
+        - chapters/59-vla-matched-eval.qmd
+        - chapters/60-vla-adaptation-freeze.qmd
+        - chapters/61-vla-latent-planning.qmd
+        - chapters/62-vla-latency-budget.qmd
+        - chapters/63-vla-run-evidence.qmd
   appendices:
     - glossary.qmd
     - reproducibility.qmd

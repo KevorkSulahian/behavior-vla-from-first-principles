@@ -169,6 +169,8 @@ The PiBehavior adapter fields come from `process_obs`, `extract_state_from_propr
 * The [OpenVLA-OFT project page](https://openvla-oft.github.io/) and the [BEHAVIOR Robot Suite project page](https://behavior-robot-suite.github.io/): videos of two of the baseline families on real robots.
 * Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): the π0 baseline's design.
 
+![Resizing an image is testable. Missing control semantics require an explicit adapter and validation. (SCHEMATIC)](../figures/chapter_30_guide.svg){fig-alt="Audit a baseline interface before comparing scores. Observations. Match cameras, state fields and task conditioning. Commands. Match robot, units, absolute vs. delta targets and control rate. Protocol. Use the same task instances, termination and scoring."}
+
 ## Practice
 
 **Starter.** Fill an `EmbodimentAdapter` for the official π0 baseline from its tutorial.

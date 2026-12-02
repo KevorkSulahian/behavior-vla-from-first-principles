@@ -1,8 +1,6 @@
 # Third-party notices
 
-This repository is **original teaching material**. It does not vendor third-party code. The historical
-reproduction track clones upstream repositories into `historical/upstream/`, which git ignores, and
-reads them in place. Licences below were inspected on 2026-11-25 at the pinned revisions.
+The historical reproduction track reads separate upstream checkouts under `historical/upstream/`. The engineering labs also ship the reviewed code excerpts below. The shared licence text for those excerpts lives in [exercises/upstream](exercises/upstream/LICENSE-APACHE-2.0.txt).
 
 | Component | Where used | Licence | Evidence | Status |
 |---|---|---|---|---|
@@ -19,5 +17,13 @@ reads them in place. Licences below were inspected on 2026-11-25 at the pinned r
 | Gemma / PaliGemma weights (base of π0.5) | inside checkpoints | **Gemma Terms of Use — not yet reviewed** | — | **open; do not redistribute weights** |
 | NVIDIA Isaac Sim | simulator track (future) | NVIDIA EULA — not yet reviewed | — | open |
 | BEHAVIOR scene/object assets | simulator track (future) | not yet reviewed | — | open |
+
+## Code included in the exercises
+
+| Source and revision | Imported code | Licence |
+|---|---|---|
+| [Physical Intelligence openpi at 215abfb](https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/packages/openpi-client/src/openpi_client/image_tools.py) | [Image conversion and resize-with-pad](exercises/upstream/openpi_image_tools.py), source preserved with an attribution header | [Apache-2.0](https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/LICENSE) |
+| [Hugging Face LeRobot at 712d75a](https://github.com/huggingface/lerobot/blob/712d75a8ae62b1ddb9219992ad10c118241eb13a/src/lerobot/policies/act/modeling_act.py) | [ACTTemporalEnsembler](exercises/upstream/lerobot_act_ensemble.py), extracted with its Torch imports and original copyright header. Copyright 2024 Tony Z. Zhao and the Hugging Face team. | [Apache-2.0](https://github.com/huggingface/lerobot/blob/712d75a8ae62b1ddb9219992ad10c118241eb13a/LICENSE) |
+| [Hugging Face notebooks at f83444a](https://github.com/huggingface/notebooks/tree/f83444a849d530baf746a31491a07a8697433781/lerobot) | [Train ACT](exercises/upstream/training-act.ipynb) and [Train SmolVLA](exercises/upstream/training-smolvla.ipynb), unmodified GPU notebooks used in Lab 60 | [Apache-2.0](https://github.com/huggingface/notebooks/blob/f83444a849d530baf746a31491a07a8697433781/LICENSE) |
 
 A code licence does not imply anything about model, data, or asset licences. Each one is tracked separately.

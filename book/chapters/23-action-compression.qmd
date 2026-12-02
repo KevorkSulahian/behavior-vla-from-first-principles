@@ -151,6 +151,8 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 * The [SAIL project page](https://sail-robot.github.io): videos of policies executing faster than their demonstrations.
 * Brian Douglas (MATLAB Tech Talks), [Understanding PID Control, Part 1](https://www.mathworks.com/videos/understanding-pid-control-part-1-what-is-pid-control--1527089264373.html): why a controller lags a moving target.
 
+![A smooth joint trajectory and an abrupt gripper transition have different timing requirements. (SCHEMATIC)](../figures/chapter_23_guide.svg){fig-alt="A short event can be lost during resampling. Predict. The chunk has a smooth arm ramp and a brief gripper pulse. Compare range. Check the gripper’s full range before resampling. Choose execution. Keep the uncompressed timing when the guard detects variation."}
+
 ## Practice
 
 **Starter.** [ex23_compress.py](../downloads/exercises/starter/ex23_compress.py): implement `compress`.

@@ -150,7 +150,15 @@ Et = CH.sample_correlated_noise_torch(torch.tensor(L), 200_000, torch.Generator(
 print("torch empirical cov:\n", torch.cov(Et.T).numpy().round(3))
 ```
 
-![Cholesky transforms round noise into the target ellipse (SYNTHETIC).](../figures/cholesky_transform.svg){fig-alt="Left: round cloud of independent samples. Right: the same samples stretched into an ellipse with empirical covariance near [[4,2],[2,3]]."}
+### Watch the basis move
+
+The gold arrow is the first column of the transform. When it acquires a vertical component, one draw starts contributing to both coordinates. The teal arrow stays vertical. The white outline follows the image of the unit circle as the same sample points move. The animation pauses after scaling so you can see that changing either coordinate’s spread alone leaves the covariance at zero.
+
+<video controls preload="none" width="960" style="max-width:100%; height:auto" aria-label="Cholesky basis transformation" src="../downloads/artifacts/animations/cholesky-basis.mp4"></video>
+
+[Open the Cholesky animation (MP4, silent)](../downloads/artifacts/animations/cholesky-basis.mp4)
+
+![Three stages of the Cholesky transform on a shared scale (SYNTHETIC).](../figures/cholesky_transform.svg){fig-alt="The same samples are round under the identity, stretched under diagonal scaling, and tilted upward after the first basis vector gains a vertical component."}
 
 ![Shrinkage lifts small eigenvalues (SYNTHETIC).](../figures/shrinkage_spectrum.svg){fig-alt="Log-scale eigenvalue spectra for beta 1, 0.75, 0.5, 0.25; smaller beta raises the floor to 1 minus beta."}
 

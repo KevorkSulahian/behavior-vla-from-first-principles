@@ -230,6 +230,8 @@ With uniform errors the voting rule works well: two of three random wrong votes 
 * Physical Intelligence, [Hi Robot](https://www.pi.website/research/hirobot): videos of a hierarchical VLA following and revising open-ended instructions (linked from the paper's abstract).
 * Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): discusses high-level and low-level inference in the π family.
 
+![The implemented skip rule advances a single stage after three matching votes two stages ahead. (SCHEMATIC)](../figures/chapter_14_guide.svg){fig-alt="Three observations trigger one stage move. Tick 0. Prediction 2 History [2] · stage 0 Tick 1. Prediction 2 History [2, 2] · stage 0 Tick 2. Prediction 2 Advance to 1 and clear history."}
+
 ## Practice
 
 **Starter.** [ex14_tracker.py](../downloads/exercises/starter/ex14_tracker.py): implement `update`.

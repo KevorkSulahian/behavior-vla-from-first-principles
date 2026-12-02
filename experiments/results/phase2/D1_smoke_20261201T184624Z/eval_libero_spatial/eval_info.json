@@ -1,0 +1,64 @@
+{
+  "per_task": [
+    {
+      "task_group": "libero_spatial",
+      "task_id": 0,
+      "metrics": {
+        "sum_rewards": [
+          0.0
+        ],
+        "max_rewards": [
+          0.0
+        ],
+        "successes": [
+          false
+        ],
+        "video_paths": [
+          "/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_smoke_20261201T184624Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 1,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        0.0,
+        79.34506856227625
+      ]
+    }
+  ],
+  "per_group": {
+    "libero_spatial": {
+      "avg_sum_reward": 0.0,
+      "avg_max_reward": 0.0,
+      "pc_success": 0.0,
+      "n_episodes": 1,
+      "n_success": 0,
+      "pc_success_ci95": [
+        0.0,
+        79.34506856227625
+      ],
+      "video_paths": [
+        "/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_smoke_20261201T184624Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
+      ],
+      "predicted_video_paths": []
+    }
+  },
+  "overall": {
+    "avg_sum_reward": 0.0,
+    "avg_max_reward": 0.0,
+    "pc_success": 0.0,
+    "n_episodes": 1,
+    "n_success": 0,
+    "pc_success_ci95": [
+      0.0,
+      79.34506856227625
+    ],
+    "eval_s": 40.810524702072144,
+    "eval_ep_s": 40.8105251789093,
+    "video_paths": [
+      "/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_smoke_20261201T184624Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
+    ],
+    "predicted_video_paths": []
+  }
+}

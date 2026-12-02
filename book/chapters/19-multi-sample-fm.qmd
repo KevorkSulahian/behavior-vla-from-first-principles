@@ -167,6 +167,8 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 * MIT 6.S184, [Introduction to Flow Matching and Diffusion Models](https://diffusion.csail.mit.edu/2025/): the training-objective lecture explains why the per-sample target is noisy.
 * Andrej Karpathy, [The spelled-out intro to neural networks and backpropagation](https://youtu.be/VMj-3S1tku0): minibatch gradients as noisy estimates, built from scratch.
 
+![With between-example variance 1 and within-example variance 4, the total variance approaches a floor of 1. (SYNTHETIC)](../figures/chapter_19_guide.svg){fig-alt="Averaging draws reduces only within-example noise. With between-example variance 1 and within-example variance 4, the total variance approaches a floor of 1."}
+
 ## Practice
 
 **Starter.** [ex19_variance.py](../downloads/exercises/starter/ex19_variance.py): estimate the variance of a mean of K i.i.d. draws.

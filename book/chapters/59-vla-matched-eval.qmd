@@ -1,0 +1,47 @@
+# VLA lab — Compare matched arms of an evaluation {#sec-m59}
+
+Build a paired evaluation join before interpreting an ablation. Validate keys, renderer status, and task-level aggregation. The comparison in this lab is synthetic. See @sec-m29b, @sec-m31 and @sec-m33.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Join using explicit task and instance keys
+
+Hold the split, checkpoint, scene protocol, and instance fixed between comparisons. Retain rejected pairs and explain why they are invalid.
+
+```{python}
+import pandas as pd
+from behavior_course.metrics.scores import paired_difference
+
+columns = ["task", "instance", "q", "render_ok"]
+reference = pd.DataFrame([("radio", 0, 0.5, True), ("radio", 1, 0.0, False),
+                          ("popcorn", 0, 1.0, True)], columns=columns)
+candidate = pd.DataFrame([("popcorn", 0, 0.5, True), ("radio", 0, 1.0, True),
+                          ("radio", 1, 0.0, True)], columns=columns)
+matched = reference.merge(candidate, on=["task", "instance"], how="outer",
+                          suffixes=("_ref", "_test"), validate="one_to_one", indicator=True)
+assert (matched["_merge"] == "both").all()
+good = matched.render_ok_ref & matched.render_ok_test
+assert good.sum() == 2
+accepted = matched.loc[good].copy()
+accepted["delta"] = accepted.q_test - accepted.q_ref
+accepted[["task", "instance", "delta"]]
+```
+
+## Quantify the effect and check coverage
+
+The paired bootstrap draws from the matched differences. Two pairs offer little evidence about generalization. Report the count per task alongside the score.
+
+```{python}
+mean, lower, upper = paired_difference(accepted.q_test, accepted.q_ref, seed=59)
+assert mean == 0 and lower <= mean <= upper
+coverage = matched.assign(accepted=good).groupby("task").accepted.agg(["sum", "count"])
+assert coverage.loc["radio", "sum"] == 1
+print("Paired mean and 95% interval:", mean, lower, upper)
+coverage
+```
+
+## Engineering exercise
+
+Remove one instance from the candidate and diagnose the merge indicator. Add a duplicated reference row and catch unequal merge grain. For a real run, also compare exact asset revision, suite and evaluation configuration.
+
+[Download the chapter notebook](../downloads/notebooks/vla/59-vla-matched-eval.ipynb)

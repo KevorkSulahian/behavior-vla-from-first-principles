@@ -1,0 +1,60 @@
+# VLA lab — Audit gradient routing across three heads {#sec-m53}
+
+An action loss, an auxiliary token loss and a progress loss can share a trunk. Build a gradient audit that distinguishes a disconnected head, a zero-weight head, and a shared path. See @sec-m20 and @sec-m39.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Check each loss in isolation
+
+Use explicit stem, action, token, and stage modules. Reset gradients to None for each independent trace.
+
+```{python}
+import torch
+from torch import nn
+
+torch.manual_seed(53)
+modules = nn.ModuleDict({
+    "stem": nn.Linear(3, 8), "action": nn.Linear(8, 2),
+    "token": nn.Linear(8, 5), "stage": nn.Linear(8, 3),
+})
+batch = torch.tensor([[1., 0., 2.], [0., -1., 1.]])
+
+def audit(head, detach_stem=False):
+    modules.zero_grad(set_to_none=True)
+    latent = modules["stem"](batch)
+    prediction = modules[head](latent.detach() if detach_stem else latent)
+    if head == "action":
+        loss = prediction.square().mean()
+    else:
+        loss = nn.functional.cross_entropy(prediction, torch.tensor([0, 1]))
+    loss.backward()
+    return {name: None if layer.weight.grad is None else layer.weight.grad.norm().item()
+            for name, layer in modules.items()}
+
+for head in ("action", "token", "stage"):
+    result = audit(head)
+    assert result["stem"] > 0 and result[head] > 0
+    assert all(value is None for name, value in result.items() if name not in ("stem", head))
+    print(head, result)
+assert audit("action", detach_stem=True)["stem"] is None
+```
+
+## Test conflicting shared gradients
+
+Two objectives can point in opposing directions. A small correction to the total scalar loss does not describe the direction of the parameter update.
+
+```{python}
+parameter = torch.tensor(0., requires_grad=True)
+for weight in (0., 0.5, 1.):
+    action_loss = (parameter - 1).square()
+    auxiliary_loss = (parameter + 2).square()
+    gradient, = torch.autograd.grad(action_loss + weight*auxiliary_loss, parameter)
+    print(weight, gradient.item())
+    assert gradient.item() == -2 + 4*weight
+```
+
+## Engineering exercise
+
+Extend the table to the sum of all losses. Report gradient norms and pairwise cosine similarities at the trunk. Verify that detaching the action path leaves the stage loss able to update the trunk.
+
+[Download the chapter notebook](../downloads/notebooks/vla/53-vla-gradient-routing.ipynb)

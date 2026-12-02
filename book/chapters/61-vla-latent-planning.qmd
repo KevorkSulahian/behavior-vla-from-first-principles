@@ -1,0 +1,53 @@
+# VLA lab — Train a latent predictor and plan with it {#sec-m61}
+
+Learn one-step latent dynamics with explicit action conditioning. Compare persistence, check for representation collapse, and plan a tiny sequence. This is a synthetic design lab for @sec-m40.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Learn from one-step transitions
+
+Use an explicit, fixed target encoder. Fit a linear model on the training partition and measure held-out loss against persistence.
+
+```{python}
+import itertools
+import numpy as np
+
+rng = np.random.default_rng(61)
+states = rng.normal(size=(128, 2))
+actions = rng.choice([-1., 0., 1.], size=128)
+next_states = states + actions[:, None] * np.array([0.4, 0.2])
+encoder = np.array([1., 0.5])
+present, future = states @ encoder, next_states @ encoder
+design = np.column_stack([present, actions])
+weights, *_ = np.linalg.lstsq(design[:96], future[:96], rcond=None)
+prediction = design[96:] @ weights
+assert future[96:].std() > 0.5
+assert np.mean((prediction-future[96:])**2) < np.mean((present[96:]-future[96:])**2)
+np.testing.assert_allclose(weights, [1., 0.5])
+```
+
+## Plan under learned dynamics and verify with the simulator equation
+
+Predict two steps for every possible command pair, score distance to the latent goal, and independently check the selected sequence.
+
+```{python}
+start, goal = 0., 1.
+options = list(itertools.product([-1., 0., 1.], repeat=2))
+
+def forecast(sequence):
+    latent = start
+    for command in sequence:
+        latent = np.array([latent, command]) @ weights
+    return latent
+
+best = min(options, key=lambda sequence: abs(goal - forecast(sequence)))
+assert best == (1., 1.)
+np.testing.assert_allclose(forecast(best), np.dot(np.array([0.4, 0.2])*sum(best), encoder))
+print(best, forecast(best))
+```
+
+## Engineering exercise
+
+Replace the encoder with zeros and show why prediction loss alone accepts collapse. Change the transition equation so outcomes depend on an omitted state coordinate. Report a held-out case where this latent plan fails.
+
+[Download the chapter notebook](../downloads/notebooks/vla/61-vla-latent-planning.ipynb)

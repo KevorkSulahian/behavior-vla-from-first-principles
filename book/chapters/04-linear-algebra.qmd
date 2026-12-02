@@ -193,6 +193,8 @@ The direct solve's residual sits at machine precision; the inverse's is several 
 * 3Blue1Brown, the three *Essence of Linear Algebra* lessons above (about 10–17 minutes each).
 * Gilbert Strang, [18.06SC lecture videos](https://ocw.mit.edu/18-06SCF11); lectures on elimination, positive definite matrices and eigenvalues correspond to this chapter.
 
+![The output for input (2, 3) changes from (7, 10) to (1, 14) when you transpose the weights. (SYNTHETIC)](../figures/chapter_04_guide.svg){fig-alt="A transpose can pass the shape check. The output for input (2, 3) changes from (7, 10) to (1, 14) when you transpose the weights."}
+
 ## Practice
 
 **Starter.** [ex04_matmul.py](../downloads/exercises/starter/ex04_matmul.py): implement `matmul_manual` and check it against `@` on a non-square example.

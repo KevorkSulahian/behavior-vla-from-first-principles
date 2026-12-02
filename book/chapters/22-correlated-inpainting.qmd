@@ -202,6 +202,8 @@ if p.exists():
 * MIT 6.S184, [Introduction to Flow Matching and Diffusion Models](https://diffusion.csail.mit.edu/2025/): the guidance lecture covers conditioning a trained model at sampling time.
 * Physical Intelligence, [Real-Time Action Chunking with Large Models](https://pi.website/research/real_time_chunking): videos of inpainted chunk handovers on real robots.
 
+![Fixing the prefix to 0.3 moves the free coordinate down, leaves it unchanged, or moves it up as correlation crosses zero. (SYNTHETIC)](../figures/chapter_22_guide.svg){fig-alt="A pinned prefix moves its neighbor through correlation. Fixing the prefix to 0.3 moves the free coordinate down, leaves it unchanged, or moves it up as correlation crosses zero."}
+
 ## Practice
 
 **Starter.** [ex22_inpaint.py](../downloads/exercises/starter/ex22_inpaint.py): implement `correction_matrix` with `scipy.linalg.solve`.

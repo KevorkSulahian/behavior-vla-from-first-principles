@@ -18,7 +18,7 @@ class Page(HTMLParser):
         attrs = dict(attrs)
         if "id" in attrs:
             self.ids.add(attrs["id"])
-        attribute = {"a": "href", "img": "src"}.get(tag)
+        attribute = {"a": "href", "img": "src", "video": "src"}.get(tag)
         if attribute and attribute in attrs:
             self.links.append(attrs[attribute])
 

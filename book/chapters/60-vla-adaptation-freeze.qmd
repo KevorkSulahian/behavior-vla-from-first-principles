@@ -1,0 +1,64 @@
+# VLA lab — Verify which model components fine-tune {#sec-m60}
+
+Run frozen-trunk and full fine-tuning comparisons from identical initialization. The task shift is synthetic, with a fixed holdout. Use @sec-m37 through @sec-m39 to connect the result to VLA adaptation.
+
+Run the cells in order in the repository’s CPU environment. Each lab starts from a fresh kernel.
+
+## Create a shared initialization and data split
+
+Each variant sees the same task and starting parameters. Store independent model copies, so adapting one variant cannot mutate the other.
+
+```{python}
+import copy
+import torch
+from torch import nn
+
+torch.set_num_threads(1)
+torch.manual_seed(60)
+initial = nn.Sequential(nn.Linear(4, 8), nn.Tanh(), nn.Linear(8, 2))
+x = torch.randn(96, 4)
+y = torch.stack([x[:, 0] - x[:, 1], x[:, 2] + x[:, 3]], dim=1)
+```
+
+## Measure changes in weights and held-out error
+
+Inspect parameter deltas in addition to checking requires_grad flags. Train the action head in both variants and compare across an identical budget.
+
+```{python}
+results = {}
+for tunable in (False, True):
+    policy = copy.deepcopy(initial)
+    policy[0].requires_grad_(tunable)
+    optimizer = torch.optim.Adam([p for p in policy.parameters() if p.requires_grad], lr=0.02)
+    for _ in range(100):
+        loss = (policy(x[:64]) - y[:64]).square().mean()
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+    with torch.no_grad():
+        trunk_delta = (policy[0].weight - initial[0].weight).norm().item()
+        head_delta = (policy[2].weight - initial[2].weight).norm().item()
+        error = (policy(x[64:]) - y[64:]).square().mean().item()
+    assert (trunk_delta > 0) == tunable and head_delta > 0
+    results[tunable] = (trunk_delta, head_delta, error)
+print("Fine-tune trunk → trunk delta, head delta, holdout MSE", results)
+```
+
+## Engineering exercise
+
+Reduce training to eight episodes and repeat for multiple seeds. Track trainable parameter count and sample budget, and report when the added flexibility improves generalization.
+
+## Optional GPU exercise with the official LeRobot notebooks
+
+The two imported notebooks are Hugging Face’s original training examples, pinned to revision `f83444a`. Each uses a separate CUDA environment and expects real LeRobot-format data from the Hub. Their setup cells install dependencies and prompt for authentication, so review these cells before running them.
+
+| Exercise | Review before running |
+|---|---|
+| [Train ACT](../downloads/exercises/upstream/training-act.ipynb) | Identify the image and state inputs, action horizon, and dataset revision. Write down which inputs and control rate the trained policy expects. |
+| [Train SmolVLA](../downloads/exercises/upstream/training-smolvla.ipynb) | Identify the language field and the model initialization in the CLI configuration. Record the initialization, trainable parameter count, and exact LeRobot revision. |
+
+Use a small training budget for the first run. Pin the LeRobot checkout and dataset revision in your run manifest. Review credential and publishing steps separately. For a local-only run, keep tracking disabled and set `--policy.push_to_hub=false`. Before training, create the episode split and decide what the held-out comparison will measure. These imported examples are outside the CPU checks.
+
+[Upstream LeRobot training notebooks](https://github.com/huggingface/notebooks/tree/f83444a849d530baf746a31491a07a8697433781/lerobot) [@lerobot_training_notebooks]. [Apache-2.0 licence](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt).
+
+[Download the chapter notebook](../downloads/notebooks/vla/60-vla-adaptation-freeze.ipynb)

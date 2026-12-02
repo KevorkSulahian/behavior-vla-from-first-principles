@@ -102,6 +102,8 @@ print("Renderer-valid paired performance estimate: unavailable (C-SIM-006).")
 
 **Debugging.** Check `config.json` in each run: only `eval_tricks` may differ.
 
+![Each line joins the reported MSE for one matched training seed. The effect belongs to this toy experiment. (SYNTHETIC)](../figures/chapter_33_guide.svg){fig-alt="Compare the same seed across noise conditions. Each line joins the reported MSE for one matched training seed. The effect belongs to this toy experiment."}
+
 ## Practice
 
 **Starter.** Write an experiment card for ablation I (inpainting threshold).

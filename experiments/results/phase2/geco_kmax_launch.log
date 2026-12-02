@@ -1,0 +1,42 @@
+Note that running a local entrypoint in detached mode only keeps the last triggered Modal function alive after the parent process has been killed or disconnected.
+✓ Initialized. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-tmZJshHTx5hdHE4JCA26A3
+✓ Created objects.
+├── ✓ Uploaded 
+│   /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app.
+│   py
+├── ✓ Uploaded /home/hero/behavior-vla-from-first-principles/experiments/lerobot
+├── ✓ Created Function prefetch.
+├── ✓ Created Function probe.
+├── ✓ Created Function train.
+├── ✓ Created Function evaluate.
+├── ✓ Created Function smoke_job.
+├── ✓ Created Function pipeline.
+├── ✓ Created Function eval_pipeline.
+├── ✓ Created Function diagnose_job.
+└── ✓ Created Function kmax_pipeline.
+done: /__modal/volumes/vo-mYX3sEsSNH6U6GPy4DEzW5/phase2/G1_20261130T222906Z
+done: /__modal/volumes/vo-mYX3sEsSNH6U6GPy4DEzW5/phase2/G1_20261130T222906Z
+done: /__modal/volumes/vo-mYX3sEsSNH6U6GPy4DEzW5/phase2/G1_20261130T222906Z
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+WARNING: Logs may not be continuous
+done: /__modal/volumes/vo-mYX3sEsSNH6U6GPy4DEzW5/phase2/G1_20261130T222906Z
+done: ['eval_libero_goal_k30', 'eval_libero_spatial_k30', 'eval_libero_goal_k100', 'eval_libero_spatial_k100']
+✓ App completed. View run at 
+https://modal.com/apps/kevork-ysulahian/main/ap-tmZJshHTx5hdHE4JCA26A3

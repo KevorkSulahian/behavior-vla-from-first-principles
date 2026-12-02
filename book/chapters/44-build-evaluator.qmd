@@ -1,0 +1,91 @@
+# Lab 4 — Build an evaluator from predicate traces {#sec-m44}
+
+Your policy emits commands. The evaluator reads task state and decides whether the commands produced the outcome. Build the scoring function before opening the rollout summary. See @sec-m31 for the executed definition and pinned source.
+
+## Score a single episode
+
+The inputs are the initial and final truth values for each candidate grounding, plus the task success flag. Count predicates that changed from false to true, divide by the number of predicates in that grounding, and take the best grounding. The success flag overrides partial scoring.
+
+```{python}
+from behavior_course.metrics.scores import episode_q_official
+
+def score_episode(initial, final, success):
+    if success:
+        return 1.0
+    scores = []
+    for initial_option, final_option in zip(initial, final, strict=True):
+        gained = sum(not before and after
+                     for before, after in zip(initial_option, final_option, strict=True))
+        scores.append(gained / len(initial_option))
+    return max(scores)
+
+cases = [
+    (
+        "Initially true predicate contributes nothing",
+        [[True, False, False]], [[True, True, False]], False, 1/3,
+    ),
+    (
+        "Second grounding wins",
+        [[False, False], [True, False, False]],
+        [[False, False], [True, True, True]], False, 2/3,
+    ),
+    (
+        "Task success overrides an incomplete trace",
+        [[True, False]], [[True, False]], True, 1.0,
+    ),
+]
+for label, initial, final, success, expected in cases:
+    actual = score_episode(initial, final, success)
+    assert actual == expected == episode_q_official(initial, final, success)
+    print(f"{actual:.3f} · {label}")
+```
+
+## Aggregate by task and track excluded runs
+
+Give each task equal weight. Keep invalid runs in the report as excluded evidence, with a reason. A missing or corrupted camera stream concerns protocol and run validity before scoring. The table below is synthetic and deliberately includes repeated trials for one task.
+
+```{python}
+from collections import defaultdict
+from statistics import mean
+
+records = [
+    ("A", *cases[0][1:4], None),
+    ("A", *cases[1][1:4], None),
+    ("B", *cases[2][1:4], None),
+    ("B", *cases[0][1:4], "observed camera dropout"),
+]
+by_task = defaultdict(list)
+excluded = []
+for task, initial, final, success, reason in records:
+    if reason:
+        excluded.append((task, reason))
+        continue
+    by_task[task].append((score_episode(initial, final, success), int(success)))
+
+task_rows = {task: (mean(q for q, _ in values), mean(s for _, s in values))
+             for task, values in by_task.items()}
+summary = tuple(mean(value[column] for value in task_rows.values()) for column in (0, 1))
+assert summary == (0.75, 0.5)
+assert excluded == [("B", "observed camera dropout")]
+print(task_rows)
+print("Task-macro q and binary success:", summary)
+print("Excluded:", excluded)
+```
+
+## Inspect real records at their available level of detail
+
+The saved evaluator records expose episode final scores. Retain the run and protocol identifiers. Recomputing those historical scores from scratch would require the initial and final predicate traces for each grounding.
+
+```{python}
+from behavior_course.metrics.rollouts import episodes_table
+
+recorded = episodes_table()
+assert len(recorded)
+recorded[["task", "instance", "run", "protocol", "q_score"]].head(6)
+```
+
+**Engineering exercise.** Add a test for a predicate that becomes false during the episode. Add a report that shows expected versus accepted instance counts per task so a missing task cannot silently disappear from the aggregate. Try running both implementations on a seeded set of predicate traces.
+
+Continue to @sec-m45 for the end-to-end run and historical evidence checks.
+
+[Download the chapter notebook](../downloads/notebooks/reproduction/44-build-evaluator.ipynb)

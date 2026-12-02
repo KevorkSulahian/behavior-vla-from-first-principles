@@ -13,6 +13,16 @@ It runs on two separate tracks, and they never share an environment:
 | Where | `src/`, `notebooks/`, `exercises/`, this book | `historical/` |
 | Status | Modules 00–23 written and tested; Phase 2 (37–40) built as class exercises | Checkpoints run; simulator runs on Windows; BEHAVIOR success blocked by a renderer fault (C-SIM-006). π0.5 reproduces on LIBERO (96.0%). See the [roadmap](roadmap.qmd) |
 
+## Build the pipeline in five notebooks
+
+Start with @sec-m41 and work through @sec-m45. Encode the observations and actions, train a conditioned chunk policy, wire it into a rolling executor, then score the result. The CPU path gives you a complete replay with explicit checks. The last lab connects those checks to the released checkpoint and the historical evaluation protocol.
+
+## VLA engineering workshop
+
+The workshop adds 18 independent CPU notebooks. Work through @sec-m46 through @sec-m49 for cameras, frames, data and behavior cloning. Use @sec-m50 through @sec-m54 to build a tiny image-and-language policy and debug its attention, tokens, gradients and noise. Practice the runtime path in @sec-m55 through @sec-m58. Continue with @sec-m59 through @sec-m63 to assess evaluation pairs, fine-tuning, latent planning, timing and real run evidence.
+
+The camera and ACT exercises run pinned implementations from openpi and LeRobot. The chapters link the original source and include a local copy and its licence.
+
 ## How to read a claim
 
 Every technical statement has a status tag that links back to `research/claims.yaml`:

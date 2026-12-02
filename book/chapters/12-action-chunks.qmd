@@ -175,6 +175,8 @@ The exponents are 0.8–0.95, much closer to steady motion than to a random walk
 * The [ALOHA / ACT project page](https://tonyzhaozh.github.io/aloha/) by Tony Zhao and colleagues, with videos of chunked policies on real bimanual tasks.
 * Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf), from the [Fall 2023 recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps): why compounding error motivates both better data and better policy structure.
 
+![Padding belongs to the representation. The validity mask determines which entries supervise the policy. (SCHEMATIC)](../figures/chapter_12_guide.svg){fig-alt="Four tensor slots, two valid targets. Episode tail. Last two commands are 4 and 5. The episode ends next. Fixed-size window. [4, 5, 0, 0] Valid = [1, 1, 0, 0] Normalize. [0.5, 1, −1.5, −1.5] Loss uses only the valid slots."}
+
 ## Practice
 
 **Starter.** [ex12_chunks.py](../downloads/exercises/starter/ex12_chunks.py): implement `make_delta_chunks`.

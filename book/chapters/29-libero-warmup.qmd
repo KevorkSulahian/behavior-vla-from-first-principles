@@ -193,6 +193,8 @@ openpi's serving pattern (`serve_b1k.py`), which is why the two eval loops look 
 * Grant Sanderson (3Blue1Brown), [Binomial distributions | Probabilities of probabilities](https://www.3blue1brown.com/lessons/binomial-distributions): how uncertain a success rate is after a few trials.
 * The [LIBERO project page](https://libero-project.github.io/), with videos of the benchmark's task suites.
 
+![Wilson intervals are computed from the saved ten-trial-per-task runs. They describe those trials, with a separate estimate for each suite. (REAL)](../figures/chapter_29_guide.svg){fig-alt="LIBERO success estimates have finite-trial uncertainty. Wilson intervals are computed from the saved ten-trial-per-task runs. They describe those trials, with a separate estimate for each suite."}
+
 ## Practice
 
 **Starter.** Run one suite with `--trials 1` and look at the videos.

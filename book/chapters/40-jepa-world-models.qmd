@@ -138,6 +138,8 @@ the multi-sample path (`num_flow_samples`) and the correction rules (`correction
 * Calling a progress regressor a world model. It is a value function. Useful, but it does not predict consequences of actions.
 * Forgetting compounding error: a model accurate for 1 s can be useless at 30 s.
 
+![A constant representation can give low loss. Check target spread and action sensitivity. (SCHEMATIC)](../figures/chapter_40_guide.svg){fig-alt="Predict a representation and check for collapse. Context and action. Encode the current observation. Condition on the command. Target representation. Encode the future observation. Compare in representation space. Evaluate. Hold out episodes. Compare with persistence and shuffled actions."}
+
 ## Practice
 
 **Starter.** Write the D1 experiment card from the template.

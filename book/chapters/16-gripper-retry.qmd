@@ -163,6 +163,8 @@ go.Figure([go.Scatter(x=p, y=1 - (1 - p) ** n, name=f"{n} attempt(s)") for n in 
 * The challenge demonstration videos linked from [task_data.json](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/docs/challenge/task_data.json): watch a pick in, for example, [picking up trash](https://player.vimeo.com/video/1109202972) and note how rarely the operator fumbles.
 * Sergey Levine, Berkeley CS 285, [Lecture 2: Behavioral Cloning](https://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-2.pdf) ([recordings](https://www.youtube.com/playlist?list=PL_iWQOsE6TfVYGEGiAOMaOzzv41Jfm_Ps)): why missing recovery data makes such rules necessary.
 
+![This logic reacts to width and task state. Width alone cannot establish whether a grasp succeeded. (SCHEMATIC)](../figures/chapter_16_guide.svg){fig-alt="Follow a gripper override across the threshold. Width −0.95. The closure test is false. The proposed command remains. Width −0.99. The closure test is true. The task and stage forbid closure. Override. Replace the pending chunk. Set the offending gripper to +1."}
+
 ## Practice
 
 **Starter.** [ex16_gripper.py](../downloads/exercises/starter/ex16_gripper.py): implement the ALWAYS_OPEN branch.

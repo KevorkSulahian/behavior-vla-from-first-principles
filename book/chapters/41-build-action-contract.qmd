@@ -1,0 +1,74 @@
+# Lab 1 — Build the R1Pro action contract {#sec-m41}
+
+Build a policy input and a command decoder. The default input is a seeded synthetic recording with the R1Pro layout. It has two task IDs and 16 short episodes so the full lab runs on CPU. Start Jupyter in the repository after `uv sync --frozen` and run every cell in order. The other labs recreate the same fixture in fresh kernels.
+
+**Before you start:** @sec-m01 and @sec-m12.
+
+## Inspect observation fields and units
+
+Build the 23 physical state values from named groups. Base entries are velocities. The arm entries are angles. Each normalized gripper width comes from the sum of its two finger positions. The real extractor uses a fixed index lookup into simulator proprioception. Here named arrays make the units easy to audit. [Pinned extractor](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/policies/b1k_policy.py#L28-L58)
+
+```{python}
+import numpy as np
+from behavior_course.robotics.r1pro import ACTION_DIM, DELTA_MASK
+
+base = np.array([0.15, 0.0, 0.0])
+torso = np.arange(4) * 0.01
+left_arm = 0.10 + np.arange(7) * 0.01
+right_arm = -0.10 - np.arange(7) * 0.01
+left_fingers = np.array([0.01, 0.02])
+right_fingers = np.array([0.03, 0.02])
+
+def width_in_action_units(fingers):
+    return 2 * fingers.sum() / 0.1 - 1
+
+state = np.r_[base, torso, left_arm, width_in_action_units(left_fingers),
+              right_arm, width_in_action_units(right_fingers)]
+assert state.shape == (ACTION_DIM,)
+np.testing.assert_allclose(state[[0, 7, 14, 15, 22]], [0.15, 0.10, -0.4, -0.10, 0.0], atol=1e-7)
+print(list(zip([0, 7, 14, 15, 22], state[[0, 7, 14, 15, 22]].round(3))))
+```
+
+A camera adapter is another boundary. Use asymmetric pixel values to catch an axis swap and camera-specific values to catch an ordering error. This synthetic adapter covers RGB layout and order. The production wrapper also resizes frames and prepares its model-specific batch.
+
+```{python}
+names = ("head", "left_wrist", "right_wrist")
+frames = {name: np.full((3, 6, 8), 30 + 30*i, dtype=np.uint8) for i, name in enumerate(names)}
+frames["head"][2, 4, 5] = 255
+model_images = np.stack([np.moveaxis(frames[name], 0, -1) for name in names])
+assert model_images.shape == (3, 6, 8, 3)
+assert model_images[0, 4, 5, 2] == 255
+np.testing.assert_array_equal(model_images[:, 0, 0, 0], [30, 60, 90])
+```
+
+## Encode and decode an action chunk
+
+Subtract the state at the **start** of the chunk on masked joint coordinates. Watch the base command and gripper survive the transform. Then check the physical-to-model-to-physical round trip, including normalized statistics fitted on training episodes only.
+
+```{python}
+from behavior_course.reproduction import make_batch
+
+batch = make_batch()
+row = 0
+absolute = batch.physical[row]
+start = batch.state[row]
+mask = np.asarray(DELTA_MASK)
+delta = absolute.copy()
+delta[:, mask] -= start[mask]
+np.testing.assert_array_equal(delta[:, ~mask], absolute[:, ~mask])
+
+encoded = (delta - batch.mean) / (batch.std + 1e-6)
+assert batch.normalized.shape[1:] == (30, 32)
+np.testing.assert_allclose(encoded, batch.normalized[row, :, :23])
+np.testing.assert_array_equal(batch.normalized[:, :, 23:], 0)
+decoded = batch.decode(batch.normalized[row], start)
+np.testing.assert_allclose(decoded, absolute)
+assert set(batch.episodes[batch.episodes < 12]).isdisjoint(batch.episodes[batch.episodes >= 12])
+print("Encoded first four arm targets:", encoded[:4, 7])
+```
+
+**Engineering exercise.** Change the current arm angle by 0.1 rad and decode the same model output. Predict which dimensions will change. Try an intentionally wrong mask that includes index 0. Add a check that rejects it even if encode and decode use the same wrong mask and pass a round trip.
+
+Continue to @sec-m42, which uses the same batch to train a chunk predictor.
+
+[Download the chapter notebook](../downloads/notebooks/reproduction/41-build-action-contract.ipynb)

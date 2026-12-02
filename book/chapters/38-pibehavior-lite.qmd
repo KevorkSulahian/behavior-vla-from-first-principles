@@ -679,6 +679,8 @@ and about 3 GB of disk for its newest checkpoint.
 
 **Debugging.** Every patch prints a `[variants] ...` line in `train.log`. If it is missing, the patch was not applied.
 
+![One update checks the training path. Replicated held-out scores are needed to rank the policies. (SCHEMATIC)](../figures/chapter_38_guide.svg){fig-alt="Change one mechanism in a training comparison. Fix the batch. Reuse the clean chunks, noise draws and initial parameters. Change the covariance. Multiply the same draws by a different Cholesky factor. Measure the update. Both interpolated inputs and velocity targets change."}
+
 ### Worked example: what one update does under correlated noise
 
 Before trusting a 4-hour run, it helps to see the mechanism in a calculation small enough to follow by hand. Use a

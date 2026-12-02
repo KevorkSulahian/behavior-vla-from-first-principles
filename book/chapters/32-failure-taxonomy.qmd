@@ -86,6 +86,8 @@ Correction rules (Module 16) are a task-specific response to the dexterity failu
 
 **Debugging.** Cross-check the label against the stage events in the server log.
 
+![Evidence can establish the first symptom while leaving the underlying cause uncertain. (SCHEMATIC)](../figures/chapter_32_guide.svg){fig-alt="Match the failure label to the observable. Missing room geometry. Video shows a visual dropout. Label observation corruption. Crash during loading. The smoke log ends before control. Label simulator startup failure. Zero q and stage reversals. Physical failure is ambiguous. Request wrist video and width."}
+
 ## Practice
 
 **Starter.** Label one episode.
