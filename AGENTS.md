@@ -75,7 +75,9 @@ mode). One y-axis per chart, a legend for two or more series, hover labels on ev
 * **Hyperparameters are chosen without the test set.** Tune on in-distribution or held-out data; report the test
   number once (chapter 64's step-size sweep is the worked example).
 * **Track A and Track B never mix.**
-* **Git**: commit straight to `main`; there is no remote. Do not commit checkpoints, videos or secrets.
+* **Git**: the repository is public at https://github.com/KevorkSulahian/behavior-vla-from-first-principles.
+  Commit straight to `main` and push; pull with `--rebase` before starting, since more than one agent works here.
+  Everything pushed is public: never commit checkpoints, rollout videos, credentials or personal data.
 
 ## Hardware and safety
 
