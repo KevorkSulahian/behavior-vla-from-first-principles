@@ -52,61 +52,89 @@ DROP_TURNS["2026-12-01T21:06"] = "another agent's run status"
 DROP_TURNS.update({"2026-12-02T10:34": "book visuals (later)", "2026-12-02T10:35": "book conventions for agents",
                    "2026-12-02T10:52": "another agent's hardware", "2026-12-02T10:53": "another agent's run status",
                    "2026-12-02T11:37": "repository CI lint fixes", "2026-12-02T12:04": "re-explanation",
-                   "2026-12-02T16:30": "unrelated local runs"})
+                   "2026-12-02T16:30": "unrelated local runs",
+                   "2026-12-02T22:22": "context summary (repeats earlier messages)",
+                   "2026-12-02T22:24": "trace editing"})
 # the person's message is kept as written, after this introduction
 PREFIX = {"2026-12-02T12:00": "A second review of the revised Space by the same agent (Lor) reported the following. "
                               "Check each point and act on what holds.\n\n",
           "2026-12-01T21:32": "An independent review of the published Space, run by another agent (Lor) in its own "
                               "environment, reported the following. Check each point and act on what holds.\n\n"}
 KEEP_TYPES = {"user", "assistant"}
-# The person's messages in kept turns are replaced by neutral paraphrases (typos, chat and filler removed); the agent's
+# The person's messages in kept turns are rewritten as complete instructions (the same decision, stated in full); the agent's
 # work in those turns is unchanged. Each replaced message starts with PARAPHRASE_MARK so a reader can tell.
 PARAPHRASE_MARK = ""  # no per-message marker (owner's choice); the dataset card says the messages were rewritten
 PARAPHRASE = {
-    "2026-11-30T19:52": "We have credits from the NeurIPS 2026 ML Intern reproduction hackathon "
-                        "(huggingface.co/Neurips-2026-MLIntern-Repro). Could we use them for a paper that fits this project?",
-    "2026-11-30T19:58": "Which option is the easiest and best, and also fits the book?",
-    "2026-11-30T20:43": "Yes, go ahead.",
-    "2026-11-30T21:32": "Go ahead and set it up.",
-    "2026-12-01T12:01": "Focus on the paper results on Modal. Why did we not reproduce the claim: a problem with the "
-                        "paper's code, or something we changed?",
-    "2026-12-01T12:38": "Yes, run those tests.",
-    "2026-12-01T13:09": "Give a status report against the hackathon requirements: what is done and what is missing?",
-    "2026-12-01T13:15": "Do items 1 and 2. For item 3, the book chapter can serve as the write-up.",
-    "2026-12-01T13:31": "Is this one chapter? One chapter per paper should be enough.",
-    "2026-12-01T17:32": "What does this result mean for the paper?",
-    "2026-12-01T17:34": "Could the paper's high score come from chance or a small test set?",
-    "2026-12-01T17:37": "Does the paper make claims about VLAs, or only about its own architecture? How does its "
-                        "architecture compare with a VLA?",
-    "2026-12-01T17:55": "Give a status report and the plan for the remaining work.",
-    "2026-12-01T17:59": "Yes, go ahead.",
-    "2026-12-01T18:22": "Explain item 1. For item 2, I expected the trace to be visualised.",
-    "2026-12-01T18:35": "What does the choice of verdict mean?",
-    "2026-12-01T20:31": "Then the verdict is falsified.",
-    "2026-12-01T21:38": "Yes: do A and B.",
-    "2026-12-01T22:28": "Check on the Modal runs.",
-    "2026-12-02T06:41": "Can GeCO also be tested on our own Phase 2 dataset? And is the step size really the cause?",
-    "2026-12-02T06:46": "Yes, the Phase 2 dataset. Before deciding the verdict, look again for the paper's hyperparameters, "
-                        "or find good ones ourselves. Remind me what the step size is.",
-    "2026-12-02T06:50": "Can we check the authors' GitHub, or write to them directly?",
-    "2026-12-02T07:09": "What exactly would confirming the verdict change?",
-    "2026-12-02T08:52": "The verdict seems to sit between verified and inconclusive. What is the status of the local runs?",
-    "2026-12-02T09:50": "I lean towards verified: we tested on SmolVLA, not on the paper's DiT, and SmolVLA's baseline may "
-                        "simply be stronger by default.",
-    "2026-12-02T10:17": "For the Space, add many more visuals and examples of the runs and failures, like the book.",
-    "2026-12-02T10:38": "What could the second agent (Lor) run to test our result?",
-    "2026-12-02T10:39": "It also has GPUs.",
-    "2026-12-02T10:40": "Put the repository on GitHub so the reviewing agent can read it and propose changes.",
-    "2026-12-02T10:44": "Write the full prompt for the reviewing agent.",
-    "2026-12-02T11:01": "Why is LIBERO-Object success so low with GeCO as the action head?",
-    "2026-12-02T11:06": "So it performs the task steps in the wrong order?",
-    "2026-12-02T11:11": "Why does Spatial succeed while Object fails? How do the two suites differ?",
-    "2026-12-02T11:19": "How can we fix it?",
-    "2026-12-02T11:20": "Go ahead.",
-    "2026-12-02T16:34": "Finish the remaining local work, then look at the reviewing agent's seed-2000 results: averaged over "
-                        "both seeds, GeCO minus baseline AUROC is +0.064 [+0.033, +0.095].",
-    "2026-12-02T21:24": "The reviewing agent's pull request is open.",
-    "2026-12-02T21:40": "Merge it yourself, and protect the repository.",
+    "2026-11-30T19:52": "We have compute credits from the NeurIPS 2026 ML Intern reproduction hackathon "
+                        "(huggingface.co/Neurips-2026-MLIntern-Repro). Survey its paper list and find one whose central "
+                        "claim we can test with this book's stack (SmolVLA, LIBERO, our run pipeline), so that a "
+                        "reproduction both counts for the hackathon and becomes a chapter. Estimate cost and risk for each "
+                        "candidate.",
+    "2026-11-30T19:58": "Rank the candidates by three criteria: feasibility before the Dec 13 deadline, how decisive a "
+                        "test of the paper's claim we can run, and how much the result teaches in the book. Recommend one.",
+    "2026-11-30T20:43": "Agreed: GeCO. Start from the paper's exact settings, implement the variant behind CPU checks, and "
+                        "plan the GPU runs on Modal.",
+    "2026-11-30T21:32": "Set up the Modal environment yourself and launch the G0 baseline and the G1 GeCO run.",
+    "2026-12-01T12:01": "Pause the local queue and focus on the paper's result. We did not reproduce the claim: determine "
+                        "whether the gap comes from the paper (unstated or inconsistent settings) or from something we "
+                        "changed in porting it to SmolVLA, and design tests that separate the two.",
+    "2026-12-01T12:38": "Run those diagnostics on Modal: the iteration budget, the 16-action horizon and the "
+                        "noise-normalised score.",
+    "2026-12-01T13:09": "Audit the work against the hackathon's requirements (code, environment, results, logs, verdict, "
+                        "trace): what is complete, what is missing, and what would a reviewer challenge?",
+    "2026-12-01T13:15": "Close gaps 1 and 2: back the finding with closed-loop simulator runs at more steps, and state the "
+                        "main deviation from the paper (its model versus SmolVLA) plainly. For the write-up, use the book "
+                        "chapter itself, so the reproduction and the course share one source.",
+    "2026-12-01T13:31": "Consolidate: one paper should be one chapter. Merge the GeCO material into a single chapter.",
+    "2026-12-01T17:32": "Interpret the result: which of the paper's claims does it support, which does it contradict, and "
+                        "which can it not speak to?",
+    "2026-12-01T17:34": "Could the paper's margin be explained by sampling noise or a small evaluation set? What does the "
+                        "evidence actually allow us to say?",
+    "2026-12-01T17:37": "Pin down the scope of the claim: does the paper claim anything about VLAs, or only about its own "
+                        "architecture? Compare that architecture with a VLA such as SmolVLA, since this determines "
+                        "whether our test is fair.",
+    "2026-12-01T17:55": "Lay out the remaining plan for the reproduction and the book, in priority order.",
+    "2026-12-01T17:59": "Approved: finish the chapter, then prepare the Space and the scrubbed trace for review before "
+                        "anything is published.",
+    "2026-12-01T18:22": "Clarify item 1. For item 2, the trace should be presented as a readable visual page, not raw logs.",
+    "2026-12-01T18:35": "Explain the verdict options precisely: what would 'falsified' commit us to, and what evidence "
+                        "would 'inconclusive' or 'verified' require?",
+    "2026-12-01T20:31": "On that evidence the verdict is falsified, at the paper's stated settings.",
+    "2026-12-01T21:38": "Run A and B: the offline step-size diagnosis, and the retrain with the padded action dimensions "
+                        "zeroed. Re-decide the verdict only after both are in.",
+    "2026-12-01T22:28": "Report the Modal results, then resume the local Phase 2 runs.",
+    "2026-12-02T06:41": "Extend the test: run GeCO as the action head on our Phase 2 dataset too. Before spending compute, "
+                        "confirm that the step size is really what decides the result.",
+    "2026-12-02T06:46": "Yes, the Phase 2 dataset. Before settling the verdict, find the step sizes properly: search the "
+                        "paper again, and if it does not state them, select them ourselves on in-distribution data only, "
+                        "so the test set never influences the choice. Restate what the step size controls.",
+    "2026-12-02T06:50": "Check the authors' GitHub for released code or settings, and draft a question to the authors.",
+    "2026-12-02T07:09": "List exactly which files and claims change once the verdict is confirmed.",
+    "2026-12-02T08:52": "The evidence sits between verified and inconclusive. Make the case for each. Also report the local "
+                        "runs.",
+    "2026-12-02T09:50": "Call it verified, scoped to what we tested: the paper used its own small model, we used SmolVLA, "
+                        "whose flow-matching baseline is much stronger by default, so a smaller margin is expected. "
+                        "State that scope in the verdict.",
+    "2026-12-02T10:17": "Make the Space show the evidence, not just the numbers: forest plots, ROC curves, score "
+                        "distributions and rule-picked rollouts, including failures, as in the book.",
+    "2026-12-02T10:38": "What could an independent agent (Lor) run to try to break our result?",
+    "2026-12-02T10:39": "It has GPUs, so an independent retrain with a new seed is possible.",
+    "2026-12-02T10:40": "Put the repository on GitHub so the reviewing agent can audit the code and propose changes "
+                        "through pull requests.",
+    "2026-12-02T10:44": "Write the complete, self-contained prompt for the reviewing agent.",
+    "2026-12-02T11:01": "GeCO as the action head collapses on LIBERO-Object (79% to 37%) but not on Spatial. Diagnose why.",
+    "2026-12-02T11:06": "Is it executing the right sub-skills in the wrong order, or failing to commit to the target object?",
+    "2026-12-02T11:11": "Why would Spatial survive while Object fails? Characterise how the two suites differ in what the "
+                        "policy must decide.",
+    "2026-12-02T11:19": "Propose fixes, cheapest first, each with a test that would confirm or refute the hypothesis.",
+    "2026-12-02T11:20": "Run the inference-only tests first: the offline diagnosis, then best-of-N starts picked by "
+                        "lowest residual. No retraining yet.",
+    "2026-12-02T16:34": "Run items 1, 3, 4 and 5 and skip the retrain. Then check the reviewing agent's seed-2000 re-run: "
+                        "averaged over both seeds, GeCO minus baseline AUROC is +0.064 [+0.033, +0.095]. Verify its "
+                        "analysis before it changes the verdict.",
+    "2026-12-02T21:24": "The reviewing agent's pull request is open. Review it before merging.",
+    "2026-12-02T21:40": "Merge it, then protect main: no force pushes or deletion, and outside contributors go through "
+                        "pull requests that pass CI.",
 }
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")
@@ -142,6 +170,8 @@ def person_text(d) -> str | None:
         c = " ".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
     if not isinstance(c, str) or not c.strip() or c.lstrip().startswith("<"):
         return None
+    if d.get("isMeta") or c.lstrip().startswith("Base directory for this skill:"):
+        return None  # a skill's instructions loaded by the agent, not the person's message
     return c
 
 
