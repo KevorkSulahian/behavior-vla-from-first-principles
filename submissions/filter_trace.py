@@ -42,7 +42,8 @@ DROP_TURNS = {
 }
 # the person's message alone is removed; the agent's work that followed stays, as a continuation of the turn before
 DROP_MESSAGE_ONLY = {"2026-11-30T22:31", "2026-12-01T00:29",  # "Is it done?"
-                     "2026-12-01T01:35", "2026-12-01T07:23", "2026-12-01T13:39"}  # other status questions
+                     "2026-12-01T01:35", "2026-12-01T07:23", "2026-12-01T13:39",  # other status questions
+                     "2026-12-02T06:29"}
 # turns about editing this trace itself, or another agent's run status
 DROP_TURNS.update({t: "editing this trace" for t in ("2026-12-01T20:54", "2026-12-01T20:56", "2026-12-01T20:58",
                                                     "2026-12-01T20:59", "2026-12-01T21:00", "2026-12-01T22:24")})
@@ -76,6 +77,15 @@ PARAPHRASE = {
     "2026-12-01T18:35": "What does the choice of verdict mean?",
     "2026-12-01T20:31": "Then the verdict is falsified.",
     "2026-12-01T21:38": "Yes: do A and B.",
+    "2026-12-01T22:28": "Check on the Modal runs.",
+    "2026-12-02T06:41": "Can GeCO also be tested on our own Phase 2 dataset? And is the step size really the cause?",
+    "2026-12-02T06:46": "Yes, the Phase 2 dataset. Before deciding the verdict, look again for the paper's hyperparameters, "
+                        "or find good ones ourselves. Remind me what the step size is.",
+    "2026-12-02T06:50": "Can we check the authors' GitHub, or write to them directly?",
+    "2026-12-02T07:09": "What exactly would confirming the verdict change?",
+    "2026-12-02T08:52": "The verdict seems to sit between verified and inconclusive. What is the status of the local runs?",
+    "2026-12-02T09:50": "I lean towards verified: we tested on SmolVLA, not on the paper's DiT, and SmolVLA's baseline may "
+                        "simply be stronger by default.",
 }
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")

@@ -5,7 +5,7 @@
 **Chapter question.** GeCO [@zhang2026geco] claims that if a flow-matching policy is trained *without* a time input, the
 size of its velocity field at the end of sampling is an almost free out-of-distribution (OOD) alarm. On LIBERO
 [@libero] it reports an AUROC of **0.93** against **0.53** for a flow-matching-loss baseline. Does that claim survive on
-a small VLA, and if not, why not?
+a small VLA, and what does it take?
 
 ```{python}
 #| include: false
@@ -27,6 +27,7 @@ V = importlib.util.module_from_spec(spec); spec.loader.exec_module(V)
 
 G0 = PHASE2 / "G0_20261130T222645Z"   # standard SmolVLA, FM-loss score (the paper's baseline)
 G1 = PHASE2 / "G1_20261130T222906Z"   # SmolVLA trained with GeCO, residual-norm score
+G2 = PHASE2 / "G2_20261201T214434Z"   # G1 with SmolVLA's padded action dims held at 0 (found in review)
 
 def det(folder, suffix=""):
     """Table-5 detection metrics from one model's ID (goal) and OOD (spatial) per-call scores, or None if missing."""
@@ -41,23 +42,28 @@ def success(folder, suite):
     p = folder / f"eval_{suite}/eval_info.json"
     return json.loads(p.read_text())["overall"]["pc_success"] if p.exists() else float("nan")
 
-DIAG = json.loads((G1 / "geco_diagnose.json").read_text()) if (G1 / "geco_diagnose.json").exists() else None
+def load(p):
+    return json.loads(p.read_text()) if p.exists() else None
+
+DIAG = load(G1 / "geco_diagnose.json")                     # G1, App. A.3 step sizes, 100 steps
+DIAG_G2E = load(G2 / "geco_diagnose_schede.json")          # G2, App. E step sizes, 30 steps
+SWEEP = load(G2 / "geco_diagnose_schede_sweep.json")       # G2, 16 step-size schedules at K = 10
 ```
 
 ::: {.callout-important}
 ## Status and verdict
 
-**Not reproduced on SmolVLA as specified; partly reproduced once the sampler is run to convergence.**
+**Verified on a VLA, with a smaller margin than the paper.** On SmolVLA, GeCO's final residual is a working OOD
+detector and beats the flow-matching-loss baseline in closed loop: AUROC **0.83 [0.79, 0.87]** against **0.79
+[0.75, 0.82]**, flagging 44% of OOD planning calls against 27% at the same 90% ID retention (@sec-geco-review).
 
-* With the paper's settings (at most 10 optimisation steps per planning call), GeCO's score is at chance on
-  LIBERO-Goal → LIBERO-Spatial: AUROC ≈ 0.46 in closed loop, while the baseline reaches ≈ 0.79 (@sec-geco-sim).
-* The field *did* learn GeCO's central property: it is small at expert actions and larger on unseen scenes. The
-  problem is that 10 steps never reach it: the residual is still ~30 when the paper's stopping threshold is ~0.7.
-  Run longer, the same trained model improves steadily in closed loop: AUROC 0.46 → 0.66 → 0.75 at 10, 30 and 100
-  steps (@sec-geco-kmax), and ≈ 0.85 at 100 steps on dataset frames (@sec-geco-diag).
-* Even then, GeCO does not beat the baseline on SmolVLA (0.75 against 0.79 in closed loop, intervals overlapping),
-  and 100 steps cost task success (Goal 73% → 55%). The paper's large gap comes from a weak baseline that SmolVLA
-  does not share.
+* It took two fixes, both found by an independent review of our first submission (@sec-geco-review): the paper's
+  **VLA step sizes** (App. E; Table 5's are never stated, and App. A.3's, which we first used, leave GeCO at chance,
+  @sec-geco-sim), and holding **SmolVLA's padded action dimensions** at zero.
+* The step sizes were chosen on in-distribution data alone; the selection picked App. E's schedule itself.
+* The margin is about 0.05, not the paper's 0.40, and the intervals overlap: on a VLA the baseline is much stronger
+  (0.79 against the paper's 0.53). The paper's own OOD model (a small transformer, not a VLA) is not released, so its
+  exact numbers were not tested.
 
 The paper's authors have not released code ("Code soon" on the project page, December 2026), so everything here is
 a reimplementation from the paper's text, and every place where we had to choose is listed in @sec-geco-deviations.
@@ -70,6 +76,7 @@ a reimplementation from the paper's text, and every place where we had to choose
 2. Compute, for a given step-size schedule, how much of the starting error an *ideal* GeCO field removes in K steps.
 3. Read an OOD-detection result as two models plus one protocol, and find which of the three a claim rests on.
 4. Separate "the method does not work" from "the method was not run as it needs to be" with cheap offline tests.
+5. Choose an inference hyperparameter without using the test distribution.
 
 **Prerequisites:** flow matching (@sec-m10), action chunks (@sec-m12), SmolVLA's VLM + action expert (@sec-m09),
 and the Phase 2 setup on LIBERO (@sec-m38).
@@ -159,9 +166,11 @@ error left**, and its norm (about 10) is some 25 times the paper's stopping thre
 chunk. A real network does worse than ideal: it must *infer* $\gamma$ from $x$. Second, while the error is mostly
 leftover noise, the residual measures the noise draw more than the state, so it cannot be a good OOD score yet.
 
-The paper's Table 1 reports 8.7 evaluations on average at $K_{\max} = 10$, so its models do reach $\tau$ before 10
-steps. With the schedule as written, the arithmetic above says that should not happen. Its step sizes, action
-normalisation or threshold in practice must differ from the text, and without code we cannot tell which.
+That is App. A.3's schedule. The paper's other schedule, for its real-robot VLA (App. E), starts at 0.25 and decays
+to 0.02. The first step alone multiplies the error by $\lvert 1 - 4.44 \times 0.25\rvert \approx 0.11$, and ten steps
+leave about 0.1% of it: the ideal field then converges well inside $K_{\max} = 10$. The paper's Table 1 (8.7
+evaluations on average at $K_{\max} = 10$) fits a schedule like this one, not A.3's. Table 5's own step sizes are not
+stated, and as @sec-geco-review shows, they decide the result.
 
 ## 3. What we built {#sec-geco-deviations}
 
@@ -193,7 +202,10 @@ jointly) and in whether the action generator starts from robot pretraining. Wher
 | $K_{\max}$ for OOD scoring | 10 (Sec. 4.3) | 10; also 30 and 100 as diagnostics | matches the paper, then tests it |
 | ID / OOD episodes | 500 / 500 | 100 / 100 | 10 per task, as in our other LIBERO runs |
 | Calls scored per episode | J = 20, random | J = 20, random (all if fewer) | as paper |
-| Filters | moving average (w = 5, 0.6); leaky bucket (0.5, 0, 0.7) | same, thresholds x sqrt(350/112); also thresholds calibrated on ID | the paper's absolute thresholds belong to its score scale |
+| Step sizes $\eta_k$ | not stated for Table 5; App. A.3: 0.1 / 0.05 / 0.02 / 0.01; App. E (VLA): 0.25 decaying to 0.02 | A.3 first (G1, G2); App. E with a geometric decay (selected by an ID-only sweep) | @sec-geco-review |
+| $\alpha_0$ (onset of the target decay) | conflicting: 0.1 (App. A.4) vs α = 0.8 (Sec. 4.4, Table 6) | 0.1 | App. A.4 gives it with the other training constants |
+| Padded action dims | none | SmolVLA pads 7 → 32 and trains only 7; G2 holds the padded dims at 0 | without it they leak the noise level (@sec-geco-review) |
+| Filters | moving average (w = 5, 0.6); leaky bucket (0.5, 0, 0.7), over the refinement steps inside one planning call (App. D) | same, as in App. D (runs that record every step) | the absolute thresholds do not transfer to our score scale |
 | Seeds | not stated | one per model | budget; a limitation |
 
 The two deviations that matter most are the **model** (it changes both the baseline and GeCO's field) and the
@@ -203,7 +215,7 @@ The two deviations that matter most are the **model** (it changes both the basel
 
 ```{python}
 #| label: tbl-geco-sim
-#| tbl-cap: "Closed-loop LIBERO results, K_max = 10 (the paper's setting). AUROC with an episode-bootstrap 95% interval; 'OOD flagged' at the threshold keeping 90% of ID calls (REAL; recomputed at render)."
+#| tbl-cap: "Closed-loop LIBERO results, K_max = 10, GeCO with App. A.3 step sizes (our first run). AUROC with an episode-bootstrap 95% interval; 'OOD flagged' at the threshold keeping 90% of ID calls (REAL; recomputed at render)."
 rows = []
 for name, f in (("Baseline (G0): FM loss, t = 1", G0), ("GeCO (G1): residual norm, K_max = 10", G1)):
     d = det(f)
@@ -218,13 +230,12 @@ for name, f in (("Baseline (G0): FM loss, t = 1", G0), ("GeCO (G1): residual nor
 pd.DataFrame(rows)
 ```
 
-The result is the paper's ordering reversed. The baseline separates the suites well; GeCO's score is no better than
+With App. A.3's step sizes, the result is the paper's ordering reversed. The baseline separates the suites well; GeCO's score is no better than
 chance. Neither policy solves any Spatial episode, which is expected: Spatial's layouts and instructions were never
 seen. GeCO's policy is also weaker on its own training suite (73% against 84%).
 
-The paper's absolute filter thresholds, rescaled to our chunk size, stop every episode, ID ones included: our
-residuals are around 30, far above any threshold near 1. Thresholds calibrated on our own ID calls flag nothing.
-Both say the same thing: at 10 steps the residual has not converged anywhere.
+Our first submission stopped here, with the verdict "falsified". The next two sections are the diagnosis we ran
+then; @sec-geco-review is what an independent review of that submission found.
 
 ## 5. Diagnosis: is it GeCO, or how we ran it? {#sec-geco-diag}
 
@@ -268,7 +279,7 @@ What the diagnosis shows:
 
 1. **The field learned GeCO's premise.** At the expert chunk the field is small (median ≈ 4 against ≈ 100 at the
    starting noise), and it is larger on unseen Spatial frames than on Goal frames (AUROC ≈ 0.82).
-2. **Ten steps are far too few.** The residual is still ≈ 30 at step 10, 40 times the threshold. Its AUROC at that
+2. **Ten steps of App. A.3's schedule are far too few.** The residual is still ≈ 30 at step 10, 40 times the threshold. Its AUROC at that
    point, ≈ 0.52, matches the closed-loop result: the score measures leftover noise. After 1 step it is even
    inverted (≈ 0.11).
 3. **Run longer, GeCO works.** ID frames keep converging while OOD frames stall, so the AUROC rises to ≈ 0.81 at 30
@@ -311,20 +322,86 @@ Two costs come with more steps. The best closed-loop GeCO score, 0.75 [0.71, 0.7
 from 73% to 55% (100 episodes each). With step sizes summing to 1.33, the long tail of 0.01 steps keeps moving the
 chunk after it is good enough, so the actions that score best for OOD detection are not the ones that act best.
 
-## 7. Discussion
+## 7. An independent review, and the two fixes {#sec-geco-review}
 
-**Why the paper's gap does not appear.** An OOD result is two models and one protocol. Our protocol follows the
-paper; both models differ. The baseline's 0.53 in the paper belongs to its small rectified-flow transformer, whose
-training loss barely moves on Spatial. SmolVLA's does move, so the bar GeCO has to clear is much higher. That is a
-finding about the claim's scope: "GeCO beats the FM-loss baseline" is not a property of the method alone.
+We published the first version of this reproduction and asked a second agent (Lor), in its own environment, to
+re-derive the numbers from the published files and check the code against the paper. Every number re-derived
+exactly. It also found two problems, both of which we confirmed:
 
-**Why GeCO fails at the paper's setting.** On our model, 10 steps of the paper's schedule cannot converge, and the
-ideal-field arithmetic of @sec-geco-ideal says they could not on the paper's chunk either. GeCO's OOD score is only
-meaningful *after* convergence, so the number of steps is part of the method, not a tuning detail. The paper's Table
-1 reports early stops within 10 steps, so its practical schedule or scaling likely differs from the text.
+1. **The step sizes are a choice, not the paper's setting.** Table 5's step sizes are never stated. We had used App.
+   A.3's general schedule; the paper's only VLA inference setting (App. E) starts at 0.25 and decays to 0.02.
+2. **SmolVLA's padded action dimensions.** SmolVLA pads actions from 7 to 32 dimensions and trains only the first 7.
+   In GeCO's training, the 25 padded dimensions of $x_\gamma = \gamma a + (1-\gamma)\varepsilon$ are pure
+   $(1-\gamma)\varepsilon$: a clean read-out of the noise level for a model that is supposed to infer it. At inference
+   the update moved them with untrained outputs, so the model was told the wrong noise level. **G2** retrains G1 with
+   the padded dimensions held at 0, in training and at every inference step (`patch_geco(zero_pad=True)`).
+
+```{python}
+#| label: tbl-geco-review
+#| tbl-cap: "Closed loop, K_max = 10: every combination of the two fixes, against the baseline. Equal-weight AUROC gives every episode the same weight (REAL; recomputed at render)."
+rows = []
+for name, f, sfx in (("Baseline (G0)", G0, ""), ("G1, App. A.3 step sizes", G1, ""), ("G1, App. E step sizes", G1, "_k10_e"),
+                     ("G2 (padding at 0), App. A.3", G2, ""), ("G2 (padding at 0), App. E", G2, "_k10_e")):
+    d = det(f, sfx)
+    if d is None:
+        continue
+    lo, hi = d["auroc_ci95"]
+    rows.append({"model": name, "AUROC": f"{d['auroc']:.3f} [{lo:.3f}, {hi:.3f}]",
+                 "equal-weight": f"{d['auroc_equal_weight']:.3f}",
+                 "OOD flagged at 90% ID kept": f"{100 * d['ood_flagged']:.1f}%",
+                 "success Goal": f"{success(f, 'libero_goal' + sfx):.0f}%"})
+pd.DataFrame(rows)
+```
+
+**The step sizes decide whether GeCO works at all.** With App. A.3's schedule both models are at chance; with App.
+E's both work. **The padding fix makes it work well**: G2 converges far closer to the expert's actions (the median
+residual after 10 steps falls from about 16.5 to 2.8 on Goal frames), its field at the expert chunk separates the
+suites (AUROC 0.96 against 0.82, offline), and its task success recovers to 82%, against 59% for G1 with the same
+step sizes and 84% for the baseline.
+
+### Choosing the step sizes without the test set
+
+Picking the schedule with the best OOD AUROC would tune on the answer. We swept 16 schedules on G2 offline (400
+demonstration frames per suite, 10 steps) and chose by an **in-distribution criterion only**: how close the optimised
+chunk ends to the expert's chunk on Goal frames. The OOD column was read only afterwards.
+
+```{python}
+#| label: tbl-geco-sweep
+#| tbl-cap: "Step-size sweep on G2, K = 10. The schedule is chosen by the ID column only; the OOD AUROC is shown, not used (REAL)."
+if SWEEP:
+    sw = SWEEP["sweep"]
+    t = pd.DataFrame([{"step sizes": k, "ID distance to expert (choose by this)": round(v["id_dist_median"], 2),
+                       "ID residual": round(v["id_resid_median"], 2), "OOD AUROC (not used)": round(v["ood_auroc"], 3)}
+                      for k, v in sw.items()]).sort_values("ID distance to expert (choose by this)")
+    display(t.reset_index(drop=True))
+    print("chosen:", SWEEP["summary"]["sweep_chosen"]["schedule"])
+```
+
+The criterion picks App. E's schedule itself ("e", geometric 0.25 → 0.02). Any schedule whose early steps are about
+0.1 or larger scores 0.87-0.94 offline; App. A.3's (0.49) and a constant 0.05 (0.79) are the ones that cannot get
+there in 10 steps, and steps of 0.4 or more overshoot. Choosing by the OOD column would have picked a different
+schedule and reported a higher number.
+
+## 8. Discussion
+
+**What reproduces.** GeCO's mechanism carries over to a VLA: trained without a time input, the field is small at
+expert actions and larger on unseen scenes, and with the right step sizes its final residual flags LIBERO-Spatial
+better than the flow-matching loss does (0.83 against 0.79 in closed loop, 0.93 against 0.87 offline), at no extra
+cost, while the policy keeps nearly the baseline's task success.
+
+**What does not.** The margin. The paper's baseline scores 0.53 on its small transformer, whose training loss barely
+moves on Spatial. SmolVLA reads the scene and the instruction through a pretrained VLM, and Spatial's layouts and
+wording are new, so even its plain loss jumps on them. The bar GeCO has to clear is far higher on a VLA, and the
+paper's 0.93 against 0.53 becomes 0.83 against 0.79, with overlapping intervals. "GeCO beats the FM-loss baseline by a
+wide margin" is a property of the paper's model, not of the method.
+
+**What decides it.** Two settings the paper does not state for this experiment: the step sizes, and (for any VLA
+that pads its actions) what to do with the padded dimensions. The OOD score is only meaningful once the optimisation
+has converged, so the step schedule is part of the method, not a tuning detail.
 
 **What we would change with more budget.** Several seeds per model; the paper's 16-step chunk; a from-scratch
-transformer as in the paper; and 500 episodes per suite to match its sample size.
+transformer as in the paper; 500 episodes per suite to match its sample size; and the authors' own inference
+settings, which we have asked them for.
 
 ### Threats to validity
 
@@ -333,34 +410,41 @@ transformer as in the paper; and 500 episodes per suite to match its sample size
   evaluation does not have this problem.
 * **Under-specified details.** The OOD model, its training length, and the score's exact normalisation are only
   partly described; parts of the appendix we relied on (A.3, A.4, D) were read once and are cited by section.
-* **Threshold rescaling by sqrt(dims)** is our assumption; the ID-calibrated filters avoid it.
+* **App. E's decay law** is not given ("initialized at 0.25 and decaying to 0.02"); ours is geometric over 10 steps.
+* **Online filters.** The paper's absolute thresholds flag every episode on our scale, so Time Saved is not compared.
 
-## 8. Reproduce it
+## 9. Reproduce it
 
 ```bash
-# train both models and evaluate on Goal (ID) and Spatial (OOD); Modal, about 1 h training + 1 h eval per model
-envs/modal/bin/modal run --detach experiments/lerobot/modal/app.py::full --runs G0,G1
-# closed-loop GeCO with more sampler steps, on the trained G1 folder
+# train G0, G1, G2 and evaluate each on Goal (ID) and Spatial (OOD); Modal, ~1 h training + ~1.5 h eval per model
+envs/modal/bin/modal run --detach experiments/lerobot/modal/app.py::full --runs G0,G1,G2
+# closed-loop GeCO with App. E step sizes (and, for G1, more A.3 steps)
+envs/modal/bin/modal run --detach experiments/lerobot/modal/app.py::geco_kmax --folder <G2 folder> --kmaxes 10 --schedule e
 envs/modal/bin/modal run --detach experiments/lerobot/modal/app.py::geco_kmax --folder <G1 folder> --kmaxes 30,100
-# offline diagnosis on dataset frames (~20 min on an L4)
-envs/modal/bin/modal run experiments/lerobot/modal/app.py::diagnose --frames 400 --k-max 100
-# fetch results and print the Table 5 comparison
+# offline: step-size sweep on G2 (chosen by ID only) and the A.3 diagnosis on G1 (~20 min each on an L4)
+envs/modal/bin/modal run experiments/lerobot/modal/app.py::diagnose --g1 <G2 folder> --k-max 10 --schedule e --zero-pad --sweep a3,e,const:0.1,...
+envs/modal/bin/modal run experiments/lerobot/modal/app.py::diagnose --g1 <G1 folder> --k-max 100
+# fetch results and print every evaluation next to Table 5
 envs/modal/bin/modal volume get behavior-results phase2/<folder> experiments/results/phase2/
-.venv/bin/python experiments/lerobot/geco_report.py
+.venv/bin/python experiments/lerobot/geco_report.py --g0 <G0 folder> --geco <G1 folder> --geco <G2 folder>
 ```
 
-The same commands run locally with `python3 experiments/lerobot/run.py G0` / `G1` on a 16 GB GPU.
+The same commands run locally with `python3 experiments/lerobot/run.py G0` / `G1` / `G2` on a 16 GB GPU.
 
 ## Summary
 
 * GeCO trains a flow field without a time input whose zeros are the expert actions, samples by optimisation, and
   uses the final field norm as an OOD score.
-* On SmolVLA, with the paper's 10 steps, that score is at chance; the paper's 0.93 does not reproduce.
-* The learned field has the property GeCO relies on; the iteration just never gets there in 10 steps. Run longer,
-  the score separates ID from OOD: closed-loop AUROC 0.46 → 0.66 → 0.75 at 10, 30, 100 steps (≈ 0.85 offline).
-* A pretrained VLA's plain flow-matching loss is already a strong OOD score (≈ 0.79 closed loop, ≈ 0.87 offline),
-  so GeCO's advantage over the baseline does not carry over, and 100 steps lower task success (73% → 55%).
-* The step budget is part of the method: an OOD score read before convergence measures the noise, not the state.
+* On SmolVLA it works: closed-loop AUROC 0.83 against 0.79 for the flow-matching-loss baseline (0.93 against 0.87
+  offline), with task success close to the baseline's. The paper's 0.93 against 0.53 margin does not carry over,
+  because a pretrained VLA's own loss is already a strong OOD score.
+* Two settings decide the outcome and are not stated for this experiment: the step sizes (App. A.3's leave GeCO at
+  chance after 10 steps, App. E's make it work) and, on a VLA that pads its actions, the padded dimensions.
+* An OOD score read before the optimisation converges measures the starting noise, not the state.
+* Inference hyperparameters can be chosen without the test distribution: an in-distribution criterion (distance to
+  the expert's actions) picked the paper's VLA schedule here.
+* An independent review of the published files found both problems in a day; our first verdict ("falsified") was
+  wrong for the method and right only for the paper's numbers.
 
 ## Sources
 

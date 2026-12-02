@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 S=submissions/geco-space
 P=experiments/results/phase2
-RUNS="G0_20261130T222645Z G1_20261130T222906Z"
+RUNS="G0_20261130T222645Z G1_20261130T222906Z G2_20261201T214434Z"
 QUARTO=$(command -v quarto || echo "$HOME/.local/bin/quarto")
 
 # code: the full experiment package plus the metrics module (README.md and run_geco.sh are kept)
@@ -21,19 +21,22 @@ cp src/behavior_course/metrics/__init__.py src/behavior_course/metrics/geco.py "
 for r in $RUNS; do
   mkdir -p "$S/results/$r" "$S/logs/$r"
   cp "$P/$r/run.json" "$S/results/$r/"
-  [ -f "$P/$r/geco_diagnose.json" ] && cp "$P/$r/geco_diagnose.json" "$S/results/$r/"
+  for j in "$P/$r"/geco_diagnose*.json; do [ -f "$j" ] && cp "$j" "$S/results/$r/"; done
   for d in "$P/$r"/eval_*/; do
     n=$(basename "$d"); mkdir -p "$S/results/$r/$n"
     cp "$d"/eval_info.json "$d"/ood_scores.json "$d"/task_descriptions.json "$S/results/$r/$n/" 2>/dev/null || true
   done
   cp "$P/$r"/*.log "$S/logs/$r/"
 done
-for d in "$P"/G0_smoke_* "$P"/G1_smoke_*; do
+for d in "$P"/G0_smoke_* "$P"/G1_smoke_* "$P"/G2_smoke_*; do
   mkdir -p "$S/logs/smoke/$(basename "$d")"; cp "$d"/*.log "$d"/run.json "$S/logs/smoke/$(basename "$d")/" 2>/dev/null || true
 done
 cp "$P/geco_smoke.out" "$S/logs/smoke/" 2>/dev/null || true
-cp "$P/geco_kmax_launch.log" "$S/logs/" 2>/dev/null || true
-.venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --geco "$P/G1_20261130T222906Z" $(ls -d "$P"/G2_2* 2>/dev/null | grep -v smoke | sed "s/^/--geco /") \
+for f in geco_kmax_launch.log geco_diag_e.log geco_g2_diag_e.log geco_g2_sweep.log geco_g2_full_launch.log \
+         geco_g1_e_launch.log geco_g2_resume.log geco_g1_e_resume.log geco_g2_e_launch.log; do
+  cp "$P/$f" "$S/logs/" 2>/dev/null || true
+done
+.venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --geco "$P/G1_20261130T222906Z" --geco "$P/G2_20261201T214434Z" \
   --json "$S/results/geco_report.json" > /dev/null
 
 # standalone report page from the book chapter (book cross-references turned into plain text)

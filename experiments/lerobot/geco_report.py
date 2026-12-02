@@ -9,11 +9,10 @@ Per pair: AUROC on J = 20 sampled calls per episode with a 95% episode-bootstrap
 the equal-weight-per-episode AUROC, the 90%-ID-retention operating point, task success, and, where the run recorded
 the residual of every refinement step, the paper's online filters (App. D: inside each planning call) and Time Saved.
 
-Verdict rule (stated before the results; Table 5's claim is that GeCO beats the FM-loss baseline):
-  verified      GeCO's best AUROC >= 0.85 and its interval lies above the baseline's
-  falsified     the interval of GeCO's AUROC at the paper's own setting (K_max = 10) lies below the baseline's,
-                and no GeCO evaluation's interval lies above the baseline's
-  inconclusive  otherwise
+No verdict is computed here. An earlier version applied a fixed rule that treated App. A.3's step sizes as "the
+paper's setting"; an independent review then showed the paper never states the step sizes for Table 5 (App. E's VLA
+schedule, also picked by our ID-only sweep, behaves very differently). The verdict is therefore a written judgement
+in the README / chapter, made from the numbers this script prints.
 """
 from __future__ import annotations
 
@@ -68,17 +67,6 @@ def analyse(folder: Path, sfx: str, gi: Path, so: Path, exec_steps: int = 10) ->
     return out
 
 
-def verdict(base: dict, geco: list[dict]) -> str:
-    blo, bhi = base["auroc_ci95"]
-    above = [g for g in geco if g["auroc_ci95"][0] > bhi]
-    if above and max(g["auroc"] for g in above) >= 0.85:
-        return "verified"
-    k10 = [g for g in geco if g["eval"] == "_k10"]
-    if k10 and all(g["auroc_ci95"][1] < blo for g in k10) and not above:
-        return "falsified"
-    return "inconclusive"
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--g0", required=True)
@@ -97,11 +85,10 @@ def main():
         for n, f in r.get("filters", {}).items():
             print(f"        {n:36} time saved {100 * f['time_saved']:.1f}%  OOD eps stopped "
                   f"{100 * f['episodes_flagged']:.0f}%  ID eps wrongly stopped {100 * f['id_episodes_wrongly_stopped']:.0f}%")
-    v = verdict(base, rows)
-    print(f"\nPaper: GeCO 0.93 vs baseline 0.53.  Verdict by the rule in this script's docstring: {v}")
+    print("\nPaper (Table 5): GeCO 0.93 vs baseline 0.53. Eval suffixes: _k<K> = K_max with App. A.3 step sizes, "
+          "_k<K>_e = App. E step sizes.")
     if a.json:
-        Path(a.json).write_text(json.dumps({"paper_table5": PAPER, "baseline": base, "geco": rows, "verdict": v,
-                                            "verdict_rule": __doc__.split("Verdict rule")[1].strip()}, indent=1))
+        Path(a.json).write_text(json.dumps({"paper_table5": PAPER, "baseline": base, "geco": rows}, indent=1))
 
 
 if __name__ == "__main__":

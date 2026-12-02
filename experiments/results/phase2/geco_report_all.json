@@ -1,0 +1,228 @@
+{
+ "paper_table5": {
+  "Baseline (Moving Avg)": {
+   "auroc": 0.53,
+   "ood_flagged": 14.4,
+   "id_kept": 27.8,
+   "time_saved": 10.3
+  },
+  "Ours (Moving Avg)": {
+   "auroc": 0.93,
+   "ood_flagged": 82.4,
+   "id_kept": 89.7,
+   "time_saved": 42.4
+  },
+  "Ours (Leaky Bucket)": {
+   "auroc": 0.93,
+   "ood_flagged": 84.0,
+   "id_kept": 90.0,
+   "time_saved": 44.3
+  }
+ },
+ "baseline": {
+  "folder": "G0_20261130T222645Z",
+  "eval": "_k10",
+  "kind": "fm_loss",
+  "auroc": 0.7865104570100697,
+  "auroc_equal_weight": 0.8128550545848044,
+  "n_id_calls": 1291,
+  "n_ood_calls": 2000,
+  "n_id_episodes": 100,
+  "n_ood_episodes": 100,
+  "threshold": 122.69284057617188,
+  "id_kept": 0.9000774593338497,
+  "ood_flagged": 0.2725,
+  "auroc_ci95": [
+   0.7543269665542887,
+   0.8215190989575044
+  ],
+  "auroc_equal_weight_ci95": [
+   0.7837301530298473,
+   0.8404610925147776
+  ],
+  "success_goal": 84.0,
+  "success_spatial": 0.0
+ },
+ "geco": [
+  {
+   "folder": "G1_20261130T222906Z",
+   "eval": "_k10",
+   "kind": "geco",
+   "auroc": 0.4554611151870873,
+   "auroc_equal_weight": 0.5045549184777757,
+   "n_id_calls": 1363,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 69.1419906616211,
+   "id_kept": 0.9002201027146002,
+   "ood_flagged": 0.0,
+   "auroc_ci95": [
+    0.38950362953797285,
+    0.5249384349561955
+   ],
+   "auroc_equal_weight_ci95": [
+    0.43941963924858995,
+    0.568855120377916
+   ],
+   "success_goal": 73.0,
+   "success_spatial": 0.0
+  },
+  {
+   "folder": "G1_20261130T222906Z",
+   "eval": "_k100",
+   "kind": "geco",
+   "auroc": 0.751685036740147,
+   "auroc_equal_weight": 0.7568237823893781,
+   "n_id_calls": 1497,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 21.178951263427734,
+   "id_kept": 0.8997995991983968,
+   "ood_flagged": 0.1435,
+   "auroc_ci95": [
+    0.717771049505165,
+    0.7884014299855501
+   ],
+   "auroc_equal_weight_ci95": [
+    0.724491795366801,
+    0.7874338883877663
+   ],
+   "success_goal": 55.00000000000001,
+   "success_spatial": 0.0
+  },
+  {
+   "folder": "G1_20261130T222906Z",
+   "eval": "_k10_e",
+   "kind": "geco",
+   "auroc": 0.7983806896551724,
+   "auroc_equal_weight": 0.831581173995816,
+   "n_id_calls": 1450,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 30.030500411987305,
+   "id_kept": 0.9,
+   "ood_flagged": 0.2625,
+   "auroc_ci95": [
+    0.7645791530263044,
+    0.8408778920783135
+   ],
+   "auroc_equal_weight_ci95": [
+    0.7998249842557578,
+    0.8615746645991973
+   ],
+   "success_goal": 59.0,
+   "success_spatial": 0.0,
+   "filters": {
+    "Moving Avg (App. D: w=5, 0.6)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    },
+    "Leaky Bucket (App. D: 0.5, 0, 0.7)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    }
+   }
+  },
+  {
+   "folder": "G1_20261130T222906Z",
+   "eval": "_k30",
+   "kind": "geco",
+   "auroc": 0.657494212962963,
+   "auroc_equal_weight": 0.7146630215057679,
+   "n_id_calls": 1296,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 45.444915771484375,
+   "id_kept": 0.8996913580246914,
+   "ood_flagged": 0.0295,
+   "auroc_ci95": [
+    0.5998017641298224,
+    0.7218594072735485
+   ],
+   "auroc_equal_weight_ci95": [
+    0.663246296686442,
+    0.7623035176193884
+   ],
+   "success_goal": 74.0,
+   "success_spatial": 0.0
+  },
+  {
+   "folder": "G2_20261201T214434Z",
+   "eval": "_k10",
+   "kind": "geco",
+   "auroc": 0.43954222470238097,
+   "auroc_equal_weight": 0.4664341245882785,
+   "n_id_calls": 1344,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 26.494415283203125,
+   "id_kept": 0.9002976190476191,
+   "ood_flagged": 0.0545,
+   "auroc_ci95": [
+    0.4021139934029288,
+    0.4896621812467139
+   ],
+   "auroc_equal_weight_ci95": [
+    0.42224070195339436,
+    0.5104558706220164
+   ],
+   "success_goal": 79.0,
+   "success_spatial": 0.0,
+   "filters": {
+    "Moving Avg (App. D: w=5, 0.6)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    },
+    "Leaky Bucket (App. D: 0.5, 0, 0.7)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    }
+   }
+  },
+  {
+   "folder": "G2_20261201T214434Z",
+   "eval": "_k10_e",
+   "kind": "geco",
+   "auroc": 0.8317954360228199,
+   "auroc_equal_weight": 0.8569259247339402,
+   "n_id_calls": 1227,
+   "n_ood_calls": 2000,
+   "n_id_episodes": 100,
+   "n_ood_episodes": 100,
+   "threshold": 6.6527180671691895,
+   "id_kept": 0.8997555012224939,
+   "ood_flagged": 0.44,
+   "auroc_ci95": [
+    0.7901704903858177,
+    0.8670079127308093
+   ],
+   "auroc_equal_weight_ci95": [
+    0.8233112034219378,
+    0.8864591915978688
+   ],
+   "success_goal": 82.0,
+   "success_spatial": 0.0,
+   "filters": {
+    "Moving Avg (App. D: w=5, 0.6)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    },
+    "Leaky Bucket (App. D: 0.5, 0, 0.7)": {
+     "time_saved": 1.0,
+     "episodes_flagged": 1.0,
+     "id_episodes_wrongly_stopped": 1.0
+    }
+   }
+  }
+ ]
+}
