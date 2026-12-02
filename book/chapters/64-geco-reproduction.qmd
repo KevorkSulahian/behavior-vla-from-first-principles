@@ -48,23 +48,29 @@ def load(p):
 DIAG = load(G1 / "geco_diagnose.json")                     # G1, App. A.3 step sizes, 100 steps
 DIAG_G2E = load(G2 / "geco_diagnose_schede.json")          # G2, App. E step sizes, 30 steps
 SWEEP = load(G2 / "geco_diagnose_schede_sweep.json")       # G2, 16 step-size schedules at K = 10
+# second training seed, re-run independently by another agent (Lor) from the published code
+G0S = PHASE2 / "G0_s2000_20261202T122643Z"
+G2S = PHASE2 / "G2_s2000_20261202T122643Z"
+LOR = ROOT / "research/review-lor-seed2000"
 ```
 
 ::: {.callout-important}
 ## Status and verdict
 
-**Verified on a VLA, with a smaller margin than the paper.** On SmolVLA, GeCO's final residual is a working OOD
-detector and beats the flow-matching-loss baseline in closed loop: AUROC **0.83 [0.79, 0.87]** against **0.79
-[0.75, 0.82]**, flagging 44% of OOD planning calls against 27% at the same 90% ID retention (@sec-geco-review).
+**Verified on a VLA, with a much smaller margin than the paper.** Over two independently trained seeds, GeCO's final
+residual beats the flow-matching-loss baseline as an OOD detector on SmolVLA by **+0.064 AUROC [+0.033, +0.095]**
+(paired over the same starting scenes), and flags 21 points more OOD planning calls at the same 90% ID retention
+(@sec-geco-seeds). The paper's 0.93 against 0.53, and its online filters, do not carry over.
 
+* Seed 1000 (ours): 0.83 against 0.79, a gap whose paired interval just touches zero. Seed 2000, trained and
+  evaluated by another agent from the published code: 0.85 against 0.76, clearly apart. Two seeds settle the
+  direction; the size of the gap moved by about as much as episode noise.
 * It took two fixes, both found by an independent review of our first submission (@sec-geco-review): the paper's
   **VLA step sizes** (App. E; Table 5's are never stated, and App. A.3's, which we first used, leave GeCO at chance,
-  @sec-geco-sim), and holding **SmolVLA's padded action dimensions** at zero.
-* We used App. E's step sizes because they are the paper's only VLA setting; a sweep run afterwards on
-  in-distribution data alone ranked them first, narrowly.
-* The margin is about 0.05, not the paper's 0.40, and the intervals overlap: on a VLA the baseline is much stronger
-  (0.79 against the paper's 0.53). The paper's own OOD model (a small transformer, not a VLA) is not released, so its
-  exact numbers were not tested.
+  @sec-geco-sim), and holding **SmolVLA's padded action dimensions** at zero. A sweep run afterwards on
+  in-distribution data alone ranked App. E's schedule first, narrowly.
+* On a VLA the baseline is much stronger (0.76-0.79 against the paper's 0.53), so the margin is about 0.06, not 0.40.
+  The paper's own OOD model (a small transformer, not a VLA) is not released, so its exact numbers were not tested.
 
 The paper's authors have not released code ("Code soon" on the project page, December 2026), so everything here is
 a reimplementation from the paper's text, and every place where we had to choose is listed in @sec-geco-deviations.
@@ -386,6 +392,56 @@ for the runner-up, a 0.3% difference, so several nearby schedules are about as g
 there in 10 steps, and steps of 0.4 or more overshoot. Choosing by the OOD column would have picked a different
 schedule and reported a higher number.
 
+### A second training seed, and a paired test {#sec-geco-seeds}
+
+The same reviewer then pointed at the weakest part of the result: one training seed per model, and intervals that
+overlap. Two things address it. First, a **paired** test: G0 and G2 were evaluated on the same 100 starting scenes per
+suite (same seed, same episode order), so the bootstrap can resample episodes in pairs. Second, a **second training
+seed** (2000) of both models, trained and evaluated by the reviewer on its own GPUs from the published code only,
+which also tests whether the code reproduces. Its scripts and outputs are in `research/review-lor-seed2000/`.
+
+```{python}
+#| label: tbl-geco-seeds
+#| tbl-cap: "Two training seeds, closed loop, K_max = 10, GeCO with padding at 0 and App. E step sizes. Paired differences resample the same episode indices for both models (REAL; seed 2000 trained and evaluated by an independent agent)."
+rows = []
+lor = {s_: load(LOR / f"paired_G2e_vs_G0_seed{s_}.json") for s_ in (1000, 2000)}
+for seed, g0, g2 in ((1000, G0, G2), (2000, G0S, G2S)):
+    a, b = det(g0), det(g2, "_k10_e")
+    if a is None or b is None:
+        rows.append({"seed": seed, "baseline G0": "not available", "GeCO G2": "", "G2 − G0, paired": "",
+                     "OOD flagged at 90% ID kept, G2 − G0": ""})
+        continue
+    pr = lor[seed]["stats"] if lor.get(seed) else None
+    rows.append({"seed": seed,
+                 "baseline G0": f"{a['auroc']:.3f} [{a['auroc_ci95'][0]:.3f}, {a['auroc_ci95'][1]:.3f}]",
+                 "GeCO G2": f"{b['auroc']:.3f} [{b['auroc_ci95'][0]:.3f}, {b['auroc_ci95'][1]:.3f}]",
+                 "G2 − G0, paired": (f"{pr['auroc']['diff']:+.3f} [{pr['auroc']['paired_ci95'][0]:+.3f}, "
+                                     f"{pr['auroc']['paired_ci95'][1]:+.3f}]") if pr else "",
+                 "OOD flagged at 90% ID kept, G2 − G0": (f"{100*pr['ood_flagged']['diff']:+.0f} pts "
+                     f"[{100*pr['ood_flagged']['paired_ci95'][0]:+.0f}, {100*pr['ood_flagged']['paired_ci95'][1]:+.0f}]")
+                     if pr and "ood_flagged" in pr else ""})
+pool = load(LOR / "pooled_seeds.json")
+if pool:
+    rows.append({"seed": "mean of both", "baseline G0": "", "GeCO G2": "",
+                 "G2 − G0, paired": f"{pool['auroc']['mean_diff']:+.3f} [{pool['auroc']['ci95'][0]:+.3f}, "
+                                    f"{pool['auroc']['ci95'][1]:+.3f}]",
+                 "OOD flagged at 90% ID kept, G2 − G0": f"{100*pool['ood_flagged']['mean_diff']:+.0f} pts "
+                     f"[{100*pool['ood_flagged']['ci95'][0]:+.0f}, {100*pool['ood_flagged']['ci95'][1]:+.0f}]"})
+pd.DataFrame(rows)
+```
+
+Seed 1000 alone does not clear the bar: its paired interval just includes zero. Seed 2000 does, by a wider margin,
+and the mean of the two excludes zero comfortably. Pairing narrows the intervals less than one might hope, because
+the two policies drive different trajectories from the same starting scene. Two caveats. The pooled interval covers
+episode noise given these four trained models; two seeds cannot estimate how much the gap varies between training
+runs, and it moved from 0.045 to 0.088 between them, about as much as the episode noise. And four GeCO configurations
+were compared before G2 with App. E's step sizes was chosen as the headline; the second seed re-tests that one
+configuration after it was chosen, which is what guards against having picked a lucky one.
+
+The independent run also checked the published code on new hardware (two H100 GPUs): everything ran unchanged,
+apart from a rendering error when an evaluation runs on a second GPU (MuJoCo's EGL device index), which a
+single-GPU machine never meets. Task success matched ours: 80% and 83% on Goal for G2 and G0.
+
 ## 8. What the runs look like {#sec-geco-visual}
 
 The tables above compress 900 simulated episodes into a few numbers. This section shows them: where each detector's
@@ -455,10 +511,11 @@ CONDITIONS = [("Baseline (G0)", G0, ""), ("GeCO G1, App. A.3", G1, ""), ("GeCO G
 items = [("Paper: GeCO", 0.93, None, None, "paper"), ("Paper: baseline", 0.53, None, None, "paper")]
 for name, f, sfx in (("Baseline (G0)", G0, ""), ("G1, App. A.3 (first run)", G1, ""), ("G1, App. A.3, 30 steps", G1, "_k30"),
                      ("G1, App. A.3, 100 steps", G1, "_k100"), ("G1, App. E", G1, "_k10_e"), ("G2, App. A.3", G2, ""),
-                     ("G2, App. E (final)", G2, "_k10_e")):
+                     ("G2, App. E (final)", G2, "_k10_e"), ("Baseline (G0), seed 2000", G0S, ""),
+                     ("G2, App. E, seed 2000", G2S, "_k10_e")):
     d = det(f, sfx)
     if d:
-        items.append((name, d["auroc"], *d["auroc_ci95"], "base" if f is G0 else "geco"))
+        items.append((name, d["auroc"], *d["auroc_ci95"], "base" if f in (G0, G0S) else "geco"))
 fig = go.Figure()
 for kind, col, sym, label in (("paper", "#8a8984", "circle-open", "paper"), ("base", SERIES[0], "square", "ours: baseline"),
                               ("geco", SERIES[1], "circle", "ours: GeCO")):
@@ -648,13 +705,13 @@ line between "unfamiliar scene" and "familiar scene, unusual state" is blurry, w
 
 **What reproduces.** GeCO's mechanism carries over to a VLA: trained without a time input, the field is small at
 expert actions and larger on unseen scenes, and with the right step sizes its final residual flags LIBERO-Spatial
-better than the flow-matching loss does (0.83 against 0.79 in closed loop, 0.93 against 0.87 offline), at no extra
-cost, while the policy keeps nearly the baseline's task success.
+better than the flow-matching loss does, by about 0.06 AUROC over two training seeds (0.93 against 0.87 offline), at
+no extra cost, while the policy keeps nearly the baseline's task success.
 
 **What does not.** The margin. The paper's baseline scores 0.53 on its small transformer, whose training loss barely
 moves on Spatial. SmolVLA reads the scene and the instruction through a pretrained VLM, and Spatial's layouts and
 wording are new, so even its plain loss jumps on them. The bar GeCO has to clear is far higher on a VLA, and the
-paper's 0.93 against 0.53 becomes 0.83 against 0.79, with overlapping intervals. "GeCO beats the FM-loss baseline by a
+paper's 0.93 against 0.53 becomes about 0.84 against 0.77 averaged over two seeds. "GeCO beats the FM-loss baseline by a
 wide margin" is a property of the paper's model, not of the method.
 
 **What decides it.** Two settings the paper does not state for this experiment: the step sizes, and (for any VLA
@@ -667,7 +724,13 @@ settings, which we have asked them for.
 
 ### Threats to validity
 
-* **One seed per model.** The AUROC intervals cover call-level noise across episodes, not training noise.
+* **Two seeds per model.** Enough to settle the direction of the gap, not its size: it moved from 0.045 to 0.088.
+* **No adaptive computation.** The stopping threshold never fires (the smallest final residual is 1.32 against
+  τ = 0.71), so every call uses all 10 steps. App. E's own VLA threshold (τ_opt = 1.5) was not used; the paper's
+  adaptive-compute claim is not tested here.
+* **Forking paths.** Four GeCO configurations were evaluated before the headline one was chosen; only the second seed
+  re-tests it after the choice. An in-distribution criterion based on the residual instead of the distance to the
+  expert would have picked a different schedule (constant 0.25; offline 0.904 instead of 0.933).
 * **Training-frame caveat (@sec-geco-diag).** The offline ID frames were seen in training; the closed-loop
   evaluation does not have this problem.
 * **Under-specified details.** The OOD model, its training length, and the score's exact normalisation are only
@@ -697,9 +760,9 @@ The same commands run locally with `python3 experiments/lerobot/run.py G0` / `G1
 
 * GeCO trains a flow field without a time input whose zeros are the expert actions, samples by optimisation, and
   uses the final field norm as an OOD score.
-* On SmolVLA it works: closed-loop AUROC 0.83 against 0.79 for the flow-matching-loss baseline (0.93 against 0.87
-  offline), with task success close to the baseline's. The paper's 0.93 against 0.53 margin does not carry over,
-  because a pretrained VLA's own loss is already a strong OOD score.
+* On SmolVLA it works: over two training seeds GeCO's residual beats the flow-matching-loss baseline by +0.064
+  AUROC [+0.033, +0.095] in closed loop, with task success close to the baseline's. The paper's 0.93 against 0.53
+  margin does not carry over, because a pretrained VLA's own loss is already a strong OOD score.
 * Two settings decide the outcome and are not stated for this experiment: the step sizes (App. A.3's leave GeCO at
   chance after 10 steps, App. E's make it work) and, on a VLA that pads its actions, the padded dimensions.
 * An OOD score read before the optimisation converges measures the starting noise, not the state.

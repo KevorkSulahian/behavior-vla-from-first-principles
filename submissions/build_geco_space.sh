@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 S=submissions/geco-space
 P=experiments/results/phase2
-RUNS="G0_20261130T222645Z G1_20261130T222906Z G2_20261201T214434Z"
+RUNS="G0_20261130T222645Z G1_20261130T222906Z G2_20261201T214434Z G0_s2000_20261202T122643Z G2_s2000_20261202T122643Z"
 QUARTO=$(command -v quarto || echo "$HOME/.local/bin/quarto")
 
 # code: the full experiment package plus the metrics module (README.md and run_geco.sh are kept)
@@ -37,7 +37,11 @@ for f in geco_kmax_launch.log geco_diag_e.log geco_g2_diag_e.log geco_g2_sweep.l
   cp "$P/$f" "$S/logs/" 2>/dev/null || true
 done
 .venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --geco "$P/G1_20261130T222906Z" --geco "$P/G2_20261201T214434Z" \
+  $( [ -d "$P/G2_s2000_20261202T122643Z" ] && echo --geco "$P/G2_s2000_20261202T122643Z" ) \
   --json "$S/results/geco_report.json" > /dev/null
+
+# the independent review (scripts, outputs, logs of the seed-2000 runs)
+rm -rf "$S/review" && [ -d research/review-lor-seed2000 ] && cp -r research/review-lor-seed2000 "$S/review"
 
 # standalone report page from the book chapter (book cross-references turned into plain text)
 B=$(mktemp -d)

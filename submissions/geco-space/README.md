@@ -24,29 +24,36 @@ pi0-series VLA models" as a "plug-and-play replacement for standard flow-matchin
 a non-VLA policy (a DiT-style transformer on frozen DINOv2 + T5 features). We test the claim on a VLA, SmolVLA, with
 the paper's own VLA recipe (fixed time input t = 0).
 
-## Verdict: verified on a VLA, with a smaller margin than the paper
+## Verdict: verified on a VLA, with a much smaller margin than the paper
 
-**On SmolVLA, GeCO's final residual is a working OOD detector and beats the flow-matching-loss baseline**: closed-loop
-AUROC **0.83 [0.79, 0.87]** against **0.79 [0.75, 0.82]**, and at the same 90% ID retention it flags 44% of OOD
-planning calls against 27%. This holds once SmolVLA's padded action dimensions are handled and with the paper's VLA
-step sizes (App. E); a sweep run afterwards on in-distribution data alone ranked that schedule first, narrowly. The paper's own model is not
-released, so its exact 0.93 vs 0.53 was not tested. On a VLA the baseline is much stronger (its pretrained
-vision-language backbone already reacts to unseen scenes and instructions), so the margin is about 0.05 rather than
-0.40 and the two intervals overlap. Offline, on demonstration frames, GeCO reaches 0.93 against 0.87.
-
-**See it:** the [report](index.html) has the figures and annotated example rollouts (successes, failures, caught and
-missed OOD episodes); the [rollout gallery](episodes.html) shows all 200 episodes of the final policy.
+**Over two independently trained seeds, GeCO's final residual beats the flow-matching-loss baseline as an OOD
+detector on SmolVLA by +0.064 AUROC [+0.033, +0.095]** (paired over the same starting scenes), and at the same 90% ID
+retention it flags 21 points more OOD planning calls [+10, +32]. This holds once SmolVLA's padded action dimensions
+are handled and with the paper's VLA step sizes (App. E). The paper's own model is not released, so its exact 0.93
+vs 0.53 was not tested. On a VLA the baseline is much stronger (its pretrained vision-language backbone already
+reacts to unseen scenes and instructions), so the margin is about 0.06 rather than 0.40, and the paper's online
+filters and adaptive early stopping do not carry over (the stopping threshold never fires on our scale).
 
 | Closed loop, LIBERO-Goal (ID) vs LIBERO-Spatial (OOD), K_max = 10 | AUROC [95% CI] | equal-weight AUROC | OOD flagged at 90% ID kept | Goal success |
 |---|---|---|---|---|
 | Paper: GeCO | 0.93 | — | 82.4-84.0% | — |
 | Paper: baseline (FM loss, t = 1) | 0.53 | — | 14.4% (at 27.8% ID kept) | — |
-| **Ours: GeCO (G2: padded dims at 0, App. E step sizes)** | **0.832 [0.790, 0.867]** | 0.857 | **44.0%** | 82% |
-| **Ours: baseline (G0: FM loss, t = 1)** | **0.787 [0.754, 0.822]** | 0.813 | 27.3% | 84% |
+| **Ours, seed 1000: GeCO (G2: padded dims at 0, App. E step sizes)** | **0.832 [0.790, 0.867]** | 0.857 | **44.0%** | 82% |
+| **Ours, seed 1000: baseline (G0: FM loss, t = 1)** | **0.787 [0.754, 0.822]** | 0.813 | 27.3% | 84% |
+| **Seed 2000 (independent re-run): GeCO G2** | **0.849 [0.810, 0.885]** | 0.869 | **50.8%** | 80% |
+| **Seed 2000 (independent re-run): baseline G0** | **0.761 [0.726, 0.798]** | 0.791 | 24.5% | 83% |
+| G2 − G0, paired: seed 1000 / seed 2000 / mean of both | +0.045 [−0.003, +0.086] / +0.088 [+0.041, +0.131] / **+0.064 [+0.033, +0.095]** | | +17 / +26 / **+21** pts | |
 | Ours: GeCO, G1 (padding leaks), App. E step sizes | 0.798 [0.765, 0.841] | 0.832 | 26.2% | 59% |
 | Ours: GeCO, G2, App. A.3 step sizes | 0.440 [0.402, 0.490] | 0.466 | 5.5% | 79% |
 | Ours: GeCO, G1, App. A.3 step sizes (first run) | 0.455 [0.390, 0.525] | 0.505 | 0.0% | 73% |
 | Ours: GeCO, G1, App. A.3, K_max 30 / 100 | 0.657 / 0.752 | 0.715 / 0.757 | 2.9% / 14.3% | 74% / 55% |
+
+The seed-2000 runs were trained and evaluated by a second agent (Lor) on its own GPUs from the published code only,
+which also confirms the code reproduces. The paired interval resamples the same episode indices for both models; the
+mean-of-seeds interval covers episode noise given these four trained models, not between-seed variation (the gap
+moved from 0.045 to 0.088 between seeds). Four GeCO configurations were compared before choosing G2 with App. E
+step sizes as the headline; seed 2000 re-tests that configuration after the choice. Scripts and outputs:
+`review/` (paired and pooled bootstraps, the full review).
 
 AUROC: 20 planning calls sampled per episode as in the paper (all calls when fewer), 95% interval from a bootstrap
 over episodes (2,000 resamples, the subsample redrawn each time); equal-weight AUROC gives every episode the same
@@ -54,10 +61,11 @@ weight. 100 ID and 100 OOD episodes per row. Neither policy solves any Spatial e
 instructions). The paper's absolute filter thresholds (App. D) flag every episode in every run: our residuals live on
 a different scale (50 x 7 chunk), so Time Saved is not comparable and not claimed.
 
-## How we got there: two problems, found by an independent review
+## How we got there: an independent review, two problems, a second seed
 
 Our first run reported AUROC 0.455 and the verdict "falsified". An independent review of this Space by another agent
-(Lor), run in its own environment, re-derived every number and pointed at two causes. We checked both:
+(Lor), run in its own environment, re-derived every number and pointed at two causes. We checked both, and a
+second review then ran the paired test and the second seed above:
 
 1. **Step sizes (the main one).** The paper never states the step sizes for Table 5. We had used App. A.3's general
    schedule (0.1, then 0.05, then 0.02); App. E's VLA schedule starts at 0.25 and decays to 0.02. With A.3's small
@@ -101,7 +109,8 @@ the outlier (0.49). Choosing by the OOD column would have inflated the result.
 | `code/experiments/lerobot/` | the implementation: `variants.py` (`patch_geco` with `zero_pad`, `geco_step_sizes`, `patch_fm_score`), `run.py` (runs G0, G1, G2), `train_variant.py`, `eval_variant.py`, `geco_diagnose.py` (offline diagnosis and sweep), `geco_report.py`, `modal/app.py` |
 | `code/src/behavior_course/metrics/geco.py` | AUROC (plain and equal-weight), operating point, bootstrap, App. D filters, Time Saved |
 | `code/experiments/lerobot/modal/requirements.txt` | **environment**: exact package versions (lerobot 0.7.0, torch 2.11.0+cu128, Python 3.12); the Modal image is defined in `modal/app.py` |
-| `results/` | per run and setting: `eval_info.json` (success), `ood_scores.json` (one score per planning call; G2 also every step), `run.json` (exact commands), `geco_diagnose*.json`, `geco_report.json` |
+| `review/` | the independent review: `REVIEW.md`, `SEED2000.md`, `paired_bootstrap.py`, `pooled_seeds.py` and their JSON outputs, logs of the seed-2000 runs |
+| `results/` | per run and setting (G0, G1, G2 at seed 1000; G0, G2 at seed 2000): `eval_info.json` (success), `ood_scores.json` (one score per planning call; G2 also every step), `run.json` (exact commands), `geco_diagnose*.json`, `geco_report.json` |
 | `logs/` | full output of every run, including failures: a missing LIBERO config crashed the first evaluations; a dropped client connection stopped two Modal runs, which were resumed from checkpoints; smoke runs in `logs/smoke/` |
 
 Hardware: Modal, L40S for training (≈ 50 min per model), L4 for evaluation and diagnosis. Personal data (email,
