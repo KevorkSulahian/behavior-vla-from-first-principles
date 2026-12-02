@@ -62,11 +62,13 @@ isolation was the gripper rule. We port all nine additions onto SmolVLA [@shukor
 single change against the same baseline on LIBERO [@libero], and then train them together. Every port is checked
 against the unmodified model on CPU before it touches a GPU. Evaluation uses 200 episodes per run (10 per task on
 `libero_spatial` and `libero_object`), paired episode by episode with the baseline, with intervals from a
-bootstrap over tasks. At this budget no single addition has yet shown a reliable gain. Correlated inpainting is
-clearly harmful in our setting. The stage head barely learns on a frozen VLM. A diagnostic run whose learned
-change stayed close to the identity still moved by 18 points on one suite, which shows that run-to-run variation
-at this budget is as large as most of the effects being measured. The chapter explains why each of these happens,
-and what would have to change to test the recipe properly.
+bootstrap over tasks. At this budget no single addition has shown a reliable gain. Correlated inpainting is
+clearly harmful in our setting. The stage head barely learns on a frozen VLM. Training the baseline a second time
+with a new seed moves it by 5 points on one suite and 11 on the other, as much as most of the effects being
+measured, so most single-addition differences cannot be told apart from run-to-run noise. All the additions
+together (D1) are clearly worse than the baseline. A further experiment swaps SmolVLA's flow-matching action head
+for GeCO's time-unconditional one: it helps on one suite and collapses on the other. The chapter explains why each
+of these happens, and what would have to change to test the recipe properly.
 
 ## 1. Introduction
 
@@ -391,7 +393,8 @@ the last episode of every evaluation.
 #| label: tbl-38-results
 #| tbl-cap: "Success per run and suite, with 95% Wilson intervals (REAL; recomputed at render)."
 if len(RUNS):
-    t = RUNS[RUNS.part.isin(["A", "B", "C", "D"]) & RUNS.run.isin([c[0] for c in COMPARISONS] + ["C3"])].copy()
+    t = RUNS[RUNS.part.isin(["A", "B", "C", "D"]) & RUNS.run.isin([c[0] for c in COMPARISONS] + ["C3"])
+             & RUNS.suite.isin(["libero_spatial", "libero_object"])].copy()  # extra re-evaluations are separate
     t["run"] = t.run + np.where(t.seed != 1000, " (seed " + t.seed.astype(str) + ")", "")
     t["success"] = (100 * t.success).round(0).astype(int).astype(str) + "% [" + (100 * t.ci95_low).round(0).astype(int).astype(str) + ", " + (100 * t.ci95_high).round(0).astype(int).astype(str) + "]"
     display(t.pivot_table(index=["run", "title"], columns="suite", values="success", aggfunc="first").reset_index())
@@ -581,15 +584,224 @@ run and contribute nothing to any comparison. The differences between runs conce
 tasks. This is why the bootstrap resamples tasks: with effectively a few informative tasks per suite, the true
 uncertainty is wider than 100 independent episodes would suggest.
 
-### 6.5 All together: D1
+### 6.5 How much does training the baseline again move it? {#sec-38-seed}
+
+Every comparison above is against one trained baseline. A second run of the same configuration with a new seed (A3,
+seed 2000) measures how far the baseline moves on its own: the **training noise** that evaluation intervals do not
+cover (§4.3).
 
 ```{python}
-#| echo: false
-if folder("D1") is None:
-    print("D1 has not finished yet; it runs after the single-addition queue.")
+#| label: tbl-38-seed
+#| tbl-cap: "The baseline trained twice. Successes out of 100 per suite, with 95% Wilson intervals, and the paired difference on the same 100 starting scenes (REAL; recomputed at render)."
+import json
+
+SUITES = ["libero_spatial", "libero_object"]
+a, b = folder("A3", 1000), folder("A3", 2000)
+if a is not None and b is not None:
+    rows = []
+    pv = paired_vs_baseline(b, a)
+    for suite in SUITES:
+        ra = RUNS[(RUNS.run == "A3") & (RUNS.seed == 1000) & (RUNS.suite == suite)].iloc[0]
+        rb = RUNS[(RUNS.run == "A3") & (RUNS.seed == 2000) & (RUNS.suite == suite)].iloc[0]
+        d = pv[pv.suite == suite].iloc[0]
+        rows.append({"suite": suite, "A3 seed 1000": f"{ra.successes:.0f} [{100*ra.ci95_low:.0f}, {100*ra.ci95_high:.0f}]",
+                     "A3 seed 2000": f"{rb.successes:.0f} [{100*rb.ci95_low:.0f}, {100*rb.ci95_high:.0f}]",
+                     "seed 2000 − seed 1000": f"{100*d['diff']:+.0f} pts [{100*d.ci95_low:+.0f}, {100*d.ci95_high:+.0f}]"})
+    display(pd.DataFrame(rows))
+    SEED_GAP = {suite: abs(float(pv[pv.suite == suite]["diff"].iloc[0])) for suite in SUITES}
 else:
-    display(paired_vs_baseline(folder("D1"), folder("A3")).round(3))
+    print("The second baseline seed has not finished.")
+    SEED_GAP = None
 ```
+
+```{python}
+#| label: tbl-38-vs-noise
+#| tbl-cap: "Each single addition against the baseline, read against the seed gap: an effect counts as real only if its task-bootstrap interval excludes zero AND it is larger than the gap between the two baseline seeds on that suite (REAL)."
+if SEED_GAP:
+    rows = []
+    for run, seed, base, bseed in COMPARISONS:
+        if run in ("A3", "D1") or folder(run, seed) is None:
+            continue
+        pv = paired_vs_baseline(folder(run, seed), folder(base, bseed))
+        for _, r in pv[pv.suite.isin(SUITES)].iterrows():
+            excl = r.ci95_low > 0 or r.ci95_high < 0
+            big = abs(r["diff"]) > SEED_GAP[r.suite]
+            rows.append({"run": run, "vs": base, "suite": r.suite, "diff (pts)": round(100 * r["diff"]),
+                         "interval excludes 0": "yes" if excl else "no",
+                         "larger than the seed gap": "yes" if big else "no",
+                         "reads as": ("real " + ("gain" if r["diff"] > 0 else "loss")) if excl and big else "within noise"})
+    display(pd.DataFrame(rows))
+```
+
+```{python}
+#| label: fig-38-forest
+#| fig-cap: "Every single-addition comparison as a paired difference with its 95% task-bootstrap interval. The shaded band is the gap between the two baseline seeds on that suite: training noise alone. Points outside the band whose interval also clears zero are the only readable effects, and all of them are losses."
+if SEED_GAP:
+    from plotly.subplots import make_subplots
+    from behavior_course.viz import SERIES
+    fig = make_subplots(rows=1, cols=2, subplot_titles=SUITES, shared_yaxes=True, horizontal_spacing=0.05)
+    labels = []
+    for run, seed, base, bseed in COMPARISONS:
+        if run in ("A3", "D1") or folder(run, seed) is None:
+            continue
+        pv = paired_vs_baseline(folder(run, seed), folder(base, bseed))
+        labels.append((f"{run} vs {base}", pv))
+    for j, suite in enumerate(SUITES, start=1):
+        g = 100 * SEED_GAP[suite]
+        fig.add_vrect(x0=-g, x1=g, fillcolor="#8a8984", opacity=0.15, line_width=0, row=1, col=j)
+        fig.add_vline(x=0, line_color="#8a8984", line_dash="dot", row=1, col=j)
+        for lab, pv in labels:
+            r = pv[pv.suite == suite]
+            if not len(r):
+                continue
+            r = r.iloc[0]
+            real = (r.ci95_low > 0 or r.ci95_high < 0) and abs(r["diff"]) > SEED_GAP[suite]
+            col = SERIES[1] if real else "#8a8984"
+            fig.add_trace(go.Scatter(x=[100 * r["diff"]], y=[lab], mode="markers", showlegend=False,
+                                     marker=dict(size=10, color=col, symbol="circle" if real else "circle-open",
+                                                 line=dict(width=2, color=col)),
+                                     error_x=dict(type="data", symmetric=False, array=[100 * (r.ci95_high - r["diff"])],
+                                                  arrayminus=[100 * (r["diff"] - r.ci95_low)], color=col, thickness=2, width=0),
+                                     hovertemplate=f"{lab}<br>%{{x:+.0f}} pts<extra>{suite}</extra>"), row=1, col=j)
+    fig.update_xaxes(title_text="success difference vs baseline (points)", range=[-40, 25])
+    fig.update_yaxes(autorange="reversed")
+    fig.update_layout(height=380, margin=dict(l=10, r=10, t=40, b=40))
+    fig.show()
+```
+
+The two baseline runs differ by 5 points on `libero_spatial` and 11 on `libero_object`, with no change at all to the
+recipe. Most single additions move the baseline by less than that, so most of them cannot be read at all at this
+budget, whatever their evaluation p-values say. Everything that survives both filters is a loss, never a gain, and
+it comes in two kinds:
+
+* **Inference-only changes on shared weights: correlated inpainting (B7) and action compression (B8), on both
+  suites.** These compare the same trained weights with and without the change, so training noise cannot explain
+  them. They are the most trustworthy results in the chapter: both hurt.
+* **Trained variants on `libero_object` only: B1, B4 and B6.** These are measured against A3's seed-1000 run, the
+  luckier of the two baselines (79 against 68 for seed 2000). Against the second seed, B1 and B6 (61 each) are 7
+  points down, inside the gap. Read together, these say "probably not better, possibly worse", not "clearly worse".
+
+### What one run looks like: the run report
+
+Every number above comes from a run folder: a training log, per-episode outcomes, and a video of every episode.
+`behavior_course.viz.runs.show_run(folder, baseline=...)` turns one folder into the report you should look at after
+any training run: the loss curve, success with intervals, successes per task, and rollouts picked by rule (a scene
+the baseline solved and this run failed, a success, a failure). Here it is for B7, the clearest loss in the chapter,
+against the weights it shares with B1.
+
+```{python}
+#| label: fig-38-runreport
+#| fig-cap: "The run report for B7 (correlated inpainting) against B1, whose weights it uses. Rollout frames run left to right; they need the run's videos, which are not in git, so a fresh clone shows the numbers only."
+from behavior_course.viz.runs import show_run
+if folder("B7") is not None and folder("B1") is not None:
+    show_run(folder("B7"), baseline=folder("B1"), play=False, n_frames=5)
+```
+
+### 6.6 All together: D1
+
+D1 trains with every addition that can coexist (B1, B2, B3, B5, B6) and evaluates with the inference-time ones (B7,
+B9). Because B7's inpainting alone was clearly harmful, the same trained D1 is also evaluated **without** it, which
+needs no retraining.
+
+```{python}
+#| label: tbl-38-d1
+#| tbl-cap: "D1 against the baseline (A3, seed 1000), on matched episodes, with and without B7's inpainting at evaluation. diff = success difference (run − baseline), interval from a task bootstrap (REAL; recomputed at render)."
+from behavior_course.metrics.phase2 import episode_outcomes
+
+def paired_rows(run_folder, base_folder, suffix=""):
+    """Like paired_vs_baseline, but pairs eval_<suite><suffix> of the run with eval_<suite> of the baseline."""
+    r = episode_outcomes(run_folder)
+    r = r[r.suite.str.endswith(suffix)] if suffix else r[r.suite.isin(SUITES)]
+    r = r.assign(suite=r.suite.str.removesuffix(suffix))
+    m = r.merge(episode_outcomes(base_folder), on=["suite", "task_id", "episode"], suffixes=("", "_base"))
+    rng, out = np.random.default_rng(0), []
+    for suite, g in m[m.suite.isin(SUITES)].groupby("suite"):
+        d = g.success.astype(int) - g.success_base.astype(int)
+        per_task = d.groupby(g.task_id).agg(["sum", "count"]).to_numpy(float)
+        idx = rng.integers(0, len(per_task), (10_000, len(per_task)))
+        boot = per_task[idx, 0].sum(1) / per_task[idx, 1].sum(1)
+        out.append({"suite": suite, "run success": int(g.success.sum()), "baseline success": int(g.success_base.sum()),
+                    "diff (pts)": round(100 * d.mean()), "95% interval": f"[{100*np.quantile(boot, .025):+.0f}, "
+                    f"{100*np.quantile(boot, .975):+.0f}]"})
+    return out
+
+d1 = folder("D1")
+if d1 is None:
+    print("D1 has not finished.")
+else:
+    rows = [{"evaluation": "D1 as designed (with B7 inpainting)", **r} for r in paired_rows(d1, folder("A3"))]
+    if (d1 / "eval_libero_object_noinpaint/eval_info.json").exists():
+        rows += [{"evaluation": "D1 without inpainting", **r} for r in paired_rows(d1, folder("A3"), "_noinpaint")]
+    else:
+        print("D1 without inpainting has not finished yet.")
+    display(pd.DataFrame(rows))
+```
+
+D1 as designed is far below the baseline on both suites: everything at once is worse than nothing at once. Part of
+that is B7: the run inherits the inpainting loss measured above. The evaluation without inpainting separates the
+two questions. What remains is the training-time additions together, and they still have to clear the seed gap of
+@sec-38-seed to count as a real change in either direction.
+
+### 6.7 A different action head: GeCO {#sec-38-geco}
+
+Chapter @sec-geco reproduces GeCO, a variant of flow matching trained without a time input whose final residual
+doubles as an out-of-distribution alarm. Here it is used purely as an action head: run **G3** is A3's recipe with
+GeCO's training and sampler (padded action dimensions held at zero, the paper's VLA step sizes, 10 steps).
+
+```{python}
+#| label: tbl-38-geco
+#| tbl-cap: "GeCO as a drop-in action head (G3) against the baseline, and two inference-only fixes tried on libero_object: warm-starting each plan from the previous one, and keeping the best of 8 starts by GeCO's own residual (REAL)."
+g3 = folder("G3")
+if g3 is not None:
+    rows = []
+    for suite, sfx, label in (("libero_spatial", "", "G3"), ("libero_object", "", "G3"),
+                              ("libero_object", "_k10_e_warm", "G3, warm start"),
+                              ("libero_object", "_k10_e_best8", "G3, best of 8 starts")):
+        f = g3 / f"eval_{suite}{sfx}/eval_info.json"
+        if f.exists():
+            o = json.loads(f.read_text())["overall"]
+            b1 = RUNS[(RUNS.run == "A3") & (RUNS.seed == 1000) & (RUNS.suite == suite)].successes.iloc[0]
+            b2 = RUNS[(RUNS.run == "A3") & (RUNS.seed == 2000) & (RUNS.suite == suite)].successes.iloc[0]
+            rows.append({"run": label, "suite": suite, "success": f"{o['pc_success']:.0f}%",
+                         "A3 (seed 1000 / 2000)": f"{b1:.0f}% / {b2:.0f}%"})
+    display(pd.DataFrame(rows))
+```
+
+```{python}
+#| label: fig-38-geco-tasks
+#| fig-cap: "Successes out of 10 per libero_object task: the baseline against GeCO. GeCO loses on nine of ten tasks (one tie), by up to eight successes."
+if g3 is not None:
+    from behavior_course.viz import SERIES
+    def per_task(f, suite):
+        info = json.loads((f / f"eval_{suite}/eval_info.json").read_text())["per_task"]
+        return {t["task_id"]: sum(t["metrics"]["successes"]) for t in info}
+    a3, gg = per_task(folder("A3"), "libero_object"), per_task(g3, "libero_object")
+    desc = json.loads((g3 / "eval_libero_object/task_descriptions.json").read_text())
+    names = [desc[f"libero_object_{k}"].replace("pick up the ", "").replace(" and place it in the basket", "")
+             for k in sorted(a3)]
+    fig = go.Figure([go.Bar(x=names, y=[a3[k] for k in sorted(a3)], name="A3 (baseline)", marker_color=SERIES[0]),
+                     go.Bar(x=names, y=[gg[k] for k in sorted(gg)], name="G3 (GeCO)", marker_color=SERIES[1])])
+    fig.update_layout(barmode="group", height=360, yaxis=dict(title="successes / 10", range=[0, 10]),
+                      legend=dict(orientation="h", y=1.12), margin=dict(l=10, r=10, t=30, b=60))
+    fig.show()
+```
+
+On `libero_spatial` GeCO scores 61 against 53 and 48 for the two baseline seeds, within reach of noise. On
+`libero_object` it collapses: 37 against 79 and 68, losing on nine of ten tasks. Watching the failed rollouts, the
+arm usually never closes on the named item: it starts towards it, then moves to the basket with an empty gripper
+or hovers until time runs out.
+
+The obvious explanation, that GeCO averages the ten tasks into one shared motion, is wrong. Scored offline on
+demonstration states, GeCO's plans match the expert as well as the baseline's do, and depend on the named item as
+much as the expert's do (`experiments/results/phase2/G3_*/object_fix_offline_*.json`). The failure appears only
+in closed loop. GeCO's residual is the same in successful and failed episodes for the first few planning calls,
+then rises in failed ones from about step 40, the approach and grasp, and stays high: the robot has drifted into
+states the demonstrations never show, and GeCO's field, which is shaped to vanish on demonstrations, does not
+bring it back the way the standard flow-matching head does. Two inference-only fixes do not help: starting each
+plan from the previous one makes the errors compound (0%), and keeping the most confident of eight plans changes
+nothing (34%). What is left would need retraining (the paper's other value of its decay onset, $\alpha_0 = 0.8$,
+or longer training). Why the drift hits `libero_object` and not `libero_spatial` is open: every Spatial task picks up
+the same kind of object with the same grasp, while each Object task needs its own.
 
 ## 7. Discussion {#sec-discussion-38}
 
@@ -637,8 +849,8 @@ modes of BEHAVIOR (which is where the one measured addition, the gripper rule, c
 
 ## 8. Threats to validity
 
-* **One seed per variant.** Only the baseline gets a second seed. A variant's own run-to-run variation is assumed
-  similar to the baseline's.
+* **One seed per variant.** Only the baseline gets a second seed, and it moved by 5 and 11 points. A variant's own
+  run-to-run variation is assumed similar to the baseline's.
 * **Short training.** Effects that need longer training are invisible; effects that only speed up early learning
   look larger than they would at convergence.
 * **Two suites.** `libero_goal` and `libero_10` (long-horizon tasks) were not evaluated. `libero_10` is where stage
@@ -662,6 +874,14 @@ python3 experiments/lerobot/run.py B7 --from-run experiments/results/phase2/B1_<
 python3 experiments/lerobot/run.py A3 --seed 2000             # second seed of the baseline
 python3 experiments/lerobot/run.py --resume-run experiments/results/phase2/<RUN>_<stamp> # continue a stopped run
 python3 experiments/lerobot/run_queue.py                      # everything above, one job at a time
+```
+
+After any run, look at it before you look at its success number:
+
+```python
+from behavior_course.viz.runs import show_run
+show_run("experiments/results/phase2/B1_<stamp>", baseline="experiments/results/phase2/A3_<stamp>")
+# loss curve, success with 95% intervals, paired difference, successes per task, and rule-picked rollouts
 ```
 
 `touch experiments/results/phase2/STOP` stops the queue after the current job. Restarting it is safe: finished runs
@@ -718,9 +938,14 @@ trained models and held-out episodes.
 * Correlated inpainting hurts clearly here, most likely because it pins 40% of each executed chunk to a stale plan.
 * The stage head reaches about 50% accuracy on a frozen VLM, against 99% upstream with a trained VLM; the tracker
   then feeds the expert unreliable input.
-* B6's learned mix barely moved from the identity, yet the run differs from the baseline by 18 points on one suite:
-  at this budget, run-to-run variation is as large as the effects being measured. A second baseline seed is
-  essential, and every difference is read against it.
+* B6's learned mix barely moved from the identity, yet the run differs from the baseline by 18 points on one suite.
+  Training the baseline again with a new seed moves it by 5 and 11 points: at this budget, run-to-run variation is
+  as large as most effects being measured, and every difference is read against it (@sec-38-seed).
+* All additions together (D1) are clearly worse than the baseline. The clearest single losses are the inference-time
+  ones (inpainting, action compression): they share weights with the baseline, so training noise cannot explain
+  them.
+* GeCO's time-unconditional head (G3) matches the baseline on `libero_spatial` and collapses on `libero_object`,
+  not by averaging tasks but by drifting off the demonstrations in closed loop and not recovering (@sec-38-geco).
 * Evaluation intervals and p-values cover which episodes were drawn, not which training run you got. Inference-only
   comparisons on shared weights (B7, B8, B9) are immune to training noise; trained variants need a second seed.
 * Paired, task-level statistics, plus diagnostics that look inside each mechanism, are what make a small ablation

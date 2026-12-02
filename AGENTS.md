@@ -43,12 +43,19 @@ python3 experiments/lerobot/run.py --resume-run <folder>   # continue a stopped 
 ## Rule: after every training run, show the reader what happened
 
 When a reader (or you, on their behalf) finishes a training run, do not stop at a success number. Visualize it,
-with the book's own helpers, in the notebook or chapter they are working in:
+with the book's own helpers, in the notebook or chapter they are working in. For a LeRobot run folder this is one
+call, which does steps 1-4 below (step 5 depends on what the run logs):
 
-1. **Training curve**: loss against step, parsed from `train.log`
-   (`behavior_course.metrics.phase2.train_log_series(folder, r"step:(\d+)K? .*?loss:([\d.]+)")`, or the
-   `step:... loss:...` lines directly). The step is logged rounded to thousands ("5K") once every 50 steps, so
-   use the line index x 50 as the x-axis.
+```python
+from behavior_course.viz.runs import show_run
+show_run("experiments/results/phase2/<RUN>_<stamp>", baseline="experiments/results/phase2/A3_<stamp>")
+```
+
+The steps, for runs of other kinds or for a custom figure:
+
+1. **Training curve**: loss against step from `train.log`, with `behavior_course.viz.runs.loss_curve(folder)`. The
+   log prints the step rounded to thousands ("step:5K"), so the helper uses the absolute sample count
+   ("smpl:80K") divided by the batch size, and drops the stretch a resumed run replays after a crash.
 2. **Success with uncertainty**: per suite, with 95% Wilson intervals (`phase2_table()`), and against the baseline
    with matched episodes (`paired_vs_baseline(folder, baseline)`): a forest plot, not a bare table.
 3. **Per-task success heatmap**: from `eval_<suite>/eval_info.json` (`episode_outcomes(folder)`).
