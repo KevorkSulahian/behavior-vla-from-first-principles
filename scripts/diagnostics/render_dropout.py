@@ -4,7 +4,12 @@ A frame is a 'dropout' when >= 40% of the head-camera pixels are sky-coloured (b
 Indoor BEHAVIOR scenes never show that much sky through a window at robot height.
 Usage: python render_dropout.py VIDEO [--head-crop x,y,w,h] [--json OUT]
 """
-import argparse, json, subprocess, numpy as np
+import argparse
+import json
+import subprocess
+
+import numpy as np
+
 
 def frames(path, crop, size=64):
     x, y, w, h = crop
@@ -26,4 +31,5 @@ if __name__ == "__main__":
     out = {"video": a.video, "frames": int(len(s)), "dropout_frames": int(drop.sum()),
            "dropout_rate": float(drop.mean()), "sky_fraction": [round(float(v), 3) for v in s]}
     print(f"{a.video}: {out['dropout_frames']}/{out['frames']} dropout frames ({out['dropout_rate']:.1%})")
-    if a.json: json.dump(out, open(a.json, "w"))
+    if a.json:
+        json.dump(out, open(a.json, "w"))

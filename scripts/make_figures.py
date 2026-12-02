@@ -27,7 +27,15 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts" / "figures"
 NORM_STATS = ROOT / "data" / "samples" / "norm_stats_ckpt2" / "norm_stats.json"
 MANIFEST: list[dict] = []
-from behavior_course.viz import GROUP_COLORS, INK, SERIES, apply_style, diverging_cmap, sequential_cmap, set_theme  # noqa: E402,F401
+from behavior_course.viz import (  # noqa: E402,F401
+    GROUP_COLORS,
+    INK,
+    SERIES,
+    apply_style,
+    diverging_cmap,
+    sequential_cmap,
+    set_theme,
+)
 
 apply_style()
 

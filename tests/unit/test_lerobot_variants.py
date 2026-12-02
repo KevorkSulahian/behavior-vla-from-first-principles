@@ -74,7 +74,11 @@ def test_compression_preserves_raw_displacement():
 import torch  # noqa: E402
 
 from behavior_course.attention.core import KVMix  # noqa: E402
-from behavior_course.inpainting.correlated import correction_matrix, index_sets, sample_with_inpainting  # noqa: E402
+from behavior_course.inpainting.correlated import (  # noqa: E402
+    correction_matrix,
+    index_sets,
+    sample_with_inpainting,
+)
 
 
 def test_kv_mix_identity_is_noop_and_matches_course_kvmix():
@@ -142,7 +146,7 @@ def test_inpainting_pins_prefix_when_enforced_to_the_end():
 
 def _drive(rule, cmds, gaps):
     out = []
-    for c, g in zip(cmds, gaps):
+    for c, g in zip(cmds, gaps, strict=False):
         rule.should_trigger(g)
         out.append(rule.after_action(c))
     return out

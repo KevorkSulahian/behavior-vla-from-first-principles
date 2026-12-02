@@ -15,7 +15,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from behavior_course.viz import GROUP_COLORS, GROUP_SLICES, INK, SERIES, SEQ_BLUE
+from behavior_course.viz import GROUP_COLORS, GROUP_SLICES, INK, SEQ_BLUE, SERIES
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "experiments" / "results"
@@ -118,7 +118,7 @@ def flow_snapshot_trajectory():
     x = rng.standard_normal((700, 2))
     ts = np.linspace(1, 0, 21)
     traj = [x.copy()]
-    for t0, t1 in zip(ts[:-1], ts[1:]):
+    for t0, t1 in zip(ts[:-1], ts[1:], strict=True):
         x = x + (t1 - t0) * velocity(x, t0)  # dt negative: integrate from noise (1) to data (0)
         traj.append(x.copy())
     return ts, np.array(traj)
@@ -128,7 +128,7 @@ def fig_flow_snapshots(save, stamp):
     ts, traj = flow_snapshot_trajectory()
     show = [0, 5, 10, 15, 20]
     fig, axes = plt.subplots(1, 5, figsize=(13, 2.9), sharex=True, sharey=True)
-    for ax, k in zip(axes, show):
+    for ax, k in zip(axes, show, strict=False):
         ax.scatter(*traj[k].T, s=4, color=SERIES[0], alpha=0.45, linewidths=0)
         for index in FLOW_TRACERS:
             ax.plot(*traj[:k + 1, index].T, color=SERIES[1], lw=1, alpha=0.65, zorder=3)
@@ -299,9 +299,9 @@ def fig_train_actions(save, stamp):
     sk = skills()
     groups = list(GROUP_SLICES)
     fig, axes = plt.subplots(len(groups), 1, figsize=(11, 8.2), sharex=True, gridspec_kw={"hspace": 0.35})
-    for ax, g in zip(axes, groups):
+    for ax, g in zip(axes, groups, strict=False):
         sl = GROUP_SLICES[g]
-        for i, (name, s0, s1) in enumerate(sk):
+        for i, (_name, s0, s1) in enumerate(sk):
             if i % 2:
                 ax.axvspan(s0, s1, color=INK["grid"], alpha=0.5, lw=0)
         for j in range(sl.start, sl.stop):
@@ -391,7 +391,7 @@ def fig_render_dropout(save, stamp):
     fig, axes = plt.subplots(len(rows) + 1, 1, figsize=(11, 1.5 * len(rows) + 2.6),
                              gridspec_kw={"height_ratios": [1.6] + [1] * len(rows), "hspace": 0.7})
     # first episode with a 12-frame window that starts clean and contains a dropout run and a recovery
-    for (lab0, _, v0), (_, fr0) in zip(eps, rows):
+    for (lab0, _, v0), (_, fr0) in zip(eps, rows, strict=False):  # noqa: B007 (used after the loop)
         d0 = sky_fraction(fr0) >= 0.4
         st = next((i for i in range(200, len(d0) - 12) if not d0[i] and d0[i + 3:i + 9].all() and not d0[i + 11]), None)
         if st is not None:
@@ -402,7 +402,7 @@ def fig_render_dropout(save, stamp):
     axes[0].imshow(np.concatenate(list(strip), axis=1)); axes[0].set_xticks([]); axes[0].set_yticks([])
     axes[0].set_title(f"{lab0}: 12 consecutive head-camera frames (steps {st}–{st + 11}, 0.4 s). The view barely "
                       "changes, but walls and floor vanish and come back", fontsize=9, loc="left")
-    for ax, (lab, fr) in zip(axes[1:], rows):
+    for ax, (lab, fr) in zip(axes[1:], rows, strict=False):
         s = sky_fraction(fr)
         drop = s >= 0.4
         k = 30
@@ -432,7 +432,7 @@ def fig_stage_traces(save, stamp):
     if not eps:
         return
     fig, axes = plt.subplots(len(eps), 1, figsize=(11, 2.0 * len(eps) + 0.6), squeeze=False, gridspec_kw={"hspace": 0.8})
-    for ax, (lab, run, v) in zip(axes[:, 0], eps):
+    for ax, (lab, run, v) in zip(axes[:, 0], eps, strict=False):
         log = (run / "policy_server.log").read_text(errors="ignore")
         # one log may hold several episodes; keep the one matching this video (order of 'Policy reset')
         n_steps = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
@@ -443,7 +443,7 @@ def fig_stage_traces(save, stamp):
         tot = TOTAL_RE.search(log)
         mx = int(tot.group(1)) if tot else 1
         xs, ys, s = [0], [0], 0
-        for step, new, kind in ev:
+        for step, new, _kind in ev:
             xs += [step, step]; ys += [s, new]; s = new
         xs.append(n_steps); ys.append(s)
         ax.plot(xs, ys, color=SERIES[0], lw=2)
@@ -469,7 +469,7 @@ def fig_filmstrips(save, stamp):
     n = 8
     fig, axes = plt.subplots(len(eps), n, figsize=(1.45 * n, 1.75 * len(eps) + 0.3), squeeze=False,
                              gridspec_kw={"wspace": 0.04, "hspace": 0.35})
-    for r, (lab, run, v) in enumerate(eps):
+    for r, (lab, _run, v) in enumerate(eps):
         total = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
                                     "stream=nb_read_packets", "-of", "csv=p=0", str(v)], capture_output=True, text=True).stdout)
         idx = np.linspace(0, total - 1, n).astype(int).tolist()

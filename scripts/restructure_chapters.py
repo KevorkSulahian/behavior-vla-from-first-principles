@@ -18,7 +18,6 @@ Sections whose whole content is a placeholder ("n/a", "See above.") are dropped.
 Safety: refuses to run on a chapter already marked v2; verifies that every substantive line survives.
 Usage: python3 scripts/restructure_chapters.py [--dry-run] [chapter.qmd ...]
 """
-import re
 import sys
 from collections import Counter
 from pathlib import Path

@@ -33,7 +33,7 @@ GROUP_SLICES = {"base": slice(0, 3), "torso": slice(3, 7), "left_arm": slice(7, 
                 "right_arm": slice(15, 22), "right_gripper": slice(22, 23)}
 
 SERIES: list = list(THEMES["light"]["series"])  # fixed order, never cycled
-GROUP_COLORS: dict = dict(zip(GROUP_ORDER, SERIES))
+GROUP_COLORS: dict = dict(zip(GROUP_ORDER, SERIES, strict=False))
 INK: dict = dict(THEMES["light"]["ink"])
 SEQ_BLUE: list = list(THEMES["light"]["seq"])
 DIVERGING: list = list(THEMES["light"]["div"])  # cool pole, neutral midpoint, warm pole
@@ -43,7 +43,7 @@ THEME = {"name": "light"}
 def set_theme(name: str = "light"):
     t = THEMES[name]
     SERIES[:] = t["series"]
-    GROUP_COLORS.update(zip(GROUP_ORDER, SERIES))
+    GROUP_COLORS.update(zip(GROUP_ORDER, SERIES, strict=False))
     INK.clear(); INK.update(t["ink"])
     SEQ_BLUE[:] = t["seq"]
     DIVERGING[:] = t["div"]

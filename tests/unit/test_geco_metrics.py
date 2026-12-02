@@ -37,7 +37,10 @@ def test_time_saved():
     # per episode, per planning call, the residuals of that call's refinement steps (App. D filters run inside a call)
     quiet, loud = np.zeros(10), np.array([0.0, 5.0, 5.0])
     eps = [[quiet, quiet, loud], [quiet] * 30]
-    flag = lambda r: next((i for i, v in enumerate(r) if v > 1), None)
+
+    def flag(r):
+        return next((i for i, v in enumerate(r) if v > 1), None)
+
     r = G.time_saved(eps, flag, exec_steps=10, T_total=300)
     assert abs(r["time_saved"] - (1 - 20 / 300) / 2) < 1e-12 and r["episodes_flagged"] == 0.5
 
