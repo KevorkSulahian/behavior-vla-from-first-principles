@@ -248,7 +248,7 @@ def main():
     ap.add_argument("--geco-schedule", default="a3", help="with --geco-kmax: step sizes (a3, e, geom:F:L:N, const:V)")
     ap.add_argument("--geco-variant", default="", choices=sorted(GECO_VARIANTS), help="with --geco-kmax: best8 or warm")
     ap.add_argument("--eval-without", default=None, metavar="FLAG", help="with --resume-run: add phases "
-                    "eval_<suite>_no<flag> that re-evaluate the trained run without one eval_variant patch, e.g. --inpaint")
+                    "eval_<suite>_no<flag> that re-evaluate the trained run without one eval_variant patch; pass it with =, e.g. --eval-without=--inpaint")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
