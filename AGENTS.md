@@ -47,7 +47,8 @@ with the book's own helpers, in the notebook or chapter they are working in:
 
 1. **Training curve**: loss against step, parsed from `train.log`
    (`behavior_course.metrics.phase2.train_log_series(folder, r"step:(\d+)K? .*?loss:([\d.]+)")`, or the
-   `step:... loss:...` lines directly).
+   `step:... loss:...` lines directly). The step is logged rounded to thousands ("5K") once every 50 steps, so
+   use the line index x 50 as the x-axis.
 2. **Success with uncertainty**: per suite, with 95% Wilson intervals (`phase2_table()`), and against the baseline
    with matched episodes (`paired_vs_baseline(folder, baseline)`): a forest plot, not a bare table.
 3. **Per-task success heatmap**: from `eval_<suite>/eval_info.json` (`episode_outcomes(folder)`).
