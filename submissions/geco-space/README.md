@@ -28,7 +28,7 @@ the paper's own VLA recipe (fixed time input t = 0).
 
 **Over two independently trained seeds, GeCO's final residual beats the flow-matching-loss baseline as an OOD
 detector on SmolVLA by +0.064 AUROC [+0.033, +0.095]** (paired over the same starting scenes), and at the same 90% ID
-retention it flags 21 points more OOD planning calls [+10, +32]. This holds once SmolVLA's padded action dimensions
+retention it flags 21 points more OOD planning calls [+9, +32]. This holds once SmolVLA's padded action dimensions
 are handled and with the paper's VLA step sizes (App. E). The paper's own model is not released, so its exact 0.93
 vs 0.53 was not tested. On a VLA the baseline is much stronger (its pretrained vision-language backbone already
 reacts to unseen scenes and instructions), so the margin is about 0.06 rather than 0.40, and the paper's online
