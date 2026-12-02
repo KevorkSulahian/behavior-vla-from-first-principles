@@ -147,7 +147,9 @@ def main():
     ap.add_argument("--out", default=None, help="default: <g1>/geco_diagnose.json")
     a = ap.parse_args()
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
-    frames, fps = pick_frames(a.frames, a.seed, Path(a.g1) / "eval_libero_spatial/task_descriptions.json")
+    desc = next(p for p in (Path(f) / "eval_libero_spatial/task_descriptions.json" for f in (a.g1, a.g0))
+                if p.exists())  # the LIBERO-Spatial task strings, from whichever run has been evaluated
+    frames, fps = pick_frames(a.frames, a.seed, desc)
     ds = LeRobotDataset("HuggingFaceVLA/libero", delta_timestamps={"action": [i / fps for i in range(50)]})
     models = {"g0": load(Path(a.g0)), "g1": load(Path(a.g1))}
     res = {s: {} for s in frames}
