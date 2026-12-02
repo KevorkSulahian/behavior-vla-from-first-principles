@@ -107,8 +107,8 @@ def fig_tasks(folder: Path, baseline: Path | None = None):
             fig.add_trace(go.Bar(x=[f"task {t}" for t in o.index], y=o.values, name=name, marker_color=col,
                                  showlegend=j == 1, legendgroup=name,
                                  hovertemplate="%{x}: %{y} successes<extra>" + name + "</extra>"), row=1, col=j)
-    fig.update_layout(barmode="group", height=320, margin=dict(l=10, r=10, t=40, b=40),
-                      legend=dict(orientation="h", y=1.18))
+    fig.update_layout(barmode="group", height=360, margin=dict(l=10, r=10, t=40, b=90),
+                      legend=dict(orientation="h", yanchor="top", y=-0.28, x=0))
     fig.update_yaxes(range=[0, 10], title_text="successes / 10", col=1)
     return fig
 
@@ -173,6 +173,14 @@ def pick_rollouts(folder: Path, baseline: Path | None = None) -> list[dict]:
                 if add(suite, r, label):
                     break
     return picks
+
+
+def latest(run: str, seed: int = 1000) -> Path | None:
+    """The newest finished (non-smoke) folder of a run with this seed, e.g. latest("A3"); None if there is none."""
+    from behavior_course.metrics.phase2 import PHASE2, phase2_table
+    t = phase2_table()
+    t = t[(t.run == run) & (t.seed == seed)] if len(t) else t
+    return PHASE2 / t.folder.iloc[-1] if len(t) else None
 
 
 def show_run(folder, baseline=None, rollouts: bool = True, play: bool = True, n_frames: int = 6):

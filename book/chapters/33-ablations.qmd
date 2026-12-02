@@ -80,7 +80,19 @@ delta = [b["sample_mse_to_true_mean"] - a["sample_mse_to_true_mean"]
 print(list(zip(config["seeds"], delta, strict=True)), "mean change:", np.mean(delta))
 ```
 
-State the direction of improvement for MSE before interpreting the sign. The measured effect concerns this toy loss at the recorded budget. A matched, renderer-valid rollout with identical checkpoint, instance, seed and protocol would be required for an analogous task-success claim.
+Draw each seed as its own line before averaging: the pairing is then visible, and so is whether the seeds agree.
+
+```{python}
+#| fig-cap: "Per-seed sample error with independent and correlated (β = 0.5) noise, same seed joined by a line (REAL, toy training run)."
+from behavior_course.viz import lab
+lab.paired([f"seed {s}" for s in config["seeds"]],
+           [a["sample_mse_to_true_mean"] for a in by_noise["independent"]],
+           [b["sample_mse_to_true_mean"] for b in by_noise["0.5"]],
+           ("independent noise", "correlated, β = 0.5"), "sample MSE to the true mean").show()
+```
+
+The three lines point in different directions, and each change is about as large as the differences between seeds. State the
+direction of improvement for MSE before interpreting the sign. The measured effect concerns this toy loss at the recorded budget. A matched, renderer-valid rollout with identical checkpoint, instance, seed and protocol would be required for an analogous task-success claim.
 
 ## In code
 

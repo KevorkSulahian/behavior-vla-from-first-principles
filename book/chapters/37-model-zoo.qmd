@@ -116,6 +116,22 @@ if len(zoo):
     f.update_layout(height=320, xaxis=dict(range=[0, 1], title="success rate")); display(f)
 ```
 
+### Look at the run, not just its score
+
+When a training run finishes, look at what it did before reading its success rate. `show_run` draws the report from
+the run folder: the loss curve, success per suite with 95% intervals, successes per task, and rollouts picked by a
+stated rule (the first success and the first failure of each suite). Here it is for A3, the SmolVLA run every later
+chapter compares against. Run the same call on your own folder after each training.
+
+```{python}
+#| fig-cap: "Run report for A3 (SmolVLA fine-tuned on LIBERO, REAL). The rollout frames need the run's videos, which are not in git: a fresh clone shows the numbers and curves only."
+from behavior_course.viz.runs import latest, show_run
+if latest("A3") is not None:
+    show_run(latest("A3"), play=False, n_frames=5)
+else:
+    print("No finished A3 run yet: python3 experiments/lerobot/run.py A3, then show_run(<its folder>).")
+```
+
 ### Implementation notes
 
 LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `pi05_libero`. The launcher is

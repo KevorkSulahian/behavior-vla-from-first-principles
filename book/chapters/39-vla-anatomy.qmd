@@ -114,6 +114,20 @@ for p in sorted((REPO_ROOT / "experiments/results/phase2").glob("*/probes.json")
 display(pd.DataFrame(rows) if rows else "No probe results yet.")
 ```
 
+### Read a run against the baseline
+
+The same report as for A3 (@sec-m37), now for C3 against A3. The paired column compares the two runs on the same 100
+starting scenes per suite, and the rollouts start with a scene A3 solved and C3 did not.
+
+```{python}
+#| fig-cap: "Run report for C3 against A3 (REAL). Rollout frames need the videos, which are not in git."
+from behavior_course.viz.runs import latest, show_run
+if latest("C3") is not None and latest("A3") is not None:
+    show_run(latest("C3"), baseline=latest("A3"), play=False, n_frames=5)
+else:
+    print("C3 or A3 has not finished yet: run them, then show_run(C3_folder, baseline=A3_folder).")
+```
+
 ![Which blocks each anatomy run trains (SCHEMATIC).](../figures/vla_anatomy_runs.svg){fig-alt="Grid of five runs by three blocks (vision, language model, action expert); filled cells are trainable, hollow cells frozen."}
 
 ### Implementation notes
