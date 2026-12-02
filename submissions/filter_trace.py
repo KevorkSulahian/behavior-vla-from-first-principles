@@ -11,6 +11,7 @@ records, token-usage counters and empty thinking-block signatures are removed. S
 (submissions/scrub.py) before publishing.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -43,13 +44,19 @@ DROP_TURNS = {
 # the person's message alone is removed; the agent's work that followed stays, as a continuation of the turn before
 DROP_MESSAGE_ONLY = {"2026-11-30T22:31", "2026-12-01T00:29",  # "Is it done?"
                      "2026-12-01T01:35", "2026-12-01T07:23", "2026-12-01T13:39",  # other status questions
-                     "2026-12-02T06:29"}
+                     "2026-12-02T06:29", "2026-12-02T10:57", "2026-12-02T13:28", "2026-12-02T16:19"}
 # turns about editing this trace itself, or another agent's run status
 DROP_TURNS.update({t: "editing this trace" for t in ("2026-12-01T20:54", "2026-12-01T20:56", "2026-12-01T20:58",
                                                     "2026-12-01T20:59", "2026-12-01T21:00", "2026-12-01T22:24")})
 DROP_TURNS["2026-12-01T21:06"] = "another agent's run status"
+DROP_TURNS.update({"2026-12-02T10:34": "book visuals (later)", "2026-12-02T10:35": "book conventions for agents",
+                   "2026-12-02T10:52": "another agent's hardware", "2026-12-02T10:53": "another agent's run status",
+                   "2026-12-02T11:37": "repository CI lint fixes", "2026-12-02T12:04": "re-explanation",
+                   "2026-12-02T16:30": "unrelated local runs"})
 # the person's message is kept as written, after this introduction
-PREFIX = {"2026-12-01T21:32": "An independent review of the published Space, run by another agent (Lor) in its own "
+PREFIX = {"2026-12-02T12:00": "A second review of the revised Space by the same agent (Lor) reported the following. "
+                              "Check each point and act on what holds.\n\n",
+          "2026-12-01T21:32": "An independent review of the published Space, run by another agent (Lor) in its own "
                               "environment, reported the following. Check each point and act on what holds.\n\n"}
 KEEP_TYPES = {"user", "assistant"}
 # The person's messages in kept turns are replaced by neutral paraphrases (typos, chat and filler removed); the agent's
@@ -87,16 +94,31 @@ PARAPHRASE = {
     "2026-12-02T09:50": "I lean towards verified: we tested on SmolVLA, not on the paper's DiT, and SmolVLA's baseline may "
                         "simply be stronger by default.",
     "2026-12-02T10:17": "For the Space, add many more visuals and examples of the runs and failures, like the book.",
+    "2026-12-02T10:38": "What could the second agent (Lor) run to test our result?",
+    "2026-12-02T10:39": "It also has GPUs.",
+    "2026-12-02T10:40": "Put the repository on GitHub so the reviewing agent can read it and propose changes.",
+    "2026-12-02T10:44": "Write the full prompt for the reviewing agent.",
+    "2026-12-02T11:01": "Why is LIBERO-Object success so low with GeCO as the action head?",
+    "2026-12-02T11:06": "So it performs the task steps in the wrong order?",
+    "2026-12-02T11:11": "Why does Spatial succeed while Object fails? How do the two suites differ?",
+    "2026-12-02T11:19": "How can we fix it?",
+    "2026-12-02T11:20": "Go ahead.",
+    "2026-12-02T16:34": "Finish the remaining local work, then look at the reviewing agent's seed-2000 results: averaged over "
+                        "both seeds, GeCO minus baseline AUROC is +0.064 [+0.033, +0.095].",
+    "2026-12-02T21:24": "The reviewing agent's pull request is open.",
+    "2026-12-02T21:40": "Merge it yourself, and protect the repository.",
 }
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")
 DROP_BLOCK_BEFORE = "2026-12-01T00:00"  # later mentions are the scrub tool's own patterns
 # tool calls (and their results) removed anywhere: a listing that printed the person's original messages
-DROP_TOOL_IDS = {"toolu_01JgTHL7iCT3tBKq3PyL2AA8"}
+DROP_TOOL_IDS = {"toolu_01JgTHL7iCT3tBKq3PyL2AA8", "toolu_01WwgcvZxa6pMPpgz483ZQiZ", "toolu_01Ub8FzmhozNtYQuDxdX5Rxn"}
 
 
 # phrases removed wherever they appear (e.g. in a notes file the agent read)
-TEXT_EDITS = [(" with thin content, and the user called it plain stupid.", " with thin content.")]
+TEXT_EDITS = [(" with thin content, and the user called it plain stupid.", " with thin content."),
+              ('The second review message still starts with your words "i got this from lor". Stripping that prefix, '
+               'then rebuilding the Space and trace:', "Rebuilding the Space and trace:")]
 
 
 def edit_strings(o):
@@ -134,14 +156,31 @@ def clean(d):
     return d
 
 
+# steps that work on this trace itself (building, filtering, checking it) are not part of the reproduction, and they
+# would quote the original messages back into the trace
+TRACE_MARKERS = ("filter_trace", "trace.jsonl", "trace.html", "trace_viewer", ".claude/projects/", "geco-trace")
+
+
+def is_trace_work(b) -> bool:
+    return isinstance(b, dict) and b.get("type") == "tool_use" and any(m in json.dumps(b) for m in TRACE_MARKERS)
+
+
 def drop_blocks(d, removed_ids):
     """Remove login steps from one event; returns False if nothing is left of it."""
     c = d.get("message", {}).get("content")
     if not isinstance(c, list):
         return True
+    for b in c:
+        if is_trace_work(b):
+            removed_ids.add(b.get("id"))
+    c = [b for b in c if not (isinstance(b, dict) and (is_trace_work(b) or b.get("tool_use_id") in removed_ids))]
+    d["message"]["content"] = c
+    if not c:
+        return False
     if d.get("timestamp", "") >= DROP_BLOCK_BEFORE:
         keep = [b for b in c if not (isinstance(b, dict) and
-                                     (b.get("id") in DROP_TOOL_IDS or b.get("tool_use_id") in DROP_TOOL_IDS))]
+                                     (b.get("id") in DROP_TOOL_IDS or b.get("tool_use_id") in DROP_TOOL_IDS
+                                      or b.get("tool_use_id") in removed_ids))]
         d["message"]["content"] = keep
         return bool(keep)
     keep = []
@@ -174,7 +213,8 @@ def main():
                     continue
                 if not why:
                     if ts[:16] in PREFIX:
-                        d["message"]["content"] = PREFIX[ts[:16]] + person_text(d)
+                        body = re.sub(r"(?i)^\s*i got this from lor\s*", "", person_text(d))
+                        d["message"]["content"] = PREFIX[ts[:16]] + body
                         para = None
                     else:
                         para = PARAPHRASE.get(ts[:16])
