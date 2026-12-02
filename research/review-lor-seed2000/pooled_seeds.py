@@ -32,7 +32,7 @@ def main(n_boot=2000, seed=0):
     reps = []
     for _ in range(n_boot):
         diffs = []
-        for s, ((ai, ao), (bi, bo)) in data.items():
+        for (ai, ao), (bi, bo) in data.values():
             ii, oo = rng.integers(0, len(ai), len(ai)), rng.integers(0, len(ao), len(ao))
             diffs.append(pb.stats([ai[i] for i in ii], [ao[i] for i in oo], rng)
                          - pb.stats([bi[i] for i in ii], [bo[i] for i in oo], rng))
