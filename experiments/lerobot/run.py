@@ -201,12 +201,27 @@ def geco_kmax_phases(cmds, kmaxes, schedule="a3", variant=""):
     return extra
 
 
-def resume_run(run, max_retries, only=None, geco_kmax=(), geco_schedule="a3", geco_variant=""):
+def without_phases(cmds, flag):
+    """Re-evaluate a trained run with one inference patch switched off: phase eval_<suite>_no<flag>, the same
+    command without `flag` (and its value, if it takes one) and with its own output folder."""
+    tag, extra = flag.lstrip("-").replace("-", "_"), []
+    for name, c in cmds:
+        if name.startswith("eval_") and "_k" not in name and "_no" not in name and flag in c:
+            i = c.index(flag)
+            drop = 2 if i + 1 < len(c) and not c[i + 1].startswith("--") else 1
+            c2 = [f"{x}_no{tag}" if x.startswith("--output_dir=") else x for x in c[:i] + c[i + drop:]]
+            extra.append((f"{name}_no{tag}", c2))
+    return extra
+
+
+def resume_run(run, max_retries, only=None, geco_kmax=(), geco_schedule="a3", geco_variant="", eval_without=None):
     meta = json.loads((run / "run.json").read_text())
     wargs = RUNS[meta["run"]][2]
     cmds = list(meta["commands"].items())
     known = {n for n, _ in cmds}
     cmds += [(n, c) for n, c in geco_kmax_phases(cmds, geco_kmax, geco_schedule, geco_variant) if n not in known]
+    if eval_without:
+        cmds += [(n, c) for n, c in without_phases(cmds, eval_without) if n not in known]
     meta["commands"] = dict(cmds)
     meta.setdefault("relaunches", []).append(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}")
     ensure_libero_config()  # a fresh machine (a Modal eval container) has none: LIBERO would prompt and crash
@@ -232,12 +247,15 @@ def main():
                     "adds phases eval_<suite>_k<K> (GeCO sampler run for K iterations instead of 10)")
     ap.add_argument("--geco-schedule", default="a3", help="with --geco-kmax: step sizes (a3, e, geom:F:L:N, const:V)")
     ap.add_argument("--geco-variant", default="", choices=sorted(GECO_VARIANTS), help="with --geco-kmax: best8 or warm")
+    ap.add_argument("--eval-without", default=None, metavar="FLAG", help="with --resume-run: add phases "
+                    "eval_<suite>_no<flag> that re-evaluate the trained run without one eval_variant patch, e.g. --inpaint")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if a.resume_run:
         return resume_run(Path(a.resume_run).resolve(), a.max_retries, a.only and a.only.split(","),
-                          [int(k) for k in a.geco_kmax.split(",") if k], a.geco_schedule, a.geco_variant)
+                          [int(k) for k in a.geco_kmax.split(",") if k], a.geco_schedule, a.geco_variant,
+                          a.eval_without)
     if a.list or not a.run:
         for k, v in RUNS.items():
             print(f"{k:3} [{v[1]}] {v[0]:48} {v[5]}")
