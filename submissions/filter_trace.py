@@ -86,6 +86,7 @@ PARAPHRASE = {
     "2026-12-02T08:52": "The verdict seems to sit between verified and inconclusive. What is the status of the local runs?",
     "2026-12-02T09:50": "I lean towards verified: we tested on SmolVLA, not on the paper's DiT, and SmolVLA's baseline may "
                         "simply be stronger by default.",
+    "2026-12-02T10:17": "For the Space, add many more visuals and examples of the runs and failures, like the book.",
 }
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")

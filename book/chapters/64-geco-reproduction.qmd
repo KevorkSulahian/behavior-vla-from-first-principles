@@ -382,7 +382,265 @@ The criterion picks App. E's schedule itself ("e", geometric 0.25 → 0.02). Any
 there in 10 steps, and steps of 0.4 or more overshoot. Choosing by the OOD column would have picked a different
 schedule and reported a higher number.
 
-## 8. Discussion
+## 8. What the runs look like {#sec-geco-visual}
+
+The tables above compress 900 simulated episodes into a few numbers. This section shows them: where each detector's
+scores fall, how the optimisation behaves step by step, which tasks the policies solve, and what individual
+rollouts look like, including the failures.
+
+```{python}
+#| include: false
+import base64
+import os
+import subprocess
+from io import BytesIO
+
+from PIL import Image
+from IPython.display import HTML, display
+from behavior_course.viz import SERIES
+
+SPACE = os.environ.get("GECO_SPACE") == "1"  # the Space build embeds playable videos; the book shows still frames
+
+def episodes(folder, suite, sfx=""):
+    """Per-episode call scores, successes, task ids, task text and video files, in evaluation order."""
+    e = folder / f"eval_libero_{suite}{sfx}"
+    _, eps = G.load_scores(e / "ood_scores.json")
+    info = json.loads((e / "eval_info.json").read_text())["per_task"]
+    desc = json.loads((e / "task_descriptions.json").read_text())
+    rows = []
+    for t in info:
+        m = t["metrics"]
+        for k, (ok, vp) in enumerate(zip(m["successes"], m["video_paths"])):
+            rows.append({"task": t["task_id"], "text": desc.get(f"libero_{suite}_{t['task_id']}", ""), "success": ok,
+                         "video": e / "videos" / Path(*Path(vp).parts[-2:]), "episode": k})
+    for r, sc in zip(rows, eps):
+        r["scores"] = sc
+    return rows
+
+def roc(neg, pos):
+    th = np.unique(np.concatenate([neg, pos]))[::-1]
+    return ([0.0] + [float((neg >= t).mean()) for t in th], [0.0] + [float((pos >= t).mean()) for t in th])
+
+def frames(video, n=5):
+    """n evenly spaced frames of a rollout video, side by side (ffmpeg)."""
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                str(video)], capture_output=True, text=True).stdout or 0)
+    ims = []
+    for i in range(n):
+        png = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{dur * (i + 0.5) / n:.2f}", "-i", str(video),
+                              "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True).stdout
+        if png:
+            ims.append(Image.open(BytesIO(png)).convert("RGB"))
+    if not ims:
+        return None
+    strip = Image.new("RGB", (sum(i.width for i in ims) + 4 * (len(ims) - 1), ims[0].height), "white")
+    x = 0
+    for im in ims:
+        strip.paste(im, (x, 0))
+        x += im.width + 4
+    return strip
+
+CONDITIONS = [("Baseline (G0)", G0, ""), ("GeCO G1, App. A.3", G1, ""), ("GeCO G2, App. E", G2, "_k10_e")]
+```
+
+### Every detector, next to the paper
+
+```{python}
+#| label: fig-geco-forest
+#| fig-cap: "AUROC with 95% intervals for every closed-loop evaluation (filled), and the paper's two numbers (hollow). Dotted line: chance. The paper's GeCO-baseline gap (0.40) shrinks to about 0.05 on SmolVLA because the baseline is far stronger, not because GeCO is weaker."
+items = [("Paper: GeCO", 0.93, None, None, "paper"), ("Paper: baseline", 0.53, None, None, "paper")]
+for name, f, sfx in (("Baseline (G0)", G0, ""), ("G1, App. A.3 (first run)", G1, ""), ("G1, App. A.3, 30 steps", G1, "_k30"),
+                     ("G1, App. A.3, 100 steps", G1, "_k100"), ("G1, App. E", G1, "_k10_e"), ("G2, App. A.3", G2, ""),
+                     ("G2, App. E (final)", G2, "_k10_e")):
+    d = det(f, sfx)
+    if d:
+        items.append((name, d["auroc"], *d["auroc_ci95"], "base" if f is G0 else "geco"))
+fig = go.Figure()
+for kind, col, sym, label in (("paper", "#8a8984", "circle-open", "paper"), ("base", SERIES[0], "square", "ours: baseline"),
+                              ("geco", SERIES[1], "circle", "ours: GeCO")):
+    its = [i for i in items if i[4] == kind]
+    fig.add_trace(go.Scatter(
+        x=[i[1] for i in its], y=[i[0] for i in its], mode="markers", name=label,
+        marker=dict(color=col, symbol=sym, size=11, line=dict(width=2, color=col)),
+        error_x=dict(type="data", symmetric=False, array=[(i[3] - i[1]) if i[3] else 0 for i in its],
+                     arrayminus=[(i[1] - i[2]) if i[2] else 0 for i in its], thickness=2, width=0, color=col),
+        hovertemplate="%{y}: AUROC %{x:.3f}<extra></extra>"))
+fig.add_vline(x=0.5, line_dash="dot", line_color="#8a8984", annotation_text="chance", annotation_position="top")
+fig.update_layout(height=420, xaxis=dict(title="AUROC (LIBERO-Goal ID vs LIBERO-Spatial OOD)", range=[0.35, 1.0]),
+                  yaxis=dict(autorange="reversed", title=None), margin=dict(l=10, r=10, t=30, b=40),
+                  legend=dict(orientation="h", y=-0.2))
+fig.show()
+```
+
+### ROC curves and score distributions
+
+An AUROC is the area under a curve; the curve shows what each detector trades off. Each point is one threshold:
+how many in-distribution calls it wrongly flags (x) against how many out-of-distribution calls it catches (y).
+
+```{python}
+#| label: fig-geco-roc
+#| fig-cap: "ROC curves on the same planning calls as the tables (20 per episode). The baseline (blue) and GeCO with both fixes (aqua) are close everywhere; GeCO as first run (orange) hugs the diagonal: its score carries no information about the scene."
+fig = go.Figure()
+for (name, f, sfx), col in zip(CONDITIONS, SERIES):
+    _, ide = G.load_scores(f / f"eval_libero_goal{sfx}/ood_scores.json")
+    _, ood = G.load_scores(f / f"eval_libero_spatial{sfx}/ood_scores.json")
+    neg, pos = np.concatenate(G.sample_calls(ide, 20, 0)), np.concatenate(G.sample_calls(ood, 20, 1))
+    fx, fy = roc(neg, pos)
+    fig.add_trace(go.Scatter(x=fx, y=fy, mode="lines", name=f"{name}: AUROC {G.auroc(neg, pos):.2f}",
+                             line=dict(color=col, width=2),
+                             hovertemplate="ID flagged %{x:.0%}, OOD caught %{y:.0%}<extra></extra>"))
+fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color="#8a8984", dash="dot", width=1),
+                         showlegend=False, hoverinfo="skip"))
+fig.add_vline(x=0.1, line_dash="dash", line_color="#8a8984", annotation_text="90% ID kept", annotation_position="bottom right")
+fig.update_layout(height=420, xaxis=dict(title="ID calls wrongly flagged", tickformat=".0%", range=[0, 1]),
+                  yaxis=dict(title="OOD calls caught", tickformat=".0%", range=[0, 1]),
+                  legend=dict(orientation="h", y=-0.25), margin=dict(l=10, r=10, t=20, b=40))
+fig.show()
+```
+
+```{python}
+#| label: fig-geco-dist
+#| fig-cap: "Per-call scores, in-distribution (blue) against out-of-distribution (orange), for the three detectors. Each detector has its own scale, so each gets its own panel; what matters is how far the two distributions are pulled apart. With both fixes GeCO's ID scores pile up near zero (the optimisation converged) while OOD scores stay high."
+from plotly.subplots import make_subplots
+fig = make_subplots(rows=1, cols=3, subplot_titles=[c[0] for c in CONDITIONS], horizontal_spacing=0.06)
+for j, (name, f, sfx) in enumerate(CONDITIONS, start=1):
+    for suite, lab, col in (("goal", "ID: LIBERO-Goal", SERIES[0]), ("spatial", "OOD: LIBERO-Spatial", SERIES[1])):
+        _, eps = G.load_scores(f / f"eval_libero_{suite}{sfx}/ood_scores.json")
+        v = np.concatenate(eps)
+        fig.add_trace(go.Histogram(x=v, histnorm="probability", nbinsx=40, name=lab, legendgroup=lab,
+                                   showlegend=j == 1, marker=dict(color=col, line=dict(width=0)), opacity=0.6,
+                                   hovertemplate=f"{lab}<br>score %{{x}}<br>%{{y:.1%}} of calls<extra></extra>"),
+                      row=1, col=j)
+fig.update_layout(barmode="overlay", height=340, legend=dict(orientation="h", y=-0.25), margin=dict(l=10, r=10, t=40, b=40))
+fig.update_xaxes(title_text="score per planning call")
+fig.update_yaxes(tickformat=".0%", col=1, title_text="share of calls")
+fig.show()
+```
+
+### The optimisation, step by step
+
+```{python}
+#| label: fig-geco-steps
+#| fig-cap: "Median residual by optimisation step on 400 demonstration frames per suite (log scale). Left: G1 with App. A.3 step sizes, still far from converged at the paper's 10 steps (dotted). Right: G2 with App. E step sizes, close to its floor after a few steps, with ID (blue) and OOD (orange) already apart."
+fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.05,
+                    subplot_titles=["G1, App. A.3 step sizes", "G2 (padding at 0), App. E step sizes"])
+for j, dg in enumerate((DIAG, DIAG_G2E), start=1):
+    if not dg:
+        continue
+    c = dg["resid_curve"]
+    for suite, lab, col in (("goal", "ID: LIBERO-Goal", SERIES[0]), ("spatial", "OOD: LIBERO-Spatial", SERIES[1])):
+        ks = np.arange(len(c[suite]["median"]))
+        fig.add_trace(go.Scatter(x=np.r_[ks, ks[::-1]], y=np.r_[c[suite]["p90"], c[suite]["p10"][::-1]], fill="toself",
+                                 line=dict(width=0), fillcolor=col, opacity=0.15, showlegend=False, hoverinfo="skip"),
+                      row=1, col=j)
+        fig.add_trace(go.Scatter(x=ks, y=c[suite]["median"], name=lab, legendgroup=lab, showlegend=j == 1,
+                                 line=dict(color=col, width=2), hovertemplate="step %{x}: median %{y:.1f}<extra></extra>"),
+                      row=1, col=j)
+    fig.add_vline(x=10, line_dash="dot", line_color="#8a8984", row=1, col=j)
+fig.update_yaxes(type="log", title_text="‖f‖ over the 50x7 chunk", col=1)
+fig.update_xaxes(title_text="optimisation step")
+fig.update_layout(height=360, legend=dict(orientation="h", y=-0.25), margin=dict(l=10, r=10, t=40, b=40))
+fig.show()
+```
+
+```{python}
+#| label: fig-geco-sweep
+#| fig-cap: "The step-size sweep. Each dot is one schedule; x is the selection criterion (how close the optimised chunk ends to the expert's on ID frames, lower is better), y the OOD AUROC we did not use to choose. The chosen schedule (filled) is the paper's App. E; App. A.3 sits alone at the bottom."
+if SWEEP:
+    sw = SWEEP["sweep"]
+    chosen = SWEEP["summary"]["sweep_chosen"]["schedule"]
+    names = list(sw)
+    fig = go.Figure(go.Scatter(
+        x=[sw[k]["id_dist_median"] for k in names], y=[sw[k]["ood_auroc"] for k in names], mode="markers+text",
+        text=[{"e": "App. E (chosen)", "a3": "App. A.3"}.get(k, "") for k in names], textposition="middle right",
+        marker=dict(size=[14 if k == chosen else 10 for k in names], color=SERIES[1],
+                    symbol=["circle" if k in (chosen, "a3") else "circle-open" for k in names], line=dict(width=2, color=SERIES[1])),
+        customdata=names, hovertemplate="%{customdata}<br>ID distance %{x:.2f}<br>OOD AUROC %{y:.3f}<extra></extra>",
+        showlegend=False))
+    fig.update_layout(height=380, xaxis_title="ID distance to the expert after 10 steps (choose by this; lower is better)",
+                      yaxis_title="OOD AUROC (not used to choose)", margin=dict(l=10, r=10, t=20, b=40))
+    fig.show()
+```
+
+### Which tasks each policy solves
+
+```{python}
+#| label: fig-geco-tasks
+#| fig-cap: "Successes out of 10 per LIBERO-Goal task. GeCO with App. E step sizes but the padding leak (G1) loses whole tasks; with the padding fixed (G2) it is back near the baseline. No policy solves any LIBERO-Spatial task (not shown): those layouts and instructions were never seen."
+conds = [("Baseline G0", G0, ""), ("G1 A.3", G1, ""), ("G1 App. E", G1, "_k10_e"), ("G2 A.3", G2, ""), ("G2 App. E", G2, "_k10_e")]
+desc = json.loads((G0 / "eval_libero_goal/task_descriptions.json").read_text())
+z, tasks = [], [desc[f"libero_goal_{i}"] for i in range(10)]
+for name, f, sfx in conds:
+    info = json.loads((f / f"eval_libero_goal{sfx}/eval_info.json").read_text())["per_task"]
+    z.append([sum(t["metrics"]["successes"]) for t in sorted(info, key=lambda t: t["task_id"])])
+short = [t if len(t) < 48 else t[:46] + "…" for t in tasks]
+fig = go.Figure(go.Heatmap(z=np.array(z).T, x=[c[0] for c in conds], y=short, zmin=0, zmax=10,
+                           colorscale=[[0, "#f2f1ed"], [1, SERIES[0]]], text=np.array(z).T, texttemplate="%{text}",
+                           xgap=2, ygap=2, colorbar=dict(title="/10"),
+                           hovertemplate="%{y}<br>%{x}: %{z}/10<extra></extra>"))
+fig.update_layout(height=430, yaxis=dict(autorange="reversed"), margin=dict(l=10, r=10, t=20, b=40))
+fig.show()
+```
+
+### Rollouts: successes, failures, and what the detector said
+
+Six episodes from the final GeCO policy (G2, App. E step sizes), picked by rule, not by eye: the quietest
+in-distribution success; the in-distribution failures the detector flags least and most; the most flagged
+in-distribution success (a false alarm); and the out-of-distribution episodes it flags most and least. Each shows frames from the rollout and GeCO's score at
+every planning call; the dashed line is the threshold that keeps 90% of in-distribution calls, so calls above it
+are flagged.
+
+```{python}
+#| label: fig-geco-gallery
+#| fig-cap: "Example rollouts of the final GeCO policy. Frames run left to right; the chart below each strip is GeCO's score per planning call (one call every 10 environment steps)."
+#| output: asis
+if SPACE:
+    print("\n**Browse all 200 rollouts of this policy, with filters: [the rollout gallery](episodes.html).**\n")
+dg = det(G2, "_k10_e")
+thr = dg["threshold"]
+ide, ood = episodes(G2, "goal", "_k10_e"), episodes(G2, "spatial", "_k10_e")
+frac = lambda r: float((r["scores"] > thr).mean())
+fails = [r for r in ide if not r["success"]]
+oks = [r for r in ide if r["success"]]
+picks = [
+    ("In distribution: a success", min(oks, key=lambda r: np.median(r["scores"]))),
+    ("In distribution: a failure the detector stayed quiet on", min(fails, key=frac)),
+    ("In distribution: a failure the detector flagged", max(fails, key=frac)),
+    ("In distribution: a false alarm (the most flagged success)", max(oks, key=frac)),
+    ("Out of distribution: caught (most flagged)", max(ood, key=lambda r: (frac(r), np.mean(r["scores"])))),
+    ("Out of distribution: missed (least flagged)", min(ood, key=lambda r: (frac(r), np.mean(r["scores"])))),
+]
+for title, r in picks:
+    outcome = "succeeded" if r["success"] else "failed"
+    print(f"\n**{title}.** Task: *{r['text']}* — the policy {outcome}; "
+          f"{frac(r):.0%} of its {len(r['scores'])} planning calls were flagged.\n")
+    if SPACE and r["video"].exists():
+        b64 = base64.b64encode(r["video"].read_bytes()).decode()
+        print(f'\n```{{=html}}\n<video controls muted loop playsinline width="320" src="data:video/mp4;base64,{b64}"></video>\n```\n')
+    strip = frames(r["video"]) if r["video"].exists() else None
+    if strip is not None:
+        buf = BytesIO(); strip.save(buf, format="JPEG", quality=80)
+        print(f'\n```{{=html}}\n<img alt="frames from the rollout" style="max-width:100%" '
+              f'src="data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}">\n```\n')
+    steps = np.arange(len(r["scores"])) * 10
+    f = go.Figure(go.Scatter(x=steps, y=r["scores"], mode="lines+markers", line=dict(color=SERIES[1], width=2),
+                             marker=dict(size=8, color=[SERIES[1] if v > thr else "#8a8984" for v in r["scores"]]),
+                             hovertemplate="step %{x}: score %{y:.2f}<extra></extra>", showlegend=False))
+    f.add_hline(y=thr, line_dash="dash", line_color="#8a8984", annotation_text="flag above")
+    f.update_layout(height=200, margin=dict(l=10, r=10, t=10, b=30), xaxis_title="environment step",
+                    yaxis_title="GeCO score")
+    print("\n```{=html}\n" + f.to_html(full_html=False, include_plotlyjs=False) + "\n```\n")
+```
+
+What the examples show: the detector is not an episode-level oracle. Successful in-distribution episodes stay mostly
+below the line, and out-of-distribution episodes cross it often but not at every call; some unseen layouts look
+familiar enough to pass. The most interesting case is in-distribution: the episode GeCO flags most is a *failure*,
+where the robot wanders into states the demonstrations rarely cover. That is arguably what an OOD detector should
+notice, but it counts against GeCO's AUROC, which only knows which suite an episode came from. In closed loop the
+line between "unfamiliar scene" and "familiar scene, unusual state" is blurry, which is one reason the offline AUROCs
+(clean demonstration frames) are higher than the closed-loop ones.
+
+## 9. Discussion
 
 **What reproduces.** GeCO's mechanism carries over to a VLA: trained without a time input, the field is small at
 expert actions and larger on unseen scenes, and with the right step sizes its final residual flags LIBERO-Spatial
@@ -413,7 +671,7 @@ settings, which we have asked them for.
 * **App. E's decay law** is not given ("initialized at 0.25 and decaying to 0.02"); ours is geometric over 10 steps.
 * **Online filters.** The paper's absolute thresholds flag every episode on our scale, so Time Saved is not compared.
 
-## 9. Reproduce it
+## 10. Reproduce it
 
 ```bash
 # train G0, G1, G2 and evaluate each on Goal (ID) and Spatial (OOD); Modal, ~1 h training + ~1.5 h eval per model

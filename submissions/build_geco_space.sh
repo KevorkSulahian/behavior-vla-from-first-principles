@@ -59,8 +59,12 @@ head = ('---\ntitle: "Reproduction: Generative Control as Optimization (GeCO), O
 open(f"{B}/index.qmd", "w").write(head + s)
 EOF
 cp book/references.bib "$B/"
-(cd "$B" && PATH="$OLDPWD/.venv/bin:$PATH" QUARTO_PYTHON="$OLDPWD/.venv/bin/python" "$QUARTO" render index.qmd --quiet)
+(cd "$B" && GECO_SPACE=1 PATH="$OLDPWD/.venv/bin:$PATH" QUARTO_PYTHON="$OLDPWD/.venv/bin/python" "$QUARTO" render index.qmd --quiet)
 cp "$B/index.html" "$S/index.html"
+python3 submissions/dedupe_scripts.py "$S/index.html"
+# every rollout of the final GeCO policy, browsable (videos copied to media/)
+rm -rf "$S/media"
+.venv/bin/python submissions/episode_gallery.py "$P/G2_20261201T214434Z" _k10_e "$S"
 rm -rf "$B"
 
 # the agent trace: GeCO turns only (filter_trace.py), scrubbed, then the readable page; then verify everything

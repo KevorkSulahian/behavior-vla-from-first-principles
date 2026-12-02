@@ -34,6 +34,9 @@ released, so its exact 0.93 vs 0.53 was not tested. On a VLA the baseline is muc
 vision-language backbone already reacts to unseen scenes and instructions), so the margin is about 0.05 rather than
 0.40 and the two intervals overlap. Offline, on demonstration frames, GeCO reaches 0.93 against 0.87.
 
+**See it:** the [report](index.html) has the figures and annotated example rollouts (successes, failures, caught and
+missed OOD episodes); the [rollout gallery](episodes.html) shows all 200 episodes of the final policy.
+
 | Closed loop, LIBERO-Goal (ID) vs LIBERO-Spatial (OOD), K_max = 10 | AUROC [95% CI] | equal-weight AUROC | OOD flagged at 90% ID kept | Goal success |
 |---|---|---|---|---|
 | Paper: GeCO | 0.93 | — | 82.4-84.0% | — |
@@ -90,7 +93,9 @@ the outlier (0.49). Choosing by the OOD column would have inflated the result.
 
 | Path | What |
 |---|---|
-| `index.html` | the full report (method from first principles, results, the review and both fixes, discussion) |
+| `index.html` | the full report: method from first principles, results, the review and both fixes, figures (AUROC forest plot, ROC curves, score distributions, step-by-step residuals, step-size sweep, per-task success) and a rollout gallery with videos |
+| `episodes.html` | **every rollout** of the final GeCO policy (100 ID + 100 OOD): video, task, outcome, and GeCO's score at every planning call, with filters |
+| `media/` | the rollout videos behind `episodes.html` |
 | `code/run_geco.sh` | **one script, start to finish**: data → train G0, G1, G2 → closed-loop evals (A.3 and App. E) → step-size sweep → report |
 | `code/experiments/lerobot/` | the implementation: `variants.py` (`patch_geco` with `zero_pad`, `geco_step_sizes`, `patch_fm_score`), `run.py` (runs G0, G1, G2), `train_variant.py`, `eval_variant.py`, `geco_diagnose.py` (offline diagnosis and sweep), `geco_report.py`, `modal/app.py` |
 | `code/src/behavior_course/metrics/geco.py` | AUROC (plain and equal-weight), operating point, bootstrap, App. D filters, Time Saved |
