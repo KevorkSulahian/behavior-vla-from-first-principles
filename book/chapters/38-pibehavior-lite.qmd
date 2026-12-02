@@ -633,44 +633,8 @@ if SEED_GAP:
     display(pd.DataFrame(rows))
 ```
 
-```{python}
-#| label: fig-38-forest
-#| fig-cap: "Every single-addition comparison as a paired difference with its 95% task-bootstrap interval. The shaded band is the gap between the two baseline seeds on that suite: training noise alone. Points outside the band whose interval also clears zero are the only readable effects, and all of them are losses."
-if SEED_GAP:
-    from plotly.subplots import make_subplots
-    from behavior_course.viz import SERIES
-    fig = make_subplots(rows=1, cols=2, subplot_titles=SUITES, shared_yaxes=True, horizontal_spacing=0.05)
-    labels = []
-    for run, seed, base, bseed in COMPARISONS:
-        if run in ("A3", "D1") or folder(run, seed) is None:
-            continue
-        pv = paired_vs_baseline(folder(run, seed), folder(base, bseed))
-        labels.append((f"{run} vs {base}", pv))
-    for j, suite in enumerate(SUITES, start=1):
-        g = 100 * SEED_GAP[suite]
-        fig.add_vrect(x0=-g, x1=g, fillcolor="#8a8984", opacity=0.15, line_width=0, row=1, col=j)
-        fig.add_vline(x=0, line_color="#8a8984", line_dash="dot", row=1, col=j)
-        for lab, pv in labels:
-            r = pv[pv.suite == suite]
-            if not len(r):
-                continue
-            r = r.iloc[0]
-            real = (r.ci95_low > 0 or r.ci95_high < 0) and abs(r["diff"]) > SEED_GAP[suite]
-            col = SERIES[1] if real else "#8a8984"
-            fig.add_trace(go.Scatter(x=[100 * r["diff"]], y=[lab], mode="markers", showlegend=False,
-                                     marker=dict(size=10, color=col, symbol="circle" if real else "circle-open",
-                                                 line=dict(width=2, color=col)),
-                                     error_x=dict(type="data", symmetric=False, array=[100 * (r.ci95_high - r["diff"])],
-                                                  arrayminus=[100 * (r["diff"] - r.ci95_low)], color=col, thickness=2, width=0),
-                                     hovertemplate=f"{lab}<br>%{{x:+.0f}} pts<extra>{suite}</extra>"), row=1, col=j)
-    fig.update_xaxes(title_text="success difference vs baseline (points)", range=[-40, 25])
-    fig.update_yaxes(autorange="reversed")
-    fig.update_layout(height=380, margin=dict(l=10, r=10, t=40, b=40))
-    fig.show()
-```
-
 The two baseline runs differ by 5 points on `libero_spatial` and 11 on `libero_object`, with no change at all to the
-recipe. Most single additions move the baseline by less than that, so most of them cannot be read at all at this
+recipe (the shaded band in @fig-38-forest). Most single additions move the baseline by less than that, so most of them cannot be read at all at this
 budget, whatever their evaluation p-values say. Everything that survives both filters is a loss, never a gain, and
 it comes in two kinds:
 
@@ -737,10 +701,13 @@ else:
     display(pd.DataFrame(rows))
 ```
 
-D1 as designed is far below the baseline on both suites: everything at once is worse than nothing at once. Part of
-that is B7: the run inherits the inpainting loss measured above. The evaluation without inpainting separates the
-two questions. What remains is the training-time additions together, and they still have to clear the seed gap of
-@sec-38-seed to count as a real change in either direction.
+D1 as designed is far below the baseline on both suites (38 and 46 against 53 and 79): everything at once is worse
+than nothing at once. Most of that is B7. The same trained weights evaluated without inpainting score 44 and 63, so
+inpainting alone cost D1 6 points on `libero_spatial` and 17 on `libero_object`, the same direction and size as B7's
+loss on its own. What remains is the training-time additions together. Against the seed-1000 baseline they are 9
+and 16 points down, beyond the seed gap; against the second baseline seed (48 and 68) they are 4 and 5 points down,
+inside it. Combining B1, B2, B3, B5 and B6 is therefore probably not better than the baseline and possibly a little
+worse, which is what the single additions predicted: none of them was a clear gain, so their sum is not one either.
 
 ### 6.7 A different action head: GeCO {#sec-38-geco}
 

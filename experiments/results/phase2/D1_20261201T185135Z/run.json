@@ -91,20 +91,73 @@
       "--seed=1000",
       "--eval.batch_size=1",
       "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z/eval_libero_object"
+    ],
+    "eval_libero_spatial_noinpaint": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "--corr-noise",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/assets/libero_chunk_L.pt",
+      "--task-ids",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/assets/libero_task_ids.json",
+      "--kv-mix",
+      "--stage",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/assets/libero_task_ids.json",
+      "--gripper-retry",
+      "--",
+      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z/train/checkpoints/last/pretrained_model",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.n_action_steps=10",
+      "--env.type=libero",
+      "--env.observation_height=256",
+      "--env.observation_width=256",
+      "--env.task=libero_spatial",
+      "--eval.n_episodes=10",
+      "--seed=1000",
+      "--eval.batch_size=1",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z/eval_libero_spatial_noinpaint"
+    ],
+    "eval_libero_object_noinpaint": [
+      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "--corr-noise",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/assets/libero_chunk_L.pt",
+      "--task-ids",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/assets/libero_task_ids.json",
+      "--kv-mix",
+      "--stage",
+      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/assets/libero_task_ids.json",
+      "--gripper-retry",
+      "--",
+      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z/train/checkpoints/last/pretrained_model",
+      "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
+      "--policy.n_action_steps=10",
+      "--env.type=libero",
+      "--env.observation_height=256",
+      "--env.observation_width=256",
+      "--env.task=libero_object",
+      "--eval.n_episodes=10",
+      "--seed=1000",
+      "--eval.batch_size=1",
+      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_20261201T185135Z/eval_libero_object_noinpaint"
     ]
   },
   "label": "PIBEHAVIOR_LITE_COMBINED",
   "relaunches": [
-    "2026-12-01T22:30:23Z"
+    "2026-12-01T22:30:23Z",
+    "2026-12-02T16:40:38Z"
   ],
   "attempts": {
     "train": 3,
     "eval_libero_spatial": 1,
-    "eval_libero_object": 1
+    "eval_libero_object": 1,
+    "eval_libero_spatial_noinpaint": 1,
+    "eval_libero_object_noinpaint": 1
   },
   "returncodes": {
     "train": 0,
     "eval_libero_spatial": 0,
-    "eval_libero_object": 0
+    "eval_libero_object": 0,
+    "eval_libero_spatial_noinpaint": 0,
+    "eval_libero_object_noinpaint": 0
   }
 }
