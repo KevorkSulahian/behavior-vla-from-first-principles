@@ -48,6 +48,19 @@ assert not compressed
 np.testing.assert_array_equal(kept, plan[20:24])
 ```
 
+### See the compression
+
+The arm target as planned (one prediction per tick) and as commanded after compression. The twenty commands reach
+the 26th planned target, so the arm covers the same path in fewer ticks.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.lines(range(30), {"planned, 30 predictions": plan[:, 7],
+                      "compressed, 20 commands": np.r_[commands[:, 7], [np.nan] * 10]},
+          "control tick", "arm target", markers=True).show()
+```
+
 ## Engineering exercise
 
 Make the free-coordinate variance small and the observed residual large. Record when the guard activates. Then change the command tick rate and explain which velocities must be reinterpreted.

@@ -40,6 +40,18 @@ print("Paired mean and 95% interval:", mean, lower, upper)
 coverage
 ```
 
+### Plot the matched pairs
+
+Each accepted pair as a line from the reference to the candidate. The rejected pair (renderer failure) is not drawn,
+and the coverage table above records it.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.paired([f"{row.task} #{row.instance}" for row in accepted.itertuples()], accepted.q_ref.tolist(),
+           accepted.q_test.tolist(), ("reference", "candidate"), "q score").show()
+```
+
 ## Engineering exercise
 
 Remove one instance from the candidate and diagnose the merge indicator. Add a duplicated reference row and catch unequal merge grain. For a real run, also compare exact asset revision, suite and evaluation configuration.

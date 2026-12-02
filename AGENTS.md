@@ -51,6 +51,11 @@ from behavior_course.viz.runs import show_run
 show_run("experiments/results/phase2/<RUN>_<stamp>", baseline="experiments/results/phase2/A3_<stamp>")
 ```
 
+For the small CPU trainings inside the labs (chapters 41-63), keep the per-step losses in a list and end with
+`behavior_course.viz.lab`: `lab.training_curve({"name": losses})`, then a figure of what the trained model outputs
+against its target (`lab.lines`, `lab.bars`, `lab.heatmap`, `lab.paired`). Every lab already does this; copy one
+(chapter 42 or 50) when writing a new one.
+
 The steps, for runs of other kinds or for a custom figure:
 
 1. **Training curve**: loss against step from `train.log`, with `behavior_course.viz.runs.loss_curve(folder)`. The

@@ -77,6 +77,21 @@ assert [event["tick"] for event in events] == [0, 20, 40]
 print("Joint target at each policy call:", commands[[0, 20, 40], 7].round(4))
 ```
 
+### Plot what the executor sent
+
+Every command the executor issued, one per control tick. Dotted lines mark the policy calls: each hands over a new
+chunk, and the commands between two calls come from the same chunk.
+
+```{python}
+from behavior_course.viz import lab
+
+fig = lab.lines(range(len(commands)), {"executed arm target": commands[:, 7]}, "control tick", "arm target (rad)",
+                markers=True)
+for event in events:
+    fig.add_vline(x=event["tick"], line_dash="dot", line_color="#8a8a8a")
+fig.show()
+```
+
 **Engineering exercise.** Give the query ticks a gripper transition and compare the retained prefix with the compressed path. Add a regression assertion on the first command after each handoff. Extend the recorded input with a task change and decide what state must reset.
 
 Continue to @sec-m44 to score a rollout from goal evidence.

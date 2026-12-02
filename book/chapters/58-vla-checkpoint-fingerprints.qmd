@@ -12,7 +12,7 @@ Compare the KV mix to identity and inspect the dimensions of the stage classifie
 import numpy as np
 from behavior_course.data.provenance import REPO_ROOT
 
-records = {}
+records, mixes = {}, {}
 for number in (2, 4):
     path = REPO_ROOT / f"historical/verification/params_checkpoint_{number}.npz"
     with np.load(path, allow_pickle=False) as arrays:
@@ -23,7 +23,27 @@ for number in (2, 4):
         assert arrays["task_embeddings__embedding"].shape == (50, 2048)
         identity = np.eye(18)
         records[number] = (np.abs(key - identity).max(), np.abs(values - identity).max())
+        mixes[number] = key - identity
 print("Max deviation from identity by checkpoint (K, V)", records)
+```
+
+### Look at the learned mix
+
+Checkpoint 4's K mixing matrix minus the identity: blue cells take less of a layer than plain attention would,
+orange cells take more of another layer. Rows are the layers that receive the mixed keys, columns the layers they
+come from. The second map is the difference between the two checkpoints, on the same colour scale: the later
+checkpoint changed the mix by at most about a seventh of its largest distance from identity, so both share one learned structure.
+
+```{python}
+from behavior_course.viz import lab
+
+limit = float(np.abs(mixes[4]).max())
+for title, matrix in (("Checkpoint 4: K mix minus identity", mixes[4]),
+                      ("Checkpoint 4 minus checkpoint 2", mixes[4] - mixes[2])):
+    fig = lab.heatmap(matrix, x=range(18), y=range(18), zlabel="coefficient", xaxis="source layer",
+                      yaxis="destination layer", diverging=True, height=420, title=title)
+    fig.update_traces(zmin=-limit, zmax=limit)
+    fig.show()
 ```
 
 ## Cross-check the measured smoke contract

@@ -50,9 +50,11 @@ The output is a three-step action chunk. Withheld image intensity probes general
 model = TinyVLA()
 optimizer = torch.optim.Adam(model.parameters(), lr=0.02)
 desired = target[:, None] * torch.tensor([0.25, 0.5, 1.0])
+history = []
 for _ in range(240):
     prediction, _ = model(images, instruction)
     loss = (prediction - desired).square().mean()
+    history.append(loss.item())
     optimizer.zero_grad()
     loss.backward()
     optimizer.step()
@@ -65,6 +67,24 @@ assert torch.equal(prediction[:, -1].sign(), target.float())
 assert torch.equal(text_flip[:, -1].sign(), -target.float())
 assert torch.equal(image_flip[:, -1].sign(), -target.float())
 print(torch.stack([prediction[:, -1], text_flip[:, -1], image_flip[:, -1]], dim=1))
+```
+
+### Show the training run, the interventions and the attention
+
+The loss over training. Then the final action for each of the four image–instruction combinations, as trained and
+after flipping one input: each flip reverses the sign, so the model uses both modalities. Last, where the action
+query attends: rows are the four inputs, columns the four image patches and the instruction token.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.training_curve({"training loss": history}, log_y=True).show()
+labels = [f"mark {'left' if i == 0 else 'right'}, {'follow' if s == 0 else 'oppose'}"
+          for i, s in zip(image_id.tolist(), instruction.tolist())]
+lab.bars(labels, {"as trained": prediction[:, -1], "instruction flipped": text_flip[:, -1],
+                  "image mirrored": image_flip[:, -1]}, "final action of the chunk").show()
+lab.heatmap(weights[:, 0].numpy(), x=["patch 1", "patch 2", "patch 3", "patch 4", "instruction"], y=labels,
+            zlabel="attention", xaxis="key", yaxis="input", annotate=True, height=300).show()
 ```
 
 ## Engineering exercise

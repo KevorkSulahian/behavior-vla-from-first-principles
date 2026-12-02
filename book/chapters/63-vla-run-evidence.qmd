@@ -24,6 +24,17 @@ episode, values = next(iter(metrics.items()))
 print(episode, trace.iloc[0]["step"], values["q_score"]["final"])
 ```
 
+### Plot the stage trace
+
+The stage the policy reported at each stage event of the rollout, against the simulator step.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.lines(trace["step"], {"stage after the event": trace["to"]}, "simulator step", "stage", markers=True,
+          step=True).show()
+```
+
 ## Classify what the observation diagnostic establishes
 
 The independent zero-action record exhibits scene dropout. It supports a renderer failure mode. A per-frame diagnosis of the scored rollout would also need its camera stream and synchronized timestamps.

@@ -29,6 +29,28 @@ np.testing.assert_array_equal(padded[:, 2:6], rgb)
 print(padded[:, 3, 4, :])
 ```
 
+### Look at the frames
+
+Top: the three 4×8 input frames, each lit in its own colour channel. Bottom: the same frames after
+`resize_with_pad` to 8×8. The image keeps its aspect ratio and black rows are added above and below. A swapped
+camera order, a swapped channel order or misplaced padding is visible at a glance.
+
+```{python}
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from behavior_course.viz import plotly_template
+
+plotly_template()
+names = ("head", "left wrist", "right wrist")
+fig = make_subplots(rows=2, cols=3, vertical_spacing=0.12,
+                    subplot_titles=[*names, *(f"{n}, padded" for n in names)])
+for camera in range(3):
+    fig.add_trace(go.Image(z=rgb[camera], hovertemplate="row %{y}, col %{x}: %{z}<extra></extra>"), 1, camera + 1)
+    fig.add_trace(go.Image(z=padded[camera], hovertemplate="row %{y}, col %{x}: %{z}<extra></extra>"), 2, camera + 1)
+fig.update_layout(height=420, margin=dict(l=10, r=10, t=40, b=10))
+fig.show()
+```
+
 ## Check the coordinate mapping
 
 A feature reported in padded pixels needs the scale and offset to recover its source position. Here width is unchanged, and two rows are added above the image.

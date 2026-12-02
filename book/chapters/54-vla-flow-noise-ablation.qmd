@@ -25,6 +25,18 @@ assert abs(gap(correlated) - 1.1) < 0.05
 print("Mean adjacent difference squared", gap(base), gap(correlated))
 ```
 
+### See the two noises
+
+One draw of each, from the same underlying normal numbers. Both have unit variance per step, but the correlated
+draw moves smoothly from step to step, like an action chunk does.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.lines(range(8), {"independent": base[0], "correlated (AR(1) 0.9, shrunk 0.5)": correlated[0]},
+          "action step", "noise value", markers=True).show()
+```
+
 ## Read a paired experiment
 
 Inspect per-seed losses in their recorded order. These are measured outputs of a synthetic training task, so the paired deltas belong to that setup.
@@ -40,6 +52,15 @@ baseline, treatment = error("independent"), error("0.5")
 assert len(baseline) == len(treatment) == 3
 print("Per-seed MSE change", treatment - baseline)
 print("Mean change", (treatment - baseline).mean())
+```
+
+Each seed as a line from the independent-noise run to the correlated-noise run. Here the lines slope in different
+directions and the changes are tiny, so three seeds show no consistent effect of the noise on this measure. Lines that
+all sloped the same way would be the pattern a paired comparison can detect.
+
+```{python}
+lab.paired([f"seed {i + 1}" for i in range(len(baseline))], baseline, treatment,
+           ("independent noise", "correlated, β = 0.5"), "sample MSE to the true mean").show()
 ```
 
 ## Engineering exercise

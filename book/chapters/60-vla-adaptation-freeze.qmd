@@ -25,13 +25,15 @@ y = torch.stack([x[:, 0] - x[:, 1], x[:, 2] + x[:, 3]], dim=1)
 Inspect parameter deltas in addition to checking requires_grad flags. Train the action head in both variants and compare across an identical budget.
 
 ```{python}
-results = {}
+results, curves = {}, {}
 for tunable in (False, True):
     policy = copy.deepcopy(initial)
     policy[0].requires_grad_(tunable)
     optimizer = torch.optim.Adam([p for p in policy.parameters() if p.requires_grad], lr=0.02)
+    curves[tunable] = []
     for _ in range(100):
         loss = (policy(x[:64]) - y[:64]).square().mean()
+        curves[tunable].append(loss.item())
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
@@ -42,6 +44,19 @@ for tunable in (False, True):
     assert (trunk_delta > 0) == tunable and head_delta > 0
     results[tunable] = (trunk_delta, head_delta, error)
 print("Fine-tune trunk → trunk delta, head delta, holdout MSE", results)
+```
+
+### Show both runs
+
+Training loss for the two variants from the same start, then their held-out error. Here fine-tuning the trunk too
+fits faster and generalizes better, because the frozen trunk's random features cannot represent the target well.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.training_curve({"trunk frozen": curves[False], "full fine-tune": curves[True]}, log_y=True).show()
+lab.bars(["held-out episodes"], {"trunk frozen": [results[False][2]], "full fine-tune": [results[True][2]]},
+         "held-out MSE").show()
 ```
 
 ## Engineering exercise

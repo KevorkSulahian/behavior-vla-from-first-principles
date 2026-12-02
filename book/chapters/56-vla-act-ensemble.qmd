@@ -45,6 +45,23 @@ torch.testing.assert_close(uniform[2], torch.tensor(41.))
 print(torch.stack([actual, uniform], dim=1))
 ```
 
+### Compare the executed actions
+
+What gets executed at each tick under three rules. The newest-chunk-only controller jumps tenfold each tick, as the
+predictions do. Ensembling averages over the chunks that cover the tick and lags behind; the positive coefficient
+lags most, because it weights the oldest prediction highest. Log scale, since the predictions span three orders of
+magnitude.
+
+```{python}
+from behavior_course.viz import lab
+
+newest = torch.stack([chunk[0, 0, 0] for chunk in chunks])
+fig = lab.lines(range(4), {"newest chunk only": newest, "ensembled, uniform": uniform,
+                           "ensembled, coefficient 0.3": actual}, "tick", "executed action", markers=True)
+fig.update_yaxes(type="log")
+fig.show()
+```
+
 ## Engineering exercise
 
 Compare positive, zero and negative coefficients with the same chunks. Then implement a newest-only controller. Describe how ensembling trades response to new evidence for action continuity.

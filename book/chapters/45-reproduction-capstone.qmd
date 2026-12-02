@@ -14,7 +14,7 @@ from behavior_course.reproduction import fit_toy_policy, make_batch, policy_back
 
 torch.set_num_threads(1)
 batch = make_batch()
-model, _ = fit_toy_policy(batch)
+model, losses = fit_toy_policy(batch)
 def run_case(task, reverse_delta=False):
     row = np.flatnonzero((batch.episodes >= 12) & (batch.task == task))[0]
     reset_state = batch.state[row]
@@ -44,6 +44,19 @@ for row in toy_report:
 broken = run_case(0, reverse_delta=True)
 assert not broken[3] and broken[2] < toy_report[0][2]
 print("Reversed arm delta:", broken)
+```
+
+### Show the run
+
+The training curve of the policy used above, then the episode score for each case. The reversed arm delta, a single
+sign error in decoding, takes the same trained model from full success to partial credit.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.training_curve({"flow-matching loss": losses}, smooth=25).show()
+lab.bars(["task 0", "task 1", "task 0, reversed delta"],
+         {"episode q": [toy_report[0][2], toy_report[1][2], broken[2]]}, "q score").show()
 ```
 
 This is an engineering acceptance check for the toy environment. The velocity model drives one arm coordinate, synthetic rules supply gripper commands and stage logits, and the saved observation stream is fixed. A genuine closed-loop test feeds actions back into a simulator and measures the resulting observations and task state.

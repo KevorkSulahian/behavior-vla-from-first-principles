@@ -29,6 +29,25 @@ leaky[0, 1] = True
 assert not np.allclose(two_hops(tokens, leaky)[2], two_hops(perturbed, leaky)[2])
 ```
 
+### See the two masks and what leaks
+
+Each row is a query, each column a key it may read. In the isolated mask the action row never reads FAST, and
+neither does the image it reads. Opening one cell (the image reading FAST) is enough for a perturbation of FAST to
+reach the action after two layers.
+
+```{python}
+from behavior_course.viz import lab
+
+names = ["image", "FAST", "action"]
+for title, visible in (("Isolated mask", mask), ("Leaky mask: image may read FAST", leaky)):
+    lab.heatmap(visible.astype(float), x=names, y=names, zlabel="visible", xaxis="key", yaxis="query",
+                annotate=True, title=title, height=280).show()
+effect = {name: float(np.abs(two_hops(perturbed, m)[2] - two_hops(tokens, m)[2]).max())
+          for name, m in (("isolated", mask), ("leaky", leaky))}
+lab.bars(list(effect), {"largest change in the action token": list(effect.values())},
+         "change after perturbing FAST").show()
+```
+
 ## Compare a cached and full forward pass
 
 The cached context contains keys and values under fixed prefix inputs. Append the current action key and value, and compare the suffix output to full attention.

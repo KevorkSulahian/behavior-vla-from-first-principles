@@ -72,6 +72,19 @@ print("Task-macro q and binary success:", summary)
 print("Excluded:", excluded)
 ```
 
+### Compare the two scores per task
+
+Partial credit (q) and binary success disagree whenever an episode makes progress without finishing. Task A has
+partial progress and no success; task B has a full success. The excluded run appears in neither bar.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.bars(list(task_rows), {"mean q (partial credit)": [v[0] for v in task_rows.values()],
+                           "binary success rate": [v[1] for v in task_rows.values()]},
+         "score", xaxis="task").show()
+```
+
 ## Inspect real records at their available level of detail
 
 The saved evaluator records expose episode final scores. Retain the run and protocol identifiers. Recomputing those historical scores from scratch would require the initial and final predicate traces for each grounding.
@@ -82,6 +95,16 @@ from behavior_course.metrics.rollouts import episodes_table
 recorded = episodes_table()
 assert len(recorded)
 recorded[["task", "instance", "run", "protocol", "q_score"]].head(6)
+```
+
+The recorded scores, one bar per task, with the number of recorded episodes in the hover label.
+
+```{python}
+per_task = recorded.groupby("task").q_score.agg(["mean", "count"])
+fig = lab.bars(per_task.index, {"mean recorded q": per_task["mean"]}, "q score", xaxis="task")
+fig.update_traces(customdata=per_task["count"],
+                  hovertemplate="%{x}<br>mean q %{y:.3f} over %{customdata} episodes<extra></extra>")
+fig.show()
 ```
 
 **Engineering exercise.** Add a test for a predicate that becomes false during the episode. Add a report that shows expected versus accepted instance counts per task so a missing task cannot silently disappear from the aggregate. Try running both implementations on a seeded set of predicate traces.

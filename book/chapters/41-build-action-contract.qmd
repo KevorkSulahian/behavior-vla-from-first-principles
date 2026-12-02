@@ -67,6 +67,21 @@ assert set(batch.episodes[batch.episodes < 12]).isdisjoint(batch.episodes[batch.
 print("Encoded first four arm targets:", encoded[:4, 7])
 ```
 
+### See one chunk at each stage of the contract
+
+The same left-arm coordinate (index 7) three ways: the absolute target the demonstration recorded, the delta after
+subtracting the state at the start of the chunk, and the normalized value the model trains on. The first two share
+physical units. The normalized value lives on another scale, so it gets its own chart.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.lines(range(30), {"absolute target": absolute[:, 7], "delta from chunk start": delta[:, 7]},
+          "action step", "left arm joint 1 (rad)", markers=True).show()
+lab.lines(range(30), {"normalized (what the model sees)": encoded[:, 7]}, "action step", "normalized value",
+          markers=True).show()
+```
+
 **Engineering exercise.** Change the current arm angle by 0.1 rad and decode the same model output. Predict which dimensions will change. Try an intentionally wrong mask that includes index 0. Add a check that rejects it even if encode and decode use the same wrong mask and pass a round trip.
 
 Continue to @sec-m42, which uses the same batch to train a chunk predictor.

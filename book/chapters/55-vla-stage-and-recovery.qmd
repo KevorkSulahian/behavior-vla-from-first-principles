@@ -20,6 +20,18 @@ assert [event[0] for event in tracker.events] == ["skip", "back", "advance"]
 print(tracker.events)
 ```
 
+### Plot the trace
+
+The stage the model votes for at each call, and the stage the tracker reports. The tracker moves only after
+repeated votes, so one noisy vote does not change the stage.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.lines(range(1, len(predictions) + 1), {"stage vote": predictions, "tracked stage": observed},
+          "policy call", "stage", markers=True, step=True).show()
+```
+
 ## Localize a recovery misfire
 
 Evaluate width and stage jointly. The rule below is a synthetic probe of the logic and names the stage at which a closed gripper is expected.

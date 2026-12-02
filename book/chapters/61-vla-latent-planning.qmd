@@ -26,6 +26,19 @@ assert np.mean((prediction-future[96:])**2) < np.mean((present[96:]-future[96:])
 np.testing.assert_allclose(weights, [1., 0.5])
 ```
 
+### Compare the model with persistence
+
+The first twelve held-out transitions: the true next latent, the learned model's prediction, and persistence
+(predicting no change). The model tracks the truth; persistence misses every step with a nonzero command.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.lines(range(12), {"true next latent": future[96:108], "learned model": prediction[:12],
+                      "persistence": present[96:108]}, "held-out transition", "latent value", markers=True,
+          dashed=["persistence"]).show()
+```
+
 ## Plan under learned dynamics and verify with the simulator equation
 
 Predict two steps for every possible command pair, score distance to the latent goal, and independently check the selected sequence.
@@ -44,6 +57,14 @@ best = min(options, key=lambda sequence: abs(goal - forecast(sequence)))
 assert best == (1., 1.)
 np.testing.assert_allclose(forecast(best), np.dot(np.array([0.4, 0.2])*sum(best), encoder))
 print(best, forecast(best))
+```
+
+How far each of the nine command pairs is predicted to end from the goal. The planner picks the shortest bar.
+
+```{python}
+lab.bars([str(tuple(int(c) for c in s)) for s in options],
+         {"predicted distance to goal": [abs(goal - forecast(s)) for s in options]},
+         "|goal − predicted latent|", xaxis="command pair").show()
 ```
 
 ## Engineering exercise

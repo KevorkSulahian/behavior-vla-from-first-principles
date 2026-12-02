@@ -93,6 +93,20 @@ assert mse < 0.5 * baseline_mse
 print(f"Held-out normalized arm MSE: {mse:.4f} (zero-output baseline: {baseline_mse:.4f})")
 ```
 
+### Watch the training run
+
+The loss of every update (faint) and its 25-step average. It falls fast and then flattens: the remaining loss is
+the irreducible part of the flow-matching target, which depends on random noise and time, so it never reaches zero.
+The held-out error against the zero-output baseline is the number that says the model learned the task.
+
+```{python}
+from behavior_course.viz import lab
+
+lab.training_curve({"flow-matching loss": losses}, smooth=25).show()
+lab.bars(["held-out episodes"], {"zero-output baseline": [baseline_mse], "trained policy": [mse]},
+         "normalized arm MSE").show()
+```
+
 ```{python}
 row = int(held[0])
 model_chunk = np.zeros((30, 32))
@@ -105,24 +119,18 @@ print("Expected:", batch.physical[row, [0, -1], 7].round(4))
 
 ## Compare predictions in physical units
 
-Plot one holdout chunk from each task. The dashed line shows the model’s target angle after decoding. It is possible to beat a weak average baseline and still miss intermediate control targets.
+Plot one holdout chunk from each task. The dashed line is the model’s sampled target angle after decoding. It is possible to beat a weak average baseline and still miss intermediate control targets.
 
 ```{python}
-import matplotlib.pyplot as plt
-
-fig, axes = plt.subplots(1, 2, figsize=(9, 3), sharey=True, layout="tight")
-for task_id, axis in enumerate(axes):
+for task_id in (0, 1):
     example = np.flatnonzero(batch.task[held] == task_id)[0]
     row = held[example]
     model_chunk = np.zeros((30, 32))
     model_chunk[:, 7] = predicted[example]
     reconstructed = batch.decode(model_chunk, batch.state[row])
-    axis.plot(batch.physical[row, :, 7], label="Demonstration")
-    axis.plot(reconstructed[:, 7], "--", label="Policy sample")
-    axis.set(title=f"Task {task_id}", xlabel="Action step")
-axes[0].set_ylabel("Arm target (rad)")
-axes[1].legend()
-plt.show()
+    lab.lines(range(30), {"demonstration": batch.physical[row, :, 7], "policy sample": reconstructed[:, 7]},
+              "action step", "arm target (rad)", title=f"Task {task_id}, held-out episode",
+              dashed=["policy sample"]).show()
 ```
 
 **Engineering exercise.** Feed the same initial noise to both task IDs. Compare the end-of-chunk arm displacement. Then train with one draw per example and compare error under the same held-out inputs, multiple seeds, and an explicitly chosen step or compute budget.

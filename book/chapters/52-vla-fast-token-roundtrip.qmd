@@ -27,6 +27,28 @@ assert report[report.signal == "transition"].iloc[-1]["MSE"] < report[report.sig
 report
 ```
 
+### Plot the trade-off
+
+A coarser quantization (a smaller scale) raises the reconstruction error of both signals (log scale) and zeroes
+more of the smooth signal's coefficients, from three down to one. The abrupt transition keeps 15 nonzero coefficients
+at every scale, five times as many as the smooth signal ever needs, and at scale 4 its decoded version over- and
+undershoots by about 7% around the step.
+
+```{python}
+from behavior_course.viz import lab
+
+pivot = report.pivot(index="quantization scale", columns="signal")
+lab.lines(pivot.index, pivot["MSE"].to_dict("list"), "quantization scale", "reconstruction MSE",
+          markers=True).update_yaxes(type="log").show()
+lab.lines(pivot.index, pivot["nonzero coefficients"].to_dict("list"), "quantization scale",
+          "nonzero coefficients", markers=True).show()
+curves = {"transition (original)": signals["transition"][:, 0]}
+for scale in (4., 64.):
+    curves[f"decoded at scale {scale:g}"] = decode_coeffs(encode_coeffs(signals["transition"], scale=scale),
+                                                         scale=scale)[:, 0]
+lab.lines(t, curves, "time in chunk", "action", dashed=["decoded at scale 4", "decoded at scale 64"]).show()
+```
+
 ## Check the language-model loss boundary
 
 Use the next position as the label and mask training padding. An ignored label must contribute zero gradient.

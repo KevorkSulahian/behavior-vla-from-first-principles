@@ -43,6 +43,20 @@ np.testing.assert_allclose(loss, np.mean((prediction[valid] - target[valid])**2)
 print("Train mean", mean, "masked MSE", loss)
 ```
 
+### See the padding mask
+
+Every window of the first episode at horizon 4, one row per start offset. Shaded cells hold real values; blank cells
+are padding the loss must ignore. Windows near the end of an episode are mostly padding.
+
+```{python}
+from behavior_course.viz import lab
+
+starts = range(len(episodes["drawer_0"]))
+valid_rows = np.array([window(episodes["drawer_0"], s, 4)[1] for s in starts], dtype=float)
+lab.heatmap(valid_rows, x=[f"t+{i}" for i in range(4)], y=[f"start {s}" for s in starts], zlabel="valid",
+            xaxis="window position", yaxis="sample", annotate=True, height=260).show()
+```
+
 ## Engineering exercise
 
 Create two windows with different padding lengths and stack them. Compute the loss by valid action element. Compare with a per-window average and explain which weighting each implements.
