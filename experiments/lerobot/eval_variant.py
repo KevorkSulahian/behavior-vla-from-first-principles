@@ -37,7 +37,7 @@ if __name__ == "__main__":
     ap.add_argument("--geco", action="store_true")
     ap.add_argument("--geco-kmax", type=int, default=10, help="App. D uses K_max = 10 for the OOD experiment")
     ap.add_argument("--geco-zero-pad", action="store_true", help="must match training")
-    ap.add_argument("--geco-schedule", default="a3", choices=["a3", "e"], help="step sizes: App. A.3 or App. E")
+    ap.add_argument("--geco-schedule", default="a3", help="step sizes: a3 (App. A.3), e (App. E), geom:F:L:N, const:V")
     ap.add_argument("--fm-score", action="store_true")
     a, rest = ap.parse_known_args()
     rest = rest[1:] if rest and rest[0] == "--" else rest

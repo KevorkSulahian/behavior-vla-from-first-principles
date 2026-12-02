@@ -115,6 +115,32 @@ def score_geco(pol, args, noise, k_max: int, schedule: str = "a3", zero_pad: boo
 
 
 @torch.no_grad()
+def sweep_geco(pol, args, noise, specs, k_max: int = 10, zero_pad: bool = False):
+    """Step-size sweep: for each schedule spec, run k_max steps from the same noise and return the final residual
+    norm (the OOD score) and the distance of the final chunk to the expert chunk (real dims)."""
+    S = V._vla()
+    m = pol.model
+    images, img_masks, lt, lm, state, a_star = args
+    pp, pkv = V._prefix_cache(m, S, images, img_masks, lt, lm, state)
+    tin = torch.zeros(noise.shape[0], device="cuda")
+
+    def mask(x):
+        if zero_pad:
+            x = x.clone()
+            x[:, :, REAL:] = 0
+        return x
+    out = {}
+    for spec in specs:
+        eta, x = V.geco_step_sizes(k_max, spec), mask(noise)
+        for k in range(k_max):
+            x = mask(x - eta[k] * m.denoise_step(pp, pkv, x, tin))
+        f = m.denoise_step(pp, pkv, x, tin)
+        out[f"sweep|{spec}|resid"] = f[:, :, :REAL].flatten(1).norm(dim=1).cpu().numpy()
+        out[f"sweep|{spec}|dist"] = (x - a_star)[:, :, :REAL].flatten(1).norm(dim=1).cpu().numpy()
+    return out
+
+
+@torch.no_grad()
 def score_fm(pol, args, noise, eps2):
     S = V._vla()
     m = pol.model
@@ -142,7 +168,8 @@ def main():
     ap.add_argument("--k-max", type=int, default=100)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--schedule", default="a3", choices=["a3", "e"], help="GeCO step sizes: App. A.3 or App. E")
+    ap.add_argument("--schedule", default="a3", help="GeCO step sizes: a3 (App. A.3), e (App. E), geom:F:L:N, const:V")
+    ap.add_argument("--sweep", default="", help="comma-separated schedules to compare at K = 10 (selection uses ID only)")
     ap.add_argument("--zero-pad", action="store_true", help="the GeCO model was trained with padded dims at 0 (G2)")
     ap.add_argument("--out", default=None, help="default: <g1>/geco_diagnose.json")
     a = ap.parse_args()
@@ -165,7 +192,9 @@ def main():
             cfg = models["g1"][0].config
             noise = torch.randn((B, cfg.chunk_size, cfg.max_action_dim), generator=gen, device="cuda")
             eps2 = torch.randn((B, cfg.chunk_size, cfg.max_action_dim), generator=gen, device="cuda")
-            parts = {**score_geco(models["g1"][0], inputs(*models["g1"], raw), noise, a.k_max, a.schedule, a.zero_pad),
+            sweep = sweep_geco(models["g1"][0], inputs(*models["g1"], raw), noise, a.sweep.split(","), 10,
+                               a.zero_pad) if a.sweep else {}
+            parts = {**sweep, **score_geco(models["g1"][0], inputs(*models["g1"], raw), noise, a.k_max, a.schedule, a.zero_pad),
                      **score_fm(models["g0"][0], inputs(*models["g0"], raw), noise, eps2)}
             for k, v in parts.items():
                 res[suite].setdefault(k, []).append(v)
@@ -189,14 +218,25 @@ def main():
     for name, (i_s, o_s) in rows.items():
         summary[name] = {"auroc": auroc(i_s, o_s), "id_median": float(np.median(i_s)), "ood_median": float(np.median(o_s))}
         print(f"{name:42s} {summary[name]['auroc']:.3f}  {summary[name]['id_median']:10.3f}  {summary[name]['ood_median']:10.3f}")
+    sweep_rows = {}
+    if a.sweep:
+        print(f"\n{'step sizes (K = 10)':24s} ID dist to expert  ID resid  OOD AUROC   <- choose by the ID columns only")
+        for spec in a.sweep.split(","):
+            d_id, r_id, r_ood = I[f"sweep|{spec}|dist"], I[f"sweep|{spec}|resid"], O[f"sweep|{spec}|resid"]
+            sweep_rows[spec] = {"id_dist_median": float(np.median(d_id)), "id_resid_median": float(np.median(r_id)),
+                                "ood_auroc": auroc(r_id, r_ood)}
+            print(f"{spec:24s} {np.median(d_id):17.2f} {np.median(r_id):9.2f} {sweep_rows[spec]['ood_auroc']:10.3f}")
+        best = min(sweep_rows, key=lambda k: sweep_rows[k]["id_dist_median"])
+        print(f"chosen by ID distance to the expert (no OOD data used): {best} -> OOD AUROC {sweep_rows[best]['ood_auroc']:.3f}")
+        summary["sweep_chosen"] = {"schedule": best, **sweep_rows[best]}
     curve = {s: {"median": np.median(r["resid"], 0).tolist(), "p10": np.percentile(r["resid"], 10, 0).tolist(),
                  "p90": np.percentile(r["resid"], 90, 0).tolist()} for s, r in res.items()}
     print("\nmedian ‖f‖ by step K (ID / OOD):", *[f"K={k}: {curve['goal']['median'][k]:.2f}/{curve['spatial']['median'][k]:.2f}"
                                                   for k in (0, 1, 5, 10, 20, 30, 50, 100) if k <= a.k_max])
     out = Path(a.out) if a.out else Path(a.g1) / "geco_diagnose.json"
     out.write_text(json.dumps({"frames_per_suite": a.frames, "k_max": a.k_max, "seed": a.seed, "schedule": a.schedule,
-                               "zero_pad": a.zero_pad, "summary": summary,
-                               "resid_curve": curve, "raw": {s: {k: v.tolist() for k, v in r.items()} for s, r in res.items()}}))
+                               "zero_pad": a.zero_pad, "summary": summary, "sweep": sweep_rows,
+                               "resid_curve": curve, "raw": {s: {k: v.tolist() for k, v in r.items() if not k.startswith("sweep|")} for s, r in res.items()}}))
     print("wrote", out)
 
 

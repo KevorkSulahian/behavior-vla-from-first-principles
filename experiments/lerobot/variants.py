@@ -731,10 +731,17 @@ def geco_step_sizes(k_max: int = 30, schedule: str = "a3") -> list[float]:
     """Step sizes η_k. "a3": Appendix A.3 (the paper's general sampler, CleanDiffuser DiT): η_1 = 0.1, η_2..4 = 0.05,
     η_5..16 = 0.02, η_17..30 = 0.01, then 0.01. "e": Appendix E (the paper's only VLA inference setting, real robot,
     K_max = 10): "initialized at 0.25 and decaying to 0.02"; the decay law is not given, so ours is geometric over 10
-    steps, then 0.02. The paper does not say which schedule its Table 5 OOD experiment used."""
+    steps, then 0.02 (= "geom:0.25:0.02:10"). Also "geom:FIRST:LAST:N" and "const:V" for step-size sweeps.
+    The paper does not say which schedule its Table 5 OOD experiment used."""
     if schedule == "e":
-        eta = [0.25 * (0.02 / 0.25) ** (k / 9) for k in range(10)]
-        return eta[:k_max] + [0.02] * max(0, k_max - len(eta))
+        schedule = "geom:0.25:0.02:10"
+    if schedule.startswith("geom:"):  # geom:FIRST:LAST:N  geometric from FIRST to LAST over N steps, then LAST
+        first, last, n = schedule.split(":")[1:]
+        first, last, n = float(first), float(last), int(n)
+        eta = [first * (last / first) ** (k / max(1, n - 1)) for k in range(n)]
+        return eta[:k_max] + [last] * max(0, k_max - len(eta))
+    if schedule.startswith("const:"):  # const:V  the same step every iteration
+        return [float(schedule.split(":")[1])] * k_max
     eta = [0.1] + [0.05] * 3 + [0.02] * 12 + [0.01] * 14
     return eta[:k_max] + [0.01] * max(0, k_max - len(eta))
 

@@ -227,7 +227,7 @@ def main():
     ap.add_argument("--only", default=None, help="comma-separated phases to run (train, eval_<suite>); others skipped")
     ap.add_argument("--geco-kmax", default="", help="with --resume-run on a G1 folder: comma-separated K_max values; "
                     "adds phases eval_<suite>_k<K> (GeCO sampler run for K iterations instead of 10)")
-    ap.add_argument("--geco-schedule", default="a3", choices=["a3", "e"], help="with --geco-kmax: step-size schedule")
+    ap.add_argument("--geco-schedule", default="a3", help="with --geco-kmax: step sizes (a3, e, geom:F:L:N, const:V)")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
