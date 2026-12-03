@@ -16,7 +16,11 @@ import sys
 from pathlib import Path
 
 LOGS = Path.home() / ".claude/projects/-home-hero-behavior-vla-from-first-principles"
+# The session ab170987 was resumed on 2026-12-03 and its local log rewritten from 2026-12-02T21:52 on; the part
+# before that is rebuilt from the service's copy (submissions/recover_session.py -> geco-trace/recovered.jsonl).
+RECOVERED = Path(__file__).resolve().parent / "geco-trace/recovered.jsonl"
 SESSIONS = [("c685f693-060f-4762-9a41-2c6f63efeb33", "2026-11-30T19:52"),  # from the moment the hackathon came up
+            (str(RECOVERED), ""),
             ("ab170987-02c6-5810-8b90-08813813fadf", "")]
 DROP_TURNS = {
     "2026-11-30T20:01": "Modal account sign-up form",
@@ -44,7 +48,10 @@ DROP_TURNS = {
 # the person's message alone is removed; the agent's work that followed stays, as a continuation of the turn before
 DROP_MESSAGE_ONLY = {"2026-11-30T22:31", "2026-12-01T00:29",  # "Is it done?"
                      "2026-12-01T01:35", "2026-12-01T07:23", "2026-12-01T13:39",  # other status questions
-                     "2026-12-02T06:29", "2026-12-02T10:57", "2026-12-02T13:28", "2026-12-02T16:19"}
+                     "2026-12-02T06:29", "2026-12-02T10:57", "2026-12-02T13:28", "2026-12-02T16:19",
+                     # sent while the agent was working on a kept turn (the service's copy records it as a message);
+                     # the question is answered by the CI fixes turn
+                     "2026-12-02T11:34"}
 # turns about editing this trace itself, or another agent's run status
 DROP_TURNS.update({t: "editing this trace" for t in ("2026-12-01T20:54", "2026-12-01T20:56", "2026-12-01T20:58",
                                                     "2026-12-01T20:59", "2026-12-01T21:00", "2026-12-01T22:24")})
@@ -54,7 +61,9 @@ DROP_TURNS.update({"2026-12-02T10:34": "book visuals (later)", "2026-12-02T10:35
                    "2026-12-02T11:37": "repository CI lint fixes", "2026-12-02T12:04": "re-explanation",
                    "2026-12-02T16:30": "unrelated local runs",
                    "2026-12-02T22:22": "context summary (repeats earlier messages)",
-                   "2026-12-02T22:24": "trace editing"})
+                   "2026-12-02T22:24": "trace editing", "2026-12-03T12:27": "recovering this trace",
+                   # sent mid-turn inside turns that are left out anyway (the service's copy records them as messages)
+                   "2026-12-01T11:17": "saving local models and videos", "2026-12-01T20:57": "editing this trace"})
 # the person's message is kept as written, after this introduction
 PREFIX = {"2026-12-02T12:00": "A second review of the revised Space by the same agent (Lor) reported the following. "
                               "Check each point and act on what holds.\n\n",
@@ -143,6 +152,9 @@ PARAPHRASE = {
     "2026-12-03T11:10": "Bring more of the book into the Space for the explainer award: the run reports, the flow-matching "
                         "chapter and the tiny-VLA lab. Publish, then refine before the deadline.",
 }
+# the service's copy stamps a few messages with the minute they were sent mid-turn rather than the minute the local
+# log had: exact timestamp -> the key used above
+RETIMED = {"2026-12-02T10:38:57": "2026-12-02T10:39"}
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")
 DROP_BLOCK_BEFORE = "2026-12-01T00:00"  # later mentions are the scrub tool's own patterns
@@ -152,8 +164,22 @@ DROP_TOOL_IDS = {"toolu_01JgTHL7iCT3tBKq3PyL2AA8", "toolu_01WwgcvZxa6pMPpgz483ZQ
 
 # phrases removed wherever they appear (e.g. in a notes file the agent read)
 TEXT_EDITS = [(" with thin content, and the user called it plain stupid.", " with thin content."),
+              ('The "kinda" part is already covered in the README', "That nuance is already covered in the README"),
               ('The second review message still starts with your words "i got this from lor". Stripping that prefix, '
                'then rebuilding the Space and trace:', "Rebuilding the Space and trace:")]
+
+
+# the agent's messages about editing this trace, inside turns that are otherwise kept (removed whole)
+DROP_TEXT_STARTS = ("All the phrases are gone from the trace page.",)
+
+
+def drop_trace_texts(d) -> bool:
+    c = d.get("message", {}).get("content")
+    if d.get("type") != "assistant" or not isinstance(c, list):
+        return True
+    d["message"]["content"] = [b for b in c if not (isinstance(b, dict) and b.get("type") == "text"
+                                                    and b.get("text", "").startswith(DROP_TEXT_STARTS))]
+    return bool(d["message"]["content"])
 
 
 def edit_strings(o):
@@ -195,7 +221,8 @@ def clean(d):
 
 # steps that work on this trace itself (building, filtering, checking it) are not part of the reproduction, and they
 # would quote the original messages back into the trace
-TRACE_MARKERS = ("filter_trace", "trace.jsonl", "trace.html", "trace_viewer", ".claude/projects/", "geco-trace")
+TRACE_MARKERS = ("filter_trace", "trace.jsonl", "trace.html", "trace_viewer", ".claude/projects/", "geco-trace",
+                 "recover_session", "list_events", "get_session", "page_info")
 
 
 def is_trace_work(b) -> bool:
@@ -235,7 +262,7 @@ def drop_blocks(d, removed_ids):
 def main():
     out, kept, dropped, dropping, removed_ids = [], 0, {}, False, set()
     for name, since in SESSIONS:
-        for line in open(LOGS / f"{name}.jsonl"):
+        for line in open(name if name.endswith(".jsonl") else LOGS / f"{name}.jsonl"):
             try:
                 d = json.loads(line)
             except json.JSONDecodeError:
@@ -254,7 +281,7 @@ def main():
                         d["message"]["content"] = PREFIX[ts[:16]] + body
                         para = None
                     else:
-                        para = PARAPHRASE.get(ts[:16])
+                        para = PARAPHRASE.get(RETIMED.get(ts[:19], ts[:16]))
                     if para is None and ts[:16] not in PREFIX:
                         sys.exit(f"no paraphrase for the person's message at {ts[:16]}: add one or drop the turn")
                     if para is not None:
@@ -265,7 +292,7 @@ def main():
             if dropping or d.get("type") not in KEEP_TYPES:
                 continue
             d = clean(d)
-            if not drop_blocks(d, removed_ids):
+            if not drop_blocks(d, removed_ids) or not drop_trace_texts(d):
                 continue
             if d.get("type") == "assistant" and not d.get("message", {}).get("content"):
                 continue  # an assistant event that held only a thinking signature

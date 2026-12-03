@@ -13,12 +13,18 @@ results), from the moment the hackathon was brought up (2026-11-30, 19:52 UTC) t
 **Filtered to the GeCO work.** The same sessions also ran an unrelated local training queue and handled accounts.
 Those turns were left out with `filter_trace.py` (in the project repository): account sign-ups, logins and tokens,
 starting, stopping and resuming the local queue, local GPU questions, setting up another agent, status checks,
-plain-language re-explanations, and the agent's own work on this trace (37 turns, plus the Modal browser-login
+plain-language re-explanations, and the agent's own work on this trace (40 turns, plus the Modal browser-login
 steps). Client bookkeeping records and token-usage counters were removed too. In kept turns the person's messages
 were rewritten as complete, explicit instructions: the decision or question in each is the one the person made,
 stated in full where the original was terse ("yes", "go ahead") and with chat and typos removed. The agent's
 messages, tool calls and results are as recorded, apart from the scrubbing below and the removal of the steps that
 printed the original messages.
+
+**Recovered middle section.** The session was resumed on 2026-12-03, and the client then rewrote its local log
+from 2026-12-02 21:52 UTC on. The part from 2026-12-01 01:35 to that point (the review, both fixes, the second seed
+and the verdict decisions) was rebuilt from the Claude Code service's copy of the same session
+(`recover_session.py`), then filtered and scrubbed exactly like the rest. The service's copy omits the hidden
+reasoning blocks and records a few messages sent mid-task at the minute they were typed; nothing else differs.
 
 **Scrubbed of personal data** before publishing: email addresses, the owner's name and account names, local paths
 (`<repo>`, `<home>`, `<tmp>`), Modal workspace names, token ids and login links.
