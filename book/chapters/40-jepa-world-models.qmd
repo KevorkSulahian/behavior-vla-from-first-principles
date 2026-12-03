@@ -4,10 +4,18 @@
 
 **Chapter question.** Can a context representation predict an unseen target?
 
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
 ::: {.callout-warning}
-## A think piece: no runs, no new claims about the winning solution
-The CPU example illustrates representation prediction. The proposed robot experiments have no measured results here.
-Implementation stays locked in Module 36 (@sec-m36).
+## A design chapter: no world model was trained
+No world model was trained for this book, and nothing here is a claim about the winning solution. Two pieces are
+measured on LIBERO and labelled REAL: the baseline for design D1 (the linear probes of @sec-m39) and a small analogue
+of design D3 (does an early "surprise" score predict failure?), computed from the GeCO runs of @sec-geco. Everything
+else is a design, with toy calculations labelled TOY_ANALOGUE. @sec-m36 explains why extensions run on LIBERO.
 :::
 
 PiBehavior is a **reactive** policy. It maps the current images, state and a stage number to the next 30 actions. Its
@@ -27,9 +35,11 @@ A world model offers to fill all four gaps: a learned function that predicts wha
 **You will learn to**
 
 1. Distinguish three kinds of world model: pixel/video generators, latent dynamics models (Dreamer-style) and
-   joint-embedding predictive architectures (JEPA).
+   joint-embedding predictive architectures (JEPA), and name the paper behind each.
 2. Explain *why* predicting in latent space differs from predicting pixels for control.
-3. Design the cheapest experiment that would show whether a world model helps a VLA like PiBehavior.
+3. Compute how much a best-of-K judge can add, and why correlated proposals shrink the gain.
+4. Design the cheapest experiment that would show whether a world model helps a VLA like PiBehavior, and read the
+   measured baselines it would have to beat.
 
 **Before you start:** @sec-m10, @sec-m14, @sec-m39.
 :::
@@ -56,15 +66,25 @@ A chess player who only uses pattern-recognised moves (VLA) versus one who also 
 | MPC / CEM | model-predictive control; cross-entropy method: sample action sequences, score them with the model, keep the best |
 :::
 
-### Worked example
+### Where the three families come from
 
-**Why best-of-K can help even with a mediocre model.** Suppose a chunk succeeds with probability 0.6. A judge
-picks the truly best of K = 4 chunks with probability 0.5 and otherwise picks at random. Assuming the chunks are independent:
-P(success) = 0.5 · (1 − 0.4⁴) + 0.5 · 0.6 = 0.5 · 0.974 + 0.3 = 0.787. A weak judge still adds about 19 points. The
-assumption that matters is *independence*: chunks from one policy given one observation are correlated (they share
-the same misconceptions), so the real gain is smaller. Measuring that correlation is part of D2.
+The phrase "world model" covers three lines of work, and each answers a different question.
 
-## Three families, one comparison
+* **Learn a compressed simulator, then act inside it.** Ha and Schmidhuber's *World Models* trains a variational
+  autoencoder to compress frames, a recurrent network to predict the next compressed frame, and a tiny controller
+  that can be trained entirely inside the learned "dream" [@ha2018worldmodels]. The idea that matters here is the
+  split: a big model learns how the world moves, unsupervised, and a small one learns what to do.
+* **Latent dynamics with reward, for reinforcement learning.** Dreamer predicts future latent states *and rewards*
+  for candidate actions, and trains the policy on imagined rollouts. DreamerV3 runs more than 150 tasks with one
+  configuration and was the first to collect diamonds in Minecraft from scratch [@hafner2023dreamerv3]. Its latent is
+  still trained partly by reconstructing observations, so capacity goes to pixels.
+* **Predict representations, not pixels.** LeCun's position paper argues that a model should predict in an abstract
+  representation, where unpredictable detail can be dropped, and names the architecture JEPA
+  [@lecun2022path]. I-JEPA makes it work for images: predict the embeddings of masked image blocks from the visible
+  context, with an EMA target encoder [@jepa]. V-JEPA 2 scales this to video (over a million hours), then post-trains
+  an action-conditioned predictor, V-JEPA 2-AC, on under 62 hours of unlabelled DROID robot video, and plans
+  pick-and-place with image goals on Franka arms zero-shot, by searching actions whose predicted embedding is close
+  to the goal's [@assran2025vjepa2]. That last step is the closest published relative of the designs below.
 
 | | Pixel / video world model | Latent dynamics (Dreamer-style) | JEPA (I-JEPA, V-JEPA, V-JEPA 2-AC) |
 |---|---|---|---|
@@ -72,12 +92,131 @@ the same misconceptions), so the real gain is smaller. Measuring that correlatio
 | Loss | pixel / diffusion | reconstruction + reward + KL | distance in embedding space (no pixels) |
 | Strength | human-inspectable; trains on any video | built for RL in imagination | ignores unpredictable detail (texture, lighting); cheap to roll out |
 | Weakness for control | spends capacity on irrelevant pixels; slow | needs reward; reconstruction still pixel-bound | latent can collapse; harder to inspect |
-| Example design | Predict the next camera image | Predict state transitions and rewards | Predict a held-out representation from context |
+| Example | Ha and Schmidhuber's VAE + RNN | DreamerV3 | V-JEPA 2-AC planning on a Franka arm |
 
 **Why the latent-space choice matters for a VLA.** The simulator's own failure in this course (C-SIM-006) is a
 good example. A pixel model would try to predict which frames lose their walls. A latent model trained on
 the right targets would learn that the *task state* has not changed. For control, you want to predict what matters for the
 next decision, not every pixel. This is the core JEPA argument.
+
+### Can a context representation predict an unseen target?
+
+For a tiny action-conditioned analogy, let two coordinates encode position and let a command shift the first
+coordinate. Use a fixed target encoder to make the representation inspectable. Predict how much a context-only
+persistence baseline misses when the command changes (TOY_ANALOGUE).
+
+```{python}
+import numpy as np
+context = np.array([[0., 1.], [1., 1.], [3., 0.]])
+action = np.array([[1., 0.], [-1., 0.], [2., 0.]])
+encoder = np.array([[1.], [2.]])
+target = (context + action) @ encoder
+for name, prediction in (("persistence", context @ encoder), ("action-conditioned", context @ encoder + action @ encoder)):
+    print(f"{name:>19} MSE: {np.mean((prediction - target)**2):.3f}")
+print("Target spread:", round(float(target.std()), 3))
+print("Collapsed encoder (all zeros) MSE:", np.mean((context @ (0 * encoder) - (context + action) @ (0 * encoder))**2))
+```
+
+The last line is the collapse problem in one number. A constant encoder gives a perfect prediction loss while
+representing nothing, so the loss alone cannot tell a good world model from a useless one. I-JEPA's defences are
+the EMA target encoder and the asymmetric predictor; in an experiment, the check is the target's spread and the
+drop in performance when actions are shuffled. Lab @sec-m61 trains and plans with this kind of model.
+
+### Worked example: how much can a judge add?
+
+Suppose a chunk succeeds with probability $p = 0.6$, the policy proposes $K = 4$ chunks, and a judge picks the truly
+best with probability $0.5$, otherwise one at random. If the four chunks were independent,
+$P(\text{success}) = 0.5\,(1 - 0.4^4) + 0.5 \cdot 0.6 = 0.787$, about 19 points from a weak judge.
+
+They are not independent. Four chunks drawn by one policy from one observation share its misconceptions. The cell
+below makes the dependence explicit: each chunk's success is a threshold on $u_k = \sqrt{\rho}\,s + \sqrt{1-\rho}\,e_k$,
+with a shared factor $s$ and correlation $\rho$, so every chunk keeps $p = 0.6$ and only their agreement changes
+(TOY_ANALOGUE).
+
+```{python}
+#| fig-cap: "Best-of-4 success with a judge that is right half the time, against the correlation between the four proposals. Each proposal succeeds with probability 0.6 throughout (TOY_ANALOGUE, Monte Carlo, 200,000 draws per point)."
+from scipy.stats import norm
+from behavior_course.viz import lab
+
+rng = np.random.default_rng(40)
+p, K, judge, n = 0.6, 4, 0.5, 200_000
+cut = norm.ppf(p)
+rhos = np.linspace(0, 1, 11)
+best = []
+for rho in rhos:
+    u = np.sqrt(rho) * rng.normal(size=(n, 1)) + np.sqrt(1 - rho) * rng.normal(size=(n, K))
+    any_ok = (u < cut).any(axis=1).mean()
+    best.append(judge * any_ok + (1 - judge) * p)
+lab.lines(rhos, {"best-of-4 with the judge": best, "one chunk": [p] * len(rhos)},
+          "correlation between proposals (ρ)", "success probability", markers=True, dashed=["one chunk"]).show()
+print(f"ρ = 0: {best[0]:.3f}   ρ = 0.5: {best[5]:.3f}   ρ = 1: {best[-1]:.3f}")
+```
+
+At $\rho = 1$ the four chunks are copies and the judge adds nothing. Measuring $\rho$ for a real policy is therefore
+the first step of design D2: draw K chunks from one observation, execute each from the same saved state, and
+count how often their outcomes agree.
+
+### Worked example: does early surprise predict failure? (a measured analogue of D3)
+
+Design D3 asks whether a model's surprise flags failure before it happens. No world model was trained, but the GeCO
+runs (@sec-geco) log something close: at every planning call (one per second of the episode), a score of how poorly
+the policy's own flow field fits the chunk it proposes. GeCO's residual (G2) and the flow-matching-loss baseline
+(G0) were built to tell LIBERO-Goal from LIBERO-Spatial. Here they are asked a different question, within the
+training suite: does the mean score over an episode's **first five planning calls** separate episodes that will
+fail from ones that will succeed? Using only the first five calls is the rule, fixed before computing, because
+failures run to the time limit and successes stop early, so a whole-episode score would partly measure length.
+
+```{python}
+#| fig-cap: "AUROC for predicting failure from the mean score of the first five planning calls, LIBERO-Goal, 100 episodes per run, with 95% bootstrap intervals over episodes. 0.5 is chance (REAL)."
+import json
+import pandas as pd
+import plotly.graph_objects as go
+from behavior_course.data.provenance import REPO_ROOT as R
+from behavior_course.metrics.geco import auroc, load_scores
+from behavior_course.viz import SERIES
+
+RUNS = [("G2 (GeCO residual)", "seed 1000", "G2_20261201T214434Z/eval_libero_goal_k10_e"),
+        ("G2 (GeCO residual)", "seed 2000", "G2_s2000_20261202T122643Z/eval_libero_goal_k10_e"),
+        ("G0 (flow-matching loss)", "seed 1000", "G0_20261130T222645Z/eval_libero_goal"),
+        ("G0 (flow-matching loss)", "seed 2000", "G0_s2000_20261202T122643Z/eval_libero_goal")]
+FIRST = 5
+rng = np.random.default_rng(0)
+rows = []
+for score, seed, rel in RUNS:
+    folder = R / "experiments/results/phase2" / rel
+    _, eps = load_scores(folder / "ood_scores.json")
+    info = json.loads((folder / "eval_info.json").read_text())
+    ok = np.array([s for t in info["per_task"] for s in t["metrics"]["successes"]])
+    early = np.array([e[:FIRST].mean() for e in eps])
+    value = auroc(early[ok], early[~ok])
+    boot = []
+    for _ in range(2000):
+        i = rng.integers(0, len(ok), len(ok))
+        if ok[i].all() or (~ok[i]).all():
+            continue
+        boot.append(auroc(early[i][ok[i]], early[i][~ok[i]]))
+    lo, hi = np.percentile(boot, [2.5, 97.5])
+    rows.append(dict(score=score, seed=seed, failures=int((~ok).sum()), auroc=value, lo=lo, hi=hi))
+d3 = pd.DataFrame(rows)
+fig = go.Figure()
+for j, (score, part) in enumerate(d3.groupby("score", sort=False)):
+    fig.add_trace(go.Scatter(x=part.auroc, y=[f"{score}, {s}" for s in part.seed], mode="markers", name=score,
+                             marker=dict(size=10, color=SERIES[j]),
+                             error_x=dict(type="data", symmetric=False, array=part.hi - part.auroc,
+                                          arrayminus=part.auroc - part.lo),
+                             hovertemplate="%{y}<br>AUROC %{x:.2f}<extra></extra>"))
+fig.add_vline(x=0.5, line_dash="dash", line_color="#8a8a8a", annotation_text="chance")
+fig.update_layout(height=300, xaxis_title="AUROC, failure vs success", margin=dict(l=10, r=10, t=30, b=40))
+fig.show()
+print(d3.round(3).to_string(index=False))
+```
+
+Read it with the intervals, not the points. Each run has fewer than twenty-one failures, so every interval is wide.
+GeCO's residual points the right way under both seeds, and one interval (seed 2000) just excludes chance; the
+flow-matching loss points opposite ways under its two seeds. That is at most a weak early warning, from a score never
+trained to predict failure. It is what D3 would have to beat, and it fixes the sample size before D3 starts: to tell
+an AUROC of 0.7 from 0.6, plan for many more failures than one 100-episode evaluation gives (the power reasoning of
+@sec-m33 applies). A world model's surprise might do better, and that is precisely the open question.
 
 ## How a world model would plug into PiBehavior: four designs, from cheapest to most ambitious
 
@@ -88,6 +227,7 @@ next decision, not every pixel. This is the core JEPA argument.
 2. **Best-of-K with a world-model judge.** PiBehavior can already draw many action chunks cheaply (@sec-m19). Draw K
    chunks, predict $\hat z_{t+30}$ for each, and execute the one whose predicted latent has the highest progress
    $V$. Planning becomes *selection among the policy's own proposals*: no CEM from scratch and no new action space.
+   The worked example above says how much the correlation between proposals limits it.
 3. **Memory through prediction error.** Keep a short history of predicted vs actual latents. Large surprise flags
    "something went wrong", the trigger for recovery behaviour that the correction rules hard-code today
    (@sec-m16).
@@ -100,35 +240,43 @@ next decision, not every pixel. This is the core JEPA argument.
 |---|---|---|---|
 | D1 | Does a JEPA-style encoder carry more task state than the VLM's SigLIP? | Run the @sec-m39 probes (progress, gripper, EE pose) on frozen V-JEPA-family features vs SmolVLA vision/prefix features | progress R² clearly higher → world-model features are worth fusing into the VLA |
 | D2 | Can a small latent predictor judge chunks? | Train $P(z_t, a_{t:t+50}) \to z_{t+50}$ on SmolVLA prefix features from the dataset; train $V$ on progress | Best-of-8 selection with $V(P(\cdot))$ beats random-of-8 (paired, same initial states) |
-| D3 | Does surprise predict failure? | Log $\lVert \hat z - z \rVert$ during A3 evaluation episodes | Higher surprise in the 5 s before failures than in successes (ROC-AUC > 0.7) |
+| D3 | Does surprise predict failure? | Log $\lVert \hat z - z \rVert$ during A3 evaluation episodes | Higher surprise in the 5 s before failures than in successes (ROC-AUC > 0.7), on enough failures for the interval to exclude the GeCO analogue above |
 
 All three reuse code you already have: probes (`probe_features.py`), multi-sample drawing (B5), evaluation
 (`run.py`). None needs the BEHAVIOR simulator.
 
-### Can a context representation predict an unseen target?
+### D1's baseline, measured
 
-Assran and colleagues train I-JEPA to predict target representations from visible image context. For a tiny action-conditioned analogy, let two coordinates encode position and let a command shift the first coordinate. Use a fixed target encoder to make the representation inspectable. Predict how much a context-only persistence baseline misses when the command changes. [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture](https://arxiv.org/abs/2301.08243) [@jepa]
+D1 compares a world-model encoder against what SmolVLA's own features already hold. That baseline is measured:
+@sec-m39 fits linear probes on 3,000 dataset frames for the pretrained SmolVLA and for two fine-tuned checkpoints.
+The progress row is the number a V-JEPA-family encoder would have to beat (REAL; the table is empty until the
+probes are run).
 
 ```{python}
-import numpy as np
-context = np.array([[0., 1.], [1., 1.], [3., 0.]])
-action = np.array([[1., 0.], [-1., 0.], [2., 0.]])
-encoder = np.array([[1.], [2.]])
-target = (context + action) @ encoder
-for prediction in (context @ encoder, context @ encoder + action @ encoder):
-    print("Prediction MSE:", np.mean((prediction - target)**2))
-print("Target spread:", target.std())
+paths = sorted((R / "experiments/results/phase2").glob("*/probes.json"))
+rows = []
+for path in paths:
+    d = json.loads(path.read_text())
+    label = "pretrained SmolVLA" if "probes_" in path.parent.name else path.parent.name.split("_")[0]
+    for depth, r in d["results"].items():
+        rows.append(dict(checkpoint=label, features=depth, progress_r2=r["progress_r2"]))
+probe = pd.DataFrame(rows)
+probe.pivot(index="features", columns="checkpoint", values="progress_r2").round(3) if len(probe) else "no probes.json yet"
 ```
 
-A constant encoder would give perfect prediction loss even if the model ignored the action. Compare target variance and performance after shuffling actions. For a proposed learned experiment, split by episode, compare to persistence, and require lower held-out error plus noncollapsed features before spending a rollout budget. This illustration has known linear dynamics; no robot model was trained.
+Which features to compare against, and how the probes are controlled, is @sec-m39's subject. The point for D1 is
+that the bar is not zero: if the VLA's own prefix already predicts progress well, a new encoder must beat that, on
+the same frames and the same held-out episodes, to earn a place.
 
 ## In code
 
-The live experiments require the evidence gates in @sec-m36. The illustration above runs entirely on CPU.
+* @sec-m61: a lab that trains a latent predictor, checks it against persistence and collapse, and plans with it.
+* `experiments/lerobot/probe_features.py`: the probes behind D1's baseline.
+* `src/behavior_course/metrics/geco.py`: `load_scores` and `auroc`, used for the D3 analogue.
 
 ### Implementation notes
 
-None. This is not part of the winning solution. Its hooks would be the tracker (`eval_b1k_wrapper.py` stage voting),
+This is not part of the winning solution. Its hooks would be the tracker (`eval_b1k_wrapper.py` stage voting),
 the multi-sample path (`num_flow_samples`) and the correction rules (`correction_rules.py`).
 
 ## Pitfalls
@@ -137,21 +285,67 @@ the multi-sample path (`num_flow_samples`) and the correction rules (`correction
   **rank actions correctly**.
 * Calling a progress regressor a world model. It is a value function. Useful, but it does not predict consequences of actions.
 * Forgetting compounding error: a model accurate for 1 s can be useless at 30 s.
+* Accepting a low prediction loss without checking for collapse (target spread, shuffled actions).
+* Assuming independent proposals when computing what best-of-K can gain.
 
 ![A constant representation can give low loss. Check target spread and action sensitivity. (SCHEMATIC)](../figures/chapter_40_guide.svg){fig-alt="Predict a representation and check for collapse. Context and action. Encode the current observation. Condition on the command. Target representation. Encode the future observation. Compare in representation space. Evaluate. Hold out episodes. Compare with persistence and shuffled actions."}
+
+## Summary
+
+* A reactive VLA lacks memory, a learned estimate of progress, a way to evaluate actions before taking them, and a
+  cheap simulator; a world model offers all four.
+* Three families: compressed simulators (Ha and Schmidhuber), latent dynamics with reward (Dreamer), and
+  representation prediction (JEPA). For control, JEPA's argument is to predict what matters for the next decision,
+  not every pixel; V-JEPA 2-AC has already planned robot manipulation this way.
+* Prediction loss alone accepts a collapsed representation; check target spread and action sensitivity.
+* Best-of-K selection gains less as proposals become correlated, and gains nothing when they are copies.
+* Measured on LIBERO: early GeCO and flow-matching scores give at most a weak early warning of failure in 100
+  episodes; that, and @sec-m39's progress probes, are the baselines a world-model experiment must beat.
+
+## Sources and further reading
+
+* Ha and Schmidhuber, [World Models](https://arxiv.org/abs/1803.10122) [@ha2018worldmodels]: a compressed learned
+  simulator and a controller trained inside it.
+* Hafner, Pasukonis, Ba and Lillicrap, [Mastering diverse domains through world models](https://arxiv.org/abs/2301.04104)
+  [@hafner2023dreamerv3]: DreamerV3, latent dynamics and reward with imagined rollouts, one configuration across
+  150+ tasks.
+* LeCun, [A path towards autonomous machine intelligence](https://openreview.net/forum?id=BZ5a1r-kVsf)
+  [@lecun2022path]: the position paper that proposes predicting in representation space (JEPA).
+* Assran et al., [I-JEPA](https://arxiv.org/abs/2301.08243) [@jepa]: representation prediction for images, with the
+  EMA target encoder that resists collapse.
+* Assran et al., [V-JEPA 2](https://arxiv.org/abs/2506.09985) [@assran2025vjepa2]: video pretraining plus an
+  action-conditioned predictor that plans pick-and-place on real robots.
+* Zhang et al., [Generative Control as Optimization](https://arxiv.org/abs/2603.17834) [@zhang2026geco]: the
+  residual score reused for the D3 analogue.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Yannic Kilcher, [JEPA: A Path Towards Autonomous Machine Intelligence (Paper Explained)](https://rosetta.to/u/yannickilcher/jepa-a-path-towards-autonomous-machine-intelligence-paper-explained):
+  a walk through LeCun's position paper, about an hour.
+* Yannic Kilcher, [V-JEPA: Revisiting Feature Prediction for Learning Visual Representations from Video (Explained)](https://classcentral.com/course/youtube-v-jepa-revisiting-feature-prediction-for-learning-visual-representations-from-video-explained-283319):
+  the video version of JEPA, the predecessor of V-JEPA 2.
 
 ## Practice
 
 **Starter.** Write the D1 experiment card from the template.
 
-**Progressive.** Using @sec-m39's probe script, measure progress R² for SmolVLA prefix features. That is D1's baseline.
+**Progressive.** Using @sec-m39's probe script, measure progress R² for SmolVLA prefix features on more frames, and
+say whether the D1 baseline above changes.
 
-**Challenge.** Sketch the data pipeline for D2: which tensors, from which dataset fields, at which time offsets.
+**Challenge.** Sketch the data pipeline for D2: which tensors, from which dataset fields, at which time offsets. Then
+estimate ρ for SmolVLA by drawing four chunks from one saved LIBERO state, and read the best-of-K gain off the curve.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why might predicting in embedding space ignore exactly the rendering artefacts that broke our BEHAVIOR runs?
+   *(A target representation that encodes task state need not change when walls drop out of a frame, so nothing
+   rewards predicting the artefact.)*
 2. Which of the four designs needs no action-conditioned dynamics at all? *(Design 1.)*
-3. Why does best-of-K gain shrink when the K chunks are correlated?
+3. Why does best-of-K gain shrink when the K chunks are correlated? *(If one fails, the others probably fail too, so
+   the chance that any of them succeeds approaches the chance for one.)*
+4. Why does the D3 analogue use only the first five planning calls? *(Failures last to the time limit and successes
+   stop early, so a whole-episode score would partly measure episode length.)*
 
 **Quick quiz**
 
@@ -166,7 +360,7 @@ the multi-sample path (`num_flow_samples`) and the correction rules (`correction
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Acceptance criteria**
 
-- Kept separate from the reproduction; no numbers presented as measured.
+- Kept separate from the reproduction; measured numbers come from run folders and are labelled REAL.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/40-jepa-world-models.ipynb)
