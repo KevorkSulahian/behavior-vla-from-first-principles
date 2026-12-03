@@ -4,122 +4,296 @@
 
 **Chapter question.** Which failure label does the evidence support?
 
-The [failure analysis (§9.2.2, Figure 10)](https://arxiv.org/abs/2512.06951) labelled failures on 15 tasks. Dexterity was about one third, followed by order/progress and OOD
-confusion [VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. Knowing *why* episodes fail decides what to fix next.
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
+A success rate tells you *how often* a policy fails, but not *why*, and only the why says what to fix. The winning
+BEHAVIOR team labelled failures on 15 tasks in their [failure analysis (§9.2.2, Figure 10)](https://arxiv.org/abs/2512.06951)
+[@larchenko2025behavior]. Dexterity was about one third of failures, followed by order/progress and OOD confusion
+[VERIFIED_PRIMARY_DOC · C-FAIL-001]{.claim}. Their fixes followed from that: correction rules for the gripper
+(@sec-m16) and a stage tracker (@sec-m14). This chapter does the same exercise twice. First comes a full,
+evidence-backed taxonomy of every failure of our own baseline policy on LIBERO-Object. Then come the BEHAVIOR
+episodes, where the evidence supports much less.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Apply the paper's 13 categories to real rollouts with evidence and confidence.
-2. Use the local review UI.
-3. Aggregate labels honestly.
+1. Label a failure at the level the evidence supports: observation, symptom, or cause.
+2. Record the *first irrecoverable event*, with its evidence and a confidence, rather than the last thing that happened.
+3. Aggregate labels honestly, with intervals, and check them with a second annotator (Cohen's κ).
+4. Turn the dominant failure into a testable fix.
 
-**Before you start:** @sec-m27, @sec-m28.
+**Before you start:** @sec-m27, @sec-m28, and @sec-m38 for the LIBERO baseline (A3).
 :::
 
 ## The idea
 
-Watch each failed episode like a referee: name the foul, give the timestamp, say how sure you are.
+Watch each failed episode like a referee: name the foul, give the timestamp, say how sure you are. The label must be
+something a second referee watching the same footage would also call.
 
 ::: {.callout-tip title="Analogy"}
-An aviation incident report: the cause, the evidence, and the earlier event that set it up.
+An aviation incident report names the cause, the evidence, and the earlier event that set it up. It also says what the
+investigators could not establish, for example because the flight recorder was missing.
 :::
+
+## How it works
+
+::: {.callout-note collapse="true" title="Notation and shapes"}
+Categories from the BEHAVIOR report: dexterity, order/progress, OOD confusion, robot fell, reasoning, search, stuck,
+head camera visibility, navigation/task confusion, reachability, catastrophic error, whole-body coordination, unknown.
+
+**Units and shapes.** One record per failed episode: {episode, category, evidence, confidence, first irrecoverable
+frame, paper category}. Agreement between two annotators: Cohen's $\kappa = (p_o - p_e) / (1 - p_e)$, with $p_o$ the
+observed agreement and $p_e$ the agreement expected by chance from each annotator's label frequencies [@cohen1960].
+:::
+
+Three rules keep labels honest:
+
+1. **Label the first irrecoverable event.** A policy that misses a grasp and then times out failed at the grasp, not
+   at the timeout. Later events are consequences.
+2. **Label at the level the evidence supports.** "The object did not move" is an observation. "The fingers closed
+   beside it" is a cause, and it needs a view that shows the fingers. When the view is missing, write the observation
+   and lower the confidence.
+3. **Write the evidence down.** Each label names the frames that support it, so a second annotator can disagree with
+   something concrete. Gebru et al.'s datasheet questions apply to failure labels too: who labelled, from what, and
+   under which conditions [@datasheets].
+
+Robot-learning research is moving toward automating this step. REFLECT summarises a robot's sensor history into
+events and asks a language model to explain the failure [@liu2023reflect]. AHA fine-tunes a vision-language model on
+procedurally generated failures to detect and explain them [@duan2025aha]. Both still need human-labelled failures to
+be checked against, and that is what this chapter produces.
+
+### A complete taxonomy: the baseline's failures on LIBERO-Object
+
+The SmolVLA baseline A3 (@sec-m38) solved 79 of 100 LIBERO-Object episodes. Every task is the same shape: *pick up the
+⟨object⟩ and place it in the basket*. All 21 failures ran out the 280-step limit. A timeout is what the metric sees,
+but it never explains anything. Each failure was labelled from the agent-view rollout video, using the frames every 40
+steps. The method, and its limits, are stored with the labels:
+
+```{python}
+import json
+from collections import Counter
+import pandas as pd
+from behavior_course.data.provenance import REPO_ROOT
+
+ann = json.loads((REPO_ROOT / "research/failure_annotations_libero_a3_object.json").read_text())
+print(ann["method"], "\n")
+eps = pd.DataFrame(ann["episodes"])
+print(eps[["task_id", "episode", "category", "confidence", "first_irrecoverable_frame"]].to_string(index=False))
+```
+
+One example per category, from the frames the labels were made from (frames 0, 40, …, 240):
+
+![One failure per category, the first labelled episode of each in task order (REAL, baseline A3 on LIBERO-Object, agent-view camera). In the top row the cream-cheese box (small, blue, centre) never moves while the arm goes to the basket and lowers into it empty.](../figures/libero_a3_object_failures.png){fig-alt="Four rows of seven camera frames. Row one: the arm descends at a small blue box, the box stays, the arm moves over the basket. Row two: a small box turns on the floor after contact, the arm goes to the basket. Row three: the arm descends over a dark bottle instead of the orange-juice carton. Row four: the arm works at cans on the right and never reaches the basket."}
+
+Now aggregate. With 21 failures, every proportion carries a wide interval, so report it (Wilson, @sec-m31):
+
+```{python}
+#| fig-cap: "What went wrong first in the baseline's 21 LIBERO-Object failures, with 95% Wilson intervals (REAL, one annotator, agent-view video only)."
+import numpy as np
+import plotly.graph_objects as go
+from behavior_course.metrics.scores import wilson_ci
+from behavior_course.viz import SERIES
+
+counts = eps.category.value_counts()
+n = len(eps)
+lo, hi = zip(*(wilson_ci(int(k), n) for k in counts), strict=True)
+share = counts / n
+fig = go.Figure(go.Bar(
+    y=counts.index[::-1], x=share[::-1], orientation="h", marker_color=SERIES[0],
+    error_x=dict(type="data", symmetric=False, array=(np.array(hi) - share)[::-1], arrayminus=(share - np.array(lo))[::-1]),
+    text=[f"{k}/{n}" for k in counts[::-1]], textposition="outside",
+    hovertemplate="%{y}<br>%{x:.0%} of failures<extra></extra>"))
+fig.update_layout(height=330, xaxis_title="share of failures", xaxis_tickformat=".0%", margin=dict(l=10, r=40, t=20, b=40))
+fig.show()
+carried_on = eps.category.str.contains("carried on").sum()
+print(f"arm went on to the basket without the object: {carried_on}/{n}")
+print(Counter(eps.paper_category))
+```
+
+The pattern is clear even at this size. In 16 of 21 failures the grasp fails, with no contact or with a push, and the
+policy *carries on with the place motion anyway*. It lowers an empty gripper into the basket and hovers there until
+time runs out. Only two failures look like confusion about which object to take, and both are marked low confidence,
+because at this resolution "reached for the wrong object" and "missed the right one by a few centimetres" can look
+alike.
+
+In the BEHAVIOR report's terms this is dexterity followed by an order/progress error. The policy has no notion that
+the grasp stage failed, so it advances to the next stage. That is exactly the failure the winning team's fixes
+address. Gripper correction rules re-open and retry when the gripper closes on nothing (@sec-m16), and a stage tracker
+refuses to advance until the current stage is done (@sec-m14). In our runs, B3 added the stage machinery to SmolVLA
+and scored 73 against 79 on this suite, within noise (@sec-m33). One reason may be visible here. B3's stage tracker
+learns stages from progress through the demonstration, and every demonstration's grasp succeeds, so it never sees a
+failed grasp to learn from.
+
+### What this evidence cannot say
+
+The labels are observations of a single external camera. They cannot distinguish a gripper that closed beside the
+object from one that never closed, because LIBERO's wrist camera was not recorded during evaluation. A gripper-width
+trace would settle it in one plot. The labels come from one annotator (the coding agent), at 7 frames per episode.
+Until a second annotator labels the same episodes and agreement is measured, treat them as a first draft.
+
+```{python}
+def cohen_kappa(a, b):
+    """Cohen's kappa for two annotators' labels of the same items."""
+    a, b = list(a), list(b)
+    cats = sorted(set(a) | set(b))
+    po = np.mean([x == y for x, y in zip(a, b, strict=True)])
+    pe = sum((a.count(c) / len(a)) * (b.count(c) / len(b)) for c in cats)
+    return (po - pe) / (1 - pe)
+
+# a worked check: a lazy second annotator who gives every episode the most common label
+first = list(eps.category)
+second = [eps.category.mode()[0]] * len(first)
+print(f"raw agreement {np.mean([x == y for x, y in zip(first, second)]):.2f}, kappa {cohen_kappa(first, second):.2f}")
+
+mine = REPO_ROOT / "research/failure_annotations_libero_a3_object_reader.json"
+if mine.exists():  # your own labels, same episodes: {"<task_id>:<episode>": "<category>"}
+    yours = json.loads(mine.read_text())
+    keys = [f"{t}:{e}" for t, e in zip(eps.task_id, eps.episode)]
+    print("kappa against your labels:", round(cohen_kappa(first, [yours[k] for k in keys]), 2))
+```
+
+The worked check shows why κ matters. An annotator who never looks, and calls every episode the most common category, still agrees with the first annotator on 13 of 21 episodes (62%). Yet κ is exactly 0, because all of that agreement is what label frequencies alone produce by chance. Raw agreement flatters any taxonomy with one dominant category.
+
+### Label evidence at the level it supports: the BEHAVIOR episodes
+
+On BEHAVIOR the same discipline leads to more modest labels. Use three cases. First inspect the labelled dropout
+filmstrip in Chapter 25 and cite a frame with missing room geometry. Next inspect the saved popcorn smoke log. Its
+process terminated during environment loading, before a policy could attempt a grasp. Finally inspect a zero-score
+rollout with stage reversals. Does that suffice to label a missed grasp?
 
 ![Recorded camera fault during zero-score rollouts. In every policy-controlled episode about half of the head-camera frames are missing the scene geometry, so the policy is blind half of the time. The zero-action controls ran without the policy server sharing the GPU. (REAL)](../figures/render_dropout.png){fig-alt="Top: a strip of 12 consecutive camera frames alternating between a living room and plain sky. Below: area charts of the rolling dropout rate for each episode, with repeated dropouts in the policy and control runs."}
 
 ![Head camera at 8 evenly spaced moments of each real episode. Frames marked 'dropout' are missing the scene geometry (render fault), not a robot fall. (REAL)](../figures/rollout_filmstrips.png){fig-alt="Rows of eight small camera frames per episode; some show rooms, others show plain sky with floating objects."}
 
-## How it works
-
-::: {.callout-note collapse="true" title="Notation and shapes"}
-Categories: dexterity, order/progress, OOD confusion, robot fell, reasoning, search, stuck, head camera visibility,
-navigation/task confusion, reachability, catastrophic error, whole-body coordination, unknown.
-
-**Units and shapes.** One record per failed episode: {video time, category, evidence, confidence, prior event, recoverable, System-2 state, q contribution}.
-:::
-
-1. `python scripts/build_rollout_review.py` writes `artifacts/tables/rollout_review.html`.
-2. Open it, watch each video, fill the form, and export JSON to `research/failure_annotations.json`.
-3. This chapter aggregates whatever is in that file.
-
-### Worked example
-
-"Gripper closed at 01:42 with no object; rule reopened; second grasp also missed; timeout." Category: dexterity. Confidence: high. Recoverable: yes.
-
-### Label evidence at the level it supports
-
-Use three cases. First inspect the labelled dropout filmstrip in Chapter 25 and cite a frame with missing room geometry. Next inspect the saved popcorn smoke log. Its process terminated during environment loading, before a policy could attempt a grasp. Finally inspect a zero-score rollout with stage reversals. Does that suffice to label a missed grasp? The documentation questions of Gebru and colleagues also apply to failure labels. Record what the annotator could observe and the conditions under which a label was assigned. Missing wrist footage changes what can be inferred from a failed attempt. [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]
-
 ```{python}
-import json
-from behavior_course.data.provenance import REPO_ROOT
 from behavior_course.metrics.rollouts import episodes_table
 log = REPO_ROOT / "simulator/smoke/sim_smoke_popcorn.log"
 print(log.name, log.read_text(errors="replace").splitlines()[-1])
 print(episodes_table()[["run", "stage_moves", "q_score"]].head().to_string(index=False))
 ```
 
-Record observation failure for the visible dropout, simulator startup failure for the smoke case, and uncertain physical cause for the final episode. Add a source, confidence, and the next discriminating observation to each row. For the ambiguous case, a wrist frame synchronized with gripper width would help distinguish poor contact from poor visual input.
+Record *observation failure* for the visible dropout, *simulator startup failure* for the smoke case, and *uncertain
+physical cause* for the final episode. Give each row a source, a confidence, and the next observation that would
+discriminate between causes. For the ambiguous case, a wrist frame synchronised with gripper width would separate poor
+contact from poor visual input. When half the frames are blind, no physical label is earned.
 
 ## In code
 
+* `research/failure_annotations_libero_a3_object.json`: the 21 LIBERO labels, with method, evidence and confidence.
+* `scripts/make_failure_strips.py`: rebuilds the example figure from the rollout videos, choosing episodes by rule
+  (per category, the first in task order).
+* `python scripts/build_rollout_review.py` writes `artifacts/tables/rollout_review.html`, a form for labelling the
+  BEHAVIOR episodes. Export it to `research/failure_annotations.json`, which the cell below aggregates:
+
 ```{python}
-import json, collections
-from behavior_course.data.provenance import REPO_ROOT
 p = REPO_ROOT / "research/failure_annotations.json"
 if p.exists():
-    ann = json.loads(p.read_text()); print(collections.Counter(v.get("category") for v in ann.values()))
+    beh = json.loads(p.read_text()); print(Counter(v.get("category") for v in beh.values()))
 else:
-    print("No annotations yet. Labels require watching the videos; none are invented here.")
+    print("No BEHAVIOR annotations yet. Labels require watching the videos; none are invented here.")
 ```
-
-The review page itself (`artifacts/tables/rollout_review.html`).
 
 ### Implementation notes
 
-Correction rules (Module 16) are a task-specific response to the dexterity failures.
+* Pick the frames to look at by a fixed rule (here every 40th), not by scrubbing until something looks interesting.
+  Scrubbing finds what you expected.
+* Keep the category list short and fixed before you start. Add "other: ⟨text⟩" for anything that does not fit, and
+  revise the list only after a full pass.
 
 ## Pitfalls
 
-* Labelling without watching.
-* One label per episode when several failures chain. Record the *first* irrecoverable event.
+* Labelling without watching, or from the final frame only.
+* One label per episode when several failures chain. Record the *first* irrecoverable event, and keep the chain in the
+  evidence text.
+* Reporting category shares from 21 episodes without intervals, or from one annotator without saying so.
+* Claiming a cause that the camera cannot see.
 
-**Debugging.** Cross-check the label against the stage events in the server log.
+**Debugging.** Cross-check a label against whatever else the run logged: stage events in the BEHAVIOR server log,
+OOD scores in GeCO runs (@sec-geco), episode length.
 
 ![Evidence can establish the first symptom while leaving the underlying cause uncertain. (SCHEMATIC)](../figures/chapter_32_guide.svg){fig-alt="Match the failure label to the observable. Missing room geometry. Video shows a visual dropout. Label observation corruption. Crash during loading. The smoke log ends before control. Label simulator startup failure. Zero q and stage reversals. Physical failure is ambiguous. Request wrist video and width."}
 
+## Summary
+
+* A failure label names the first irrecoverable event, cites the frames that show it, and states a confidence. A
+  timeout is never a label.
+* The baseline's 21 LIBERO-Object failures are dominated by one pattern: the grasp fails and the policy carries on to
+  the basket empty-handed (16 of 21). That is dexterity followed by an order/progress error, the failures the winning
+  team's gripper rules and stage tracker target.
+* Small samples need intervals: the dominant category's share is known only to within roughly ±20 points.
+* One annotator from one camera is a first draft. Measure agreement with Cohen's κ, which discounts the agreement
+  that a dominant category produces by chance.
+* On the BEHAVIOR episodes, render dropouts blind the policy half the time, so only observation-level labels are
+  supported.
+
+## Sources and further reading
+
+* Larchenko et al., [the winning BEHAVIOR report](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior], §9.2.2
+  and Figure 10: the 13 failure categories and their shares on 15 tasks.
+* Liu, Bahety and Song, [REFLECT](https://arxiv.org/abs/2306.15724) [@liu2023reflect]: hierarchical summaries of robot
+  experience, from sensor data to events to subgoals, used to explain and correct failures; introduces the RoboFail
+  dataset.
+* Duan et al., [AHA](https://arxiv.org/abs/2410.00371) [@duan2025aha]: a vision-language model trained on
+  procedurally generated failures to detect and explain manipulation failures in free-form language.
+* Liu et al., [LIBERO](https://arxiv.org/abs/2306.03310) [@libero]: the benchmark the labelled episodes come from.
+* Cohen, *A coefficient of agreement for nominal scales* [@cohen1960]: chance-corrected agreement.
+* Gebru et al., [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]: documenting who labelled
+  what, from which evidence.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Micaela Kaplan (Label Studio, *In The Loop*), [Cohen and Fleiss kappas](https://labelstud.io/videos/in-the-loop-cohen-and-fleiss-kappas):
+  annotator agreement for machine-learning labels, with two and with more annotators.
+
 ## Practice
 
-**Starter.** Label one episode.
+**Starter.** Watch the four example rows above. Label each row yourself before reading its caption, then compare.
 
-**Progressive.** Have two people label the same videos and compute agreement.
+**Progressive.** With the rollout videos on disk, label all 21 episodes without looking at the saved labels. Save
+them as `research/failure_annotations_libero_a3_object_reader.json` and rerun the κ cell. Where do you disagree, and
+is it the category list or the evidence?
 
-**Challenge.** Propose one fix per top category with an experiment card.
+**Challenge.** Write an experiment card for a fix to the dominant failure: for example, a grasp check that sends the
+policy back to the approach when the object has not moved. State the matched episodes, the test (@sec-m33), and how
+many of the 16 "carried on" failures it would have to recover before 100 episodes could detect the gain.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why does missing recovery data show up as "dexterity"?
+1. Why is "timeout" not a failure label? *(It is the metric's consequence of every failure; it names no event and
+   suggests no fix.)*
+2. Why can missing recovery data show up as "dexterity"? *(Demonstrations never contain a failed grasp, so the policy
+   has never seen how to recover; the failed grasp is the visible first event.)*
+3. Why are the two "wrong object" labels low confidence? *(At 7 frames from one external camera, a near miss of the
+   right object can look like a reach for its neighbour.)*
 
 **Quick quiz**
 
-1. Dominant category in the paper? *(Dexterity.)*
+1. Dominant category in the BEHAVIOR report? *(Dexterity.)*
+2. In how many of the baseline's 21 LIBERO-Object failures did the arm carry on to the basket without the object? *(16.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** Use the "prior event" field for causal chains.
+**Hints.** Use the evidence field for causal chains, and lower the confidence whenever the decisive frame is missing.
 
-**Solution.** n/a (judgement task).
+**Solution.** There is no single answer for labels; report κ against the saved labels and discuss the disagreements.
 :::
 
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** JSON schema produced by the UI.
 
-**Reference tests.** `scripts/build_rollout_review.py`
+**Reference tests.** `scripts/build_rollout_review.py`, `scripts/make_failure_strips.py`
 
 **Acceptance criteria**
 
 - [x] Review UI exists and lists all recorded episodes.
-- Labels: human task. Status is recorded in STATUS.md, and none are fabricated.
+- [x] One complete, evidence-backed taxonomy on real rollouts (LIBERO-Object, baseline A3), with method and limits.
+- BEHAVIOR labels: a human task. None are fabricated.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/32-failure-taxonomy.ipynb)
