@@ -1,15 +1,221 @@
-# Optional: world model / LeWAM extension (LOCKED) {#sec-m36}
+# Extensions: from a locked gate to a pre-registered test {#sec-m36}
 
-**Before you start:** @sec-m35 and the gate table in the roadmap.
+<!-- layout: v2 -->
 
-### Which evidence unlocks a live extension?
+**Chapter question.** Which evidence unlocks an extension, and what must be written down before it runs?
 
-Start with the roadmap and check Gates A–J. In particular find reproducible checkpoint inference, a renderer-valid closed-loop result, an interpretable paired comparison and the final audit. A smoke pass supplies evidence about execution; it cannot substitute for a missing goal measurement. Keep the candidate extension on paper while the renderer and paired evaluation remain unresolved. I-JEPA provides a concrete example of the representation-prediction objective you can study while designing an extension. [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture](https://arxiv.org/abs/2301.08243) [@jepa]
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
 
-Record the first gate lacking evidence, the file you inspected and the measurement that would close it. Proceed to Chapter 40 for a CPU illustration of representation prediction and an experiment-design exercise. Live extension training stays gated.
+This chapter began as a locked door. An extension of the winning solution, such as a world model, a new action head
+or a new training objective, makes sense only once the original is reproduced. Otherwise nobody can tell whether a
+change helped the method or merely compensated for a broken setup. So the book set gates A–J (roadmap) and kept the
+extension on paper until they closed. This revision records how the gate was resolved: the BEHAVIOR gates did *not*
+all close. It also covers the discipline that makes any extension trustworthy: deciding what counts as success before
+seeing the result.
 
-Read @sec-m40 for the experiment designs.
+::: {.callout-note title="At a glance"}
+**You will learn to**
+
+1. Read the gate table from repository evidence and find the first gate that lacks it.
+2. Move an extension to a setting where its gates hold, and say plainly what that changes.
+3. Write an experiment card before running: hypothesis, metric, comparison, sample size and stop rule.
+4. Recognise the garden of forking paths in your own work, and use a held-back re-test to guard against it.
+
+**Before you start:** @sec-m35 and the gate table in the roadmap; @sec-m33 for paired tests.
+:::
+
+## The idea
+
+An extension is a claim about a change. It needs a working baseline to change, and a rule, fixed in advance, for
+deciding whether the change worked.
+
+::: {.callout-tip title="Analogy"}
+A clinical trial registers its primary outcome before the first patient is enrolled. Researchers who pick the outcome
+after seeing the data can always find one that improved.
+:::
+
+## How it works
+
+### Which gates hold?
+
+```{python}
+import json
+import pandas as pd
+from behavior_course.data.provenance import REPO_ROOT as R
+from behavior_course.metrics.rollouts import episodes_table
+from behavior_course.metrics.phase2 import phase2_table
+
+eps, p2 = episodes_table(), phase2_table()
+geco = R / "experiments/results/phase2/geco_report_all.json"
+gates = [
+ ("D, E: checkpoint loads and infers", (R / "historical/verification/smoke_checkpoint_4.json").exists()),
+ ("F: a closed-loop BEHAVIOR episode runs", len(eps) > 0),
+ ("H: a BEHAVIOR task is solved (q > 0)", bool(len(eps)) and (eps.q_score > 0).any()),
+ ("I: a paired ablation exists (LIBERO)", p2.run.nunique() >= 2),
+ ("extension evaluated (GeCO, LIBERO)", geco.exists()),
+]
+pd.DataFrame(gates, columns=["gate", "evidence in the repository"])
+```
+
+Gate H never closed. Every BEHAVIOR episode on this laptop scores q = 0, because about half the camera frames lose
+their geometry (C-SIM-006). An extension built on that stack would have been measured against a baseline that cannot
+succeed, so no result, good or bad, could be attributed to the change.
+
+The way out was to move, not to wait. π0.5 reproduced its published LIBERO number on this machine (@sec-m29b), and
+LIBERO supports paired evaluation on matched starting scenes (@sec-m33). The extension work therefore moved to a small
+VLA on LIBERO. PiBehavior's own additions were tested there (@sec-m38), and so was one external method, GeCO
+(@sec-geco). The move has a price, stated wherever its results appear: these are tests of the *ideas* on a different
+model and benchmark (R3 in @sec-m35's terms), not of the BEHAVIOR solution. Chapter 40 keeps the world-model extension
+on paper, as a design exercise.
+
+### Write the card before the run
+
+A result is only as good as the rule that judges it. If the metric, the comparison and the stopping point are chosen
+after looking at results, any study can find something that improved. Nosek et al. argue that preregistration, which
+means fixing questions and analysis plans before observing outcomes, is what separates a prediction from a postdiction
+[@nosek2018prereg]. Gelman and Loken add the subtler point. Even an honest researcher who runs only one analysis faces
+a multiple-comparisons problem whenever that analysis *would have been different* had the data been different. They
+call this the garden of forking paths [@gelman2013forking]. Pineau's NeurIPS 2020 talk carried the argument to machine
+learning, where the forks are hyperparameters, seeds, checkpoints and evaluation settings.
+
+The repository's lightweight version is the experiment card
+([TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md)): hypothesis, independent and dependent variables,
+controlled variables, sample size, compute estimate and stop condition, written before the run.
+
+### The garden of forking paths, in our own GeCO study
+
+The GeCO reproduction is an honest example of how forks creep in. Six closed-loop configurations were evaluated on the
+OOD suite, varying the model (G1: padded action dimensions free, G2: held at zero), the step-size schedule (App. A.3
+or App. E) and the number of steps. Each was evaluated against the same flow-matching-loss baseline:
+
+```{python}
+#| fig-cap: "Every GeCO configuration evaluated in closed loop, seed 1000: OOD AUROC with 95% interval, against the flow-matching-loss baseline (dashed). The first configuration run gave the first, later withdrawn, verdict 'falsified' (REAL)."
+import numpy as np
+import plotly.graph_objects as go
+from behavior_course.viz import SERIES
+
+rep = json.loads(geco.read_text())
+NAMES = {"_k10": "10 steps, App. A.3 sizes", "_k30": "30 steps, App. A.3 sizes", "_k100": "100 steps, App. A.3 sizes",
+         "_k10_e": "10 steps, App. E sizes"}
+cfg = pd.DataFrame([{"configuration": f"{g['folder'][:2]}, {NAMES.get(g['eval'], g['eval'])}", "auroc": g["auroc"],
+                     "lo": g["auroc_ci95"][0], "hi": g["auroc_ci95"][1]} for g in rep["geco"]]).sort_values("auroc")
+base = rep["baseline"]["auroc"]
+fig = go.Figure(go.Scatter(
+    x=cfg.auroc, y=cfg.configuration, mode="markers", marker=dict(size=10, color=SERIES[0]),
+    error_x=dict(type="data", symmetric=False, array=cfg.hi - cfg.auroc, arrayminus=cfg.auroc - cfg.lo),
+    hovertemplate="%{y}<br>AUROC %{x:.3f}<extra></extra>"))
+fig.add_vline(x=base, line_dash="dash", line_color=SERIES[1],
+              annotation_text=f"baseline {base:.2f}", annotation_position="top")
+fig.update_layout(height=320, xaxis_title="OOD AUROC (Goal vs Spatial)", showlegend=False,
+                  margin=dict(l=10, r=10, t=30, b=40))
+fig.show()
+print(cfg.round(3).to_string(index=False))
+```
+
+Two lessons are in this figure. First, the configuration decides the verdict. The first one run (G1 with App. A.3's
+step sizes) sits at chance, and the first submission called the paper falsified. The best one (G2 with App. E's step
+sizes) beats the baseline. Neither verdict follows from the method alone. Second, the headline was chosen *after*
+seeing six test-suite results. Reporting the best of six on the same data is optimistic, which is the forking-paths
+problem in its plainest form.
+
+Two guards were used, and both belong on a card before the run. The step-size schedule was checked by an
+in-distribution criterion that never looks at the OOD suite (@sec-geco). And the chosen configuration was trained
+again under a second seed, by a second agent, and re-tested once. The headline result is the two-seed paired gain of
++0.064 AUROC. It survives that re-test, which a lucky pick would not reliably do.
+
+### What a pre-registered card for this study would have said
+
+Written now, with hindsight, so it is an example and not a record:
+
+| Field | Entry |
+|---|---|
+| Hypothesis | GeCO's final residual separates LIBERO-Goal (ID) from LIBERO-Spatial (OOD) better than the flow-matching loss of a standard SmolVLA |
+| Primary metric | AUROC over planning calls, episode-weighted, with a paired bootstrap over matched episodes |
+| Configuration | G2 (padded dimensions held at zero), App. E step sizes, 10 steps; anything else is exploratory and reported as such |
+| Comparison | G2 − G0 on the same 100 + 100 episodes; two training seeds |
+| Success rule | the two-seed paired interval excludes zero |
+| Stop rule | one evaluation per configuration and seed; no re-runs after seeing OOD results |
+| Known threats | normalisation statistics computed over all suites (@sec-m34); two seeds only |
+
+## In code
+
+* [TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md): the experiment card.
+* `experiments/results/phase2/geco_report_all.json`: every GeCO configuration's closed-loop AUROC, with intervals.
+* `research/review-lor-seed2000/`: the independent second-seed run and its pooled result.
+
+### Implementation notes
+
+Commit the card before the first run that produces a test number. Git then timestamps the plan, and anyone can check
+that the plan came first.
+
+## Pitfalls
+
+* Starting an extension before the baseline reproduces, then reading the extension's result as a property of the
+  change.
+* Moving to an easier benchmark and silently keeping the original claim.
+* Choosing the configuration, metric or checkpoint after seeing test results, and reporting it as if it had been
+  fixed.
+* Treating a re-run under a new seed as a formality: it is the test that a lucky pick fails.
 
 ![The live work stays gated. The CPU design illustration in Chapter 40 remains available. (SCHEMATIC)](../figures/chapter_36_guide.svg){fig-alt="What unlocks a live extension?. Inference evidence. Identify a released checkpoint and its recorded smoke result. Closed-loop evidence. Require renderer-valid results and a matched comparison. Design review. Inspect the audit and gate table. Draft an experiment card."}
+
+## Summary
+
+* An extension needs a baseline that works. On BEHAVIOR, Gate H never closed (render dropouts), so no extension
+  result there could be attributed to the change.
+* The extension work moved to LIBERO, where the base model reproduces and paired evaluation works. Its results are
+  tests of ideas on a different model, labelled as such.
+* Write the experiment card before the run: hypothesis, metric, comparison, sample size, success and stop rules.
+* The GeCO study shows the garden of forking paths: six configurations ranged from chance to better than the
+  baseline. The guards were an in-distribution selection criterion and a second-seed re-test of the chosen
+  configuration.
+
+## Sources and further reading
+
+* Nosek, Ebersole, DeHaven and Mellor, [The preregistration revolution](https://doi.org/10.1073/pnas.1708274114)
+  [@nosek2018prereg]: fixing questions and analysis plans in advance to separate prediction from postdiction.
+* Gelman and Loken, *The garden of forking paths* [@gelman2013forking]: why data-dependent analysis choices inflate
+  evidence even without fishing.
+* Pineau et al., [Improving Reproducibility in Machine Learning Research](https://arxiv.org/abs/2003.12206)
+  [@pineau2021reproducibility]: the NeurIPS reproducibility programme.
+* Assran et al., [I-JEPA](https://arxiv.org/abs/2301.08243) [@jepa]: the representation-prediction objective behind
+  chapter 40's design exercise.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Joelle Pineau (NeurIPS 2020), [Can pre-registration lead to better reproducibility in ML research?](https://nips.cc/virtual/2020/16547):
+  the case for pre-registration in machine learning.
+* Derek Muller (Veritasium), [Is Most Published Research Wrong?](https://www.youtube.com/watch?v=42QuXLucH3Q): p-hacking,
+  publication incentives and the replication crisis in twelve minutes.
+
+## Practice
+
+**Starter.** Fill in an experiment card for an extension you would like to try on LIBERO.
+
+**Progressive.** Take the six GeCO configurations above. If you had committed in advance to "10 steps, App. A.3 sizes"
+(the paper's general recipe), what would your verdict have been, and what would have made you suspect it?
+
+**Challenge.** Design the world-model extension of chapter 40 as a card: baseline, change, metric, paired
+comparison, sample size from chapter 33's power curve, and the result that would make you abandon it.
+
+::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
+1. Why was a BEHAVIOR extension not run? *(Gate H never closed: the baseline scores zero on this machine, so a change
+   could not be measured.)*
+2. Why does the second seed matter more than the first seed's interval? *(The configuration was chosen after seeing
+   seed-1000 results; the second seed re-tests that one choice.)*
+3. What does moving to LIBERO cost? *(The results test the ideas on a different model and benchmark, not the BEHAVIOR
+   solution itself.)*
+:::
+
+::: {.callout-note collapse="true" title="Hints and solution"}
+**Hints.** Use @sec-m33's power curve for the sample size, and list every setting you might be tempted to change after
+seeing results. Each one is a fork.
+:::
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/36-extension-locked.ipynb)
