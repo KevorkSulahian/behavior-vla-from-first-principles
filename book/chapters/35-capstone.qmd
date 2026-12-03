@@ -2,98 +2,225 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Can another reader reproduce each row of your evidence table?
+**Chapter question.** Can another reader reproduce each row of your evidence table, and what kind of reproduction is each row?
 
-The capstone checks the brief's ten questions against **evidence in this repository**, not against confidence.
+The capstone checks the brief's ten questions against **evidence in this repository**, not against confidence. Then
+it asks a sharper question that most reproduction reports skip. When a number "reproduces", *what* was held fixed and
+what was changed? A checkpoint re-run on the same benchmark, a method re-implemented on a different model, and a second
+seed trained by someone else are three different claims. Each is worth something different.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-Answer each question with a pointer to code, a test, or a run folder.
+1. Answer each question with a pointer to code, a test, or a run folder.
+2. Classify every result by what was kept and what was changed: same or different code, data, model, and people.
+3. Test whether a reproduced number agrees with the original, with the right test for its kind.
+4. Write an evidence row that another reader can audit: claim, evidence, calculation, limitation.
 
-**Before you start:** All previous modules.
+**Before you start:** All previous modules; @sec-m29b (π0.5 on LIBERO), @sec-m38 and @sec-geco.
 :::
 
 ## The idea
 
-A final exam where every answer must cite its proof.
+A final exam where every answer must cite its proof, and must also say whether it re-ran the original or tested the
+idea somewhere new.
 
 ::: {.callout-tip title="Analogy"}
-A lab notebook audit.
+A lab notebook audit. "I repeated your measurement with your instrument", "I measured the same thing with my
+instrument" and "I tested your theory on a different material" are three different entries.
 :::
 
 ## How it works
 
 ::: {.callout-note collapse="true" title="Notation and shapes"}
 ✓ = evidence exists in repo · ◐ = partial · ✗ = not done (with reason)
+
+Gundersen and Kjensmo's degrees [@gundersen2018]: **R1 experiment** (same implementation, same data), **R2 data**
+(different implementation, same data), **R3 method** (different implementation, different data). The Turing Way's
+grid [@turingway] crosses same/different data with same/different analysis: *reproducible*, *replicable*, *robust*,
+*generalisable*.
 :::
 
-*The ten questions (plus the Gate H performance check)*
+### The ten questions (plus the Gate H performance check)
 
 ```{python}
-import json, pathlib
+import json
+import pandas as pd
 from behavior_course.data.provenance import REPO_ROOT, load_claims
 from behavior_course.metrics.rollouts import episodes_table
-df = episodes_table(); R = REPO_ROOT
+from behavior_course.metrics.phase2 import phase2_table
+df = episodes_table(); R = REPO_ROOT; p2 = phase2_table()
 def has(p): return (R / p).exists()
 rows = [
  ("Explain every major idea in the video", "chapters 00-23, video_chapter_map.md", "✓"),
  ("Derive the equations", "hand examples in every chapter + tests", "✓"),
- ("Implement toy versions from scratch", "src/behavior_course, exercises (solutions tested)", "✓"),
+ ("Implement toy versions from scratch", "src/behavior_course, exercises (solutions tested), labs 41-63", "✓"),
  ("Identify source-code locations", f"{len(load_claims())} claims with pinned permalinks", "✓"),
- ("Run the authors' checkpoint", "historical/verification/smoke_checkpoint_{2,4}.json", "✓" if has("historical/verification/smoke_checkpoint_4.json") else "✗"),
- ("Obtain a simulator rollout", f"{len(df)} recorded episodes", "✓" if len(df) else "✗ (see STATUS)"),
- ("Reproduce the authors' performance", "renderer-valid evaluation with comparable split, coverage, and both metrics",
-  "✗ (benchmark reproduction remains open; see Lab 5)"),
- ("Calculate official q_score", "metrics.scores.episode_q_official + parity test; rollout metrics", "✓" if len(df) else "◐ (parity only)"),
- ("Explain failures", "review UI + research/failure_annotations.json", "✓" if has("research/failure_annotations.json") else "◐ (UI built; labelling is a human task)"),
- ("Run a controlled ablation", "toy exp17b/19/22; matched renderer-valid trials needed for the historical comparison",
-  "◐ (toy evidence)"),
- ("Distinguish reproduction from extension", "claim statuses, TOY_ANALOGUE labels, track separation", "✓"),
+ ("Run the authors' checkpoint", "historical/verification/smoke_checkpoint_{2,4}.json",
+  "✓" if has("historical/verification/smoke_checkpoint_4.json") else "✗"),
+ ("Obtain a simulator rollout", f"{len(df)} recorded BEHAVIOR episodes", "✓" if len(df) else "✗ (see STATUS)"),
+ ("Reproduce the authors' performance", "renderer-valid BEHAVIOR evaluation with comparable split, coverage, both metrics",
+  "✗ (render dropouts, C-SIM-006; π0.5 on LIBERO reproduced instead, chapter 29)"),
+ ("Calculate official q_score", "metrics.scores.episode_q_official + parity test; rollout metrics",
+  "✓" if len(df) else "◐ (parity only)"),
+ ("Explain failures", "research/failure_annotations_libero_a3_object.json (21 labelled LIBERO failures, chapter 32)",
+  "✓ on LIBERO (one annotator); BEHAVIOR: observation-level only"),
+ ("Run a controlled ablation", f"{p2.run.nunique()} LIBERO runs, paired on matched episodes, Holm-corrected (chapter 33)",
+  "✓ on LIBERO; BEHAVIOR blocked"),
+ ("Distinguish reproduction from extension", "claim statuses, TOY_ANALOGUE labels, track separation, the table below", "✓"),
 ]
-import pandas as pd; pd.DataFrame(rows, columns=["question", "evidence", "status"])
+pd.DataFrame(rows, columns=["question", "evidence", "status"])
 ```
+
+### What kind of reproduction is each result?
+
+"Reproduced" hides the most important information: what stayed the same. Gundersen and Kjensmo surveyed 400 AI papers
+and found that none documented every variable needed to repeat its experiment [@gundersen2018]. They proposed three
+degrees of reproducibility by what a second team reuses. The Turing Way uses a two-by-two grid instead: same or
+different data, crossed with same or different analysis [@turingway]. Neither framework counts the computational
+environment, which in this book turned out to matter as much as code or data: the same checkpoint failed on BEHAVIOR
+because of a renderer on one laptop. Here is every headline result in the book, classified, with the agreement test
+appropriate to it:
+
+```{python}
+from scipy import stats
+from behavior_course.metrics.scores import wilson_ci
+pd.set_option("display.max_colwidth", None)
+
+# pi0.5 on LIBERO: the authors' checkpoint and evaluation, our machine
+libero = sorted((R / "experiments/results").glob("libero_libero_*_t10_*"))
+k = sum(json.loads((f / "summary.json").read_text())["successes"] for f in libero)
+n = sum(json.loads((f / "summary.json").read_text())["episodes"] for f in libero)
+lo, hi = wilson_ci(k, n)
+pi05 = f"{k}/{n} = {k/n:.1%} [{lo:.1%}, {hi:.1%}] vs 96.85%; binomial p = {stats.binomtest(k, n, 0.9685).pvalue:.2f}"
+
+# GeCO: the paper's claim, tested on a different model at smaller scale
+geco = json.loads((R / "experiments/results/phase2/geco_report_all.json").read_text())
+g2 = next(g for g in geco["geco"] if g["folder"].startswith("G2") and g["eval"] == "_k10_e")
+pool = json.loads((R / "research/review-lor-seed2000/pooled_seeds.json").read_text())["auroc"]
+paper = geco["paper_table5"]
+geco_row = (f"AUROC {g2['auroc']:.2f} vs baseline {geco['baseline']['auroc']:.2f} (paper: {paper['Ours (Moving Avg)']['auroc']:.2f} "
+            f"vs {paper['Baseline (Moving Avg)']['auroc']:.2f}); two-seed gain {pool['mean_diff']:+.3f} "
+            f"[{pool['ci95'][0]:+.3f}, {pool['ci95'][1]:+.3f}]")
+
+table = pd.DataFrame([
+ ("BEHAVIOR checkpoints 2 and 4 (chapter 24)", "same code, same weights, new machine", "R1 experiment / reproducible",
+  "loads, config matches, dummy inference runs (smoke record)", "✓ inference only"),
+ ("BEHAVIOR task success (chapters 27-28)", "same code, weights and protocol; different renderer and GPU", "R1 experiment / reproducible",
+  "3 episodes, all q = 0, half the frames lack geometry", "✗ not reproduced (environment)"),
+ ("π0.5 on LIBERO (chapter 29)", "same weights and benchmark, new machine", "R1 experiment / reproducible", pi05, "✓ reproduced"),
+ ("PiBehavior additions on SmolVLA (chapter 38)", "re-implemented, different model and benchmark", "R3 method / generalisable",
+  "no addition improves success after correction; three harm", "◐ the transfer claim, not the original result"),
+ ("GeCO on SmolVLA (chapter 64)", "re-implemented, different model and scale", "R3 method / generalisable", geco_row,
+  "✓ direction holds, margin much smaller"),
+ ("GeCO seed 2000 (chapter 64)", "our code, a different agent, GPUs and seed", "R1 experiment / reproducible",
+  "independent run from the published code; gap 0.088 vs 0.045 at seed 1000", "✓ reproduced by a second team"),
+], columns=["result", "what changed", "kind", "agreement", "verdict"])
+table
+```
+
+Read the *kind* column before the verdict. The π0.5 row is the strongest agreement and the weakest claim. It shows
+that this machine and pipeline do what openpi's did, and nothing about the method. The GeCO row is the reverse:
+weaker agreement (0.83 against 0.93) on a much stronger claim. The idea worked on a model and dataset its authors did
+not use. The BEHAVIOR row is a failed R1 reproduction, and its cause is the environment rather than the method. That is
+why the book reports it as unresolved and not as a refutation.
+
+The agreement test also depends on the kind. For an R1 re-run, ask whether the new number is consistent with the old
+one: an exact binomial test of 384/400 against 96.85%. For an R3 test of a method, the original number is not a target
+at all, because a different model has a different ceiling. The test is the method's own claim, measured on the new
+model with its own baseline: GeCO beats flow-matching loss as an OOD score, by a paired interval that excludes zero.
 
 ### Build an evidence table someone else can audit
 
-Submit four rows. Give each row a claim, file or pinned symbol, calculation or inspection step, and limitation. For the measurement row, recompute the dropout rate below. For the historical row, trace one action-interface claim to its commit. For the failure row, identify one labelled frame. For the limitation row, identify the missing control that prevents a performance conclusion. Mitchell and colleagues organize a model report around intended use, evaluation conditions, and limitations. Make each result in the capstone auditable under those three headings. [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) [@modelcards]
+Submit four rows. Give each row a claim, a file or pinned symbol, a calculation or inspection step, and a limitation.
+
+* **Measurement row.** Recompute the dropout rate below.
+* **Historical row.** Trace one action-interface claim to its commit.
+* **Failure row.** Cite one labelled frame from chapter 32.
+* **Limitation row.** Identify the missing control that prevents a performance conclusion.
+
+Mitchell and colleagues organise a model report around intended use, evaluation conditions and limitations
+[@modelcards]. Make each result in the capstone auditable under those three headings.
+[Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993)
 
 ```{python}
-import json
-from behavior_course.data.provenance import REPO_ROOT
 path = "simulator/smoke/out_windows/turning_on_radio_full_alone/dropout.json"
 record = json.loads((REPO_ROOT / path).read_text())
 print(path, record["dropout_frames"] / record["frames"])
 ```
 
-Example measurement row: the zero-action radio run flags 286 of 600 frames, or about 47.7%, using the recorded sky-fraction threshold. Scope it to that run. Award one point per row when another reader can locate its evidence, reproduce the stated inference, and identify its limit. A complete submission earns four points.
+Example measurement row: the zero-action radio run flags 286 of 600 frames, or about 47.7%, using the recorded
+sky-fraction threshold. Scope it to that run. Award one point per row when another reader can locate its evidence,
+reproduce the stated inference and identify its limit. A complete submission earns four points.
 
 ## In code
 
-The provenance dashboard (`artifacts/tables/provenance_dashboard.html`).
-
-### Implementation notes
-
-Via [traceability.csv](../downloads/research/traceability.csv).
+The provenance dashboard (`artifacts/tables/provenance_dashboard.html`) and
+[traceability.csv](../downloads/research/traceability.csv) map every claim to its evidence. The NeurIPS
+reproducibility checklist [@pineau2021reproducibility] is a good final pass over a report: code, data, the exact
+commands, the compute used, and the number of runs behind each figure.
 
 ## Pitfalls
 
-Marking ✓ without a file to point at.
+* Marking ✓ without a file to point at.
+* Saying "reproduced" without saying what was held fixed.
+* Judging an R3 result by whether it matches the original number. A different model has a different ceiling, so test
+  the method's claim against the new model's own baseline.
+* Treating a failed R1 run as evidence against the method when the environment changed (C-SIM-006).
 
-**Debugging.** Check the linked evidence and its scope before treating a row as complete. Run the cumulative engineering project in @sec-m41 through @sec-m45.
+**Debugging.** Check the linked evidence and its scope before treating a row as complete. Run the cumulative
+engineering project in @sec-m41 through @sec-m45.
 
 ![Use the same claim, evidence, calculation and limitation structure for all four submission rows. (SCHEMATIC)](../figures/chapter_35_guide.svg){fig-alt="Make each capstone claim auditable. Claim. A recorded zero-action run shows repeated dropouts. Recompute. 286 flagged frames / 600 total ≈ 47.7% by the saved threshold. Scope. One run and one threshold. Record the missing control."}
+
+## Summary
+
+* Every capstone answer points to a file, a test or a run folder. BEHAVIOR performance is the one ✗, and its cause
+  is the renderer on this machine.
+* Classify each result by what changed. Same code and data on a new machine is an R1 reproduction; the method
+  re-implemented on a new model is an R3 test, which the Turing Way calls generalisable.
+* π0.5 on LIBERO is an R1 reproduction that agrees (consistent with 96.85% under an exact binomial test). GeCO on
+  SmolVLA is an R3 test whose direction holds with a much smaller margin. The seed-2000 GeCO run is an independent R1
+  reproduction of our own result.
+* Use the agreement test that fits the kind: consistency with the original number for R1, the method's own claim
+  against the new model's baseline for R3.
+
+## Sources and further reading
+
+* Gundersen and Kjensmo, [State of the Art: Reproducibility in Artificial Intelligence](https://ojs.aaai.org/index.php/AAAI/article/view/11503)
+  [@gundersen2018]: 400 papers surveyed; the three degrees of reproducibility by what a second team reuses.
+* The Turing Way, [Definitions of reproducibility](https://book.the-turing-way.org/reproducible-research/overview/overview-definitions)
+  [@turingway]: the reproducible / replicable / robust / generalisable grid.
+* Pineau et al., [Improving Reproducibility in Machine Learning Research](https://arxiv.org/abs/2003.12206)
+  [@pineau2021reproducibility]: the NeurIPS 2019 reproducibility programme and its checklist.
+* Mitchell et al., [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) [@modelcards]: intended use,
+  evaluation conditions and limitations as the frame of a model report.
+* Henderson et al., [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]: why a
+  re-run with a new seed is itself a reproduction to report.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Joelle Pineau (Institute for Advanced Study, 2019), [Reproducible, Reusable, and Robust Reinforcement Learning](https://www.ias.edu/video/DeepLearningConf/2019/0222-JoellePineau):
+  how much reported results vary across seeds and implementations, and what a reproducibility programme changes.
 
 ## Practice
 
 **Starter.** Run `make check`.
 
-**Progressive.** Re-run one rollout and compare with the stored one.
+**Progressive.** Pick one row of the classification table and re-derive its *agreement* column from the run folders
+yourself.
 
-**Challenge.** Write [final_capstone.md](../downloads/reports/final_capstone.md) in your own words.
+**Challenge.** Write [final_capstone.md](../downloads/reports/final_capstone.md) in your own words, with every claim
+classified by kind (R1, R2 or R3) and tested in the way that kind needs.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-Pick any ✓ and reproduce it from a clean clone with `make`.
+1. Why does π0.5's close match to 96.85% say nothing about whether PiBehavior's additions work? *(It is an R1
+   re-run of the base model; it validates the machine and pipeline, not the method.)*
+2. Why is GeCO's 0.83 against the paper's 0.93 not a failed reproduction? *(It is an R3 test on a different model;
+   the claim is that GeCO beats the baseline on that model, and it does.)*
+3. Pick any ✓ above and reproduce it from a clean clone with `make`.
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
@@ -109,6 +236,7 @@ Pick any ✓ and reproduce it from a clean clone with `make`.
 **Acceptance criteria**
 
 - Table computed from repository state.
+- Every headline result classified by kind of reproduction, with its agreement test.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/35-capstone.ipynb)
