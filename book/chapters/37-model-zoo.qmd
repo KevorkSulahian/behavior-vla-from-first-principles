@@ -11,10 +11,11 @@ plotly_template()  # theme-neutral Plotly styling (transparent background, mid-g
 ```
 
 ::: {.callout-note}
-## Class exercise: you run these
-This chapter provides the code, the exact commands and the analysis. The training runs are done in class
-(about 2–4 h each on a 16 GB GPU). Tables and figures fill in automatically from your run folders. The π0.5 row is
-already measured (@sec-m29b). Labels: `BASELINE_MODEL`.
+## What was run here, and what is yours to run
+SmolVLA (A3) was trained and evaluated here, under two seeds (@sec-m38). π0.5 was measured with its released
+checkpoint (@sec-m29b). ACT (A1) and Diffusion Policy (A2) pass their 20-step plumbing checks and are class
+exercises: about 2–4 h each on a 16 GB GPU. The tables and figures fill in automatically from your run folders.
+Labels: `BASELINE_MODEL`.
 :::
 
 PiBehavior sits at the end of a lineage: **behaviour cloning → action chunking (ACT) → generative action heads
@@ -69,14 +70,56 @@ python3 experiments/lerobot/run.py A2              # Diffusion Policy
 python3 experiments/lerobot/run.py A3              # SmolVLA  (also serves as B0 and C1)
 ```
 
-### Worked example
+### What each step of the lineage fixed
 
-40 tasks share very similar first frames (same tabletops). A language-free policy that sees the "bowl on plate" scene
-cannot tell "put the bowl on the plate" from "put the bowl in the drawer". At best it picks the more common
-demonstration. Expect ACT and Diffusion Policy to do well on tasks whose *scene* identifies the task and badly
-where only the *instruction* does. **LIBERO-Goal** is built exactly this way: one fixed scene, ten different goals.
-In LIBERO-Spatial and LIBERO-Object the scene layout largely identifies the task. So the reduced protocol
-(spatial + object) flatters language-free policies. Add `--suites libero_goal` to see the gap.
+Each family was introduced to fix a specific failure of the one before.
+
+* **Behaviour cloning** regresses one action per observation. Small errors take the robot to states the
+  demonstrations never visited, and errors compound (@sec-m03).
+* **ACT** (Zhao et al. [@act]) predicts a *chunk* of future actions and averages overlapping chunks (temporal
+  ensembling). The policy then commits to a coherent motion, and the effective horizon of compounding errors shrinks.
+  It is trained as a conditional VAE with an L1 loss, so it regresses toward one action sequence per observation.
+* **Diffusion Policy** (Chi et al. [@chi2023diffusion]) treats the chunk as a sample from a distribution and learns to
+  denoise it. Where demonstrators did the same thing two ways, such as going around an obstacle left or right, it can
+  produce either way instead of their average, which may hit the obstacle.
+* **SmolVLA** (Shukor et al. [@shukor2025smolvla]) puts a small vision-language model in front of a flow-matching
+  action expert. Language enters the policy, and the vision and language features arrive pretrained on web data. It is
+  450M parameters, trained on community LeRobot datasets.
+* **π0.5** (Physical Intelligence [@pi05]) is the same architecture family at about 3B parameters. It is co-trained
+  on many robots, web data and high-level subtask prediction, aimed at generalising to unseen homes.
+
+### Worked example: can the scene alone tell the tasks apart?
+
+ACT and Diffusion Policy as configured here receive no instruction. A language-free multi-task policy can only tell
+tasks apart if the *scene* identifies the task. Measure that directly. For every training demonstration, take its
+first camera frame and find the nearest other demonstration's first frame in the same suite (edge maps, so object
+layout counts and lighting does not). Then ask whether that neighbour shows the same task.
+
+```{python}
+#| fig-cap: "Leave-one-out nearest-neighbour task identification from the first camera frame alone, per LIBERO suite (REAL, all 1,693 training demonstrations). Dashed: chance with 10 tasks."
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+tid = json.loads((REPO_ROOT / "artifacts/tables/libero_scene_task_id.json").read_text())
+suites = ["libero_object", "libero_10", "libero_spatial", "libero_goal"]
+fig = lab.bars([s.replace("libero_", "") for s in suites], {"task identified from the first frame": [tid[s]["accuracy"] for s in suites]},
+               "share of demonstrations", text=True)
+fig.add_hline(y=0.1, line_dash="dash", annotation_text="chance (10 tasks)", annotation_position="top right")
+fig.update_yaxes(range=[0, 1.1], tickformat=".0%")
+fig.show()
+for s in suites:
+    print(f"{s:15s} {tid[s]['accuracy']:.1%} of {tid[s]['n_demos']} demonstrations")
+```
+
+The suites split exactly as their design suggests. In LIBERO-Object every task has its own object layout, so the first
+frame identifies the task every time. Spatial and LIBERO-10 mostly do, and their misses are tasks that share a scene.
+LIBERO-Goal is the opposite case. All ten tasks share one scene, so the nearest scene belongs to another task almost
+every time, at or below chance. Only the instruction distinguishes "open the drawer" from "put the bowl on the plate".
+A language-free policy trained on all 40 tasks therefore cannot know which Goal task it is doing. On Spatial and
+Object, our reduced protocol, the scene does most of the instruction's work. That protocol flatters language-free
+policies, and it is why `--suites libero_goal` is the fair test of what language buys.
 
 ### Select a model under a fixed evaluation budget
 
@@ -102,6 +145,11 @@ display(zoo[["run", "title", "suite", "successes", "episodes", "success", "ci95_
         else "No Part A runs yet. Run them in class (commands above).")
 ```
 Reference already measured: π0.5 (openpi `pi05_libero`), 10 trials/task: spatial 99/100, object 97/100, goal 98/100, libero_10 90/100. That is 384/400 = 96.0% vs 96.85% published (@sec-m29b).
+
+SmolVLA (A3) lands far below π0.5 on the same suites. Read the gap as a budget gap before an architecture gap.
+A3 trained for 10,000 steps at batch 16, about 160,000 samples, or 0.6 passes over the dataset. It has a
+seventh of π0.5's parameters and far less pretraining robot data. And a second seed of the same recipe moved its
+scores by 5–11 points (@sec-m33). Ranking these two families on this evidence would compare budgets, not ideas.
 
 ```{python}
 #| fig-cap: "Success per model and suite with 95% Wilson intervals (REAL, from your runs)."
@@ -150,6 +198,42 @@ LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `
 
 ![A pipeline smoke test can justify running an evaluation. Ranking requires comparable evaluation data. (SCHEMATIC)](../figures/chapter_37_guide.svg){fig-alt="Choose a model under an evaluation budget. Match the interface. State which camera, action and conditioning contracts you support. Match the budget. Fix the task suite and trials. Record compute and seeds. Compare eligible runs. Use matched run records. Treat a smoke pass as readiness."}
 
+## Summary
+
+* The lineage BC → ACT → Diffusion Policy → SmolVLA → π0.5 adds, in turn, action chunks against compounding errors, a
+  generative head for multimodal actions, language and web-pretrained perception, and scale with co-training.
+* Whether a language-free policy can tell tasks apart is measurable. The first frame identifies the task in 100% of
+  LIBERO-Object demonstrations, but at or below chance in LIBERO-Goal, where one scene serves ten tasks.
+* Compare models only on matched suites, trial counts, action-execution settings (`n_action_steps`) and budgets. A3
+  against π0.5 is mostly a budget comparison.
+* Read every score with its interval, and against the seed-to-seed gap.
+
+## Sources and further reading
+
+* Zhao, Kumar, Levine and Finn, [Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware](https://arxiv.org/abs/2304.13705)
+  [@act]: ACT, action chunking and temporal ensembling; project page [ALOHA](https://tonyzhaozh.github.io/aloha).
+* Chi et al., [Diffusion Policy](https://arxiv.org/abs/2303.04137) [@chi2023diffusion]: denoising action sequences;
+  why a generative head handles multimodal demonstrations; [project page](https://diffusion-policy.cs.columbia.edu/).
+* Shukor et al., [SmolVLA](https://arxiv.org/abs/2506.01844) [@shukor2025smolvla], and the Hugging Face
+  [SmolVLA blog post](https://huggingface.co/blog/smolvla): a 450M VLA with a ~100M flow-matching action expert, trained
+  on community datasets.
+* Physical Intelligence, [π0.5](https://arxiv.org/abs/2504.16054) [@pi05], and the [π0.5 blog post](https://www.pi.website/blog/pi05):
+  co-training across robots, web data and subtask prediction for open-world generalisation.
+* Liu et al., [LIBERO](https://arxiv.org/abs/2306.03310) [@libero]: the four suites and what each was built to test.
+* Mitchell et al., [Model Cards](https://arxiv.org/abs/1810.03993) [@modelcards]: evaluation conditions as part of a
+  model's identity.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Cheng Chi, [Diffusion Policy, LeRobot Research Presentation #2](https://classcentral.com/course/youtube-diffusion-policy-lerobot-research-presentation-2-by-cheng-chi-305903)
+  (Hugging Face LeRobot series, about an hour): the method from its first author.
+* Chelsea Finn (ICLR 2025 keynote), [Developing Generalist Vision-Language-Action Models](https://iclr.cc/virtual/2025/10000092):
+  the path from task-specific policies to π0-style VLAs.
+* Sergey Levine on the TWIML AI Podcast, [π0: A Foundation Model for Robotics](https://twimlai.com/go/719): the π0
+  design and training recipe from one of its authors.
+
 ## Practice
 
 **Starter.** Run `A3 --smoke` and read `run.json`.
@@ -159,7 +243,9 @@ LeRobot 0.7.0 `policies/act`, `policies/diffusion`, `policies/smolvla`; openpi `
 **Challenge.** Give ACT a task-id input (one-hot appended to the state) and re-run A1. How much of the gap was language/identity?
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why should ACT do far worse on LIBERO-Goal than on LIBERO-Object as a single multi-task policy?
+1. Why should ACT do far worse on LIBERO-Goal than on LIBERO-Object as a single multi-task policy? *(Goal's ten tasks
+   share one scene, so without the instruction the first frame identifies the task at or below chance; Object's
+   layouts identify it every time.)*
 2. What can Diffusion Policy represent that an L1-regressed chunk cannot? *(Multimodal action distributions.)*
 
 **Quick quiz**

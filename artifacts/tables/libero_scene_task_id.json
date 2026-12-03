@@ -1,0 +1,74 @@
+{
+ "libero_spatial": {
+  "n_demos": 432,
+  "n_tasks": 10,
+  "accuracy": 0.8449,
+  "chance": 0.1,
+  "per_task": {
+   "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+   "pick up the black bowl from table center and place it on the plate": 0.9783,
+   "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+   "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+   "pick up the black bowl next to the plate and place it on the plate": 0.9574,
+   "pick up the black bowl next to the ramekin and place it on the plate": 1.0,
+   "pick up the black bowl on the cookie box and place it on the plate": 0.814,
+   "pick up the black bowl on the ramekin and place it on the plate": 0.9231,
+   "pick up the black bowl on the stove and place it on the plate": 0.2286,
+   "pick up the black bowl on the wooden cabinet and place it on the plate": 0.4091
+  }
+ },
+ "libero_object": {
+  "n_demos": 454,
+  "n_tasks": 10,
+  "accuracy": 1.0,
+  "chance": 0.1,
+  "per_task": {
+   "pick up the alphabet soup and place it in the basket": 1.0,
+   "pick up the bbq sauce and place it in the basket": 1.0,
+   "pick up the butter and place it in the basket": 1.0,
+   "pick up the chocolate pudding and place it in the basket": 1.0,
+   "pick up the cream cheese and place it in the basket": 1.0,
+   "pick up the ketchup and place it in the basket": 1.0,
+   "pick up the milk and place it in the basket": 1.0,
+   "pick up the orange juice and place it in the basket": 1.0,
+   "pick up the salad dressing and place it in the basket": 1.0,
+   "pick up the tomato sauce and place it in the basket": 1.0
+  }
+ },
+ "libero_goal": {
+  "n_demos": 428,
+  "n_tasks": 10,
+  "accuracy": 0.035,
+  "chance": 0.1,
+  "per_task": {
+   "open the middle drawer of the cabinet": 0.0,
+   "open the top drawer and put the bowl inside": 0.0,
+   "push the plate to the front of the stove": 0.0,
+   "put the bowl on the plate": 0.0612,
+   "put the bowl on the stove": 0.0,
+   "put the bowl on top of the cabinet": 0.0435,
+   "put the cream cheese in the bowl": 0.1,
+   "put the wine bottle on the rack": 0.0556,
+   "put the wine bottle on top of the cabinet": 0.0426,
+   "turn on the stove": 0.04
+  }
+ },
+ "libero_10": {
+  "n_demos": 379,
+  "n_tasks": 10,
+  "accuracy": 0.8522,
+  "chance": 0.1,
+  "per_task": {
+   "pick up the book and place it in the back compartment of the caddy": 1.0,
+   "put both moka pots on the stove": 1.0,
+   "put both the alphabet soup and the cream cheese box in the basket": 0.7907,
+   "put both the alphabet soup and the tomato sauce in the basket": 0.3636,
+   "put both the cream cheese box and the butter in the basket": 0.4694,
+   "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+   "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+   "put the white mug on the plate and put the chocolate pudding to the right of the plate": 1.0,
+   "put the yellow and white mug in the microwave and close it": 1.0,
+   "turn on the stove and put the moka pot on it": 1.0
+  }
+ }
+}
