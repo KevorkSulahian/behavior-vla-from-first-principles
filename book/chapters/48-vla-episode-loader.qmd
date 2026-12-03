@@ -61,4 +61,17 @@ lab.heatmap(valid_rows, x=[f"t+{i}" for i in range(4)], y=[f"start {s}" for s in
 
 Create two windows with different padding lengths and stack them. Compute the loss by valid action element. Compare with a per-window average and explain which weighting each implements.
 
+## Summary
+
+* A training sample is an (episode, start offset) pair; storing both keeps provenance auditable.
+* Split by episode, never by window, and fit normalisation on training episodes only.
+* Windows near an episode's end are padded; the loss must mask padding, and the result must not depend on the padding value.
+* Averaging per valid element and per window weight the loss differently; choose one on purpose.
+
+## Sources and further reading
+
+* Kaufman, Rosset and Perlich, [Leakage in data mining](https://doi.org/10.1145/2020408.2020496) [@kaufman2011leakage]: leakage defined and detected.
+* Kapoor and Narayanan, [Leakage and the reproducibility crisis in ML-based science](https://arxiv.org/abs/2207.07048) [@kapoor2023leakage]: leakage taxonomy, including preprocessing on the full dataset.
+* Gebru et al., [Datasheets for datasets](https://arxiv.org/abs/1803.09010) [@datasheets]: documenting how a dataset was split and built.
+
 [Download the chapter notebook](../downloads/notebooks/vla/48-vla-episode-loader.ipynb)

@@ -70,4 +70,16 @@ Pass a CHW frame without converting it to HWC and inspect which check fails. Add
 
 Imported from [Physical Intelligence’s pinned openpi image helpers](https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/packages/openpi-client/src/openpi_client/image_tools.py) [@openpi_camera_lab]. [Local exercise source](../downloads/exercises/upstream/openpi_image_tools.py) · [Apache-2.0 licence](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt).
 
+## Summary
+
+* Camera preprocessing has three silent failure modes: camera order, channel order (CHW against HWC), and padding placement.
+* openpi resizes with aspect ratio kept and pads with black; a point found in padded pixels needs the scale and offset to map back.
+* Asymmetric synthetic frames make every one of these errors visible.
+
+## Sources and further reading
+
+* Physical Intelligence, [openpi client image tools](https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/packages/openpi-client/src/openpi_client/image_tools.py) [@openpi_camera_lab]: the imported adapter this lab tests.
+* Beyer et al., [PaliGemma](https://arxiv.org/abs/2407.07726) [@paligemma]: the vision-language backbone whose input size the padding targets.
+* Dosovitskiy et al., [An image is worth 16x16 words](https://arxiv.org/abs/2010.11929) [@vit]: why a fixed square input is required.
+
 [Download the chapter notebook](../downloads/notebooks/vla/46-vla-camera-adapter.ipynb)

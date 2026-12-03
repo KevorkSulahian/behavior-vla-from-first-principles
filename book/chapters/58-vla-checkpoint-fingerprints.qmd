@@ -65,4 +65,15 @@ for number in (2, 4):
 
 List which parts of model parity these weights and JSON records can establish. Specify the exact inputs, captured activations and initial noise you would record to verify one real inference step.
 
+## Summary
+
+* Released parameter slices can be checked without a GPU: shapes, and learned structure such as the KV mix against identity.
+* Two checkpoints sharing one learned structure is evidence about training, not about benchmark scores.
+* A smoke record establishes the runtime interface under dummy inputs; parity needs captured inputs, activations and noise.
+
+## Sources and further reading
+
+* Larchenko, Zarin and Karnaukh, [Task adaptation of Vision-Language-Action model: 1st place solution](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]: the KV transform and stage head inspected here.
+* Mitchell et al., [Model cards for model reporting](https://arxiv.org/abs/1810.03993) [@modelcards]: what a released model should document.
+
 [Download the chapter notebook](../downloads/notebooks/vla/58-vla-checkpoint-fingerprints.ipynb)

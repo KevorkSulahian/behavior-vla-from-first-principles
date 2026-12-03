@@ -109,6 +109,19 @@ fig.show()
 
 **Engineering exercise.** Add a test for a predicate that becomes false during the episode. Add a report that shows expected versus accepted instance counts per task so a missing task cannot silently disappear from the aggregate. Try running both implementations on a seeded set of predicate traces.
 
+## Summary
+
+* The BEHAVIOR q-score counts predicates that changed from false to true, divides by the predicates in the grounding, and takes the best grounding; success overrides partial credit.
+* Aggregate per task first, so tasks with more trials do not dominate.
+* Invalid runs stay in the report as excluded evidence, with a reason.
+* Partial credit and binary success measure different things and should both be reported.
+
+## Sources and further reading
+
+* Li et al., [BEHAVIOR-1K](https://arxiv.org/abs/2403.09227) [@behavior1k]: the BDDL predicates and the task definitions the score reads.
+* Larchenko, Zarin and Karnaukh, [Task adaptation of Vision-Language-Action model: 1st place solution](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]: how the challenge scored partial success.
+* Manheim and Garrabrant, [Categorizing variants of Goodhart's law](https://arxiv.org/abs/1803.04585) [@manheim2018goodhart]: why a partial-credit metric can be optimised without solving the task.
+
 Continue to @sec-m45 for the end-to-end run and historical evidence checks.
 
 [Download the chapter notebook](../downloads/notebooks/reproduction/44-build-evaluator.ipynb)

@@ -80,4 +80,17 @@ lab.lines(sweep, {"d(total loss)/d(parameter) at 0": -2 + 4 * sweep}, "auxiliary
 
 Extend the table to the sum of all losses. Report gradient norms and pairwise cosine similarities at the trunk. Verify that detaching the action path leaves the stage loss able to update the trunk.
 
+## Summary
+
+* With several heads on one trunk, audit each loss alone: it should reach the shared stem and its own head and nothing else.
+* A disconnected head, a zero-weight head and a shared path look different in the gradient audit.
+* Two objectives can cancel in a shared parameter while both losses stay large: the scalar loss does not describe the update direction.
+
+## Sources and further reading
+
+* Kendall, Gal and Cipolla, [Multi-task learning using uncertainty to weigh losses](https://arxiv.org/abs/1705.07115) [@kendall2018multitask]: weighting multiple losses.
+* Yu et al., [Gradient surgery for multi-task learning](https://arxiv.org/abs/2001.06782) [@yu2020pcgrad]: conflicting gradients across tasks and gradient surgery.
+* Driess et al., [Knowledge insulating vision-language-action models](https://arxiv.org/abs/2505.23705) [@knowledge_insulation]: stopping gradients from one head into the backbone.
+* PyTorch, [Automatic differentiation with torch.autograd](https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html) [@torch_autograd]: how gradients are traced.
+
 [Download the chapter notebook](../downloads/notebooks/vla/53-vla-gradient-routing.ipynb)

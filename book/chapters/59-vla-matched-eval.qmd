@@ -56,4 +56,16 @@ lab.paired([f"{row.task} #{row.instance}" for row in accepted.itertuples()], acc
 
 Remove one instance from the candidate and diagnose the merge indicator. Add a duplicated reference row and catch unequal merge grain. For a real run, also compare exact asset revision, suite and evaluation configuration.
 
+## Summary
+
+* Join arms of an evaluation on explicit task and instance keys, and keep rejected pairs with a reason.
+* A paired bootstrap resamples matched differences; two pairs say little about generalisation.
+* Report coverage per task beside the score, and check merge grain (no duplicated or missing rows).
+
+## Sources and further reading
+
+* Efron, [Bootstrap methods: another look at the jackknife](https://doi.org/10.1214/aos/1176344552) [@efron1979]: the bootstrap.
+* McNemar, [Note on the sampling error of the difference between correlated proportions](https://doi.org/10.1007/BF02295996) [@mcnemar1947]: the paired test for binary outcomes.
+* Agarwal et al., [Deep RL at the edge of the statistical precipice](https://arxiv.org/abs/2108.13264) [@agarwal]: intervals for few-run comparisons.
+
 [Download the chapter notebook](../downloads/notebooks/vla/59-vla-matched-eval.ipynb)

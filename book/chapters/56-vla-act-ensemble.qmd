@@ -68,4 +68,16 @@ Compare positive, zero and negative coefficients with the same chunks. Then impl
 
 Imported from [LeRobot’s pinned ACT implementation](https://github.com/huggingface/lerobot/blob/712d75a8ae62b1ddb9219992ad10c118241eb13a/src/lerobot/policies/act/modeling_act.py) [@lerobot_act_lab]. The extracted class retains the copyright notice for Tony Z. Zhao and the Hugging Face team. [Local exercise source](../downloads/exercises/upstream/lerobot_act_ensemble.py) · [Apache-2.0 licence](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt).
 
+## Summary
+
+* ACT's temporal ensembling averages all predictions that cover the current tick, weighted by exp(−m·i), where i = 0 is the oldest prediction.
+* Predictions must be aligned on absolute ticks; an independent offline oracle checks the online helper.
+* Ensembling trades response to new evidence for continuity; newest-only control responds fastest and jumps most.
+
+## Sources and further reading
+
+* Zhao et al., [Learning fine-grained bimanual manipulation with low-cost hardware](https://arxiv.org/abs/2304.13705) [@act]: temporal ensembling introduced.
+* LeRobot, [ACT temporal ensembling, pinned source](https://github.com/huggingface/lerobot/blob/712d75a8ae62b1ddb9219992ad10c118241eb13a/src/lerobot/policies/act/modeling_act.py) [@lerobot_act_lab]: the implementation imported here.
+* Black, Galliker and Levine, [Real-time execution of action chunking flow policies](https://arxiv.org/abs/2506.07339) [@rtc]: a later alternative that conditions on committed actions.
+
 [Download the chapter notebook](../downloads/notebooks/vla/56-vla-act-ensemble.ipynb)

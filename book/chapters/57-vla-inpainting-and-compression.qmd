@@ -65,4 +65,16 @@ lab.lines(range(30), {"planned, 30 predictions": plan[:, 7],
 
 Make the free-coordinate variance small and the observed residual large. Record when the guard activates. Then change the command tick rate and explain which velocities must be reinterpreted.
 
+## Summary
+
+* Inpainting pins the first actions of a new chunk to the previous chunk's committed suffix during sampling; a guard decides when that correction is applied.
+* With a zero velocity the expected output is computable by hand, which makes the boundary testable.
+* Compression covers the motion of 26 predictions with 20 commands; velocities must be reinterpreted when the tick rate changes.
+
+## Sources and further reading
+
+* Lugmayr et al., [RePaint](https://arxiv.org/abs/2201.09865) [@lugmayr2022repaint]: inpainting by fixing known values during sampling.
+* Black, Galliker and Levine, [Real-time execution of action chunking flow policies](https://arxiv.org/abs/2506.07339) [@rtc]: inpainting applied to action chunks.
+* Arachchige et al., [SAIL: faster-than-demonstration execution](https://arxiv.org/abs/2506.11948) [@arachchige2025sail]: faster-than-demonstration execution.
+
 [Download the chapter notebook](../downloads/notebooks/vla/57-vla-inpainting-and-compression.ipynb)

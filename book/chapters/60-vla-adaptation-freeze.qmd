@@ -76,4 +76,18 @@ Use a small training budget for the first run. Pin the LeRobot checkout and data
 
 [Upstream LeRobot training notebooks](https://github.com/huggingface/notebooks/tree/f83444a849d530baf746a31491a07a8697433781/lerobot) [@lerobot_training_notebooks]. [Apache-2.0 licence](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt).
 
+## Summary
+
+* Compare frozen-trunk and full fine-tuning from identical initialisation, data split and budget.
+* Check parameter deltas, not only requires_grad flags, to confirm what actually trained.
+* Here full fine-tuning wins because random frozen features cannot represent the target; with pretrained features and little data the answer can flip.
+* The optional GPU notebooks train ACT and SmolVLA on real LeRobot data.
+
+## Sources and further reading
+
+* Kim, Finn and Liang, [Fine-tuning vision-language-action models: optimizing speed and success](https://arxiv.org/abs/2502.19645) [@kim2025oft]: which fine-tuning choices matter for VLAs.
+* Shukor et al., [SmolVLA](https://arxiv.org/abs/2506.01844) [@shukor2025smolvla]: the model in the optional notebook.
+* Driess et al., [Knowledge insulating vision-language-action models](https://arxiv.org/abs/2505.23705) [@knowledge_insulation]: freezing the backbone against training it.
+* Hugging Face, [LeRobot training notebooks](https://github.com/huggingface/notebooks/tree/f83444a849d530baf746a31491a07a8697433781/lerobot) [@lerobot_training_notebooks]: the imported notebooks.
+
 [Download the chapter notebook](../downloads/notebooks/vla/60-vla-adaptation-freeze.ipynb)

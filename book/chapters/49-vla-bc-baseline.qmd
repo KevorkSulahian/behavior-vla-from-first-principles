@@ -74,4 +74,17 @@ lab.lines(range(30), curves, "action step", "normalized arm target",
 
 Shuffle the task IDs only in training. Compare the resulting model with the blind baseline and the original run using identical held-out episodes. Then introduce a genuinely bimodal target under one task ID and inspect the mean action.
 
+## Summary
+
+* Behaviour cloning regresses the clean action chunk directly; it is the simplest baseline for flow matching.
+* A task-blind average can look reasonable while serving neither task when targets differ by task.
+* Compare models on identical held-out episodes and the same input contract.
+* A bimodal target under one task ID is averaged into an action no demonstration took, which is the motivation for generative action heads.
+
+## Sources and further reading
+
+* Ross, Gordon and Bagnell, [A reduction of imitation learning and structured prediction to no-regret online learning](https://proceedings.mlr.press/v15/ross11a.html) [@ross_dagger]: compounding error in behaviour cloning and its classic fix.
+* Bojarski et al., [End to end learning for self-driving cars](https://arxiv.org/abs/1604.07316) [@bojarski2016]: behaviour cloning at scale.
+* Chi et al., [Diffusion Policy](https://arxiv.org/abs/2303.04137) [@chi2023diffusion]: why multimodal action distributions need a generative policy.
+
 [Download the chapter notebook](../downloads/notebooks/vla/49-vla-bc-baseline.ipynb)

@@ -76,4 +76,15 @@ lab.lines(seconds, lab_y, "time (s)", "world y displacement (m)").show()
 
 Inject a degrees/radians error and verify that the absolute landmark check exposes it. Then simulate a command that is held an extra tick and quantify the position error.
 
+## Summary
+
+* Coordinate frames compose by multiplying transforms in a fixed order; the reversed product gives a plausible but wrong point.
+* A velocity command is per second: changing the control rate changes each step's displacement, not the total over a fixed time.
+* An absolute landmark check catches unit errors (degrees against radians) that relative checks miss.
+
+## Sources and further reading
+
+* Lynch and Park, [Modern Robotics: homogeneous transformation matrices](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-3-1-homogeneous-transformation-matrices/) [@lynch_frames]: homogeneous transforms and their composition.
+* Lynch and Park, [Modern Robotics: mechanics, planning, and control](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) [@modern_robotics]: frames, twists and velocity integration.
+
 [Download the chapter notebook](../downloads/notebooks/vla/47-vla-frames-and-control.ipynb)

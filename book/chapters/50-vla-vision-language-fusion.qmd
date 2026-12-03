@@ -91,4 +91,18 @@ lab.heatmap(weights[:, 0].numpy(), x=["patch 1", "patch 2", "patch 3", "patch 4"
 
 Repeat the intervention after deleting each modality. Hold the seeds and data fixed. Inspect the wrong predictions by visual mark and instruction, since a pooled score can hide a one-modality shortcut.
 
+## Summary
+
+* A tiny VLA has a patch encoder, an instruction embedding and an action query that attends to both.
+* The task is built so both inputs are needed; flipping either input should reverse the action.
+* Interventions per modality, and wrong predictions broken down by input, expose shortcuts that a pooled score hides.
+* A held-out nuisance value (image intensity) tests generalisation to that variable only.
+
+## Sources and further reading
+
+* Dosovitskiy et al., [An image is worth 16x16 words](https://arxiv.org/abs/2010.11929) [@vit]: patch embeddings.
+* Perez et al., [FiLM: visual reasoning with a general conditioning layer](https://arxiv.org/abs/1709.07871) [@perez2018film]: conditioning visual features on language.
+* Geirhos et al., [Shortcut learning in deep neural networks](https://arxiv.org/abs/2004.07780) [@geirhos2020shortcut]: shortcut learning and how to test for it.
+* Shukor et al., [SmolVLA](https://arxiv.org/abs/2506.01844) [@shukor2025smolvla]: the small VLA whose structure this lab miniaturises.
+
 [Download the chapter notebook](../downloads/notebooks/vla/50-vla-vision-language-fusion.ipynb)

@@ -129,4 +129,17 @@ Visual corruption in the recorded setup blocks a clean benchmark claim. A fresh 
 
 **Engineering exercise.** Add an intentionally broken decode in a copy of the CPU experiment and find the first check that catches it. For a real comparison, write down the exact acceptance tolerances for command parity and benchmark metrics before collecting results. Include the recorded model call and stage at the first mismatch.
 
+## Summary
+
+* The CPU toy runs the whole path, from training to executor to score; a single sign error in decoding takes the same model from success to partial credit.
+* Released evidence (manifest, smoke record, extracted weights) establishes inference, not benchmark performance.
+* Three acceptance levels: released-checkpoint inference, a renderer-valid integration episode, and a benchmark reproduction, each with its own evidence.
+* Write tolerances for parity and metrics before collecting results.
+
+## Sources and further reading
+
+* Pineau et al., [Improving reproducibility in machine learning research](https://arxiv.org/abs/2003.12206) [@pineau2021reproducibility]: the reproducibility checklist behind the acceptance levels.
+* Gundersen and Kjensmo, [State of the art: reproducibility in artificial intelligence](https://doi.org/10.1609/aaai.v32i1.11503) [@gundersen2018]: degrees of reproducibility and what each needs.
+* Larchenko, Zarin and Karnaukh, [Task adaptation of Vision-Language-Action model: 1st place solution](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]: the released solution being audited.
+
 [Download the chapter notebook](../downloads/notebooks/reproduction/45-reproduction-capstone.ipynb)

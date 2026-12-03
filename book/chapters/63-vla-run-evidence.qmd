@@ -52,4 +52,16 @@ print(f"Zero-action diagnostic flagged {ratio:.1%} of frames")
 
 Write a one-line judgement for the episode at each boundary: interface ran, observations valid, comparator matched, outcome supports a benchmark claim. List which evidence could change each judgement.
 
+## Summary
+
+* A run directory joins configuration, policy events, terminal metrics and diagnostics; read them together.
+* An independent zero-action diagnostic showing render dropout supports a renderer failure mode; diagnosing the scored rollout would need its own camera stream.
+* Judge each boundary separately: interface ran, observations valid, comparator matched, outcome supports a claim.
+
+## Sources and further reading
+
+* Li et al., [BEHAVIOR-1K](https://arxiv.org/abs/2403.09227) [@behavior1k]: the evaluator and full-scene protocol.
+* Pineau et al., [Improving reproducibility in machine learning research](https://arxiv.org/abs/2003.12206) [@pineau2021reproducibility]: what a reported run should include.
+* Lipton and Steinhardt, [Troubling trends in machine learning scholarship](https://arxiv.org/abs/1807.03341) [@lipton2018troubling]: claims that outrun their evidence.
+
 [Download the chapter notebook](../downloads/notebooks/vla/63-vla-run-evidence.ipynb)

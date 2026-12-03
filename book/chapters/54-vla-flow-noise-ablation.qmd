@@ -67,4 +67,18 @@ lab.paired([f"seed {i + 1}" for i in range(len(baseline))], baseline, treatment,
 
 Add a second covariance setting and identify the acceptance measure before running it. Explain why comparing two runs with different seeds and preprocessing cannot isolate the noise transform.
 
+## Summary
+
+* To isolate the effect of correlated noise, keep the marginals equal and change only the covariance, drawing both from the same base numbers.
+* Pair seeds across arms and read the per-seed lines: consistent slopes are what a paired test can detect.
+* Three seeds with mixed directions and tiny changes show no consistent effect.
+* Fix the acceptance measure before running the next setting.
+
+## Sources and further reading
+
+* Higham, [What is a Cholesky factorization?](https://nhigham.com/2020/08/11/what-is-a-cholesky-factorization/) [@higham_cholesky]: building correlated draws.
+* Ledoit and Wolf, [A well-conditioned estimator for large-dimensional covariance matrices](https://econpapers.repec.org/RePEc:eee:jmvana:v:88:y:2004:i:2:p:365-411) [@ledoit_wolf_2004]: shrinking a covariance toward identity.
+* Henderson et al., [Deep reinforcement learning that matters](https://arxiv.org/abs/1709.06560) [@henderson]: seed variance in learning experiments.
+* Agarwal et al., [Deep RL at the edge of the statistical precipice](https://arxiv.org/abs/2108.13264) [@agarwal]: reporting few-seed results with intervals.
+
 [Download the chapter notebook](../downloads/notebooks/vla/54-vla-flow-noise-ablation.ipynb)

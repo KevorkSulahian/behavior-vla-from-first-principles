@@ -73,4 +73,17 @@ print(targets.tolist(), float(loss.detach()))
 
 Hold the quantization scale fixed and change the gripper pulse width. Compare reconstruction error at the event with global MSE. Explain which error matters for a physical grasp.
 
+## Summary
+
+* FAST compresses an action chunk with a discrete cosine transform, quantises the coefficients and then applies BPE.
+* Coarser quantisation raises reconstruction error; smooth signals need few nonzero coefficients, abrupt ones many.
+* A global MSE can hide error at the event that matters physically, such as a gripper closing.
+* In the language-model loss, ignored labels must contribute zero gradient.
+
+## Sources and further reading
+
+* Pertsch et al., [FAST: efficient action tokenization](https://arxiv.org/abs/2501.09747) [@fast]: the tokenizer reproduced here.
+* Sennrich, Haddow and Birch, [Neural machine translation of rare words with subword units](https://arxiv.org/abs/1508.07909) [@sennrich2016bpe]: byte-pair encoding of the quantised coefficients.
+* Brohan et al., [RT-1](https://arxiv.org/abs/2212.06817) [@rt1]: the simpler per-dimension binning FAST improves on.
+
 [Download the chapter notebook](../downloads/notebooks/vla/52-vla-fast-token-roundtrip.ipynb)

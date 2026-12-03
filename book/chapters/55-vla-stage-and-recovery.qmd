@@ -55,4 +55,17 @@ np.testing.assert_array_equal(proposal, 0)
 
 Reset the task during a partial vote history. Write a test for the first stage after reset and another that distinguishes clearing the vote state from clearing an external run log.
 
+## Summary
+
+* A stage tracker advances only after repeated votes, so one noisy prediction does not change the stage.
+* Test advance, skip and rollback with a written trace of logits, expected transition and next action before plotting.
+* Recovery rules must be checked jointly with the stage, since a closed gripper is expected in some stages and wrong in others.
+* Reset must clear vote state without erasing the run log.
+
+## Sources and further reading
+
+* Larchenko, Zarin and Karnaukh, [Task adaptation of Vision-Language-Action model: 1st place solution](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]: the stage tracker and recovery rules of the winning solution.
+* Shi et al., [Hi Robot](https://arxiv.org/abs/2502.19417) [@shi2025hirobot]: hierarchical task progress in VLAs.
+* Liu et al., [REFLECT](https://arxiv.org/abs/2306.15724) [@liu2023reflect]: explaining failures from event traces.
+
 [Download the chapter notebook](../downloads/notebooks/vla/55-vla-stage-and-recovery.ipynb)

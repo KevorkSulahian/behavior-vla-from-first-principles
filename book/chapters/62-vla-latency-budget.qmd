@@ -57,4 +57,16 @@ lab.lines(latencies, {"ticks until the new chunk is ready": [assess(ms)[0] for m
 
 Use a recorded series of call durations in place of the three illustrative timings. Separate warm-up from steady-state, and report buffer starvation alongside command continuity.
 
+## Summary
+
+* Inference latency becomes committed commands: at 30 Hz, each 33 ms of latency consumes one buffered command.
+* Count ticks with no valid command explicitly instead of silently holding the last one.
+* Starvation begins once latency exceeds the buffered commands; separate warm-up from steady state when measuring.
+
+## Sources and further reading
+
+* Black, Galliker and Levine, [Real-time execution of action chunking flow policies](https://arxiv.org/abs/2506.07339) [@rtc]: executing chunks while the next one is computed.
+* Physical Intelligence, [Running openpi models remotely](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/docs/remote_inference.md) [@openpi_remote]: remote inference and its latency.
+* Kim, Finn and Liang, [Fine-tuning vision-language-action models: optimizing speed and success](https://arxiv.org/abs/2502.19645) [@kim2025oft]: parallel decoding for faster inference.
+
 [Download the chapter notebook](../downloads/notebooks/vla/62-vla-latency-budget.ipynb)

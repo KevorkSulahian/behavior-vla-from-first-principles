@@ -84,6 +84,20 @@ lab.lines(range(30), {"normalized (what the model sees)": encoded[:, 7]}, "actio
 
 **Engineering exercise.** Change the current arm angle by 0.1 rad and decode the same model output. Predict which dimensions will change. Try an intentionally wrong mask that includes index 0. Add a check that rejects it even if encode and decode use the same wrong mask and pass a round trip.
 
+## Summary
+
+* The action contract is the boundary between the simulator's units and the model's numbers: 23 physical values, a delta mask, normalisation and padding to 32 dimensions.
+* Joint coordinates are encoded relative to the state at the *start* of the chunk; the base velocity and grippers pass through unchanged.
+* Normalisation statistics are fitted on training episodes only, and a physical-to-model-to-physical round trip must return the input exactly.
+* A round trip cannot catch an error made the same way in encode and decode (a wrong mask); that needs an independent check.
+
+## Sources and further reading
+
+* Larchenko, Zarin and Karnaukh, [Task adaptation of Vision-Language-Action model: 1st place solution](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior]: the R1Pro action layout, delta mask and chunk length this lab reproduces.
+* Black et al., [π0: a vision-language-action flow model](https://arxiv.org/abs/2410.24164) [@pi0]: the 50-step action chunks and padded action dimension the contract is built for.
+* Zhao et al., [Learning fine-grained bimanual manipulation with low-cost hardware](https://arxiv.org/abs/2304.13705) [@act]: why policies predict chunks of actions rather than one step.
+* Kapoor and Narayanan, [Leakage and the reproducibility crisis in ML-based science](https://arxiv.org/abs/2207.07048) [@kapoor2023leakage]: why statistics fitted on held-out data are leakage.
+
 Continue to @sec-m42, which uses the same batch to train a chunk predictor.
 
 [Download the chapter notebook](../downloads/notebooks/reproduction/41-build-action-contract.ipynb)
