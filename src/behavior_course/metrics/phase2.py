@@ -54,9 +54,13 @@ def paired_vs_baseline(folder: Path, baseline: Path, n_boot: int = 10_000, seed:
     """Per suite: success difference (run − baseline) on matched episodes, with a 95% interval from a bootstrap
     that resamples whole tasks (outcomes within a task are correlated; Module 29b), plus the discordant counts
     (run won / baseline won) that McNemar's test uses."""
+    return paired_outcomes(episode_outcomes(folder), episode_outcomes(baseline), n_boot, seed)
+
+
+def paired_outcomes(run: pd.DataFrame, base: pd.DataFrame, n_boot: int = 10_000, seed: int = 0) -> pd.DataFrame:
+    """paired_vs_baseline on two episode_outcomes tables (e.g. after renaming re-evaluated suites)."""
     import numpy as np
-    m = episode_outcomes(folder).merge(episode_outcomes(baseline), on=["suite", "task_id", "episode"],
-                                       suffixes=("", "_base"))
+    m = run.merge(base, on=["suite", "task_id", "episode"], suffixes=("", "_base"))
     rng, rows = np.random.default_rng(seed), []
     for suite, g in m.groupby("suite"):
         d = g.success.astype(int) - g.success_base.astype(int)

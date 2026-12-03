@@ -135,6 +135,13 @@ PARAPHRASE = {
     "2026-12-02T21:24": "The reviewing agent's pull request is open. Review it before merging.",
     "2026-12-02T21:40": "Merge it, then protect main: no force pushes or deletion, and outside contributors go through "
                         "pull requests that pass CI.",
+    "2026-12-02T22:28": "The hackathon centres on ML Intern, Hugging Face's agent. Check the rules: is it required, and "
+                        "where could it strengthen this submission?",
+    "2026-12-02T22:53": "Finish the book first: every chapter that trains a model should show the reader what the training "
+                        "did. Then bring the broader book material into the submission page.",
+    "2026-12-03T11:06": "Audit what is complete and what remains, for the book and for the hackathon submission.",
+    "2026-12-03T11:10": "Bring more of the book into the Space for the explainer award: the run reports, the flow-matching "
+                        "chapter and the tiny-VLA lab. Publish, then refine before the deadline.",
 }
 # individual steps removed from kept turns (the Modal browser login), with any tool result they produced
 DROP_BLOCK_TEXT = ("modal token new", "token-flow", "Web authentication finished")

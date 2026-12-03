@@ -25,16 +25,26 @@ from pathlib import Path
 
 import pandas as pd
 
-from behavior_course.metrics.phase2 import episode_outcomes, paired_vs_baseline, wilson_ci
+from behavior_course.metrics.phase2 import episode_outcomes, paired_outcomes, wilson_ci
 from behavior_course.viz import SERIES, plotly_template
 
 SUITES = ("libero_spatial", "libero_object", "libero_goal", "libero_10")
 
 
-def _suites(folder: Path) -> list[str]:
-    """The run's evaluated suites (extra re-evaluations such as eval_<suite>_noinpaint are left out)."""
-    return [p.parent.name.removeprefix("eval_") for p in sorted(Path(folder).glob("eval_*/eval_info.json"))
-            if p.parent.name.removeprefix("eval_") in SUITES]
+def _suites(folder: Path, suffix: str = "") -> list[str]:
+    """The run's evaluated suites. Re-evaluations are folders eval_<suite><suffix> (e.g. "_noinpaint", or "_k10_e"
+    for the GeCO runs); only the ones with the requested suffix count, reported under the plain suite name."""
+    names = [p.parent.name.removeprefix("eval_") for p in sorted(Path(folder).glob("eval_*/eval_info.json"))]
+    return [n.removesuffix(suffix) for n in names if (n.endswith(suffix) if suffix else True)
+            and n.removesuffix(suffix) in SUITES]
+
+
+def outcomes(folder: Path, suffix: str = "") -> pd.DataFrame:
+    """episode_outcomes for the evaluations with this suffix, suites renamed to the plain suite name."""
+    o = episode_outcomes(folder)
+    o = o[o.suite.isin([s + suffix for s in SUITES])].copy()
+    o["suite"] = o.suite.str.removesuffix(suffix) if suffix else o.suite
+    return o.reset_index(drop=True)
 
 
 def loss_curve(folder: Path) -> pd.DataFrame:
@@ -76,11 +86,11 @@ def fig_loss(folder: Path, baseline: Path | None = None):
     return fig
 
 
-def success_table(folder: Path, baseline: Path | None = None) -> pd.DataFrame:
+def success_table(folder: Path, baseline: Path | None = None, suffix: str = "", baseline_suffix: str = "") -> pd.DataFrame:
     rows = []
-    out = episode_outcomes(folder)
-    pv = paired_vs_baseline(folder, baseline) if baseline is not None else None
-    for suite in _suites(folder):
+    out = outcomes(folder, suffix)
+    pv = paired_outcomes(out, outcomes(baseline, baseline_suffix)) if baseline is not None else None
+    for suite in _suites(folder, suffix):
         g = out[out.suite == suite]
         k, n = int(g.success.sum()), len(g)
         lo, hi = wilson_ci(k, n)
@@ -92,17 +102,18 @@ def success_table(folder: Path, baseline: Path | None = None) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def fig_tasks(folder: Path, baseline: Path | None = None):
+def fig_tasks(folder: Path, baseline: Path | None = None, suffix: str = "", baseline_suffix: str = ""):
     """Successes per task: grouped bars per suite, run against baseline."""
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
-    suites = _suites(folder)
+    suites = _suites(folder, suffix)
     fig = make_subplots(rows=1, cols=len(suites), subplot_titles=suites, shared_yaxes=True)
     for j, suite in enumerate(suites, start=1):
-        for f, name, col in ((baseline, "baseline", SERIES[0]), (folder, "this run", SERIES[1])):
+        for f, sfx, name, col in ((baseline, baseline_suffix, "baseline", SERIES[0]),
+                                  (folder, suffix, "this run", SERIES[1])):
             if f is None:
                 continue
-            o = episode_outcomes(f)
+            o = outcomes(f, sfx)
             o = o[o.suite == suite].groupby("task_id").success.sum()
             fig.add_trace(go.Bar(x=[f"task {t}" for t in o.index], y=o.values, name=name, marker_color=col,
                                  showlegend=j == 1, legendgroup=name,
@@ -113,11 +124,12 @@ def fig_tasks(folder: Path, baseline: Path | None = None):
     return fig
 
 
-def _video(folder: Path, suite: str, task: int, episode: int) -> Path | None:
-    info = json.loads((Path(folder) / f"eval_{suite}/eval_info.json").read_text())["per_task"]
+def _video(folder: Path, suite: str, task: int, episode: int, suffix: str = "") -> Path | None:
+    ev = Path(folder) / f"eval_{suite}{suffix}"
+    info = json.loads((ev / "eval_info.json").read_text())["per_task"]
     for t in info:
-        if t["task_id"] == task:
-            v = Path(folder) / f"eval_{suite}" / "videos" / Path(*Path(t["metrics"]["video_paths"][episode]).parts[-2:])
+        if t["task_id"] == task and t["metrics"].get("video_paths"):
+            v = ev / "videos" / Path(*Path(t["metrics"]["video_paths"][episode]).parts[-2:])
             return v if v.exists() else None
     return None
 
@@ -146,11 +158,11 @@ def frame_strip(video: Path, n: int = 6):
     return strip
 
 
-def pick_rollouts(folder: Path, baseline: Path | None = None) -> list[dict]:
+def pick_rollouts(folder: Path, baseline: Path | None = None, suffix: str = "", baseline_suffix: str = "") -> list[dict]:
     """Episodes chosen by rule, never by eye, all distinct: per suite the first episode the baseline solved and this
     run failed (same starting scene; only with a baseline), then the first success and the first other failure."""
-    out = episode_outcomes(folder)
-    base = episode_outcomes(baseline) if baseline is not None else None
+    out = outcomes(folder, suffix)
+    base = outcomes(baseline, baseline_suffix) if baseline is not None else None
     picks, seen = [], set()
 
     def add(suite, r, label):
@@ -161,7 +173,7 @@ def pick_rollouts(folder: Path, baseline: Path | None = None) -> list[dict]:
             return True
         return False
 
-    for suite in _suites(folder):
+    for suite in _suites(folder, suffix):
         g = out[out.suite == suite].sort_values(["task_id", "episode"])
         if base is not None:
             m = g.merge(base[base.suite == suite], on=["suite", "task_id", "episode"], suffixes=("", "_b"))
@@ -183,9 +195,12 @@ def latest(run: str, seed: int = 1000) -> Path | None:
     return PHASE2 / t.folder.iloc[-1] if len(t) else None
 
 
-def show_run(folder, baseline=None, rollouts: bool = True, play: bool = True, n_frames: int = 6):
+def show_run(folder, baseline=None, rollouts: bool = True, play: bool = True, n_frames: int = 6, suffix: str = "",
+             baseline_suffix: str = ""):
     """Display everything above in a notebook. rollouts: show the rule-picked episodes as frame strips; play: also
-    embed each as a playable video (about 150 KB each; leave off in rendered book pages). Returns the success table."""
+    embed each as a playable video (about 150 KB each; leave off in rendered book pages). suffix / baseline_suffix
+    select re-evaluations (eval_<suite><suffix>, e.g. "_k10_e" for GeCO with App. E step sizes). Returns the success
+    table."""
     from IPython.display import HTML, Markdown, display
     folder = Path(folder)
     baseline = Path(baseline) if baseline is not None else None
@@ -195,15 +210,15 @@ def show_run(folder, baseline=None, rollouts: bool = True, play: bool = True, n_
                      f"{meta.get('steps', '?')} training steps, seed {meta.get('seed', '?')}."))
     if (folder / "train.log").exists():
         fig_loss(folder, baseline).show()
-    tab = success_table(folder, baseline)
+    tab = success_table(folder, baseline, suffix, baseline_suffix)
     display(tab)
-    if _suites(folder):
-        fig_tasks(folder, baseline).show()
+    if _suites(folder, suffix):
+        fig_tasks(folder, baseline, suffix, baseline_suffix).show()
     if not rollouts:
         return tab
     shown = 0
-    for p in pick_rollouts(folder, baseline):
-        v = _video(folder, p["suite"], p["task"], p["episode"])
+    for p in pick_rollouts(folder, baseline, suffix, baseline_suffix):
+        v = _video(folder, p["suite"], p["task"], p["episode"], suffix)
         if v is None:
             continue
         display(Markdown(f"**{p['suite']}, task {p['task']}, episode {p['episode']}: {p['label']}.**"))

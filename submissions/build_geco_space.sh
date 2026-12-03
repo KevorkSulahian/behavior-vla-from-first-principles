@@ -58,11 +58,12 @@ s = re.sub(r"@sec-m\d+", "the companion book", s)
 s = re.sub(r"\n\[Download the chapter notebook\]\([^)]*\)\n", "\n", s)
 s = re.sub(r"^# [^\n]*\n", "", s, count=1)
 head = ('---\ntitle: "Reproduction: Generative Control as Optimization (GeCO), OOD detection on a VLA"\n'
-        "format:\n  html:\n    embed-resources: true\n    toc: true\nbibliography: references.bib\n"
-        "execute:\n  echo: false\n---\n")
+        "format:\n  html:\n    embed-resources: true\n    toc: true\n    include-before-body: nav.html\n"
+        "bibliography: references.bib\nexecute:\n  echo: false\n---\n")
 open(f"{B}/index.qmd", "w").write(head + s)
 EOF
 cp book/references.bib "$B/"
+.venv/bin/python submissions/book_pages.py --nav-root > "$B/nav.html"
 (cd "$B" && GECO_SPACE=1 PATH="$OLDPWD/.venv/bin:$PATH" QUARTO_PYTHON="$OLDPWD/.venv/bin/python" "$QUARTO" render index.qmd --quiet)
 cp "$B/index.html" "$S/index.html"
 python3 submissions/dedupe_scripts.py "$S/index.html"
@@ -70,6 +71,10 @@ python3 submissions/dedupe_scripts.py "$S/index.html"
 rm -rf "$S/media"
 .venv/bin/python submissions/episode_gallery.py "$P/G2_20261201T214434Z" _k10_e "$S"
 rm -rf "$B"
+
+# explainer pages from the book (flow matching, two labs, the run reports): learn/*.html, shared assets in learn/lib
+rm -rf "$S/learn"
+.venv/bin/python submissions/book_pages.py "$S" --no-trace
 
 # the agent trace: GeCO turns only (filter_trace.py), scrubbed, then the readable page; then verify everything
 python3 submissions/filter_trace.py submissions/geco-trace/trace.jsonl
