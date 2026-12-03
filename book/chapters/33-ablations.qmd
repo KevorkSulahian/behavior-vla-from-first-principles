@@ -2,7 +2,7 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** How much does the measured loss change within each seed?
+**Chapter question.** When one change moves success by a few points, is that the change or the noise?
 
 ```{python}
 #| include: false
@@ -10,25 +10,34 @@ from behavior_course.viz import plotly_template
 plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
 ```
 
-The paper states it had no budget for full ablations (§1.4, §9.3). Small, paired, honest ablations are the
-first step toward knowing which trick matters.
+The winning BEHAVIOR team said it had no budget for full ablations (§1.4, §9.3 of the [report](https://arxiv.org/abs/2512.06951)
+[@larchenko2025behavior]): nine additions went into one model, and nobody knows which of them mattered. This chapter
+teaches how to find out. Use small, paired, honest comparisons, and judge each one against the noise you can measure.
+The data is real. In Phase 2 (@sec-m38) we trained the same small VLA (SmolVLA on LIBERO) ten times. The runs were one
+baseline under two seeds and nine variants, each adding one piece of the winning recipe. Every run was evaluated on the
+same 100 starting scenes per suite. The BEHAVIOR version of this study is still blocked by the renderer (C-SIM-006).
+The LIBERO version is complete, and it carries the lessons.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Design a paired ablation: same instances, same checkpoint, one change.
-2. Report raw episodes, paired differences and a bootstrap CI.
-3. Refuse to call a tiny-N difference "significant".
+1. Design a paired ablation: same scenes, same evaluation, one change.
+2. Test a paired success difference exactly (McNemar), and measure how much the pairing bought.
+3. Calibrate every effect against a *null ablation*: the same recipe under another seed.
+4. Correct for testing twenty comparisons at once (Holm), and work out the smallest effect your budget can see.
 
-**Before you start:** @sec-m31, @sec-m27.
+**Before you start:** @sec-m31 (Wilson intervals, sample sizes), @sec-m38 for what each variant changes.
 :::
 
 ## The idea
 
-Change one thing, keep everything else fixed, repeat, and be humble about the result.
+Change one thing, keep everything else fixed, measure on the same cases, and be humble about the result. "Everything
+else" includes the random seed. A change is only worth believing if it moves success by more than a second seed of the
+unchanged recipe would.
 
 ::: {.callout-tip title="Analogy"}
-A/B testing a recipe with the same oven, same ingredients, same tasters, and one changed spice.
+A/B testing a recipe with the same oven, ingredients and tasters, and one changed spice. Before you credit the spice,
+bake the old recipe twice and see how much the tasters disagree with themselves.
 :::
 
 ## How it works
@@ -36,65 +45,202 @@ A/B testing a recipe with the same oven, same ingredients, same tasters, and one
 ::: {.callout-note collapse="true" title="Notation and shapes"}
 | Symbol | Meaning |
 |---|---|
-| $d_i = q_i^{A} - q_i^{B}$ | paired difference on instance $i$ |
-| CI | bootstrap 95% confidence interval of $\bar d$ |
+| $a_i, b_i \in \{0, 1\}$ | success of the baseline and of the variant on matched episode $i$ (same task, same starting scene) |
+| $d_i = b_i - a_i$ | paired difference; $\bar d$ is the change in success rate |
+| $n_{10}, n_{01}$ | discordant pairs: episodes the variant lost (1→0) and gained (0→1) |
+| $\phi$ | correlation between $a$ and $b$ across episodes |
+| $m$ | number of comparisons tested together |
 
-**Units and shapes.** Per-episode q in [0, 1].
+**Units and shapes.** 100 matched episodes per suite (10 tasks × 10 starting scenes), two suites: LIBERO-Spatial and
+LIBERO-Object.
 :::
 
-Run on the local GPU: **A** = eval tricks ON (default; correction rules + compression guard) vs **B** = `--no-eval-tricks`,
-on the same task and instances. Toy ablations (A, B in the brief's list) are already reported in Modules 17 and 19.
+What the brief asked for, and where each ablation stands now:
 
 | Brief item | Status |
 |---|---|
-| A correlated vs independent noise | toy done (exp17b). Real requires retraining: DEFERRED (compute) |
+| A correlated vs independent noise | toy (exp17b, below) and **real on LIBERO**: B1 |
 | B β shrinkage | toy done (exp17b) |
-| C timestamp normalisation | requires retraining: DEFERRED |
-| D/E tracker / System 2 | inference-only. Possible with a patched wrapper: OPTIONAL |
-| F gripper retry (eval tricks) | **real paired run** (this chapter) |
-| G mixed-layer KV | requires retraining: DEFERRED |
-| H 1 vs 15 flow samples | toy done (exp19) |
-| I inpainting threshold | inference-only: OPTIONAL |
+| C timestamp normalisation | requires a BEHAVIOR retrain: not run |
+| D/E stage tracker / System 2 | **real on LIBERO**: B3 (stage token, stage head, voting tracker) |
+| F gripper retry (eval tricks) | BEHAVIOR only; blocked by C-SIM-006 |
+| G mixed-layer KV | **real on LIBERO**: B6 |
+| H 1 vs 15 flow samples | toy done (exp19); B5 is a class exercise |
+| I inpainting | **real on LIBERO**: B7 (evaluation-time, reuses B1's model) |
 | J correlation propagation | toy done (exp22) |
-| K compression | covered by F's switch (part of eval tricks) |
-| L FAST loss | requires retraining: DEFERRED |
+| K compression | **real on LIBERO**: B8 |
+| L FAST auxiliary loss | **real on LIBERO**: B4 (on C3, language model trainable) |
 
-### Worked example
+### The unit of comparison is a matched episode
 
-q_A = [0.5, 0.2, 1.0] and q_B = [0.25, 0.2, 0.5] give d = [0.25, 0, 0.5], with mean 0.25. With n = 3 the bootstrap CI is wide. Report it, don't claim significance.
+LeRobot's LIBERO evaluation seeds each episode's starting scene, so episode $k$ of task $t$ starts from the same object
+layout for every model. That turns two success rates into 100 *pairs*. Most pairs agree: both models succeed, or both
+fail. All the information about the difference sits in the discordant pairs, the $n_{10}$ episodes the variant lost and
+the $n_{01}$ it gained. Under the null hypothesis that the change does nothing, each discordant episode is a fair coin.
+McNemar's test [@mcnemar1947] is the exact binomial test of that coin:
 
-### Recover a paired comparison from the saved training run
+$$p = 2 \cdot \Pr\big[X \le \min(n_{10}, n_{01})\big], \qquad X \sim \mathrm{Binomial}(n_{10} + n_{01}, \tfrac12).$$
 
-A controlled toy experiment is available even while the full rollout ablation remains blocked. Read the run configuration to check its noise settings, seed order, training steps and batch size. Compare the same seed across conditions before averaging; pooling all rows first would discard this pairing. Henderson and colleagues demonstrate that choices such as seed and implementation affect reported learning outcomes. Use the seed as a pairing key in this saved experiment and state which other settings were controlled. [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]
+Dietterich compared tests for two classifiers scored on the same test set and recommended McNemar's
+because it uses the pairing and keeps its false-positive rate [@dietterich1998].
+
+### Worked example: mixed-layer KV on LIBERO-Object
+
+Predict first: B6 scores 61 against the baseline's 79. Is an 18-point drop on 100 episodes significant?
+
+```{python}
+from math import comb
+import numpy as np
+import pandas as pd
+from behavior_course.metrics.phase2 import episode_outcomes, mcnemar_exact
+from behavior_course.viz.runs import latest
+
+base = episode_outcomes(latest("A3"))
+def matched(run, seed=1000):
+    """Baseline and variant outcomes on the same (suite, task, scene)."""
+    o = episode_outcomes(latest(run, seed))
+    return base.merge(o, on=["suite", "task_id", "episode"], suffixes=("_base", "_run"))
+
+m = matched("B6").query("suite == 'libero_object'")
+a, b = m.success_base.astype(int).to_numpy(), m.success_run.astype(int).to_numpy()
+print(pd.crosstab(pd.Series(a, name="baseline"), pd.Series(b, name="B6")))
+lost, gained = int(((a == 1) & (b == 0)).sum()), int(((a == 0) & (b == 1)).sum())
+n = lost + gained
+by_hand = 2 * sum(comb(n, k) for k in range(min(lost, gained) + 1)) / 2**n
+print(f"lost {lost}, gained {gained}: p by hand = {by_hand:.4f}, library = {mcnemar_exact(lost, gained):.4f}")
+```
+
+Of the 100 pairs, only the discordant ones carry evidence. When 30 coin flips come out 24 to 6, the coin is very
+unlikely to be fair. So on this suite B6 really is worse, at this budget and this seed.
+
+### How much did the pairing buy?
+
+Pairing helps when the two models tend to succeed and fail on the same scenes. The variance of a difference is
+$\mathrm{Var}(b - a) = \mathrm{Var}(a) + \mathrm{Var}(b) - 2\,\mathrm{Cov}(a, b)$, so the paired standard error
+shrinks with the correlation $\phi$ between the two columns. Measure it rather than assume it:
+
+```{python}
+RUNS = ["B1", "B3", "B4", "B6", "B7", "B8", "B9", "C3", "D1"]
+rows = []
+for run, seed in [("A3", 2000)] + [(r, 1000) for r in RUNS]:
+    for suite, g in matched(run, seed).groupby("suite"):
+        a, b = g.success_base.astype(int).to_numpy(), g.success_run.astype(int).to_numpy()
+        d, n = b - a, len(a)
+        lost, gained = int(((a == 1) & (b == 0)).sum()), int(((a == 0) & (b == 1)).sum())
+        rows.append(dict(
+            comparison="A3 seed 2000 (null)" if run == "A3" else run, suite=suite.replace("libero_", ""),
+            change=d.mean(), lost=lost, gained=gained, p=mcnemar_exact(lost, gained),
+            phi=np.corrcoef(a, b)[0, 1],
+            se_paired=d.std(ddof=1) / np.sqrt(n),
+            se_unpaired=np.sqrt(a.var(ddof=1) / n + b.var(ddof=1) / n)))
+tab = pd.DataFrame(rows)
+print(tab.round(3).to_string(index=False))
+print(f"\nmedian correlation phi = {tab.phi.median():.2f}; "
+      f"median paired / unpaired SE = {(tab.se_paired / tab.se_unpaired).median():.2f}")
+```
+
+The correlations are low, and in a few cases negative. Two policies trained from the same base on the same data still
+fail on largely *different* scenes, so pairing shrinks the standard error by only about a tenth here. This is a finding
+about these models, not a rule: had they failed on the same hard scenes, pairing would have bought much more. The point
+of pairing is that you measure this instead of hoping. It also guarantees that a difference in scene difficulty can
+never masquerade as a difference in models.
+
+### A null ablation: change nothing but the seed
+
+The first row of that table is the most important one. A3 seed 2000 is the *same* recipe as the baseline: same data,
+same steps, same evaluation. Only the training seed differs. Yet it loses 11 points on LIBERO-Object, with $p \approx
+0.08$. Henderson et al. showed the same effect in deep RL, where different seeds of one algorithm can look like
+different algorithms [@henderson]. Agarwal et al. argue that results from a few runs must be reported with interval
+estimates for this reason [@agarwal]. Here the consequence is concrete. Every variant above was trained under one
+seed, so each difference mixes the change with seed noise of up to about 11 points. A variant whose change is smaller
+than the null ablation's has not shown anything.
+
+### Twenty tests at once
+
+Ten comparisons on two suites make twenty tests. If no change did anything, testing each at 5% would still produce
+about one "significant" result by chance. Holm's procedure [@holm1979] keeps the chance of *any* false claim at 5%
+while staying more powerful than Bonferroni. Sort the $m$ p-values from smallest to largest, compare the $k$-th with
+$0.05 / (m - k + 1)$, and stop at the first one that fails.
+
+```{python}
+#| fig-cap: "The twenty paired comparisons against the baseline, p-values sorted, against Holm's thresholds (log scale). Results left of the first crossing are the ones that survive (REAL, one training seed per variant)."
+from behavior_course.viz import lab
+t = tab.sort_values("p").reset_index(drop=True)
+mm = len(t)
+t["holm_threshold"] = 0.05 / (mm - np.arange(mm))
+t["survives"] = (t.p <= t.holm_threshold).cummin()
+fig = lab.lines(range(1, mm + 1), {"McNemar p-value": t.p.clip(lower=1e-6), "Holm threshold": t.holm_threshold},
+                "rank (smallest p first)", "p-value", markers=True, dashed=["Holm threshold"])
+fig.update_yaxes(type="log")
+fig.update_traces(text=[f"{c}, {s}" for c, s in zip(t.comparison, t.suite, strict=True)],
+                  hovertemplate="%{text}<br>p = %{y:.2g}<extra></extra>", selector=dict(name="McNemar p-value"))
+fig.show()
+print(t.loc[t.survives, ["comparison", "suite", "change", "lost", "gained", "p"]].round(4).to_string(index=False))
+```
+
+What survives is a short list, and all of it is harm. Evaluation-time inpainting (B7, also inside D1) and action
+compression (B8) cost success, and so does mixed-layer KV on LIBERO-Object. No addition shows a gain that survives the
+correction, and the null ablation does not survive either, as it should not.
+
+### Power: the smallest effect 100 episodes can see
+
+Before running an ablation, work out what it can detect. About 30–50% of the pairs here are discordant. Simulate
+McNemar's test at that rate and ask how often a true change of a given size reaches $p < 0.05$:
+
+```{python}
+#| fig-cap: "Probability that a paired test on 100 matched episodes detects a true change in success rate, with 40% of pairs discordant (simulation, 4,000 draws per point)."
+rng = np.random.default_rng(0)
+deltas = np.arange(0, 0.31, 0.025)
+def power(delta, disc=0.40, n=100, draws=4000):
+    hits = 0
+    for _ in range(draws):
+        nd = rng.binomial(n, disc)
+        gained = rng.binomial(nd, 0.5 + delta / (2 * disc))
+        hits += mcnemar_exact(nd - gained, gained) < 0.05
+    return hits / draws
+pw = [power(dlt) for dlt in deltas]
+lab.lines(np.round(100 * deltas, 1), {"power": pw}, "true change in success (points)", "probability of p < 0.05",
+          markers=True).show()
+print("smallest change detected 80% of the time:", 100 * deltas[np.argmax(np.array(pw) >= 0.8)], "points")
+```
+
+At this scale only changes of about 20 points are detected reliably. A 5-point effect, about the size the winning team
+might have hoped for from one trick, is found less than one time in ten. Effects of that size need thousands of
+episodes, more seeds, or both. The honest summary of a null result here is "smaller than about 20 points, if it
+exists", never "no effect".
+
+### The same discipline on a toy run
+
+The pairing idea predates the GPU runs. Experiment 17b trained a toy flow-matching model under three seeds, with
+independent and with correlated (β = 0.5) noise. Use the seed as the pairing key: compare the same seed across
+conditions before averaging. Pooling all rows first would discard the pairing.
 
 ```{python}
 import json, yaml
-import numpy as np
 from behavior_course.data.provenance import REPO_ROOT
 case = REPO_ROOT / "experiments/results/exp17b_beta_ablation_20261124T225528Z"
 config = yaml.safe_load((case / "config.yaml").read_text())
 by_noise = json.loads((case / "metrics.json").read_text())["per_seed"]
-print(config)
 delta = [b["sample_mse_to_true_mean"] - a["sample_mse_to_true_mean"]
          for a, b in zip(by_noise["independent"], by_noise["0.5"], strict=True)]
-print(list(zip(config["seeds"], delta, strict=True)), "mean change:", np.mean(delta))
+print(list(zip(config["seeds"], np.round(delta, 4), strict=True)), "mean change:", round(float(np.mean(delta)), 4))
 ```
-
-Draw each seed as its own line before averaging: the pairing is then visible, and so is whether the seeds agree.
 
 ```{python}
 #| fig-cap: "Per-seed sample error with independent and correlated (β = 0.5) noise, same seed joined by a line (REAL, toy training run)."
-from behavior_course.viz import lab
 lab.paired([f"seed {s}" for s in config["seeds"]],
            [a["sample_mse_to_true_mean"] for a in by_noise["independent"]],
            [b["sample_mse_to_true_mean"] for b in by_noise["0.5"]],
            ("independent noise", "correlated, β = 0.5"), "sample MSE to the true mean").show()
 ```
 
-The three lines point in different directions, and each change is about as large as the differences between seeds. State the
-direction of improvement for MSE before interpreting the sign. The measured effect concerns this toy loss at the recorded budget. A matched, renderer-valid rollout with identical checkpoint, instance, seed and protocol would be required for an analogous task-success claim.
+The three lines point in different directions, and each change is about as large as the differences between seeds:
+the toy version of the null ablation above.
 
 ## In code
+
+The BEHAVIOR ablation (eval tricks on and off, same checkpoint and instances) is wired up but cannot produce a valid
+number on this laptop:
 
 ```{python}
 from behavior_course.metrics.rollouts import episodes_table
@@ -105,47 +251,109 @@ print("Renderer-valid paired performance estimate: unavailable (C-SIM-006).")
 
 ### Implementation notes
 
-`serve_b1k.py --apply-eval-tricks / --no-apply-eval-tricks` toggles `B1KWrapperConfig.apply_eval_tricks`. That covers correction rules and the gripper-variation check. Compression itself stays on (it is independent of the flag).
+* `episode_outcomes(folder)` reads `eval_<suite>/eval_info.json`: one row per episode, keyed by suite, task and scene
+  index. Merging on those keys *is* the pairing. Never compare runs whose evaluation used a different number of
+  episodes per task.
+* `paired_vs_baseline(folder, baseline)` adds a bootstrap interval for $\bar d$ [@efron1979], which chapter 38's forest
+  plot uses. McNemar's test and the bootstrap answer the same question in two ways; report one, and say which.
+* On BEHAVIOR, `serve_b1k.py --apply-eval-tricks / --no-apply-eval-tricks` toggles `B1KWrapperConfig.apply_eval_tricks`
+  (correction rules and the gripper-variation check). Compression stays on either way.
 
 ## Pitfalls
 
-* Unpaired comparisons on different instances.
-* Changing two things at once (e.g. the tricks flag *and* the checkpoint).
+* Unpaired comparisons on different scenes or instances.
+* Changing two things at once (for example the tricks flag *and* the checkpoint). D1 combines five additions, so its
+  result cannot be credited to any one of them.
+* One seed per arm presented as if it were the effect. Compare against the null ablation.
+* Picking the best of twenty comparisons and reporting its uncorrected p-value.
+* Reading a non-significant result as "no effect" when the test could only see 20-point changes.
 
-**Debugging.** Check `config.json` in each run: only `eval_tricks` may differ.
+**Debugging.** Check `run.json` in each folder: only the variant flags may differ from the baseline's command.
 
 ![Each line joins the reported MSE for one matched training seed. The effect belongs to this toy experiment. (SYNTHETIC)](../figures/chapter_33_guide.svg){fig-alt="Compare the same seed across noise conditions. Each line joins the reported MSE for one matched training seed. The effect belongs to this toy experiment."}
 
+## Summary
+
+* Pair by scene: evaluate every model on the same starting scenes, and test the difference on the discordant pairs
+  with McNemar's exact test.
+* Measure what pairing bought. Here the models' failures correlate weakly ($\phi$ around 0.15), so it narrowed
+  intervals by only about a tenth. It still removes scene difficulty as an explanation.
+* A second seed of the unchanged recipe moved success by 5–11 points. That is the yardstick for every single-seed
+  variant.
+* Correct for multiplicity. After Holm's correction, five of twenty comparisons survive, and all of them are harms
+  (inpainting, compression, mixed-layer KV on Object).
+* 100 matched episodes reliably detect only changes of about 20 points; a null result means "smaller than that".
+
+## Sources and further reading
+
+* Larchenko et al., [the winning BEHAVIOR report](https://arxiv.org/abs/2512.06951) [@larchenko2025behavior], §1.4 and
+  §9.3: the additions were never ablated, which is why this chapter exists.
+* McNemar, *Note on the sampling error of the difference between correlated proportions* [@mcnemar1947]: the exact
+  test on discordant pairs.
+* Dietterich, *Approximate statistical tests for comparing supervised classification learning algorithms*
+  [@dietterich1998]: why McNemar's test is the right default when two models are scored on the same test cases.
+* Holm, *A simple sequentially rejective multiple test procedure* [@holm1979]: family-wise error control for many
+  comparisons.
+* Henderson et al., [Deep Reinforcement Learning that Matters](https://arxiv.org/abs/1709.06560) [@henderson]: seeds
+  and implementation details as large as the effects being claimed.
+* Agarwal et al., [Deep RL at the Edge of the Statistical Precipice](https://arxiv.org/abs/2108.13264) [@agarwal]:
+  interval estimates and performance profiles for few-run evaluations; the [rliable](https://agarwl.github.io/rliable)
+  library.
+* Efron, *Bootstrap methods: another look at the jackknife* [@efron1979]: the resampling interval used in chapter 38.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Josh Starmer (StatQuest), [Bootstrapping Main Ideas!!!](https://www.youtube.com/watch?v=Xz0x-8-cgaQ): resampling to
+  get an interval without a formula.
+* Andreas Tilevik, [The McNemar test](https://biostats4you.umn.edu/mcnemar-test) (hosted by the University of Minnesota
+  biostatistics site): computing and interpreting the test on paired yes/no outcomes in five minutes.
+* Josh Starmer (StatQuest), *False Discovery Rates, FDR, clearly explained*, described in the [University of Bern
+  statistics resources](https://www.bioinformatics.unibe.ch/services/faq_and_resources/statistical_analysis_and_visualisation/index_eng.html):
+  why many tests need a correction; Benjamini–Hochberg is a less strict alternative to Holm.
+
 ## Practice
 
-**Starter.** Write an experiment card for ablation I (inpainting threshold).
+**Starter.** Write an experiment card ([TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md)) for a new
+LIBERO ablation. State the change, the matched episodes, the test, and the smallest effect you could detect.
 
-**Progressive.** Run it on 3 instances.
+**Progressive.** Rerun the Holm cell with Benjamini–Hochberg (compare the $k$-th smallest p-value with $0.05\,k/m$ and
+keep everything up to the last one that passes). Which extra comparisons does it admit, and what does it promise
+instead of family-wise error?
 
-**Challenge.** Budget the full 50-task version (see [ablations.md](../downloads/reports/ablations.md)).
+**Challenge.** Use the power cell to budget a study that detects a 5-point change 80% of the time. How many matched
+episodes does it need? How many seeds would you add to make the null ablation small enough to matter?
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why pair by instance?
-2. Why is a 95% CI that includes 0 not evidence of "no effect"?
+1. Why do the concordant pairs not enter McNemar's test? *(They are identical under both models, so they carry no
+   information about the difference.)*
+2. Why is a 95% interval that includes 0 not evidence of "no effect"? *(It is also consistent with effects up to its
+   edges, here about ±13 points.)*
+3. B4 gains 3 points on Spatial. What should you compare that with before reporting it? *(The null ablation: a second
+   seed of the baseline moved Spatial by 5 points.)*
 
 **Quick quiz**
 
-1. Which ablations need retraining? *(A real, C, G, L.)*
+1. How many of the twenty comparisons survive Holm's correction? *(Five, all harms.)*
+2. Smallest change 100 matched episodes detect 80% of the time? *(About 20 points.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
-**Hints.** [TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md)
+**Hints.** [TEMPLATE.md](../downloads/experiments/cards/TEMPLATE.md). For the challenge, the standard error of a paired
+difference with discordance rate $q$ is about $\sqrt{q / n}$.
 :::
 
 
 ::: {.callout-note collapse="true" title="For instructors: tests and acceptance criteria"}
 **Public tests.** Data-driven.
 
-**Reference tests.** `tests/unit/test_actions_inpaint_metrics.py::test_metrics_hand_example`
+**Reference tests.** `tests/unit/test_actions_inpaint_metrics.py::test_metrics_hand_example`, `tests/unit/test_phase2_table.py`
 
 **Acceptance criteria**
 
-- Gate I: at least one paired controlled ablation with raw table. Status is in [ablations.md](../downloads/reports/ablations.md).
+- Gate I: at least one paired controlled ablation with raw table: met on LIBERO (this chapter, chapter 38). The
+  BEHAVIOR version stays blocked by C-SIM-006.
 :::
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/33-ablations.ipynb)

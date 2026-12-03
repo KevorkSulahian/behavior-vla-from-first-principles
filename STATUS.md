@@ -1,4 +1,43 @@
-# STATUS — 2026-11-25 (end of Work Package 1)
+# STATUS: 2026-12-04
+
+The current state is in this first section. Everything below "History" is the dated log kept since 2026-11-25.
+
+## Where the book stands
+* **Chapters 00-64 written and rendering** (`make book`). Chapters 00-31, 38 and 64 meet the depth standard
+  (`reports/book-improvement-checklist.md`, section F); the 2026-12-04 pass covers 32-40 and adds a summary and
+  sources to every lab (41-63).
+* **Every lab shows what it computed** (`behavior_course.viz.lab`), and every chapter with a training run shows a
+  run report (`behavior_course.viz.runs.show_run`), per the rule in `AGENTS.md`.
+* **Tests:** `make test` (unit, property, regression, exercises) and `make test-slow` (every notebook from a fresh
+  kernel) run in CI (`.github/workflows/cpu.yml`, job tier0).
+
+## Experiments
+| Track | Result | Where |
+|---|---|---|
+| Historical BEHAVIOR stack | checkpoints 2 and 4 load and infer; the simulator runs on Windows; every episode scores q = 0 because about half the camera frames lose their geometry on this laptop (C-SIM-006). Gate H stays open | chapters 24-28 |
+| π0.5 on LIBERO (base model, not PiBehavior) | 384/400 = 96.0% vs 96.85% published | chapter 29 |
+| PiBehavior-lite on SmolVLA/LIBERO (Phase 2) | A3 baseline (two seeds), B1, B3, B4, B6, B7, B8, B9, C3, D1 (with and without inpainting): 10k steps, 100 episodes per suite each. The seed gap (5-11 points) is as large as most single additions | chapter 38 |
+| GeCO reproduction (NeurIPS 2026 hackathon) | G0-G3 plus the seed-2000 pair: GeCO's OOD score beats the baseline by +0.064 AUROC [+0.033, +0.095] over two seeds, a much smaller margin than the paper's | chapter 64, Space `herooooooooo/repro-generative-control-as-optimization` |
+
+Runs registered but run only as 20-step plumbing checks (class exercises in chapters 37 and 39): A1, A2, B2, B5, C2,
+C4, C5.
+
+## Open
+* Publishing the agent trace (dataset + `trace.html` in the Space) awaits the owner's go-ahead.
+* Hackathon submission form (deadline 2026-12-13) once it opens.
+* BEHAVIOR success numbers (Gate H) and a paired ablation on BEHAVIOR itself need a Linux GPU host (C-SIM-006).
+
+## Resume
+```bash
+make setup && make test && make book
+python3 experiments/lerobot/run.py --list      # every run; --resume-run <folder> continues a stopped one
+```
+
+---
+
+# History
+
+## 2026-11-25 (end of Work Package 1)
 
 ## Completed (each item tested where testable)
 | # | WP1 item | Status | Evidence |

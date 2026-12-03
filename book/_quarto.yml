@@ -55,7 +55,7 @@ book:
         - chapters/34-leakage-audit.qmd
         - chapters/35-capstone.qmd
         - chapters/36-extension-locked.qmd
-    - part: "Phase 2: beyond the reproduction (class exercises)"
+    - part: "Phase 2: beyond the reproduction"
       chapters:
         - chapters/37-model-zoo.qmd
         - chapters/38-pibehavior-lite.qmd
