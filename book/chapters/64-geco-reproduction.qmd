@@ -737,6 +737,12 @@ settings, which we have asked them for.
   partly described; parts of the appendix we relied on (A.3, A.4, D) were read once and are cited by section.
 * **App. E's decay law** is not given ("initialized at 0.25 and decaying to 0.02"); ours is geometric over 10 steps.
 * **Online filters.** The paper's absolute thresholds flag every episode on our scale, so Time Saved is not compared.
+* **Normalisation statistics include the OOD suite (@sec-m34).** G0–G2 trained on the 428 LIBERO-Goal episodes, but
+  LeRobot normalised state and action with the mean and standard deviation of the whole dataset (273,465 frames,
+  LIBERO-Spatial included), because it loads the dataset-wide statistics even when `--dataset.episodes` selects a
+  subset. Both arms share the same normaliser, so the paired difference compares the two objectives under identical
+  preprocessing. Still, the OOD suite was not entirely unseen by the pipeline. How much this moves either AUROC is not
+  measured; the fix is Goal-only statistics and a retrain.
 
 ## 10. Reproduce it
 

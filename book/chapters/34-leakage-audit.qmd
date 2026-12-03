@@ -2,17 +2,32 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** Does the policy actually read the forbidden field?
+**Chapter question.** Does the policy actually read the forbidden field, and did the test ever reach the training data?
 
-The Standard track forbids privileged inputs at evaluation, and evaluation instances must not be used for
-training. A reproduction that leaks is not a reproduction.
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
+
+Leakage is information about the test reaching the model, or the modeller, by a route that will not exist when the
+model is used for real. Kaufman, Rosset and Perlich called it one of the top mistakes in data mining and showed it
+deciding public competitions [@kaufman2011leakage]. Kapoor and Narayanan found it in hundreds of published
+ML-based studies across 17 fields, where it inflated results that did not survive a corrected analysis
+[@kapoor2023leakage]. For a robot policy the routes are concrete. A privileged simulator field can reach the
+policy at test time. Training and test scenes can overlap. Normalisation statistics or hyperparameters can be fitted
+on test data. The BEHAVIOR Standard track forbids privileged inputs at evaluation, and evaluation instances must not
+be used for training. A reproduction that leaks is not a reproduction. This chapter audits the winning solution's
+inputs first, then our own LIBERO runs, where the questions turn out to be subtler.
 
 ::: {.callout-note title="At a glance"}
 **You will learn to**
 
-1. Audit every input the policy receives at inference against the Standard-track rules.
-2. Separate training-time supervision (stage labels, FAST tokens, normalisation stats) from inference inputs.
-3. Check the splits: demonstrations, public instances, held-out instances.
+1. Name the kinds of leakage and where each can enter a robot-learning pipeline.
+2. Audit every input the policy receives at inference against the Standard-track rules.
+3. Separate training-time supervision (stage labels, FAST tokens, normalisation stats) from inference inputs.
+4. Check the splits from the data itself: which episodes each run trained on, and whether test scenes copy training
+   scenes, with a control that shows what the test can and cannot detect.
 
 **Before you start:** @sec-m01, @sec-m14, @sec-m15.
 :::
@@ -35,6 +50,21 @@ An exam audit: calculator allowed, notes not allowed, and no peeking at the exam
 
 **Units and shapes.** Inference inputs: 3 × [224, 224, 3] RGB, [23] state (padded to 32), [2] = (task_id, tracker stage).
 :::
+
+### Where leakage enters a robot-learning pipeline
+
+Kapoor and Narayanan's taxonomy [@kapoor2023leakage] maps onto robot learning like this:
+
+| Kind of leakage | In a robot-learning pipeline | Checked in this chapter |
+|---|---|---|
+| No clean separation of training and test data | evaluation instances or scenes appear in the demonstrations | BEHAVIOR instance split; LIBERO runs' training episodes and starting scenes |
+| Pre-processing on training and test together | normalisation statistics computed with test episodes | LeRobot dataset statistics |
+| Illegitimate features | a privileged simulator field (global pose, object state) reaches the policy | the BEHAVIOR inference audit below |
+| Model selection on the test set | hyperparameters or checkpoints chosen by test success | GeCO's step sizes (@sec-geco) |
+| Non-independence between training and test | near-duplicate scenes, or the same task under a new seed counted as "unseen" | LIBERO task overlap, by design |
+| Sampling bias in the test distribution | testing only on scenes the policy is known to handle | fixed, pre-registered evaluation seeds |
+
+### The winning solution's inference inputs
 
 | Item | Used at | Source | Allowed? |
 |---|---|---|---|
@@ -73,6 +103,117 @@ for requested in (["base_qvel"], ["base_qvel", "robot_pos"]):
 
 The first pass has access to both fields but consumes only velocity. The second records the injected pose access. Explain which read path this proxy covers. Static inspection of the pinned extractor below complements the toy test; dynamic dispatch, alternate preprocessing paths and derived pose features need separate review.
 
+## Auditing our own LIBERO runs
+
+The BEHAVIOR audit asks what the policy reads. Our own runs on LIBERO (@sec-m38, @sec-geco) raise the other
+questions in the table: what each run trained on, whether test scenes copy training scenes, where the normalisation
+statistics came from, and how hyperparameters were chosen. Each is answered from the data, through files derived by
+`scripts/derive_libero_split.py`, `scripts/derive_libero_scene_overlap.py` and `scripts/derive_normaliser_audit.py`.
+
+### Which episodes did each run train on?
+
+The training command of every run is saved in its `run.json`. Map each training episode to its LIBERO suite through
+the dataset's own metadata and LIBERO's suite/task map:
+
+```{python}
+import json, collections
+import numpy as np
+import pandas as pd
+from behavior_course.data.provenance import REPO_ROOT
+
+split = json.loads((REPO_ROOT / "artifacts/tables/libero_split_audit.json").read_text())
+suite_of = {e["episode"]: e["suite"] for e in split["episodes"]}
+rows = []
+for run, sel in split["runs"].items():
+    eps = list(suite_of) if sel == "all" else sel
+    c = collections.Counter(suite_of[e] for e in eps)
+    rows.append({"run": run.split("_2")[0], "episodes": len(eps),
+                 **{s: c.get(s, 0) for s in ("libero_goal", "libero_spatial", "libero_object", "libero_10")}})
+pd.DataFrame(rows)
+```
+
+Two designs show up. The PiBehavior-lite runs (A3 … D1, and G3) train on all four suites and are evaluated on Spatial
+and Object. Their test *tasks* were all in training, and only the starting scenes are new. This is LIBERO's standard
+protocol, and it measures in-distribution success, not generalisation to new tasks. The GeCO runs G0–G2 train on
+the 428 LIBERO-Goal episodes alone, so their claim that LIBERO-Spatial is unseen holds at the level of episodes.
+
+### Do the test scenes copy training scenes?
+
+LeRobot's LIBERO evaluation starts episode $k$ of each task from LIBERO's fixed initial state $k$. If those states were
+the demonstrations' own starting scenes, "new scenes" would be a fiction. LIBERO's dataset stores no object poses, so
+compare what the camera saw. Take the first frame of every training demonstration and of every evaluation episode of
+the same task, and measure each evaluation frame's distance to its nearest demonstration.
+
+A test like this is meaningless without a control. The evaluation frames are rendered with different lighting from
+the dataset, so the comparison uses edge maps (grey-level gradient magnitude, standardised), which keep object
+positions and drop brightness. Two baselines show the scale. Demonstrations against each other (same renderer) show
+how close two *different* scenes of one task can be. Evaluation frames against each other (also same renderer) show
+how sensitive the test is within our renderer.
+
+```{python}
+#| fig-cap: "Distance from each scene to its nearest neighbour, LIBERO-Object, all ten tasks (edge maps of the first camera frame). A copied scene would sit at the left edge of the bottom row (REAL)."
+import plotly.graph_objects as go
+from behavior_course.viz import SERIES
+
+ov = json.loads((REPO_ROOT / "artifacts/tables/libero_scene_overlap.json").read_text())
+groups = {"demonstration → nearest other demonstration": "demo_to_nearest_demo",
+          "evaluation → nearest other evaluation": "eval_to_nearest_eval",
+          "evaluation → nearest demonstration": "eval_to_nearest_demo"}
+fig = go.Figure()
+for i, (label, key) in enumerate(groups.items()):
+    x = np.concatenate([t[key] for t in ov["tasks"]])
+    fig.add_trace(go.Box(x=x, name=label, marker_color=SERIES[i], boxpoints="all", jitter=0.4, pointpos=0,
+                         marker=dict(size=4, opacity=0.5), hovertemplate=f"{label}<br>%{{x:.3f}}<extra></extra>"))
+fig.update_layout(height=330, showlegend=False, xaxis_title="mean squared edge-map distance",
+                  margin=dict(l=10, r=10, t=20, b=40))
+fig.update_yaxes(autorange="reversed")
+fig.show()
+for label, key in groups.items():
+    x = np.concatenate([t[key] for t in ov["tasks"]])
+    print(f"{label:48s} min {x.min():.3f}  median {np.median(x):.3f}")
+```
+
+Read the three rows together. Within one renderer the test can find close pairs: the closest two evaluation scenes
+sit at about 0.14, and the closest two demonstrations closer still. No evaluation scene comes within 0.40 of any
+demonstration, a distance that only about 5% of demonstration pairs exceed. So no evaluation scene is a near-copy of a
+demonstration *as rendered*. What the test cannot exclude is a copied layout rendered under different lighting.
+The renderer shift adds an unknown offset, and the bottom row starts roughly where that offset would put a copy.
+Settling it needs the right representation, not more pixels: the object poses in LIBERO's original demonstration
+files, compared with the poses in its `init_files`. Write this down as *not detected, limited sensitivity*, not as
+*no overlap*.
+
+### Where did the normalisation statistics come from?
+
+SmolVLA standardises state and action with a mean and standard deviation (`MEAN_STD`), stored in each checkpoint's
+normaliser. Compare the GeCO baseline's stored statistics with the same statistics computed from different subsets of
+the data:
+
+```{python}
+na = json.loads((REPO_ROOT / "artifacts/tables/geco_normaliser_audit.json").read_text())
+a = na["action"]
+print("trained on:", na["trained_on"])
+print(pd.DataFrame({k: {"frames": v["n_frames"], "gripper mean": v["mean"][6], "x std": v["std"][0]}
+                    for k, v in a.items()}).T)
+same = np.allclose(a["checkpoint"]["mean"], a["all_suites"]["mean"], atol=1e-4)
+print("checkpoint statistics equal the whole dataset's (including LIBERO-Spatial):", same)
+```
+
+This is a real finding. G0–G2 trained only on LIBERO-Goal, yet their normaliser was computed over all 273,465 frames,
+including the LIBERO-Spatial demonstrations that the GeCO study treats as out of distribution. LeRobot loads the
+dataset-wide `meta/stats.json` even when `--dataset.episodes` selects a subset. In Kapoor and Narayanan's terms it is
+pre-processing on training and test data together. The information that leaked is small: 15 means and 15 standard
+deviations. Both arms of the comparison share it, so the paired GeCO-minus-baseline difference compares two models
+under identical preprocessing. Strictly, though, the OOD suite was not unseen by the pipeline, and the size of the
+effect on AUROC is unknown without retraining. Chapter 64 lists it among the threats to validity. The fix is to
+compute the statistics from the training episodes only and pass them to the policy.
+
+### How were hyperparameters chosen?
+
+GeCO's inference step sizes were swept on G2. The schedule was chosen by an in-distribution criterion alone: how close
+the optimised chunk ends to the expert's on Goal frames. The OOD AUROC was shown but not used (@sec-geco, "Checking
+the step-size choice without the test set"). The second training seed then re-tested that one configuration after it
+was chosen. That is the guard against model selection on the test set.
+
 ## In code
 
 ```{python}
@@ -98,10 +239,51 @@ print("forbidden fields used:", (sorted(set(used) & forbidden) or "none among li
 
 * Treating the hand-written correction tables as "learned". They encode human task knowledge (allowed, but worth stating).
 * Evaluating on training instances and reporting it as a test score. Our rollouts record which split was used.
+* Selecting a subset of episodes for training but normalising with statistics of the whole dataset (our GeCO runs).
+* Calling a test "unseen" when only the starting scene is new and the task was trained on (LIBERO's standard
+  protocol).
+* A duplicate check with no control: without the within-renderer baselines, the scene distances above would be
+  uninterpretable.
 
 **Debugging.** Log the exact obs keys the policy reads, and diff them against the allowed list.
 
 ![A field inventory is only the starting point. Inspect both static references and executed read paths. (SCHEMATIC)](../figures/chapter_34_guide.svg){fig-alt="Distinguish an available field from an accessed field. Observation arrives. Both base velocity and global pose are present. Instrument reads. Log dictionary accesses through the policy’s preprocessing path. Audit. Flag a read of global pose. Keep evaluator inputs separate."}
+
+## Summary
+
+* Leakage is test information reaching the model or the modeller by a route that will not exist in deployment. Name
+  the kind (split, preprocessing, feature, selection, non-independence) before hunting for it.
+* The winning solution reads no forbidden BEHAVIOR field at inference: stage labels and FAST tokens are training-only,
+  and the stage comes from the model's own predictions.
+* Our PiBehavior-lite runs train on all four LIBERO suites, so their test tasks are trained tasks and only the
+  starting scenes are new. The GeCO runs train on LIBERO-Goal episodes only.
+* No evaluation scene is a near-copy of a training demonstration as rendered. A copied layout under different
+  lighting is not excluded, and object poses would settle it.
+* The GeCO checkpoints normalise with statistics of the whole dataset, including the OOD suite: a small, shared
+  preprocessing leak, now listed as a threat to validity, with a one-line fix.
+
+## Sources and further reading
+
+* Kapoor and Narayanan, [Leakage and the Reproducibility Crisis in ML-based Science](https://arxiv.org/abs/2207.07048)
+  [@kapoor2023leakage]: a taxonomy of eight kinds of leakage found across hundreds of papers, and model info sheets
+  for ruling each out. Project page: [reproducible.cs.princeton.edu](https://reproducible.cs.princeton.edu/).
+* Kaufman, Rosset and Perlich, *Leakage in Data Mining: Formulation, Detection, and Avoidance* [@kaufman2011leakage]:
+  the formal definition, the learn–predict separation, and detection when you do not control data collection.
+* Liu et al., [LIBERO](https://arxiv.org/abs/2306.03310) [@libero]: the four suites and the fixed initial states used
+  for evaluation.
+* Gebru et al., [Datasheets for Datasets](https://arxiv.org/abs/1803.09010) [@datasheets]: what collection
+  conditions a dataset's documentation should record.
+* [BEHAVIOR-1K evaluation utilities at the pinned commit](https://github.com/StanfordVL/BEHAVIOR-1K/blob/684a83050ddd398de231e6aa7fc605bc34458d4b/OmniGibson/omnigibson/learning/utils/eval_utils.py#L78-L96):
+  the proprioception index table the audit reads.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Hamel Husain (Weights & Biases MLOps course), [Understanding and Avoiding Data Leakage](https://wandb.ai/wandb_fc/mlops_course/reports/Understanding-and-Avoiding-Data-Leakage-with-Hamel-Husain--VmlldzozMjI1Mjc5):
+  leakage cases from industry and the practices that prevent them.
+* Princeton CITP, [The Reproducibility Crisis in ML-based Science workshop](https://citp.princeton.edu/?p=33194): the
+  workshop built around Kapoor and Narayanan's paper; the recording is linked from the page.
 
 ## Practice
 
@@ -111,13 +293,21 @@ print("forbidden fields used:", (sorted(set(used) & forbidden) or "none among li
 
 **Challenge.** Audit the evaluator's `test_instances.csv` against the demo episode ids to confirm the splits are disjoint.
 
+**LIBERO challenge.** Download LIBERO-Object's original demonstration files, read each demo's initial object poses,
+and compare them with the poses in LIBERO's `init_files`. Does any evaluation episode start from a demonstration's
+scene? Then retrain G0 with Goal-only normalisation statistics and measure how far its AUROC moves.
+
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
-1. Why are stage labels not leakage?
-2. Where does `task_id` come from at evaluation?
+1. Why are stage labels not leakage? *(They supervise training only; at inference the stage comes from the model's
+   own predictions.)*
+2. Where does `task_id` come from at evaluation? *(The official evaluator sets it.)*
+3. Why does the scene-overlap test need the two within-renderer rows? *(Without them a distance has no scale: you
+   cannot tell "different scene" from "same scene, different lighting".)*
 
 **Quick quiz**
 
-1. Is `robot_pos` used? *(No.)* 2. Are FAST tokens used at inference? *(No.)*
+1. Is `robot_pos` used? *(No.)* 2. Are FAST tokens used at inference? *(No.)* 3. How many frames were GeCO's
+   normalisation statistics computed over? *(All 273,465, not the 52,042 it trained on.)*
 :::
 
 ::: {.callout-note collapse="true" title="Hints and solution"}
