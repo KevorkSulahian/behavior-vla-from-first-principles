@@ -57,3 +57,6 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["E501", "E702", "E741"]  # compact plotting one-liners
+[tool.ruff.lint.per-file-ignores]
+# generated from the book's cells: each module imports the previous chapter's module first, then the cells' imports
+"src/minivla/*" = ["I001", "E402"]

@@ -256,6 +256,437 @@ print("every expert layer now reads VLM layer:", mix(k, k)[0][:, 0, 0, 0, 0].tol
 
 The identity matrix gives π0.5, a matrix with a single column of ones gives final-layer reading, and training is free to land anywhere in between.
 
+## Build it: MiniVLA's prefix, action expert and two-stream layer
+
+The NumPy miniatures above checked the rules. Now the same design becomes the model this book trains, **MiniVLA**,
+built on the transformer pieces of @sec-m08 (`from minivla.ch08 import ...`). It keeps every structural decision of
+π0.5 and shrinks every size:
+
+| | PiBehavior (π0.5) | MiniVLA |
+|---|---|---|
+| cameras, image size, patch | 3 cameras, 224 px, 14 px (SigLIP) | 2 cameras, 64 px, 8 px (a linear patch layer trained from scratch) |
+| image tokens per decision | 768 | 128 |
+| instruction | Gemma tokenizer and embeddings, pretrained | a word-level tokenizer over the LIBERO instructions, embeddings learned |
+| robot state | discretised into the prompt | one linear state token |
+| VLM stream / expert stream width | 2048 / 1024 | 128 / 64 |
+| layers, heads, head size | 18, 8, 256 | 4, 4, 32 |
+| flow-time conditioning | AdaRMS, zero-initialised | AdaRMS, zero-initialised |
+
+The largest difference is the one the table cannot show: MiniVLA has no pretrained knowledge. Everything it knows
+about images and words it learns from the 428 LIBERO-Goal demonstrations, so it is a model of the *architecture*,
+not of the pretraining.
+
+### Step 1: the data it reads
+
+`code/data/prepare_libero_goal.py` caches the LIBERO-Goal demonstrations at 64 × 64 (see
+[`code/README.md`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/tree/main/code)). The loader
+memory-maps the arrays, so it costs nothing until a frame is read.
+
+```{python}
+#| tags: [export]
+import json
+import math
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from minivla.ch08 import FeedForward, RMSNorm, apply_rope, scaled_dot_product_attention
+
+
+def default_data_root(name="libero_goal_64"):
+    """$MINIVLA_DATA if set, else data/minivla/<name> in the first parent of the working directory that has it."""
+    if os.environ.get("MINIVLA_DATA"):
+        return Path(os.environ["MINIVLA_DATA"])
+    for parent in [Path.cwd(), *Path.cwd().parents]:
+        if (parent / "data/minivla" / name).exists():
+            return parent / "data/minivla" / name
+    return Path("data/minivla") / name
+
+
+def load_libero_goal(root=None):
+    """The LIBERO-Goal cache written by code/data/prepare_libero_goal.py: a dict of memory-mapped arrays (agent and
+    wrist images, state, action, episode, frame, task) plus 'meta' (the instructions and the source episodes)."""
+    root = Path(root or default_data_root())
+    data = {k: np.load(root / f"{k}.npy", mmap_mode="r")
+            for k in ("agent", "wrist", "state", "action", "episode", "frame", "task")}
+    data["meta"] = json.loads((root / "meta.json").read_text())
+    return data
+
+
+class InstructionTokenizer:
+    """Word-level tokenizer over a fixed set of instructions; id 0 is padding. A real VLA uses its language model's
+    subword tokenizer and pretrained embeddings; MiniVLA learns embeddings for the words it sees."""
+
+    def __init__(self, instructions, max_len=16):
+        words = sorted({w for s in instructions for w in s.lower().split()})
+        self.vocab = {w: i + 1 for i, w in enumerate(words)}
+        self.max_len = max_len
+
+    def __len__(self):
+        return len(self.vocab) + 1
+
+    def encode(self, texts):
+        """list of strings -> ids [B, max_len] and a mask that is True on real words."""
+        ids = torch.zeros(len(texts), self.max_len, dtype=torch.long)
+        for b, text in enumerate(texts):
+            tokens = [self.vocab[w] for w in text.lower().split()][: self.max_len]
+            ids[b, : len(tokens)] = torch.tensor(tokens)
+        return ids, ids > 0
+```
+
+```{python}
+#| fig-cap: "One LIBERO-Goal frame as MiniVLA sees it: the third-person camera (left) and the wrist camera (right) at 64 x 64, with the 8 x 8 patch grid. Each square becomes one token (REAL; first frame of episode 0)."
+from behavior_course.viz import lab
+from plotly.subplots import make_subplots
+import plotly.graph_objects as go
+
+DATA_READY = default_data_root().exists()
+if DATA_READY:
+    data = load_libero_goal()
+    tokenizer = InstructionTokenizer(data["meta"]["instructions"])
+    print(f"{len(data['action']):,} frames, {data['episode'].max() + 1} episodes, {len(tokenizer)} word ids "
+          f"(including padding)")
+    first = 0
+    print("instruction:", data["meta"]["instructions"][data["task"][first]])
+    fig = make_subplots(1, 2, subplot_titles=("agent camera", "wrist camera"))
+    for c, key in enumerate(("agent", "wrist")):
+        fig.add_trace(go.Image(z=np.asarray(data[key][first])), 1, c + 1)
+        for g in range(8, 64, 8):
+            fig.add_hline(y=g - 0.5, line_width=1, line_color="white", opacity=0.6, row=1, col=c + 1)
+            fig.add_vline(x=g - 0.5, line_width=1, line_color="white", opacity=0.6, row=1, col=c + 1)
+    fig.update_xaxes(showticklabels=False); fig.update_yaxes(showticklabels=False)
+    fig.update_layout(height=330, margin=dict(l=10, r=10, t=40, b=10)); fig.show()
+else:
+    print("LIBERO-Goal cache not found: run python3 code/data/prepare_libero_goal.py (the rest of the chapter uses "
+          "random inputs instead)")
+```
+
+### Step 2: patches, flow time and adaptive normalisation
+
+The patch layer is the ViT recipe: an 8 × 8 square of RGB values, flattened, mapped linearly to 128 numbers. A
+convolution with kernel and stride both 8 is exactly that linear map applied to every square. Each patch also gets a
+learned position (which square) and a learned camera embedding (which camera). Flow time is encoded with openpi's
+sines and cosines, and AdaRMS is the layer from the section above, in PyTorch.
+
+```{python}
+#| tags: [export]
+class PatchEmbedding(nn.Module):
+    """ViT patching for several cameras: images [B, cameras, H, W, 3] uint8 -> tokens [B, cameras * patches, d]."""
+
+    def __init__(self, image_size, patch, d, cameras):
+        super().__init__()
+        self.proj = nn.Conv2d(3, d, kernel_size=patch, stride=patch)   # one linear map per patch
+        self.pos = nn.Parameter(torch.randn((image_size // patch) ** 2, d) * 0.02)
+        self.camera = nn.Parameter(torch.randn(cameras, d) * 0.02)
+
+    def forward(self, images):
+        B, C = images.shape[:2]
+        x = images.to(self.proj.weight.dtype).div(127.5).sub(1.0)      # [0, 255] -> [-1, 1]
+        x = x.flatten(0, 1).permute(0, 3, 1, 2)                       # [B * C, 3, H, W]
+        x = self.proj(x).flatten(2).transpose(1, 2)                   # [B * C, patches, d]
+        x = x.view(B, C, -1, x.shape[-1]) + self.pos + self.camera[None, :, None]
+        return x.flatten(1, 2)
+
+
+def sincos_time_embedding(t, dim, min_period=4e-3, max_period=4.0):
+    """openpi's posemb_sincos: flow time t [B] -> [B, dim] sines and cosines over log-spaced periods."""
+    fraction = torch.linspace(0.0, 1.0, dim // 2, device=t.device, dtype=t.dtype)
+    period = min_period * (max_period / min_period) ** fraction
+    angle = t[:, None] * (2 * math.pi / period)
+    return torch.cat([angle.sin(), angle.cos()], dim=-1)
+
+
+class AdaRMSNorm(nn.Module):
+    """pi0.5's adaptive RMSNorm: scale and shift come from a condition (the flow time), and a gate multiplies the
+    block's residual update. The modulation layer starts at zero, so a fresh block leaves its input unchanged."""
+
+    def __init__(self, d, cond_dim, eps=1e-6):
+        super().__init__()
+        self.eps = eps
+        self.modulation = nn.Linear(cond_dim, 3 * d)
+        nn.init.zeros_(self.modulation.weight)
+        nn.init.zeros_(self.modulation.bias)
+
+    def forward(self, x, cond):
+        x32 = x.float()
+        normed = (x32 * torch.rsqrt(x32.pow(2).mean(-1, keepdim=True) + self.eps)).to(x.dtype)
+        scale, shift, gate = self.modulation(cond)[:, None].chunk(3, dim=-1)
+        return normed * (1 + scale) + shift, gate
+```
+
+### Step 3: the mask, with padding
+
+openpi's `make_attn_mask` in PyTorch, with one addition. Instructions have different lengths, so short ones are padded,
+and a padding token may attend to nothing. Its softmax row would then be all $-\infty$, which is NaN, and the NaN
+would leak into every later layer, because a zero attention weight times NaN is still NaN. Letting every token attend
+to itself keeps the row defined; no real token ever reads a padding token. (The first draft of this code had that bug:
+the cached and joint outputs below were both NaN.)
+
+```{python}
+#| tags: [export]
+def make_attn_mask(input_mask, ar_mask):
+    """openpi's make_attn_mask in PyTorch. input_mask [B, T]: real tokens (False = padding); ar_mask [T] or [B, T]:
+    True starts a block that earlier tokens cannot see. Token i may attend to token j when j is real and the running
+    count of ar flags at j is at most that at i. Returns [B, T, T] (rows attend to columns)."""
+    ar_mask = torch.as_tensor(ar_mask, dtype=torch.long, device=input_mask.device).expand_as(input_mask)
+    cumsum = ar_mask.cumsum(dim=1)
+    allowed = cumsum[:, None, :] <= cumsum[:, :, None]
+    valid = input_mask[:, None, :] & input_mask[:, :, None]
+    self_edge = torch.eye(input_mask.shape[1], dtype=torch.bool, device=input_mask.device)
+    return (allowed & valid) | self_edge
+```
+
+### Step 4: the two-stream layer
+
+Each token group gets a `Stream` of its own weights: norms, query, key, value and output projections, and a
+feed-forward network. `TwoStreamBlock.forward` is the joint layer of this chapter: project each group with its own
+weights, concatenate, one attention, split back. `prefix` and `suffix` are the same computation in two halves, the
+way openpi runs it at inference: the VLM stream alone, keeping its keys and values, then the action stream reading
+them from the cache.
+
+```{python}
+#| tags: [export]
+class Stream(nn.Module):
+    """One token group's weights in a two-stream layer."""
+
+    def __init__(self, d, n_heads, head_dim, hidden, cond_dim=None):
+        super().__init__()
+        self.n_heads, self.head_dim = n_heads, head_dim
+        make_norm = (lambda: AdaRMSNorm(d, cond_dim)) if cond_dim else (lambda: RMSNorm(d))
+        self.attn_norm, self.ffn_norm = make_norm(), make_norm()
+        self.q, self.k, self.v = (nn.Linear(d, n_heads * head_dim, bias=False) for _ in range(3))
+        self.o = nn.Linear(n_heads * head_dim, d, bias=False)
+        self.ffn = FeedForward(d, hidden)
+
+    @staticmethod
+    def norm(layer, x, cond):
+        """(normalised x, gate); an ordinary RMSNorm has no gate."""
+        return layer(x, cond) if isinstance(layer, AdaRMSNorm) else (layer(x), 1.0)
+
+    def qkv(self, h, positions):
+        B, T, _ = h.shape
+        q, k, v = (p(h).view(B, T, self.n_heads, self.head_dim).transpose(1, 2) for p in (self.q, self.k, self.v))
+        return apply_rope(q, positions[:, None]), apply_rope(k, positions[:, None]), v
+
+    def finish(self, x, attended, gate, cond):
+        """Output projection and (gated) residual, then the feed-forward sublayer with its own (gated) residual."""
+        B, _, T, _ = attended.shape
+        x = x + gate * self.o(attended.transpose(1, 2).reshape(B, T, -1))
+        h, gate = self.norm(self.ffn_norm, x, cond)
+        return x + gate * self.ffn(h)
+
+
+class TwoStreamBlock(nn.Module):
+    """pi0's layer: VLM tokens and action tokens keep separate weights and share one attention."""
+
+    def __init__(self, d_vlm, d_act, n_heads, head_dim, ffn_mult, cond_dim):
+        super().__init__()
+        self.vlm = Stream(d_vlm, n_heads, head_dim, ffn_mult * d_vlm)
+        self.act = Stream(d_act, n_heads, head_dim, ffn_mult * d_act, cond_dim)
+
+    def forward(self, x_vlm, x_act, mask, positions, cond):
+        """Joint pass; mask [B, T, T] and positions [B, T] cover the prefix followed by the action tokens."""
+        P = x_vlm.shape[1]
+        hv, _ = Stream.norm(self.vlm.attn_norm, x_vlm, None)
+        ha, gate = Stream.norm(self.act.attn_norm, x_act, cond)
+        qv, kv, vv = self.vlm.qkv(hv, positions[:, :P])
+        qa, ka, va = self.act.qkv(ha, positions[:, P:])
+        out, _ = scaled_dot_product_attention(torch.cat([qv, qa], 2), torch.cat([kv, ka], 2),
+                                              torch.cat([vv, va], 2), mask[:, None])
+        return self.vlm.finish(x_vlm, out[:, :, :P], 1.0, None), self.act.finish(x_act, out[:, :, P:], gate, cond)
+
+    def prefix(self, x_vlm, mask, positions):
+        """The VLM tokens alone (the mask stops them from seeing the actions anyway); also returns their keys and
+        values for the cache."""
+        hv, _ = Stream.norm(self.vlm.attn_norm, x_vlm, None)
+        q, k, v = self.vlm.qkv(hv, positions)
+        out, _ = scaled_dot_product_attention(q, k, v, mask[:, None])
+        return self.vlm.finish(x_vlm, out, 1.0, None), (k, v)
+
+    def suffix(self, x_act, cache, mask, positions, cond):
+        """The action tokens against the cached prefix keys and values; mask [B, H, P + H]."""
+        ha, gate = Stream.norm(self.act.attn_norm, x_act, cond)
+        q, k, v = self.act.qkv(ha, positions)
+        out, _ = scaled_dot_product_attention(q, torch.cat([cache[0], k], 2), torch.cat([cache[1], v], 2),
+                                              mask[:, None])
+        return self.act.finish(x_act, out, gate, cond)
+```
+
+### Step 5: the model
+
+`MiniVLA` puts the pieces together. `embed_prefix` turns two camera images, an instruction and the robot state into
+the prefix. `forward` is the joint pass that training uses; `prefix_cache` and `velocity` split it into the VLM
+pass, done once per decision, and the expert pass, done once per denoising step. What the expert returns is a
+*velocity* for the noisy action chunk: @sec-m10 explains what that means and how it turns noise into actions.
+
+```{python}
+#| tags: [export]
+@dataclass
+class MiniVLAConfig:
+    image_size: int = 64
+    patch: int = 8
+    cameras: int = 2
+    vocab: int = 64            # word ids, including padding (use len(InstructionTokenizer))
+    state_dim: int = 8
+    action_dim: int = 7
+    horizon: int = 16          # actions per chunk
+    d_vlm: int = 128
+    d_act: int = 64
+    n_layers: int = 4
+    n_heads: int = 4
+    head_dim: int = 32
+    ffn_mult: int = 4
+    time_dim: int = 64
+
+
+class MiniVLA(nn.Module):
+    def __init__(self, cfg: MiniVLAConfig):
+        super().__init__()
+        self.cfg = cfg
+        self.patches = PatchEmbedding(cfg.image_size, cfg.patch, cfg.d_vlm, cfg.cameras)
+        self.words = nn.Embedding(cfg.vocab, cfg.d_vlm)
+        self.state_in = nn.Linear(cfg.state_dim, cfg.d_vlm)
+        self.action_in = nn.Linear(cfg.action_dim, cfg.d_act)
+        self.time_mlp = nn.Sequential(nn.Linear(cfg.time_dim, cfg.d_act), nn.SiLU(), nn.Linear(cfg.d_act, cfg.d_act))
+        self.blocks = nn.ModuleList(TwoStreamBlock(cfg.d_vlm, cfg.d_act, cfg.n_heads, cfg.head_dim, cfg.ffn_mult,
+                                                   cond_dim=cfg.d_act) for _ in range(cfg.n_layers))
+        self.action_norm = RMSNorm(cfg.d_act)
+        self.action_out = nn.Linear(cfg.d_act, cfg.action_dim)
+
+    def embed_prefix(self, images, text_ids, text_mask, state):
+        """images [B, cameras, H, W, 3] uint8, text_ids and text_mask [B, L], state [B, state_dim] -> prefix tokens
+        [B, P, d_vlm] (image patches, words, one state token) and its padding mask [B, P]."""
+        img = self.patches(images)
+        tokens = torch.cat([img, self.words(text_ids), self.state_in(state.to(img.dtype))[:, None]], dim=1)
+        real = torch.ones(len(tokens), img.shape[1], dtype=torch.bool, device=tokens.device)
+        return tokens, torch.cat([real, text_mask.to(tokens.device), real[:, :1]], dim=1)
+
+    def _suffix_inputs(self, noisy_actions, t):
+        cond = self.time_mlp(sincos_time_embedding(t.to(noisy_actions.dtype), self.cfg.time_dim))
+        return self.action_in(noisy_actions), cond
+
+    def _masks(self, prefix_mask, H):
+        """Attention mask and RoPE positions for P prefix tokens followed by H action tokens."""
+        B, P = prefix_mask.shape
+        input_mask = torch.cat([prefix_mask, prefix_mask.new_ones(B, H)], 1)
+        ar = torch.zeros(P + H, dtype=torch.long)
+        if H:
+            ar[P] = 1                              # the action block: the prefix cannot see it
+        positions = input_mask.long().cumsum(1) - 1  # padding takes no position (openpi: cumsum(mask) - 1)
+        return make_attn_mask(input_mask, ar), positions
+
+    def forward(self, prefix_tokens, prefix_mask, noisy_actions, t):
+        """Joint pass: the velocity [B, H, action_dim] for a noisy action chunk [B, H, action_dim] at flow time t [B]."""
+        x_act, cond = self._suffix_inputs(noisy_actions, t)
+        mask, positions = self._masks(prefix_mask, x_act.shape[1])
+        x_vlm = prefix_tokens
+        for block in self.blocks:
+            x_vlm, x_act = block(x_vlm, x_act, mask, positions, cond)
+        return self.action_out(self.action_norm(x_act))
+
+    def prefix_cache(self, prefix_tokens, prefix_mask):
+        """Run the VLM stream once and keep every layer's keys and values."""
+        mask, positions = self._masks(prefix_mask, 0)
+        x, cache = prefix_tokens, []
+        for block in self.blocks:
+            x, kv = block.prefix(x, mask, positions)
+            cache.append(kv)
+        return cache
+
+    def velocity(self, cache, prefix_mask, noisy_actions, t):
+        """One denoising step against the cached prefix: the same result as forward(), without the VLM pass."""
+        x_act, cond = self._suffix_inputs(noisy_actions, t)
+        H, P = x_act.shape[1], prefix_mask.shape[1]
+        mask, positions = self._masks(prefix_mask, H)
+        for block, kv in zip(self.blocks, cache, strict=True):
+            x_act = block.suffix(x_act, kv, mask[:, P:], positions[:, P:], cond)
+        return self.action_out(self.action_norm(x_act))
+```
+
+### Step 6: check the rules on the real model
+
+First, a fresh model, on real LIBERO inputs (or random ones if the data is not downloaded), in double precision so
+that "equal" means equal up to rounding. **Predict** what the freshly built expert does to the action tokens, given
+the zero-initialised gates, and whether a change in the image reaches the predicted velocity.
+
+```{python}
+torch.manual_seed(0)
+instructions = data["meta"]["instructions"] if DATA_READY else ["put the bowl on the plate", "turn on the stove"]
+tokenizer = InstructionTokenizer(instructions)
+cfg = MiniVLAConfig(vocab=len(tokenizer))
+model = MiniVLA(cfg).double()
+if DATA_READY:
+    idx = np.array([0, 5_000, 30_000])
+    images = torch.from_numpy(np.stack([data["agent"][idx], data["wrist"][idx]], axis=1))
+    text_ids, text_mask = tokenizer.encode([instructions[k] for k in data["task"][idx]])
+    state = torch.from_numpy(np.array(data["state"][idx]))
+else:
+    images = torch.randint(0, 256, (3, 2, 64, 64, 3), dtype=torch.uint8)
+    text_ids, text_mask = tokenizer.encode(instructions[:1] * 3)
+    state = torch.randn(3, 8)
+prefix, prefix_mask = model.embed_prefix(images, text_ids, text_mask, state)
+noisy = torch.randn(3, cfg.horizon, cfg.action_dim, dtype=torch.float64)
+t = torch.rand(3, dtype=torch.float64)
+images_changed = images.clone()
+images_changed[:, 0, :8, :8] = 255 - images_changed[:, 0, :8, :8]     # invert one patch of the agent camera
+prefix_changed, _ = model.embed_prefix(images_changed, text_ids, text_mask, state)
+
+
+def streams(noisy_actions, prefix_tokens):
+    """The joint pass, returning both streams' outputs (the VLM tokens and the action tokens after the last layer)."""
+    x_act, cond = model._suffix_inputs(noisy_actions, t)
+    mask, positions = model._masks(prefix_mask, x_act.shape[1])
+    x_vlm = prefix_tokens
+    for block in model.blocks:
+        x_vlm, x_act = block(x_vlm, x_act, mask, positions, cond)
+    return x_vlm, x_act
+
+
+x_in, _ = model._suffix_inputs(noisy, t)
+print(f"prefix: {prefix.shape[1]} tokens ({prefix_mask[0].sum().item()} real in the first sample)")
+print("fresh expert leaves the action tokens unchanged:", torch.equal(streams(noisy, prefix)[1], x_in))
+print("fresh model, velocity change after inverting one image patch:",
+      (model(prefix_changed, prefix_mask, noisy, t) - model(prefix, prefix_mask, noisy, t)).abs().max().item())
+```
+
+Every gate is zero, so each expert block adds nothing: the stack is the identity, as the NumPy AdaRMS cell predicted.
+The consequence is easy to miss. A freshly built MiniVLA **ignores its cameras**: the expert's attention output is
+multiplied by a zero gate, so nothing from the prefix reaches the velocity. The image only starts to matter once
+training opens the gates. To check the information-flow rules on a model that looks like a trained one, open them by
+hand with small random modulation weights:
+
+```{python}
+torch.manual_seed(1)
+with torch.no_grad():
+    for module in model.modules():
+        if isinstance(module, AdaRMSNorm):
+            module.modulation.weight.normal_(0, 0.1)      # stand-in for training: gates no longer zero
+
+joint = model(prefix, prefix_mask, noisy, t)
+cache = model.prefix_cache(prefix, prefix_mask)
+print("1. cached expert pass vs joint pass, largest difference:",
+      f"{(model.velocity(cache, prefix_mask, noisy, t) - joint).abs().max().item():.1e}")
+print("2. VLM stream after changing the noisy actions, largest change:",
+      (streams(torch.randn_like(noisy), prefix)[0] - streams(noisy, prefix)[0]).abs().max().item())
+print("3. velocity change after inverting one image patch:",
+      f"{(model(prefix_changed, prefix_mask, noisy, t) - joint).abs().max().item():.2e}")
+
+parts = {"VLM stream": sum(p.numel() for b in model.blocks for p in b.vlm.parameters()),
+         "expert stream": sum(p.numel() for b in model.blocks for p in b.act.parameters()),
+         "inputs and outputs": sum(p.numel() for n, p in model.named_parameters() if not n.startswith("blocks"))}
+print({k: f"{v:,}" for k, v in parts.items()}, f"total {sum(p.numel() for p in model.parameters()):,}")
+```
+
+Rule 1: a cached prefix plus an expert step computes what the joint pass computes, up to rounding, so the VLM can run
+once per decision. Rule 2 is the reason: in the joint pass, where the actions *are* in the same attention as the
+prefix, the mask keeps every prefix row from reading them, and the VLM stream's output does not move at all. Rule 3:
+with the gates open, the image reaches the actions through the shared attention. The parameter split mirrors
+PiBehavior's: the expert stream is well under half the VLM stream, because it is half as wide.
+
 ```{mermaid}
 %%| fig-cap: "How an action decoder can read a VLM: final-layer reading, π0/π0.5's layer-aligned expert, and PiBehavior's learned mixture (original diagram)."
 flowchart LR
@@ -322,11 +753,22 @@ Found through ordinary web search; titles, creators and lengths are taken from t
 
 **Challenge.** Remove the block mask (use a full mask) and show, with two different noisy chunks, that the prefix's keys and values change. State in one sentence why that breaks the cached sampling loop, then estimate the inference cost with the budget cell.
 
+**MiniVLA: what the cache saves.** Time `prefix_cache` and one `velocity` step of MiniVLA on a batch of 32 (float32,
+CPU is fine). How much faster is a 10-step denoising loop with the cache than with ten joint passes? Compare the ratio
+with the FLOP estimate of the budget cell, and explain the difference.
+
+**MiniVLA: knowledge insulation.** Add a stop-gradient to the cached prefix keys and values (as PiBehavior's
+`stop_gradient` does), and show with one backward pass of a loss on the velocity that the VLM stream's weights receive
+no gradient while the velocity still depends on the image.
+
+Solutions for the two MiniVLA exercises: [`code/ch09/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch09/exercise-solutions.ipynb).
+
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why must the VLM and the expert have the same depth and head dimension but not the same width? *(Layer ℓ's queries are scored against layer ℓ's keys in one shared head space; width only matters inside each group's own projections.)*
 2. In the routes experiment, why do "weights only" and "values only" not add up to "both"? *(The output is a product of weights and values; changing both adds an interaction term.)*
 3. What does a freshly initialised expert block compute, and why? *(The identity: the zero-initialised AdaRMS gate switches off the residual update.)*
-4. Which design in the comparison table needs a load-balancing loss, and why does π0 not? *(Sparse MoE, because its learned router can collapse; π0 has no router.)*
+4. Why does a freshly built MiniVLA ignore its cameras? *(Every expert block is the identity at initialisation, so nothing the expert's attention reads from the prefix reaches the velocity until training opens the gates.)*
+5. Which design in the comparison table needs a load-balancing loss, and why does π0 not? *(Sparse MoE, because its learned router can collapse; π0 has no router.)*
 
 **Quick quiz**
 

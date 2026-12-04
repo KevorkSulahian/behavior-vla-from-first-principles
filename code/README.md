@@ -12,6 +12,7 @@ on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
 | Folder | Chapter | What it builds | Standalone script |
 |---|---|---|---|
 | [`ch08`](ch08) | Transformers from first principles | attention, RoPE, multi-head attention with a KV cache, RMSNorm, gated FFN, blocks | [`train_reverse.py`](ch08/train_reverse.py) |
+| [`ch09`](ch09) | VLMs and action experts | patch encoder, instruction tokenizer, two-stream layer with AdaRMS, the `MiniVLA` model and its prefix cache | [`inspect_minivla.py`](ch09/inspect_minivla.py) |
 
 (The table grows as chapters are rebuilt.)
 
