@@ -144,6 +144,116 @@ print(f"same-room minus different-room mean cosine: {observed:+.4f}; permutation
 
 There is no room structure: same-room pairs are no more similar than random pairs, and the vectors are close to orthogonal, as random vectors in 2048 dimensions would be. This is the warning in the toy section made concrete. The network needs only to tell the 50 tasks apart, and nearly orthogonal vectors do that perfectly well; nothing in the loss rewards putting kitchen tasks together.
 
+## Build it: does MiniVLA read its instruction?
+
+MiniVLA (@sec-m09) is told the task in words, through a word-level tokenizer and learned embeddings. LIBERO-Goal is
+the hard case for that: all ten tasks happen in the same kitchen with the same objects, so, as in the BEHAVIOR task
+list above, the camera images alone cannot say which task to do. (@sec-m37 measures it: the first frame identifies a
+LIBERO-Goal task 3.5% of the time, against 85-100% for the other suites.) The trained policy of @sec-m10 should
+therefore depend on its instruction. Does it?
+
+### Step 1: an intervention on the trained policy
+
+Hold everything else fixed and change only the words: the correct instruction, another task's instruction, or no
+instruction at all (every word position marked as padding, so nothing is read). Score the one-step chunk, the
+policy's conditional mean (@sec-m10), against the demonstration on every held-out frame.
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+
+from minivla.ch09 import MiniVLA
+from minivla.ch10 import sample_actions
+
+
+@torch.no_grad()
+def chunk_error_given_instruction(model, sampler, idx, tasks=None, blank=False, steps=1, device="cpu", batch=512):
+    """Per-frame squared error (normalised units) and gripper sign agreement of the policy's chunk on frames idx, when
+    it is given the instructions of `tasks` (default: each frame's own task) or no instruction (blank=True)."""
+    model.eval()
+    errors, gripper = [], []
+    for start in range(0, len(idx), batch):
+        rows = np.asarray(idx[start:start + batch])
+        b = sampler.batch(rows, device)
+        t = np.asarray(sampler.data["task"])[rows] if tasks is None else np.asarray(tasks[start:start + batch])
+        ids, mask = sampler.text_ids[t].to(device), sampler.text_mask[t].to(device)
+        if blank:
+            ids, mask = torch.zeros_like(ids), torch.zeros_like(mask)
+        prefix, pmask = model.embed_prefix(b["images"], ids, mask, b["state"])
+        torch.manual_seed(0)
+        pred = sample_actions(model, prefix, pmask, steps)
+        errors.append((pred - b["actions"]).square().mean((1, 2)).float().cpu().numpy())
+        sign = lambda a: np.sign(sampler.denormalise(a.float().cpu().numpy())[..., 6])  # noqa: E731
+        gripper.append((sign(pred) == sign(b["actions"])).mean(1))
+    return np.concatenate(errors), np.concatenate(gripper)
+```
+
+The probe needs the trained checkpoint, which is not in git, so `code/ch13/instruction_probe.py` runs it and saves
+the results for this page. **Predict** the three errors, given that predicting the training mean scores about 1.
+
+```{python}
+#| fig-cap: "MiniVLA's held-out chunk error when it is given the correct instruction, another task's instruction, or none, by progress through the episode (REAL; artifacts/minivla/ch13_instruction.json, all held-out frames)."
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+PROBE = REPO_ROOT / "artifacts/minivla/ch13_instruction.json"
+probe = json.loads(PROBE.read_text()) if PROBE.exists() else None
+if probe:
+    for name, r in probe["conditions"].items():
+        print(f"{name:28s} error {r['error']:.3f}   gripper sign agreement {r['gripper']:.1%}")
+    print(f"({probe['frames']:,} held-out frames from {probe['episodes']} episodes)")
+    lab.lines(probe["progress_bins"], {name: r["error_by_progress"] for name, r in probe["conditions"].items()},
+              "progress through the episode", "held-out chunk error (normalised)", markers=True).show()
+else:
+    print("artifacts/minivla/ch13_instruction.json not found: run python3 code/ch13/instruction_probe.py")
+```
+
+The words carry the task. Given another task's instruction, the policy does *worse* than predicting the average
+action: it confidently does the other task. With no instruction it falls between the two, hedging across tasks.
+Two details are worth a second look. The wrong instruction hurts at every stage of the episode, even late, when the
+arm's position and the objects already in motion could in principle reveal the task, so the policy relies on the words
+rather than inferring the task from the scene. And with the correct instruction the error grows along the episode:
+the first motions are the most alike across demonstrations, the later ones the least.
+
+### Step 2: a task id instead of words
+
+PiBehavior drops the words and gives each task one learned vector. For MiniVLA that is a one-line change to the
+prefix: one task token from an `nn.Embedding(10, 128)` instead of 16 word tokens. On LIBERO-Goal, with ten fixed
+instructions, the two carry exactly the same information; the task id is shorter (130 prefix tokens instead of 145)
+and cannot generalise to a new sentence, while the word version could at least, in principle, recombine words it has
+seen.
+
+```{python}
+#| tags: [export]
+class MiniVLATaskID(MiniVLA):
+    """MiniVLA told the task by one learned embedding (PiBehavior's choice) instead of instruction words. The text_ids
+    argument of embed_prefix carries task ids [B] here; text_mask is ignored."""
+
+    def __init__(self, cfg, n_tasks=10):
+        super().__init__(cfg)
+        self.task_embedding = torch.nn.Embedding(n_tasks, cfg.d_vlm)
+
+    def embed_prefix(self, images, task_ids, text_mask, state):
+        img = self.patches(images)
+        task = self.task_embedding(task_ids.reshape(-1).to(img.device))[:, None]
+        tokens = torch.cat([img, task, self.state_in(state.to(img.dtype))[:, None]], dim=1)
+        return tokens, torch.ones(tokens.shape[:2], dtype=torch.bool, device=tokens.device)
+```
+
+```{python}
+from minivla.ch09 import MiniVLAConfig
+cfg_small = MiniVLAConfig(vocab=25)
+words, task_ids = MiniVLA(cfg_small), MiniVLATaskID(cfg_small)
+images = torch.zeros(1, 2, 64, 64, 3, dtype=torch.uint8)
+pw, _ = words.embed_prefix(images, torch.zeros(1, 16, dtype=torch.long), torch.ones(1, 16, dtype=torch.bool), torch.zeros(1, 8))
+pt, _ = task_ids.embed_prefix(images, torch.tensor([3]), None, torch.zeros(1, 8))
+print(f"prefix tokens: {pw.shape[1]} with words, {pt.shape[1]} with a task id")
+```
+
+Whether the two train to the same policy on LIBERO-Goal is the first exercise below.
+
 ## Pitfalls
 
 * **Reading meaning into an embedding plot.** Nearby vectors only mean the network found them interchangeable for its loss.
@@ -181,6 +291,15 @@ There is no room structure: same-room pairs are no more similar than random pair
 **Progressive.** Add a fifth task (slope $-2$) by training only its row with the network and the other rows frozen. How many steps does it take, and why can it learn at all?
 
 **Challenge.** Repeat the room test with the task–stage embeddings (596 rows of 1024): are the stage vectors of one task more similar to each other than to other tasks' stages, and do consecutive stages sit closer than distant ones?
+
+**MiniVLA: words or a task id?** Train MiniVLA and `MiniVLATaskID` for 3,000 steps each, identical otherwise, and
+compare their held-out error. What result do you expect on LIBERO-Goal, and why would it differ on a dataset with
+thousands of different sentences?
+
+**MiniVLA: a sentence it has never seen.** Give the trained policy paraphrases of "put the bowl on the plate"
+(dropping words its tokenizer does not know) and the role-swapped "put the plate on the bowl". What does it read?
+
+Solutions: [`code/ch13/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch13/exercise-solutions.ipynb).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does a task-blind policy fail on the kitchen tasks? *(Nineteen tasks share the same kind of starting observation, so the best blind action is an average.)*

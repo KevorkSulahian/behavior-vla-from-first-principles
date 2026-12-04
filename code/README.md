@@ -16,6 +16,7 @@ on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
 | [`ch10`](ch10) | Flow matching | the loss, the Euler sampler with the prefix cache, the LIBERO-Goal chunk sampler, evaluation, the training loop; trains MiniVLA | [`train_minivla.py`](ch10/train_minivla.py) |
 | [`ch11`](ch11) | π0, π0.5 and FAST | the DCT as a matrix, byte-pair encoding from scratch, the FAST tokenizer fitted on LIBERO chunks | [`fit_fast_tokenizer.py`](ch11/fit_fast_tokenizer.py) |
 | [`ch12`](ch12) | Action chunks | chunk statistics on LIBERO, a valid-step mask and the masked flow-matching loss | [`chunk_report.py`](ch12/chunk_report.py) |
+| [`ch13`](ch13) | Task embeddings | an instruction intervention on the trained policy; a task-id variant of MiniVLA | [`instruction_probe.py`](ch13/instruction_probe.py) |
 
 (The table grows as chapters are rebuilt.)
 
