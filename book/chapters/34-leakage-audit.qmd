@@ -204,8 +204,11 @@ dataset-wide `meta/stats.json` even when `--dataset.episodes` selects a subset. 
 pre-processing on training and test data together. The information that leaked is small: 15 means and 15 standard
 deviations. Both arms of the comparison share it, so the paired GeCO-minus-baseline difference compares two models
 under identical preprocessing. Strictly, though, the OOD suite was not unseen by the pipeline, and the size of the
-effect on AUROC is unknown without retraining. Chapter 64 lists it among the threats to validity. The fix is to
-compute the statistics from the training episodes only and pass them to the policy.
+effect on AUROC could only be known by retraining. So we retrained (@sec-geco-norm): `train_variant.py
+--train-stats` computes the statistics from the training episodes only, and G0n and G2n repeat G0 and G2 with them.
+Both detectors improved, the baseline from 0.787 to 0.854 and GeCO from 0.832 to 0.917, and the paired gap stayed
+at about 0.06. The leak changed the absolute numbers a lot and the comparison hardly at all, which is what sharing it
+between both arms predicts. One seed.
 
 ### How were hyperparameters chosen?
 
@@ -295,7 +298,7 @@ Found through ordinary web search; titles and creators are taken from the public
 
 **LIBERO challenge.** Download LIBERO-Object's original demonstration files, read each demo's initial object poses,
 and compare them with the poses in LIBERO's `init_files`. Does any evaluation episode start from a demonstration's
-scene? Then retrain G0 with Goal-only normalisation statistics and measure how far its AUROC moves.
+scene? Then repeat the G0n/G2n retrain with a second seed and check whether the gap stays near 0.06.
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why are stage labels not leakage? *(They supervise training only; at inference the stage comes from the model's
