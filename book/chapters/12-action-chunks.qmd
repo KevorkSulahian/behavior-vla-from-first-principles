@@ -149,6 +149,111 @@ The exponents are 0.8–0.95, much closer to steady motion than to a random walk
 * `NormalizeWithPerTimestamp._normalize`: no dim exclusions. Our port matches the original byte for byte in the parity test.
 * **Conflict.** The paper says velocities and grippers are excluded from per-timestamp normalisation. The code doesn't exclude them. In the real checkpoint those dims' σ changes by less than 0.1% across the chunk (measured above), so per-timestamp normalisation reduces to a constant rescaling for them and the practical effect is negligible [CONFLICT · C-ACT-003]{.claim}.
 
+## Build it: MiniVLA's chunks, measured
+
+MiniVLA's chunk sampler (@sec-m10) made three of this chapter's choices without discussing them: what an action
+*is*, how it is normalised, and what fills a window that runs past the end of an episode. Here they are, measured on
+the LIBERO-Goal demonstrations.
+
+### What a LIBERO action is
+
+PiBehavior's arm actions are joint targets relative to the state at the **start** of the chunk, so step 10 of a chunk
+is ten steps' worth of motion and its spread grows along the chunk. LIBERO's actions are different: each one is an
+end-effector *displacement for that step* (three for position, three for rotation) plus a gripper command, already
+relative to where the arm is at that moment. **Predict** how the spread of LIBERO's actions changes along a 16-step
+chunk, and how it would change if they were accumulated into displacement from the chunk's start, the PiBehavior way.
+
+```{python}
+#| fig-cap: "Spread of LIBERO-Goal x actions at each position of a 16-step chunk: as stored (per-step displacement) and accumulated from the chunk's start (PiBehavior's representation). 5,000 training chunks (REAL)."
+import numpy as np
+from behavior_course.viz import lab
+from minivla.ch09 import default_data_root, load_libero_goal
+from minivla.ch10 import episode_tasks, split_episodes
+from minivla.ch11 import action_chunks
+
+DATA_READY = default_data_root().exists()
+if DATA_READY:
+    goal = load_libero_goal()
+    train_eps, val_eps = split_episodes(episode_tasks(goal))
+    chunks = action_chunks(goal, train_eps, 16, 5000, seed=0)
+    per_step = chunks[:, :, 0].std(0)
+    accumulated = np.cumsum(chunks[:, :, 0], axis=1).std(0)
+    lab.lines(list(range(16)), {"per-step action (as stored)": per_step, "accumulated from the chunk start": accumulated},
+              "position in the chunk", "standard deviation of the x action", markers=True).show()
+    print(f"per-step: {per_step[0]:.2f} at step 0, {per_step[15]:.2f} at step 15; "
+          f"accumulated: {accumulated[0]:.2f} -> {accumulated[15]:.2f}")
+else:
+    print("LIBERO-Goal cache not found (python3 code/data/prepare_libero_goal.py); this section needs it")
+```
+
+As stored, the spread is the same at every position (it dips slightly at the end, for a reason the next part
+explains), so one mean and standard deviation per dimension, which is what MiniVLA's sampler uses, is enough. Accumulate
+the same actions and the spread grows more than tenfold along the chunk. That is the situation PiBehavior is in, and the
+reason it normalises each chunk position separately: with one global scale, the early steps would be squeezed near
+zero and the late ones would dominate the loss.
+
+### Windows that run past the end of an episode
+
+A chunk starting at frame $f$ needs frames $f$ to $f + 15$. For the last 15 frames of every episode some of those do
+not exist. How common is that, and what does the sampler put there?
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+
+
+def valid_steps(data, idx, horizon):
+    """[B, horizon] booleans: True where step k of the chunk starting at frame idx is inside the episode (False where
+    the chunk sampler repeats the episode's last action)."""
+    ep = np.asarray(data["episode"])
+    last = np.r_[np.flatnonzero(np.diff(ep)), len(ep) - 1][ep]
+    return torch.from_numpy(np.asarray(idx)[:, None] + np.arange(horizon) <= last[np.asarray(idx)][:, None])
+
+
+def masked_flow_matching_loss(model, prefix, prefix_mask, actions, valid, noise=None, t=None):
+    """The flow-matching loss averaged over real chunk steps only (valid [B, H]); padded steps contribute nothing."""
+    from minivla.ch10 import sample_flow_time
+    noise = torch.randn_like(actions) if noise is None else noise
+    t = sample_flow_time(len(actions), actions.device).to(actions.dtype) if t is None else t
+    x_t = t[:, None, None] * noise + (1 - t[:, None, None]) * actions
+    err = (model(prefix, prefix_mask, x_t, t) - (noise - actions)).square().mean(-1)    # [B, H]
+    valid = valid.to(err.device, err.dtype)
+    return (err * valid).sum() / valid.sum().clamp(min=1)
+```
+
+```{python}
+if DATA_READY:
+    ep = np.asarray(goal["episode"])
+    lengths = np.bincount(ep)
+    all_frames = np.arange(len(ep))
+    crossing = ~valid_steps(goal, all_frames, 16).numpy().all(1)
+    last = np.r_[np.flatnonzero(np.diff(ep)), len(ep) - 1]
+    final_actions = np.asarray(goal["action"])[last]
+    still = np.abs(final_actions[:, :3]).max(1) < 0.05
+    print(f"episodes are {lengths.min()}-{lengths.max()} frames long (mean {lengths.mean():.0f}); "
+          f"{crossing.mean():.1%} of all training windows run past their episode's end")
+    print(f"an episode's last action: mean |x, y, z| {np.abs(final_actions[:, :3]).mean():.2f} "
+          f"(all actions: {np.abs(np.asarray(goal['action'])[:, :3]).mean():.2f}); "
+          f"only {still.mean():.0%} of episodes end with the arm nearly still (all |x, y, z| < 0.05)")
+```
+
+One window in eight crosses an episode's end. Repeating the last action fills the missing steps with that action, and
+most episodes end with the arm still moving (the recording stops when the task succeeds, not when the arm stops). So
+repetition teaches the policy that, near the end of a task, the arm keeps moving in its final direction for up to 1.5
+seconds, motion no demonstrator made. It also explains the dip at the end of the per-step curve: repeated copies of
+the last, smaller-than-average actions pull the late positions' spread down.
+
+Compare this with the BEHAVIOR loader earlier in the chapter, which also repeats the last step. There, an action is a
+joint *target*, so repeating the final target means "hold still", a sensible thing to learn after a task ends. Here an
+action is a *displacement*, so the same repetition means "keep moving". The padding rule is only as innocent as the
+action representation it is applied to.
+
+The alternative is to keep the windows but not train on the invented steps: `masked_flow_matching_loss` averages the
+error over the real steps only. LeRobot does this for its own policies: it returns an `action_is_pad` flag with every
+sample, and SmolVLA's loss in LeRobot 0.7 drops the padded steps (`in_episode_bound` in `modeling_smolvla.py`).
+MiniVLA's chapter 10 loss does not, so whether masking changes the trained model is the first exercise below.
+
 ## Pitfalls
 
 * Subtracting the *previous* step's state instead of the chunk-start state.
@@ -184,6 +289,16 @@ The exponents are 0.8–0.95, much closer to steady motion than to a random walk
 **Progressive.** Generate synthetic demos two ways, as random walks and as constant-velocity motions with random speeds, and fit the growth exponent of $\sigma_i$ for each. Which does the real data resemble?
 
 **Challenge.** Implement ACT-style temporal ensembling for a policy that predicts 30-step chunks every tick, with weights $w_i = e^{-m i}$. On a noisy synthetic trajectory, plot the executed path for $m \in \{0.01, 0.1, 1\}$ and explain the trade-off between smoothness and reaction to new observations.
+
+**MiniVLA: does masking matter?** Train MiniVLA twice for 3,000 steps with the same seed, batches, noise and times:
+once with chapter 10's loss (the repeated last action trained as a target), once with `masked_flow_matching_loss`.
+On held-out windows that cross an episode's end, compare the error on the real steps, and the motion each model
+predicts after the end.
+
+**MiniVLA: per-position statistics.** Run `code/ch12/chunk_report.py --horizon 50`. At what chunk length would the
+accumulated representation need per-position normalisation the way PiBehavior's does?
+
+Solution for the first: [`code/ch12/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch12/exercise-solutions.ipynb).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why does $\sigma$ grow with $i$ for delta dims?

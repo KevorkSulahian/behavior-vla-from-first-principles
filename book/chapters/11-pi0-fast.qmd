@@ -146,6 +146,222 @@ In the pinned code ([`embed_prefix`](https://github.com/IliaLarchenko/behavior-1
 
 So each training example carries two labels: the token predictor's next-symbol IDs for the FAST sequence, and the expert's continuous velocity target at a sampled flow time. @sec-m20 traces which parameters each loss reaches.
 
+## Build it: a FAST tokenizer for MiniVLA
+
+The toy tokenizer above comes from the book's package. Here is a complete one, written out, fitted on MiniVLA's
+LIBERO-Goal action chunks (16 steps of 7 actions), and exported to `minivla.ch11`. @sec-m20 uses it to give MiniVLA
+PiBehavior's auxiliary FAST loss.
+
+### Step 1: the DCT as a matrix
+
+The orthonormal DCT-II of a length-$T$ signal is a matrix product, $c = Ca$ with
+$C_{kt} = \sqrt{2/T}\cos\big(\tfrac{\pi}{T}(t + \tfrac12)k\big)$ and the first row divided by $\sqrt 2$. Because $C$
+is orthonormal, its inverse is its transpose, so decoding is $a = C^\top c$.
+
+```{python}
+#| tags: [export]
+from collections import Counter
+from itertools import pairwise
+
+import numpy as np
+
+
+def dct_matrix(T):
+    """The orthonormal DCT-II matrix [T, T]: coefficients = C @ signal, signal = C.T @ coefficients."""
+    k, t = np.arange(T)[:, None], np.arange(T)[None, :]
+    C = np.sqrt(2.0 / T) * np.cos(np.pi / T * (t + 0.5) * k)
+    C[0] /= np.sqrt(2.0)
+    return C
+```
+
+```{python}
+C16 = dct_matrix(16)
+signal = rng.normal(size=(16, 3))
+print("matches scipy's DCT:", np.allclose(C16 @ signal, fft.dct(signal, axis=0, norm="ortho")),
+      "| inverse is the transpose:", np.allclose(C16.T @ C16, np.eye(16)))
+```
+
+### Step 2: byte-pair encoding, from scratch
+
+Sennrich et al.'s algorithm on integer sequences instead of characters. `fit` repeatedly finds the most frequent
+adjacent pair and gives it a new id, until the vocabulary is full or no pair occurs twice. `encode` replays the merges
+in the order they were learned (lowest id first), which is what makes encoding deterministic. `decode` expands every id
+back into the integers it stands for, so the round trip is exact.
+
+```{python}
+#| tags: [export]
+class BytePairEncoder:
+    """Byte-pair encoding over sequences of integers (Sennrich et al., 2016)."""
+
+    def __init__(self, vocab_size):
+        self.vocab_size = vocab_size
+
+    def fit(self, sequences):
+        symbols = sorted({s for seq in sequences for s in seq})
+        self.base = {s: i for i, s in enumerate(symbols)}       # every integer seen gets an id
+        self.expand = {i: (s,) for s, i in self.base.items()}  # id -> the integers it stands for
+        self.merges = {}                                       # (id, id) -> merged id, in the order learned
+        seqs = [[self.base[s] for s in seq] for seq in sequences]
+        while len(self.expand) < self.vocab_size:
+            pairs = Counter(p for seq in seqs for p in pairwise(seq))
+            if not pairs:
+                break
+            pair, count = pairs.most_common(1)[0]
+            if count < 2:
+                break
+            new = len(self.expand)
+            self.merges[pair] = new
+            self.expand[new] = self.expand[pair[0]] + self.expand[pair[1]]
+            seqs = [self._merge(seq, pair, new) for seq in seqs]
+        return self
+
+    @staticmethod
+    def _merge(seq, pair, new):
+        out, i = [], 0
+        while i < len(seq):
+            if i + 1 < len(seq) and (seq[i], seq[i + 1]) == pair:
+                out.append(new)
+                i += 2
+            else:
+                out.append(seq[i])
+                i += 1
+        return out
+
+    def encode(self, seq):
+        ids = [self.base[s] for s in seq]
+        while len(ids) > 1:
+            ranks = [self.merges[p] for p in pairwise(ids) if p in self.merges]
+            if not ranks:
+                break
+            new = min(ranks)                                   # the earliest-learned merge that applies
+            pair = next(p for p in pairwise(ids) if self.merges.get(p) == new)
+            ids = self._merge(ids, pair, new)
+        return ids
+
+    def decode(self, ids):
+        return [s for i in ids for s in self.expand[i]]
+```
+
+A tiny case you can check by hand. **Predict** the first merge for the sequences below, and how many ids the first
+sequence needs after training.
+
+```{python}
+toy = [[0, 0, 0, 0, 3, 1], [0, 0, 0, 0, 2, 1], [0, 0, 5, 0, 0]]
+bpe = BytePairEncoder(vocab_size=8).fit(toy)
+print("base ids:", bpe.base)
+print("merges, in order:", {pair: (new, bpe.expand[new]) for pair, new in bpe.merges.items()})
+print("encode [0, 0, 0, 0, 3, 1] ->", bpe.encode([0, 0, 0, 0, 3, 1]), "-> decode", bpe.decode(bpe.encode([0, 0, 0, 0, 3, 1])))
+```
+
+The pair `(0, 0)` occurs most often, so it is merged first, then the pair of two merged zeros. Runs of zero
+coefficients, which every quantised DCT is full of, collapse into single tokens.
+
+### Step 3: the tokenizer
+
+FAST's pipeline in order: map each action dimension's 1st and 99th training percentiles to $-1$ and $1$ (clipping
+beyond), DCT along time, scale by $\gamma$ and round, flatten **frequency first** (all dimensions' $k = 0$
+coefficients, then all $k = 1$, ...), so that the low frequencies that carry the shape come first; then BPE. Decoding
+reverses it. A prediction that decodes to too few integers is padded with zeros (zero high-frequency coefficients),
+and one that decodes to too many is cut, so any token sequence decodes to a chunk.
+
+```{python}
+#| tags: [export]
+class FASTTokenizer:
+    """FAST (Pertsch et al., 2025): quantile-normalise, DCT along time, scale and round, flatten frequency-first, BPE."""
+
+    def __init__(self, horizon, action_dim, scale=10.0, vocab_size=1024):
+        self.horizon, self.action_dim, self.scale, self.vocab_size = horizon, action_dim, scale, vocab_size
+        self.C = dct_matrix(horizon)
+
+    def coefficients(self, chunks):
+        """chunks [B, H, D] in action units -> integer DCT coefficients [B, H (frequency), D]."""
+        x = np.clip(2 * (chunks - self.q01) / (self.q99 - self.q01) - 1, -1, 1)
+        return np.round(self.scale * np.einsum("kt,btd->bkd", self.C, x)).astype(int)
+
+    def fit(self, chunks):
+        """Fit the quantile map and the BPE vocabulary on training chunks [B, H, D]."""
+        flat = chunks.reshape(-1, self.action_dim)
+        self.q01, self.q99 = np.quantile(flat, 0.01, axis=0), np.quantile(flat, 0.99, axis=0)
+        self.q99 = np.maximum(self.q99, self.q01 + 1e-6)       # a dimension that never moves
+        self.bpe = BytePairEncoder(self.vocab_size).fit([c.reshape(-1).tolist() for c in self.coefficients(chunks)])
+        return self
+
+    def encode(self, chunk):
+        """One chunk [H, D] -> a list of token ids."""
+        return self.bpe.encode(self.coefficients(chunk[None])[0].reshape(-1).tolist())
+
+    def decode(self, tokens):
+        """Token ids -> a chunk [H, D] in action units."""
+        n = self.horizon * self.action_dim
+        ints = (self.bpe.decode(list(tokens)) + [0] * n)[:n]
+        coeffs = np.asarray(ints, dtype=float).reshape(self.horizon, self.action_dim) / self.scale
+        return (self.C.T @ coeffs + 1) / 2 * (self.q99 - self.q01) + self.q01
+
+
+def action_chunks(data, episodes, horizon, n, seed=0):
+    """n random raw action chunks [n, horizon, 7] from the given episodes (last action repeated past an episode's end),
+    the same construction as the chunk sampler of chapter 10."""
+    ep = np.asarray(data["episode"])
+    last = np.r_[np.flatnonzero(np.diff(ep)), len(ep) - 1][ep]
+    idx = np.random.default_rng(seed).choice(np.flatnonzero(np.isin(ep, episodes)), n, replace=False)
+    rows = np.minimum(idx[:, None] + np.arange(horizon), last[idx][:, None])
+    return np.asarray(data["action"])[rows]
+```
+
+### Step 4: on real chunks
+
+Fit on 3,000 chunks from training episodes, then encode 500 chunks from held-out episodes (synthetic chunks with the
+real temporal correlation if the LIBERO-Goal cache is missing). **Predict** how many tokens a 16 × 7 chunk needs,
+against the 112 a per-step, per-dimension binning would use.
+
+```{python}
+#| fig-cap: "Tokens per held-out LIBERO-Goal action chunk with the FAST tokenizer (vocabulary 1,024), split by whether the gripper opens or closes inside the chunk (REAL)."
+from minivla.ch09 import default_data_root, load_libero_goal
+from minivla.ch10 import episode_tasks, split_episodes
+from behavior_course.viz import lab
+
+if default_data_root().exists():
+    goal = load_libero_goal()
+    train_eps, val_eps = split_episodes(episode_tasks(goal))
+    fit_chunks = action_chunks(goal, train_eps, 16, 3000, seed=0)
+    held_chunks = action_chunks(goal, val_eps, 16, 500, seed=1)
+    source = "LIBERO-Goal"
+else:
+    synth = lambda n: np.clip((L_time[:16, :16] @ rng.normal(size=(n, 16, 7))) / 3, -1, 1)   # noqa: E731
+    fit_chunks, held_chunks, source = synth(3000), synth(500), "synthetic (no LIBERO-Goal cache)"
+tokenizer_fast = FASTTokenizer(horizon=16, action_dim=7, scale=10, vocab_size=1024).fit(fit_chunks)
+lengths = np.array([len(tokenizer_fast.encode(c)) for c in held_chunks])
+errors = np.array([np.abs(tokenizer_fast.decode(tokenizer_fast.encode(c)) - c).max(0) for c in held_chunks])
+nonzero = np.count_nonzero(tokenizer_fast.coefficients(held_chunks), axis=(1, 2))
+print(f"{source}: {len(tokenizer_fast.bpe.merges)} merges learned; held-out chunks: {nonzero.mean():.1f} nonzero "
+      f"coefficients of 112, {lengths.mean():.1f} tokens on average (range {lengths.min()}-{lengths.max()})")
+print("largest round-trip error per dimension (mean over chunks):",
+      {k: round(float(v), 3) for k, v in zip(["x", "y", "z", "roll", "pitch", "yaw", "gripper"], errors.mean(0), strict=True)})
+gripper_event = np.abs(np.diff(np.sign(held_chunks[:, :, 6]), axis=1)).max(1) > 0
+print(f"chunks where the gripper opens or closes: {gripper_event.mean():.0%}; tokens {lengths[gripper_event].mean():.1f} "
+      f"with an event, {lengths[~gripper_event].mean():.1f} without")
+fig = lab.bars([f"{n}" for n in range(lengths.min(), lengths.max() + 1)],
+               {"no gripper event": [int(((lengths == n) & ~gripper_event).sum()) for n in range(lengths.min(), lengths.max() + 1)],
+                "gripper opens or closes": [int(((lengths == n) & gripper_event).sum()) for n in range(lengths.min(), lengths.max() + 1)]},
+               "held-out chunks", xaxis="tokens per chunk")
+fig.update_layout(barmode="stack"); fig.show()
+```
+
+A 16 × 7 chunk becomes a few dozen tokens at most, and around twenty on average, a fivefold compression of the 112
+binned values, with round-trip errors of a few hundredths on actions that span about $\pm 1$. The chunks that contain
+a gripper event are the expensive ones, as the toy "sudden reversal" predicted: a jump is not smooth, so it needs many
+frequencies.
+
+```{python}
+#| fig-cap: "One held-out chunk with a gripper event, original (solid) and decoded from its FAST tokens (dashed), for the x motion and the gripper (REAL; the first held-out chunk with an event)."
+i = int(np.flatnonzero(gripper_event)[0]) if gripper_event.any() else 0
+decoded = tokenizer_fast.decode(tokenizer_fast.encode(held_chunks[i]))
+for dim, name in ((0, "x"), (6, "gripper")):
+    lab.lines(list(range(16)), {"original": held_chunks[i, :, dim], "decoded from tokens": decoded[:, dim]},
+              "step in the chunk", f"{name} action", dashed=["decoded from tokens"], markers=True,
+              title=f"{len(tokenizer_fast.encode(held_chunks[i]))} tokens").show()
+```
+
 ## Pitfalls
 
 * **Using FAST tokens as actions at inference.** PiBehavior never does; the expert produces actions.
@@ -185,6 +401,16 @@ So each training example carries two labels: the token predictor's next-symbol I
 **Progressive.** Plot tokens per chunk (after the toy BPE) against rms reconstruction error for $\gamma \in \{2, 5, 10, 20, 50\}$ on the synthetic chunks above, and mark FAST's default.
 
 **Challenge.** Load the real tokenizer from checkpoint 4 in the historical environment and tokenise a real chunk. Compare its token count with the toy pipeline at $\gamma = 10$.
+
+**MiniVLA: rate and distortion on real chunks.** Fit the chapter's tokenizer at rounding scales 2, 5, 10, 20 and 50
+on LIBERO-Goal training chunks, and plot tokens per held-out chunk and the round-trip error of the position and
+gripper actions. Where would you set the scale, and why?
+
+**MiniVLA: how redundant is binning?** Bin the same chunks to 256 levels per step and measure how often the next
+token of each dimension equals the current one. What does that say about a next-token loss on binned actions?
+
+Solutions: [`code/ch11/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch11/exercise-solutions.ipynb).
+
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why do smooth signals produce mostly-zero DCT coefficients? *(Their energy sits in low frequencies; high-frequency coefficients round to zero.)*
