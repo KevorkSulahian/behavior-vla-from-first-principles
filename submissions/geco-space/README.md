@@ -34,6 +34,35 @@ vs 0.53 was not tested. On a VLA the baseline is much stronger (its pretrained v
 reacts to unseen scenes and instructions), so the margin is about 0.06 rather than 0.40, and the paper's online
 filters and adaptive early stopping do not carry over (the stopping threshold never fires on our scale).
 
+**Against the task's falsification rule.** The task that set this reproduction counts the claim as falsified if the
+final residual gives AUROC below about 0.8, *or* if the flow-matching-loss baseline comes within about 0.1 AUROC of
+GeCO. The first condition is not met (0.832 and 0.849). The second is: the GeCO-minus-baseline gap is +0.066 [+0.028,
++0.098] over the two seeds, entirely below 0.1. So by the task's own rule the paper's claimed *margin* is falsified
+on SmolVLA, while the *direction* (GeCO beats the baseline) holds. With Table 5's filters (below) the gap is +0.106
+[+0.071, +0.135], straddling the line.
+
+**Table 5's filter rows.** The paper's AUROC (0.93 in both GeCO rows) is computed on the raw final residual of each
+planning call (App. D); the moving-average and leaky-bucket filters run over the residuals of the refinement steps
+*inside* a call and set the operating point and Time Saved. Their absolute thresholds stop every episode on SmolVLA's
+scale, so we keep their shape and calibrate their scale with the paper's own rule (about 90% of ID calls kept).
+Calibrated, GeCO's filters flag 75-93% of OOD calls (paper: 82-84%), but at that operating point about a third of ID
+episodes would also be stopped, which the paper does not report. Full table, both seeds, with intervals:
+`results/geco_filters.json`, made by `code/experiments/lerobot/geco_filters.py`.
+
+| Calibrated filter rows, both seeds (ID kept ≈ 90%) | per-call AUROC | OOD flagged | ID episodes also stopped |
+|---|---|---|---|
+| Paper: GeCO, moving average / leaky bucket | 0.93 (raw score) | 82.4% / 84.0% | not reported |
+| Paper: baseline, moving average | 0.53 | 14.4% (at 27.8% ID kept) | not reported |
+| Ours: GeCO, moving average (seed 1000 / 2000) | 0.952 / 0.961 | 88.6% / 93.3% | 36% / 32% |
+| Ours: GeCO, leaky bucket (seed 1000 / 2000) | 0.933 / 0.948 | 74.7% / 85.4% | 33% / 33% |
+| Ours: baseline, moving average over calls (our reading; seed 1000 / 2000) | 0.847 / 0.823 | 39.7% / 37.8% | 30% / 33% |
+
+The paper does not define "Baseline (Moving Avg)": its baseline has one number per call, so we average over the last
+five calls. Applying the same cross-call average to GeCO's raw score leaves the gap about where it was (+0.054
+AUROC), so the large filtered gap comes from GeCO having a sequence of residuals inside each call, not from the
+averaging. Time Saved is computed (`geco_filters.json`) but not compared: at a per-call threshold, OOD episodes stop
+within their first few calls, which is not the regime of the paper's 42-44%.
+
 | Closed loop, LIBERO-Goal (ID) vs LIBERO-Spatial (OOD), K_max = 10 | AUROC [95% CI] | equal-weight AUROC | OOD flagged at 90% ID kept | Goal success |
 |---|---|---|---|---|
 | Paper: GeCO | 0.93 | — | 82.4-84.0% | — |
@@ -59,7 +88,25 @@ AUROC: 20 planning calls sampled per episode as in the paper (all calls when few
 over episodes (2,000 resamples, the subsample redrawn each time); equal-weight AUROC gives every episode the same
 weight. 100 ID and 100 OOD episodes per row. Neither policy solves any Spatial episode (expected: unseen layouts and
 instructions). The paper's absolute filter thresholds (App. D) flag every episode in every run: our residuals live on
-a different scale (50 x 7 chunk), so Time Saved is not comparable and not claimed.
+a different scale (50 x 7 chunk); the calibrated filter rows are above.
+
+**What 100 episodes per suite can and cannot establish.** The paper scores 500 + 500 episodes; we score 100 + 100.
+Calls inside an episode are correlated, so the episode count sets the precision: our per-run AUROC intervals are
+about ±0.04, the paper's design would give about ±0.02. Settled at our scale: the direction of the GeCO-minus-baseline
+gap (two seeds, pooled interval clear of zero) and the failure of App. A.3's step sizes. Not settled: the gap's size to
+better than about ±0.03, which matters because the falsification rule sits at 0.1, and its variation between training
+runs, which two seeds cannot estimate.
+
+**Compute.** No compute estimate was written down before the first run (a gap in the record; the plan was sized by
+the Modal credit budget). Spent, from the logs: about 50 min per model to train (one L40S), about 1.5 h per model to
+evaluate 100 + 100 episodes at K_max = 10 (one L4), about 20 min per offline sweep; on the order of 15 GPU-hours for
+G0, G1 and G2 with all evaluations. The independent seed-2000 run cost $66.91 on two H100s. The paper's 500 + 500
+episodes would add about 6 GPU-hours of evaluation per model.
+
+**Normalisation statistics.** A later leakage audit found that LeRobot normalised state and action with statistics of
+the whole LIBERO dataset (LIBERO-Spatial, the OOD suite, included) even though the models train on LIBERO-Goal only.
+Both arms share the same normaliser, so the paired comparison is like for like, but the OOD suite was not entirely
+unseen by the pipeline. G0n and G2n retrain G0 and G2 with Goal-only statistics (`train_variant.py --train-stats`).
 
 ## How we got there: an independent review, two problems, a second seed
 
@@ -96,7 +143,9 @@ the outlier (0.49). Choosing by the OOD column would have inflated the result.
 | K_max for OOD | 10 (Sec. 4.3) | 10; 30 and 100 as diagnostics |
 | α₀ (onset of the target decay) | **conflicting**: App. A.4 says 0.1; Sec. 4.4 / Table 6 call α = 0.8 best | 0.1 (App. A.4) |
 | Padded action dims | none | SmolVLA pads 7 → 32; G2 holds the padded dims at 0 (train and inference) |
-| Online filters | moving average / leaky bucket over the residuals of the refinement steps inside one planning call (App. D) | implemented as in App. D (runs from G2 record every step); the absolute thresholds do not transfer to our scale |
+| Online filters | moving average / leaky bucket over the residuals of the refinement steps inside one planning call (App. D), absolute thresholds (0.6; 0.5, 0, 0.7) | implemented as in App. D; the absolute thresholds stop every episode on our scale, so each filter's scale is calibrated to keep ≈ 90% of ID calls (the paper's operating-point rule) |
+| Baseline (Moving Avg) | not defined | causal average over the last 5 planning calls (ours) |
+| Normalisation statistics | not stated | dataset-wide (LeRobot default, includes the OOD suite) in G0-G2; Goal-only in G0n, G2n |
 
 ## Contents
 
@@ -108,7 +157,8 @@ the outlier (0.49). Choosing by the OOD column would have inflated the result.
 | `learn/` | **explainer pages from the companion book**, rendered from the same sources: `flow-matching.html` (flow matching from first principles: what GeCO changes), `chunk-policy.html` (train and sample a flow-matching chunk policy on a CPU), `tiny-vla.html` (assemble a tiny vision-language-action model and flip each input), `run-reports.html` (every training run behind the verdict: loss curves, success with intervals, per-task bars, rule-picked rollouts with videos) |
 | `code/run_geco.sh` | **one script, start to finish**: data → train G0, G1, G2 → closed-loop evals (A.3 and App. E) → step-size sweep → report |
 | `code/experiments/lerobot/` | the implementation: `variants.py` (`patch_geco` with `zero_pad`, `geco_step_sizes`, `patch_fm_score`), `run.py` (runs G0, G1, G2), `train_variant.py`, `eval_variant.py`, `geco_diagnose.py` (offline diagnosis and sweep), `geco_report.py`, `modal/app.py` |
-| `code/src/behavior_course/metrics/geco.py` | AUROC (plain and equal-weight), operating point, bootstrap, App. D filters, Time Saved |
+| `code/src/behavior_course/metrics/geco.py` | AUROC (plain and equal-weight), operating point, bootstrap, App. D filters, Time Saved, the calibrated filters |
+| `code/experiments/lerobot/geco_filters.py` | Table 5's three rows (and the raw scores) on both seeds, with paired bootstrap intervals → `results/geco_filters.json` |
 | `code/experiments/lerobot/modal/requirements.txt` | **environment**: exact package versions (lerobot 0.7.0, torch 2.11.0+cu128, Python 3.12); the Modal image is defined in `modal/app.py` |
 | `review/` | the independent review: `REVIEW.md`, `SEED2000.md`, `paired_bootstrap.py`, `pooled_seeds.py` and their JSON outputs, logs of the seed-2000 runs |
 | `results/` | per run and setting (G0, G1, G2 at seed 1000; G0, G2 at seed 2000): `eval_info.json` (success), `ood_scores.json` (one score per planning call; G2 also every step), `run.json` (exact commands), `geco_diagnose*.json`, `geco_report.json` |

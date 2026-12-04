@@ -8,6 +8,10 @@ cd "$(dirname "$0")/.."
 S=submissions/geco-space
 P=experiments/results/phase2
 RUNS="G0_20261130T222645Z G1_20261130T222906Z G2_20261201T214434Z G0_s2000_20261202T122643Z G2_s2000_20261202T122643Z"
+# the retrains with Goal-only normalisation statistics, once their evaluations exist
+for r in "$P"/G0n_2* "$P"/G2n_2*; do
+  [ -f "$r/eval_libero_spatial/ood_scores.json" ] && RUNS="$RUNS $(basename "$r")"
+done
 QUARTO=$(command -v quarto || echo "$HOME/.local/bin/quarto")
 
 # code: the full experiment package plus the metrics module (README.md and run_geco.sh are kept)
@@ -39,6 +43,8 @@ done
 .venv/bin/python experiments/lerobot/geco_report.py --g0 "$P/G0_20261130T222645Z" --geco "$P/G1_20261130T222906Z" --geco "$P/G2_20261201T214434Z" \
   $( [ -d "$P/G2_s2000_20261202T122643Z" ] && echo --geco "$P/G2_s2000_20261202T122643Z" ) \
   --json "$S/results/geco_report.json" > /dev/null
+# Table 5's filter rows, calibrated (experiments/lerobot/geco_filters.py)
+.venv/bin/python experiments/lerobot/geco_filters.py > "$S/logs/geco_filters.out" && cp "$P/geco_filters.json" "$S/results/"
 
 # the independent review (scripts, outputs, logs of the seed-2000 runs)
 rm -rf "$S/review" && [ -d research/review-lor-seed2000 ] && cp -r research/review-lor-seed2000 "$S/review"
