@@ -708,6 +708,350 @@
      }
     }
    }
+  },
+  "1000, Goal-only statistics": {
+   "runs": {
+    "geco": "experiments/results/phase2/G2n_20261204T002253Z",
+    "base": "experiments/results/phase2/G0n_20261204T041622Z"
+   },
+   "rows": {
+    "GeCO, raw final residual": {
+     "auroc": 0.9169901697944594,
+     "tnr_ood_flagged": 0.699,
+     "tpr_id_kept": 0.8999106344950849,
+     "threshold": 4.398016452789307,
+     "time_saved": 0.9010714285714286,
+     "ood_episodes_stopped": 1.0,
+     "id_episodes_wrongly_stopped": 0.48,
+     "ci95": {
+      "auroc": [
+       0.8954150223748663,
+       0.935354923413215
+      ],
+      "tnr_ood_flagged": [
+       0.6229875,
+       0.764025
+      ],
+      "tpr_id_kept": [
+       0.8989068527000964,
+       0.9011797331181964
+      ],
+      "time_saved": [
+       0.8775,
+       0.9314285714285713
+      ],
+      "id_episodes_wrongly_stopped": [
+       0.41,
+       0.57
+      ]
+     }
+    },
+    "GeCO, moving average": {
+     "auroc": 0.9849104110813226,
+     "tnr_ood_flagged": 0.9705,
+     "tpr_id_kept": 0.8999106344950849,
+     "threshold": 11.5069,
+     "time_saved": 0.9853571428571428,
+     "ood_episodes_stopped": 1.0,
+     "id_episodes_wrongly_stopped": 0.42,
+     "ci95": {
+      "auroc": [
+       0.9769688458455852,
+       0.9919168933064396
+      ],
+      "tnr_ood_flagged": [
+       0.9509875,
+       0.986
+      ],
+      "tpr_id_kept": [
+       0.8988256549232159,
+       0.901213171577123
+      ],
+      "time_saved": [
+       0.9778571428571426,
+       0.9921428571428572
+      ],
+      "id_episodes_wrongly_stopped": [
+       0.34,
+       0.52
+      ]
+     }
+    },
+    "GeCO, leaky bucket": {
+     "auroc": 0.9814910634495085,
+     "tnr_ood_flagged": 0.951,
+     "tpr_id_kept": 0.8999106344950849,
+     "threshold": 10.667718749999999,
+     "time_saved": 0.9803571428571428,
+     "ood_episodes_stopped": 1.0,
+     "id_episodes_wrongly_stopped": 0.43,
+     "ci95": {
+      "auroc": [
+       0.9732168359765234,
+       0.9888542262839692
+      ],
+      "tnr_ood_flagged": [
+       0.9215,
+       0.977
+      ],
+      "tpr_id_kept": [
+       0.8988759103890586,
+       0.9012348424937393
+      ],
+      "time_saved": [
+       0.9699910714285712,
+       0.9914375
+      ],
+      "id_episodes_wrongly_stopped": [
+       0.36,
+       0.54
+      ]
+     }
+    },
+    "Baseline, raw FM loss": {
+     "auroc": 0.8540294820717131,
+     "tnr_ood_flagged": 0.5375,
+     "tpr_id_kept": 0.900398406374502,
+     "threshold": 84.15000915527344,
+     "time_saved": 0.8646428571428573,
+     "ood_episodes_stopped": 1.0,
+     "id_episodes_wrongly_stopped": 0.45,
+     "ci95": {
+      "auroc": [
+       0.8223099480059738,
+       0.8844098670946519
+      ],
+      "tnr_ood_flagged": [
+       0.3542125,
+       0.6685125
+      ],
+      "tpr_id_kept": [
+       0.8990304973346734,
+       0.9009512544308934
+      ],
+      "time_saved": [
+       0.7800000000000002,
+       0.8921428571428572
+      ],
+      "id_episodes_wrongly_stopped": [
+       0.35,
+       0.55
+      ]
+     }
+    },
+    "Baseline, moving average over calls (ours)": {
+     "auroc": 0.9070139442231075,
+     "tnr_ood_flagged": 0.735,
+     "tpr_id_kept": 0.900398406374502,
+     "threshold": 68.07161941528321,
+     "time_saved": 0.8203571428571428,
+     "ood_episodes_stopped": 1.0,
+     "id_episodes_wrongly_stopped": 0.32,
+     "ci95": {
+      "auroc": [
+       0.8719614462158564,
+       0.9357078036009312
+      ],
+      "tnr_ood_flagged": [
+       0.542,
+       0.8415125
+      ],
+      "tpr_id_kept": [
+       0.8989819724178458,
+       0.9009681332256723
+      ],
+      "time_saved": [
+       0.7296250000000002,
+       0.8910803571428573
+      ],
+      "id_episodes_wrongly_stopped": [
+       0.24,
+       0.44024999999999975
+      ]
+     }
+    },
+    "GeCO, moving average over calls (ours, for symmetry)": {
+     "auroc": 0.9609745308310992,
+     "tnr_ood_flagged": 0.87,
+     "tpr_id_kept": 0.8999106344950849,
+     "threshold": 3.8440415382385256,
+     "time_saved": 0.9071428571428573,
+     "ood_episodes_stopped": 1.0,
+     "id_episodes_wrongly_stopped": 0.32,
+     "ci95": {
+      "auroc": [
+       0.9451983495952988,
+       0.9746977759908412
+      ],
+      "tnr_ood_flagged": [
+       0.8014875,
+       0.9270125
+      ],
+      "tpr_id_kept": [
+       0.8988462369494916,
+       0.9012455516014235
+      ],
+      "time_saved": [
+       0.8606875000000002,
+       0.9485714285714285
+      ],
+      "id_episodes_wrongly_stopped": [
+       0.24,
+       0.39
+      ]
+     }
+    }
+   },
+   "paired_differences": {
+    "leaky bucket - baseline moving average": {
+     "auroc": {
+      "point": 0.07447711922640099,
+      "ci95": [
+       0.047114589873127236,
+       0.1098999891077668
+      ]
+     },
+     "tnr_ood_flagged": {
+      "point": 0.21599999999999997,
+      "ci95": [
+       0.11399999999999999,
+       0.41051249999999995
+      ]
+     },
+     "tpr_id_kept": {
+      "point": -0.0004877718794170649,
+      "ci95": [
+       -0.0014046855743891195,
+       0.0015725714084429741
+      ]
+     },
+     "time_saved": {
+      "point": 0.16000000000000003,
+      "ci95": [
+       0.0914285714285713,
+       0.25396428571428564
+      ]
+     },
+     "id_episodes_wrongly_stopped": {
+      "point": 0.10999999999999999,
+      "ci95": [
+       -0.019999999999999962,
+       0.24000000000000002
+      ]
+     }
+    },
+    "moving average - baseline moving average": {
+     "auroc": {
+      "point": 0.07789646685821505,
+      "ci95": [
+       0.050914261956677816,
+       0.1136240113675331
+      ]
+     },
+     "tnr_ood_flagged": {
+      "point": 0.23550000000000004,
+      "ci95": [
+       0.13347499999999995,
+       0.43153749999999996
+      ]
+     },
+     "tpr_id_kept": {
+      "point": -0.0004877718794170649,
+      "ci95": [
+       -0.0014304468065605592,
+       0.0015314860638397762
+      ]
+     },
+     "time_saved": {
+      "point": 0.16500000000000004,
+      "ci95": [
+       0.09463392857142824,
+       0.2568303571428569
+      ]
+     },
+     "id_episodes_wrongly_stopped": {
+      "point": 0.09999999999999998,
+      "ci95": [
+       -0.040000000000000036,
+       0.22000000000000003
+      ]
+     }
+    },
+    "raw GeCO - raw baseline": {
+     "auroc": {
+      "point": 0.06296068772274621,
+      "ci95": [
+       0.032092134773652775,
+       0.09835541590433253
+      ]
+     },
+     "tnr_ood_flagged": {
+      "point": 0.16149999999999998,
+      "ci95": [
+       0.014000000000000012,
+       0.35750000000000004
+      ]
+     },
+     "tpr_id_kept": {
+      "point": -0.0004877718794170649,
+      "ci95": [
+       -0.0014897972779521207,
+       0.001479209410376952
+      ]
+     },
+     "time_saved": {
+      "point": 0.036428571428571366,
+      "ci95": [
+       -0.0007232142857146734,
+       0.12608928571428563
+      ]
+     },
+     "id_episodes_wrongly_stopped": {
+      "point": 0.02999999999999997,
+      "ci95": [
+       -0.07999999999999996,
+       0.15999999999999998
+      ]
+     }
+    },
+    "GeCO MA over calls - baseline MA over calls": {
+     "auroc": {
+      "point": 0.053960586607991634,
+      "ci95": [
+       0.024283444580201728,
+       0.09072302364292356
+      ]
+     },
+     "tnr_ood_flagged": {
+      "point": 0.135,
+      "ci95": [
+       0.01590000000000002,
+       0.32501250000000004
+      ]
+     },
+     "tpr_id_kept": {
+      "point": -0.0004877718794170649,
+      "ci95": [
+       -0.0014900913316440167,
+       0.0014927471647606604
+      ]
+     },
+     "time_saved": {
+      "point": 0.08678571428571447,
+      "ci95": [
+       0.003544642857143056,
+       0.19003571428571397
+      ]
+     },
+     "id_episodes_wrongly_stopped": {
+      "point": 0.0,
+      "ci95": [
+       -0.13999999999999996,
+       0.09999999999999998
+      ]
+     }
+    }
+   }
   }
  },
  "pooled_differences": {

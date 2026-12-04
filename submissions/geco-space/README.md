@@ -106,7 +106,12 @@ episodes would add about 6 GPU-hours of evaluation per model.
 **Normalisation statistics.** A later leakage audit found that LeRobot normalised state and action with statistics of
 the whole LIBERO dataset (LIBERO-Spatial, the OOD suite, included) even though the models train on LIBERO-Goal only.
 Both arms share the same normaliser, so the paired comparison is like for like, but the OOD suite was not entirely
-unseen by the pipeline. G0n and G2n retrain G0 and G2 with Goal-only statistics (`train_variant.py --train-stats`).
+unseen by the pipeline. G0n and G2n retrain G0 and G2 (seed 1000) with Goal-only statistics (`train_variant.py
+--train-stats`). Both detectors improve: the baseline from 0.787 to 0.854 [0.822, 0.882], GeCO from 0.832 to **0.917
+[0.894, 0.934]** (the paper: 0.93), with GeCO's Goal success up from 82% to 97%. The paired gap stays at **+0.063
+[+0.033, +0.095]**, about where it was. So the leak does not explain the result, and removing it brings GeCO to the
+paper's absolute level but not to the paper's margin: the baseline rises with it. One seed. Results:
+`results/G0n_20261204T041622Z`, `results/G2n_20261204T002253Z`; filter rows in `results/geco_filters.json`.
 
 ## How we got there: an independent review, two problems, a second seed
 

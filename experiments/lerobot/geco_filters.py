@@ -37,6 +37,12 @@ SEEDS = {
     "1000": {"geco": P2 / "G2_20261201T214434Z", "geco_eval": "_k10_e", "base": P2 / "G0_20261130T222645Z"},
     "2000": {"geco": P2 / "G2_s2000_20261202T122643Z", "geco_eval": "_k10_e", "base": P2 / "G0_s2000_20261202T122643Z"},
 }
+# seed 1000 retrained with Goal-only normalisation statistics (G2n is evaluated with App. E step sizes directly); shown
+# beside the two seeds, not pooled with them
+NORM = {"geco": P2 / "G2n_20261204T002253Z", "geco_eval": "", "base": P2 / "G0n_20261204T041622Z"}
+if (NORM["base"] / "eval_libero_spatial" / "ood_scores.json").exists():
+    SEEDS["1000, Goal-only statistics"] = NORM
+POOLED = ("1000", "2000")
 PAPER = {"Baseline (Moving Avg)": {"auroc": 0.53, "tnr": 14.4, "tpr": 27.8, "time_saved": 10.3},
          "Ours (Moving Avg)": {"auroc": 0.93, "tnr": 82.4, "tpr": 89.7, "time_saved": 42.4},
          "Ours (Leaky Bucket)": {"auroc": 0.93, "tnr": 84.0, "tpr": 90.0, "time_saved": 44.3}}
@@ -114,7 +120,7 @@ def main():
         report["pooled_differences"][cname] = {}
         for m in METRICS:
             d = (boot_diffs[("1000", cname, m)] + boot_diffs[("2000", cname, m)]) / 2
-            pt = np.mean([report["seeds"][s]["paired_differences"][cname][m]["point"] for s in SEEDS])
+            pt = np.mean([report["seeds"][s]["paired_differences"][cname][m]["point"] for s in POOLED])
             report["pooled_differences"][cname][m] = {"point": float(pt), "ci95": ci(d)}
     print("\n== mean of the two seeds' paired differences")
     for cname, ms in report["pooled_differences"].items():

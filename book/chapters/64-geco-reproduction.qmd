@@ -74,6 +74,9 @@ residual beats the flow-matching-loss baseline as an OOD detector on SmolVLA by 
   The paper's own OOD model (a small transformer, not a VLA) is not released, so its exact numbers were not tested.
 * **Against the task's falsification rule** ("the baseline comes within about 0.1 AUROC of GeCO"), the margin fails:
   the whole pooled interval lies below 0.1 (@sec-geco-rule). The direction holds; the claimed size does not.
+* **Without the normalisation leak** (statistics from the Goal episodes only, @sec-geco-norm), both detectors improve:
+  GeCO reaches 0.92, the paper's level, but the baseline rises to 0.85, and the paired gap stays at +0.06 [+0.03,
+  +0.10]. One seed.
 * **Table 5's filter rows**, with their thresholds calibrated to our scale by the paper's own operating-point rule,
   bring GeCO to the paper's level (most OOD calls flagged at 90% ID kept), but at that operating point about a third
   of ID episodes would also be stopped (@sec-geco-filters).
@@ -605,6 +608,16 @@ else:
     print(f"G2n - G0n, paired over episodes: {pt:+.3f} [{np.percentile(diffs, 2.5):+.3f}, {np.percentile(diffs, 97.5):+.3f}]")
 ```
 
+Goal-only statistics lift both detectors by a similar amount: the baseline from 0.787 to about 0.85, GeCO from 0.832
+to about 0.92, and GeCO's Goal success from 82% to 97%. The paired gap stays near 0.06, where it was before (+0.045 for
+this seed with the dataset-wide statistics, +0.064 over two seeds). So the leakage did not create the gap, and
+removing it does not open the gap to the paper's size. GeCO now reaches the paper's *absolute* AUROC (0.92 against
+0.93), but the baseline rises with it, to 0.85 rather than 0.53. A plausible reason for the lift, not tested here: with
+the dataset-wide statistics the Goal frames occupy a small corner of the normalised space (the end-effector height's
+standard deviation is 0.379 over the whole dataset and 0.105 over Goal), so inputs and targets are squeezed; with Goal
+statistics they are spread to unit scale. One seed; the filter rows for these two models are in `geco_filters.json`
+(the "1000, Goal-only statistics" entry).
+
 ## 8. What the runs look like {#sec-geco-visual}
 
 The tables above compress 900 simulated episodes into a few numbers. This section shows them: where each detector's
@@ -903,8 +916,8 @@ settings, which we have asked them for.
   LeRobot normalised state and action with the mean and standard deviation of the whole dataset (273,465 frames,
   LIBERO-Spatial included), because it loads the dataset-wide statistics even when `--dataset.episodes` selects a
   subset. Both arms share the same normaliser, so the paired difference compares the two objectives under identical
-  preprocessing. Still, the OOD suite was not entirely unseen by the pipeline. The retrain with Goal-only statistics
-  (G0n, G2n) is in @sec-geco-norm.
+  preprocessing. The retrain with Goal-only statistics (G0n, G2n, @sec-geco-norm) lifts both detectors and leaves the
+  paired gap at about 0.06, so the leak does not explain the result; it was run for one seed only.
 * **Online filters.** The paper's thresholds do not transfer; the filter rows in @sec-geco-filters are calibrated with
   the paper's operating-point rule, which is our choice, and the baseline's moving average is our interpretation.
 
