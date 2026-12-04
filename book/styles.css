@@ -29,4 +29,14 @@ main.content :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
   main.content .claim { white-space: normal; overflow-wrap: anywhere; }
   main.content .math.display,
   main.content .cell-output-display { max-width: 100%; overflow-x: auto; }
+  /* .math.display is a <span>, and overflow does not apply to inline boxes: make it a block so long equations scroll */
+  main.content .math.display { display: block; overflow-y: hidden; }
+  main.content mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+  /* inline formulas cannot wrap; a long one scrolls in its own box instead of widening the page */
+  main.content mjx-container:not([display="true"]) { display: inline-block; max-width: 100%; overflow-x: auto;
+    overflow-y: hidden; vertical-align: middle; }
 }
+
+/* cross-reference chips (chapter titles in the roadmap, index and prerequisite graph) and long reference URLs wrap */
+a.quarto-xref, a.quarto-xref span { white-space: normal; overflow-wrap: anywhere; }
+#refs, .csl-entry { overflow-wrap: anywhere; }

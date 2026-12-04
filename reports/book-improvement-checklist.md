@@ -201,7 +201,7 @@ User review found the C-section depth passes were not done to standard: explanat
 
 - [x] **09 · VLM and action expert (template chapter, approved by the user 2026-11-28).** Rewritten: SigLIP patching, PaliGemma prefix-LM, parameter-budget calculation from pinned configs, two-stream attention implemented and verified, two routes from image to action, MoE vs modality experts table, AdaRMS zero-init gate, knowledge insulation (shipped config off), per-decision compute budget, 9 new bibliography entries. Rendered and notebook passes from a fresh kernel. Videos added from web-search listings (ViT and CLIP by Yannic Kilcher, PaliGemma from scratch by Umar Jamil, IBM's MoE explainer, Sergey Levine on TWIML), inline and in a Videos list. Signed off as the pattern.
 - [x] **00 · Reproducibility.** Rewritten to the template: evidence ladder; git object model with a blob hash computed by hand and matched to git; submodule pin and fork URL; defaults vs config vs README (knowledge insulation, batch size, C-TRAIN-001); 690 vs 960 resolved by calculation and a padded-Cholesky test; float non-associativity; Henderson-style ten-seed split experiment and bootstrap CI (Agarwal); the claim ledger explained briefly. 5 new bibliography entries; videos: MIT Missing Semester git lecture, Computerphile floating point (Tom Scott), Joelle Pineau EPFL talk.
-- [ ] Apply the agreed pattern to the remaining 38 chapters, one at a time, and re-run section E afterwards. Progress (one commit per chapter):
+- [x] Apply the agreed pattern to the remaining 38 chapters, one at a time, and re-run section E afterwards. Progress (one commit per chapter):
   - [x] 01 · BEHAVIOR and R1Pro
   - [x] 02 · Frames and control
   - [x] 03 · Imitation learning
@@ -243,4 +243,7 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 39 · VLA anatomy (probes on the pretrained model, A3 and C3; control-task caveat)
   - [x] 40 · JEPA and world models (best-of-K against proposal correlation; a measured D3 analogue from the GeCO runs)
   - [x] Labs 41–63: a summary and a sources list for each
-  - [ ] Re-run section E (full render, test-all, book-check, overflow).
+  - [x] Re-run section E (2026-12-04): `make book` renders all pages; `pytest` 222 passed, 1 skipped; `pytest -m slow`
+    executes all 64 chapter notebooks from fresh kernels; `make book-check` verifies links and downloads for 64
+    chapters; `scripts/check_overflow.py` finds no page overflow at 390 px or 1200 px across 71 pages, after fixing
+    long MathJax formulas, cross-reference chips and reference URLs in `book/styles.css`; GitHub CI (cpu) green.
