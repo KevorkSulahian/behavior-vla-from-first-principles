@@ -1,0 +1,35 @@
+# MiniVLA: the code built in the book
+
+The book builds a small vision-language-action model, **MiniVLA**, from scratch across its chapters, the way
+Sebastian Raschka's [LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch) builds a GPT: every layer is
+written out in a chapter, checked against a reference, and reused by the chapters after it. At the end it is trained
+on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
+
+**Where the code lives.** The book chapters are the source. Code cells tagged `export` are collected into the package
+[`src/minivla`](../src/minivla), one module per chapter, by `python3 scripts/export_code.py`; so
+`from minivla.ch08 import Transformer` imports exactly the code chapter 08 shows. Each chapter also has a folder here:
+
+| Folder | Chapter | What it builds | Standalone script |
+|---|---|---|---|
+| [`ch08`](ch08) | Transformers from first principles | attention, RoPE, multi-head attention with a KV cache, RMSNorm, gated FFN, blocks | [`train_reverse.py`](ch08/train_reverse.py) |
+
+(The table grows as chapters are rebuilt.)
+
+A chapter folder holds a README, the chapter's **exercise solutions** as an executed notebook (built from its `.py`
+source by `python3 scripts/build_code_notebooks.py`), a **standalone script** that runs the chapter's main experiment
+on its own, and **tests** (`pytest code/`).
+
+## Data
+
+[`data/prepare_libero_goal.py`](data/prepare_libero_goal.py) downloads the LIBERO-Goal demonstrations from the Hub
+dataset `HuggingFaceVLA/libero` (only the 66 of 377 files that hold Goal episodes, about 6.4 GB; `--per-task 20`
+halves it) and caches every frame at 64 x 64 as NumPy arrays under `data/minivla/` (about 1.2 GB):
+
+```bash
+python3 code/data/prepare_libero_goal.py
+```
+
+## Setup
+
+From the repository root: `make setup` (CPU environment with `uv`), then run any chapter notebook, script or test.
+The chapter notebooks are in [`notebooks/`](../notebooks); `make notebooks` regenerates them from the book.

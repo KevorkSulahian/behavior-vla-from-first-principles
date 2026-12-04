@@ -36,7 +36,7 @@ where $M$ is a 0/1 mask, so $\log M$ is $0$ where attention is allowed and $-\in
 
 ```{python}
 import numpy as np, torch
-from behavior_course.attention.core import attention_np, causal_mask, make_attn_mask, MultiHeadAttention
+from behavior_course.attention.core import attention_np, causal_mask, make_attn_mask
 Q = np.array([[1., 0], [0, 1], [1, 1]])
 out, weights = attention_np(Q, Q, Q, causal_mask(3))
 print("weights:\n", weights.round(3), "\noutput of token 2:", out[1].round(3))
@@ -104,7 +104,7 @@ print("reversing the input just reverses the output:", np.allclose(out_reversed,
 Gemma, and therefore PiBehavior, uses **rotary position embeddings** (RoPE). Su et al. describe RoPE as encoding "the absolute position with a rotation matrix" while incorporating "the explicit relative position dependency in self-attention formulation" [@su2021roformer]. Pairs of query and key coordinates are rotated by an angle proportional to the token's position, at a different frequency for each pair, so the dot product of a query at position $m$ and a key at position $n$ depends only on $m - n$. Here is the pinned [`_apply_rope`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L434-L450) ported line for line. **Predict:** are the scores for position pairs (3, 1), (10, 8) and (100, 98) equal?
 
 ```{python}
-def apply_rope(x, positions, max_wavelength=10_000):
+def apply_rope_np(x, positions, max_wavelength=10_000):
     freq_exponents = (2.0 / x.shape[-1]) * np.arange(x.shape[-1] // 2)
     timescale = max_wavelength ** freq_exponents
     radians = positions[:, None] / timescale[None, :]
@@ -113,7 +113,7 @@ def apply_rope(x, positions, max_wavelength=10_000):
 
 query, key = rng.normal(size=(1, 64)), rng.normal(size=(1, 64))
 for m, n in ((3, 1), (10, 8), (100, 98), (10, 1)):
-    score = (apply_rope(query, np.array([m])) @ apply_rope(key, np.array([n])).T).item()
+    score = (apply_rope_np(query, np.array([m])) @ apply_rope_np(key, np.array([n])).T).item()
     print(f"query at {m:3d}, key at {n:3d} (offset {m - n}): score {score:+.4f}")
 ```
 
@@ -123,9 +123,276 @@ The first three are identical and the fourth, at a different offset, is not. Pos
 
 A transformer layer alternates two sublayers, each wrapped in a residual connection with normalisation applied first ("pre-norm"): $x \leftarrow x + \mathrm{Attn}(\mathrm{Norm}(x))$, then $x \leftarrow x + \mathrm{FFN}(\mathrm{Norm}(x))$. Attention mixes information *between* tokens; the feed-forward network transforms each token *independently*. Gemma's [`Block`](https://github.com/wensi-ai/openpi/blob/01177e0242a1c7e8fad2547caa0e987def614cda/src/openpi/models/gemma.py#L294-L343) uses RMSNorm and a gated GeLU feed-forward network, and in @sec-m09 you counted that the feed-forward weights hold most of the parameters. Several heads run in parallel, each with its own $W_Q, W_K, W_V$ slice, and their outputs are concatenated, so different heads can attend to different things.
 
+## Build it: a transformer in PyTorch, one piece at a time
+
+So far the attention layer came from the book's package. From here on, the book builds its own small
+vision-language-action model, **MiniVLA**, the way Raschka's *Build a Large Language Model (From Scratch)* builds a
+GPT: every layer written out in a chapter, checked, and reused by the chapters after it. This chapter writes the
+transformer. @sec-m09 puts an image encoder and an action expert around it, @sec-m10 trains it with flow matching, and
+the inference chapters run it in the LIBERO simulator. Cells marked as exported are collected into the package
+`minivla` (`minivla.ch08`), so later chapters import exactly the code shown here
+([`code/ch08`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/tree/main/code/ch08) has the
+standalone script, the tests and the exercise solutions).
+
+### Step 1: scaled dot-product attention
+
+The equation from the top of the chapter, for tensors with any number of leading dimensions (batch, heads). The mask
+is boolean, `True` where attention is allowed, and is applied before the softmax as $-\infty$.
+
+```{python}
+#| tags: [export]
+import math
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+def scaled_dot_product_attention(q, k, v, mask=None):
+    """softmax(q k^T / sqrt(d) with masked scores at -inf) v.
+
+    q: [..., T_q, d], k and v: [..., T_k, d], mask: [..., T_q, T_k] booleans, True where query i may read key j.
+    Returns the output [..., T_q, d] and the attention weights [..., T_q, T_k]."""
+    scores = q @ k.transpose(-2, -1) / math.sqrt(q.shape[-1])
+    if mask is not None:
+        scores = scores.masked_fill(~mask, float("-inf"))
+    weights = scores.softmax(dim=-1)
+    return weights @ v, weights
+```
+
+PyTorch ships the same operation, fused and faster. **Predict** how far apart the two outputs are under a causal mask:
+
+```{python}
+torch.manual_seed(0)
+q, k, v = (torch.randn(2, 4, 6, 16, dtype=torch.float64) for _ in range(3))   # batch 2, 4 heads, 6 tokens, d = 16
+causal = torch.ones(6, 6, dtype=torch.bool).tril()
+ours, w = scaled_dot_product_attention(q, k, v, causal)
+reference = F.scaled_dot_product_attention(q, k, v, attn_mask=causal)
+print("largest difference from torch's version:", (ours - reference).abs().max().item())
+print("rows of the weight matrix sum to 1:", torch.allclose(w.sum(-1), torch.ones(2, 4, 6, dtype=torch.float64)))
+```
+
+### Step 2: rotary position embeddings
+
+The NumPy `apply_rope_np` above, in PyTorch. The positions have one fewer dimension than the input, so the same function
+serves a single sequence `[T, d]` and a batch of heads `[B, H, T, d]` with positions `[B, 1, T]`.
+
+```{python}
+#| tags: [export]
+def apply_rope(x, positions, max_wavelength=10_000):
+    """Rotate pairs of coordinates of x [..., T, d] by angles proportional to positions [..., T] (Gemma's _apply_rope:
+    the first half of the coordinates is paired with the second half)."""
+    half = x.shape[-1] // 2
+    freq_exponents = (2.0 / x.shape[-1]) * torch.arange(half, dtype=torch.float32, device=x.device)
+    timescale = max_wavelength ** freq_exponents
+    radians = positions[..., None].to(torch.float32) / timescale
+    sin, cos = radians.sin().to(x.dtype), radians.cos().to(x.dtype)
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x2 * cos + x1 * sin], dim=-1)
+```
+
+```{python}
+xq, xk = torch.randn(1, 64, dtype=torch.float64), torch.randn(1, 64, dtype=torch.float64)
+print("matches the NumPy port above:",
+      np.allclose(apply_rope(xq, torch.tensor([7])).numpy(), apply_rope_np(xq.numpy(), np.array([7]))))
+for m, n in ((3, 1), (100, 98)):
+    s = (apply_rope(xq, torch.tensor([m])) @ apply_rope(xk, torch.tensor([n])).T).item()
+    print(f"query at {m}, key at {n}: score {s:+.4f}")
+```
+
+### Step 3: multi-head attention, with shared key–value heads and a cache
+
+Each head gets its own slice of the query, key and value projections. With `n_kv_heads < n_heads` several query heads
+share one key–value head (grouped-query attention; `n_kv_heads=1` is Gemma's multi-query attention). The layer can
+return its keys and values, and accept earlier ones as a cache, so a prefix is processed once. Keys are cached *after*
+rotation, so cached and new keys carry their own positions.
+
+```{python}
+#| tags: [export]
+class MultiHeadAttention(nn.Module):
+    def __init__(self, d_model, n_heads, n_kv_heads=None, head_dim=None, rope=True):
+        super().__init__()
+        self.n_heads, self.n_kv_heads = n_heads, n_kv_heads or n_heads
+        assert self.n_heads % self.n_kv_heads == 0, "query heads must split evenly over key-value heads"
+        self.head_dim = head_dim or d_model // n_heads
+        self.rope = rope
+        self.q_proj = nn.Linear(d_model, self.n_heads * self.head_dim, bias=False)
+        self.k_proj = nn.Linear(d_model, self.n_kv_heads * self.head_dim, bias=False)
+        self.v_proj = nn.Linear(d_model, self.n_kv_heads * self.head_dim, bias=False)
+        self.out_proj = nn.Linear(self.n_heads * self.head_dim, d_model, bias=False)
+
+    def _split(self, x, heads):
+        """[B, T, heads * head_dim] -> [B, heads, T, head_dim]"""
+        B, T, _ = x.shape
+        return x.view(B, T, heads, self.head_dim).transpose(1, 2)
+
+    def forward(self, x, mask=None, positions=None, kv_cache=None, return_kv=False):
+        """x [B, T, d_model]; mask [B, T, T_total] or [T, T_total] booleans; positions [B, T] (default: counting on from
+        the cache); kv_cache: (keys, values) of earlier tokens, each [B, n_kv_heads, T_cache, head_dim]."""
+        B, T, _ = x.shape
+        if positions is None:
+            start = 0 if kv_cache is None else kv_cache[0].shape[2]
+            positions = torch.arange(start, start + T, device=x.device).expand(B, T)
+        q = self._split(self.q_proj(x), self.n_heads)
+        k = self._split(self.k_proj(x), self.n_kv_heads)
+        v = self._split(self.v_proj(x), self.n_kv_heads)
+        if self.rope:
+            q, k = apply_rope(q, positions[:, None]), apply_rope(k, positions[:, None])
+        if kv_cache is not None:
+            k, v = torch.cat([kv_cache[0], k], dim=2), torch.cat([kv_cache[1], v], dim=2)
+        group = self.n_heads // self.n_kv_heads          # query heads served by each key-value head
+        k_all, v_all = k.repeat_interleave(group, dim=1), v.repeat_interleave(group, dim=1)
+        if mask is not None and mask.dim() == 3:
+            mask = mask[:, None]                         # one mask for every head
+        out, weights = scaled_dot_product_attention(q, k_all, v_all, mask)
+        self.last_weights = weights.detach()             # kept for plotting what the layer attended to
+        out = self.out_proj(out.transpose(1, 2).reshape(B, T, self.n_heads * self.head_dim))
+        return (out, (k, v)) if return_kv else out
+```
+
+### Step 4: normalisation, the feed-forward network, and the block
+
+Gemma normalises with RMSNorm, which rescales each token vector to unit root-mean-square and multiplies by a learned
+gain (stored as `1 + weight`, so a fresh layer is the identity scale). The feed-forward network is gated: one
+projection, passed through GELU, multiplies another, and a third projects back. The block is pre-norm, as described
+above.
+
+```{python}
+#| tags: [export]
+class RMSNorm(nn.Module):
+    def __init__(self, d, eps=1e-6):
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.zeros(d))
+
+    def forward(self, x):
+        x32 = x.float()
+        normed = x32 * torch.rsqrt(x32.pow(2).mean(-1, keepdim=True) + self.eps)
+        return (normed * (1.0 + self.weight.float())).to(x.dtype)
+
+
+class FeedForward(nn.Module):
+    """Gated GELU feed-forward network (GeGLU): down(gelu(gate(x)) * up(x))."""
+
+    def __init__(self, d_model, hidden):
+        super().__init__()
+        self.gate = nn.Linear(d_model, hidden, bias=False)
+        self.up = nn.Linear(d_model, hidden, bias=False)
+        self.down = nn.Linear(hidden, d_model, bias=False)
+
+    def forward(self, x):
+        return self.down(F.gelu(self.gate(x), approximate="tanh") * self.up(x))
+
+
+class TransformerBlock(nn.Module):
+    def __init__(self, d_model, n_heads, hidden, n_kv_heads=None, rope=True):
+        super().__init__()
+        self.attn_norm, self.ffn_norm = RMSNorm(d_model), RMSNorm(d_model)
+        self.attn = MultiHeadAttention(d_model, n_heads, n_kv_heads, rope=rope)
+        self.ffn = FeedForward(d_model, hidden)
+
+    def forward(self, x, mask=None, positions=None, kv_cache=None, return_kv=False):
+        h, kv = self.attn(self.attn_norm(x), mask, positions, kv_cache, return_kv=True)
+        x = x + h                                        # attention mixes information between tokens
+        x = x + self.ffn(self.ffn_norm(x))               # the feed-forward network transforms each token
+        return (x, kv) if return_kv else x
+
+
+class Transformer(nn.Module):
+    """A stack of pre-norm blocks with a final RMSNorm."""
+
+    def __init__(self, n_layers, d_model, n_heads, hidden, n_kv_heads=None, rope=True):
+        super().__init__()
+        self.blocks = nn.ModuleList(TransformerBlock(d_model, n_heads, hidden, n_kv_heads, rope)
+                                    for _ in range(n_layers))
+        self.final_norm = RMSNorm(d_model)
+
+    def forward(self, x, mask=None, positions=None, kv_caches=None, return_kv=False):
+        caches = []
+        for i, block in enumerate(self.blocks):
+            x, kv = block(x, mask, positions, None if kv_caches is None else kv_caches[i], return_kv=True)
+            caches.append(kv)
+        x = self.final_norm(x)
+        return (x, caches) if return_kv else x
+```
+
+A quick count. **Predict** which part holds most of the parameters of a 4-layer, 128-wide stack with a 512-wide
+feed-forward network:
+
+```{python}
+stack = Transformer(n_layers=4, d_model=128, n_heads=4, hidden=512)
+parts = {"attention": sum(p.numel() for b in stack.blocks for p in b.attn.parameters()),
+         "feed-forward": sum(p.numel() for b in stack.blocks for p in b.ffn.parameters()),
+         "norms": sum(p.numel() for n, p in stack.named_parameters() if "norm" in n)}
+print({k: f"{v:,}" for k, v in parts.items()}, "total", f"{sum(p.numel() for p in stack.parameters()):,}")
+```
+
+Attention has four $d \times d$ projections per layer ($4 \cdot 128^2 = 65{,}536$); the gated network has three
+$d \times 4d$ matrices ($3 \cdot 128 \cdot 512 = 196{,}608$), three times as many, the same split you counted for
+Gemma in @sec-m09.
+
+### Step 5: does it learn? Reversing a sequence, with and without positions
+
+A test only a model that knows positions can pass: read eight digits and output them in reverse order. Attention
+without positions treats its input as a set, so the token at output position 1 cannot know it should copy the
+*last* input. **Predict** the accuracy of each model after training: one with RoPE, one with `rope=False`.
+
+```{python}
+#| fig-cap: "Training the same small transformer to reverse eight digits, with rotary position embeddings and without any position information (REAL; CPU, a few seconds)."
+from behavior_course.viz import lab
+
+
+class SequenceModel(nn.Module):
+    def __init__(self, vocab, rope):
+        super().__init__()
+        self.embed = nn.Embedding(vocab, 64)
+        self.body = Transformer(n_layers=2, d_model=64, n_heads=4, hidden=256, rope=rope)
+        self.head = nn.Linear(64, vocab)
+
+    def forward(self, tokens):
+        return self.head(self.body(self.embed(tokens)))   # no mask: every token sees every token
+
+
+def reverse_batch(n, length=8, vocab=10, generator=None):
+    x = torch.randint(0, vocab, (n, length), generator=generator)
+    return x, x.flip(1)
+
+
+results, curves = {}, {}
+for name, rope in (("with RoPE", True), ("no positions", False)):
+    torch.manual_seed(0)
+    model = SequenceModel(10, rope)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-3)
+    losses, g = [], torch.Generator().manual_seed(1)
+    for step in range(600):
+        x, y = reverse_batch(64, generator=g)
+        loss = F.cross_entropy(model(x).reshape(-1, 10), y.reshape(-1))
+        opt.zero_grad(); loss.backward(); opt.step()
+        losses.append(loss.item())
+    x, y = reverse_batch(1000, generator=torch.Generator().manual_seed(2))   # fresh sequences
+    with torch.no_grad():
+        results[name] = (model(x).argmax(-1) == y).float().mean().item()
+    curves[name] = losses
+lab.training_curve(curves, smooth=20, yaxis="cross-entropy").show()
+lab.bars(list(results), {"per-digit accuracy on new sequences": list(results.values())}, "accuracy").show()
+print({k: f"{v:.1%}" for k, v in results.items()})
+# the best a position-blind model can do at each output position: it knows its own token and the set of all tokens,
+# not which one sits opposite it, so it should guess the most common digit among the other seven
+counts = torch.stack([torch.bincount(row, minlength=10) for row in x])
+others = counts[:, None, :] - F.one_hot(x, 10)
+print(f"best possible without positions (most common of the other seven): {(others.max(-1).values / 7).float().mean():.1%}")
+```
+
+With RoPE the model learns the task almost perfectly. Without positions it is far from perfect but well above the 10%
+of guessing, and the last line says why. An output position without position information still sees its own token
+and the set of all tokens, but not which of them sits opposite it: every other token is equally likely to be the
+answer. Its best guess is the most common digit among the other seven, right about a third of the time, and the
+trained model lands on that bound. The permutation test in the previous section predicted the limit; training finds
+it.
+
 ## The key–value cache, and why multi-query attention matters
 
-When new tokens arrive after a fixed prefix, as when the action expert refines a chunk 10 or 20 times against the same observation (@sec-m09), the prefix's keys and values do not change. Computing them once and concatenating new keys and values to the cache must give exactly the same result as recomputing everything, *provided the prefix cannot attend to the new tokens*. **Predict** the largest difference between the two:
+When new tokens arrive after a fixed prefix, as when the action expert refines a chunk 10 or 20 times against the same observation (@sec-m09), the prefix's keys and values do not change. Computing them once and concatenating new keys and values to the cache must give exactly the same result as recomputing everything, *provided the prefix cannot attend to the new tokens*. **Predict** the largest difference between the two, for the layer you just built:
 
 ```{python}
 torch.manual_seed(0)
@@ -196,9 +463,16 @@ Compare the key weights before and after hiding the middle key. All surviving ma
 
 **Starter.** [ex08_attention.py](../downloads/exercises/starter/ex08_attention.py): implement `attention_np` and reproduce the hand-computed weights.
 
-**Progressive.** Add multi-head splitting and check it against `MultiHeadAttention`. Then convert it to grouped-query attention with 8 query heads sharing 1 key–value head, and verify that the cache-equivalence test still passes.
+**Progressive.** Turn the layer you built into multi-query attention (`n_kv_heads=1`). Count how many parameters it
+saves in the 4-layer stack above, check that the cached and recomputed outputs still agree, and measure how much
+smaller the cache is.
 
-**Challenge.** Replace RoPE with no positional information in a two-layer `TinyTransformer` trained to copy a sequence in reverse. Show that it fails, then add RoPE (or learned positions) and show that it succeeds. Explain the failure using the permutation test above.
+**Challenge.** Length generalisation. Train the reversal model on sequences of 8 digits, then test it on 12. Compare
+RoPE with *learned absolute* position embeddings (an `nn.Embedding(max_len, d)` added to the token embeddings, with
+`rope=False`). Which one can even run on 12 tokens, and how well does each do on the first 8 positions of the longer
+sequence? Explain the result from what each scheme encodes.
+
+Solutions for both: [`code/ch08/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch08/exercise-solutions.ipynb).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. What does `ar_mask=True` mean in openpi? *(The token starts a new block that earlier tokens cannot attend to.)*

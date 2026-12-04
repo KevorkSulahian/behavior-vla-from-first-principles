@@ -8,7 +8,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
       - name: lint
-        run: .venv/bin/python -m ruff check src tests exercises scripts
+        run: .venv/bin/python -m ruff check src tests exercises scripts code
+      - name: minivla package matches the book (scripts/export_code.py)
+        run: .venv/bin/python scripts/export_code.py --check
       - name: Tier 0 tests (regression tests skip without upstream/norm_stats)
         run: .venv/bin/python -m pytest
       - name: fetch real norm_stats (18 MB) and run regression tests

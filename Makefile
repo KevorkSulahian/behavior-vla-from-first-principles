@@ -9,7 +9,7 @@ HF_REV := 89545bc1b7aa7f2e687bc0032d091f132d715d4e
 NORMSTATS := data/samples/norm_stats_ckpt2/norm_stats.json
 NORMSTATS_SHA := ccd14a0210fc59b2d2726ba599cc0c4b81347395dd60d2a15b334b28ed15a80b
 
-.PHONY: help setup doctor freeze fetch-normstats test test-slow test-all lint figures animations dashboard notebooks book book-check check
+.PHONY: code help setup doctor freeze fetch-normstats test test-slow test-all lint figures animations dashboard notebooks book book-check check
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -39,8 +39,12 @@ test-slow:       ## Tier 1: execute notebooks
 
 test-all: test test-slow
 
+code:            ## export the book's MiniVLA cells to src/minivla and rebuild code/chNN notebooks
+	$(PY) scripts/export_code.py
+	$(PY) scripts/build_code_notebooks.py
+
 lint:            ## ruff
-	$(PY) -m ruff check src tests exercises scripts
+	$(PY) -m ruff check src tests exercises scripts code
 
 figures:         ## regenerate artifacts/figures (+ MANIFEST.yaml)
 	$(PY) scripts/make_figures.py
