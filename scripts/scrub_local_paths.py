@@ -30,10 +30,14 @@ def main():
             print(f.relative_to(ROOT))
         sys.exit(1 if files else 0)
     for f in files:
-        t = f.read_text(encoding="utf-8")
+        # newline="" keeps every \r and \r\n as it is (progress bars in logs use bare \r); text mode would turn them
+        # into \n and rewrite the whole file
+        with open(f, encoding="utf-8", newline="") as fh:
+            t = fh.read()
         for pat, rep in RULES:
             t = re.sub(pat, rep, t)
-        f.write_text(t, encoding="utf-8")
+        with open(f, "w", encoding="utf-8", newline="") as fh:
+            fh.write(t)
     left = tracked_text_files()
     print(f"rewrote {len(files)} files; {len(left)} still contain the home path")
     for f in left:
