@@ -1,0 +1,27 @@
+{
+  "policy": "experiments/results/keep/C3_20261130T094531Z/model",
+  "n": 3000,
+  "results": {
+    "vision": {
+      "ee_pos_r2": 0.9535428800308614,
+      "gripper_cmd_acc": 0.8817567567567568,
+      "task_acc": 0.9358108108108109,
+      "progress_r2": 0.7539103702446492,
+      "dim": 960
+    },
+    "prefix": {
+      "ee_pos_r2": 0.9592026129867279,
+      "gripper_cmd_acc": 0.8834459459459459,
+      "task_acc": 0.9898648648648649,
+      "progress_r2": 0.7808461571136426,
+      "dim": 960
+    },
+    "expert": {
+      "ee_pos_r2": 0.9855896804731519,
+      "gripper_cmd_acc": 0.9476351351351351,
+      "task_acc": 1.0,
+      "progress_r2": 0.8923374117950441,
+      "dim": 720
+    }
+  }
+}

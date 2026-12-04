@@ -233,4 +233,14 @@ User review found the C-section depth passes were not done to standard: explanat
   - [x] 29 · LIBERO warm-up (Wald vs Wilson, binomial test, task-clustered bootstrap, power)
   - [x] 30 · Baselines (what each family is; leaderboard gap tested)
   - [x] 31 · Metrics (partial credit vs binary sample sizes; Goodhart variants)
-  - [ ] 32–40 remaining: failure taxonomy, ablations, leakage audit, capstone, locked extension, model zoo, PiBehavior-lite, VLA anatomy, JEPA. Then re-run section E (full render, test-all, book-check, overflow).
+  - [x] 32 · Failure taxonomy (all 21 LIBERO-Object failures of A3 labelled with evidence; Cohen's kappa)
+  - [x] 33 · Ablations (McNemar by hand, Holm, power simulation)
+  - [x] 34 · Leakage audit (split, scene-overlap and normaliser audits of our own runs; finding: GeCO normalises with whole-dataset statistics)
+  - [x] 35 · Capstone (results classified by kind of reproduction)
+  - [x] 36 · Extensions (gate table from evidence; pre-registration and forking paths on the six GeCO configurations)
+  - [x] 37 · Model zoo (first-frame task identification over all 1,693 demonstrations)
+  - [x] 38 · PiBehavior-lite
+  - [x] 39 · VLA anatomy (probes on the pretrained model, A3 and C3; control-task caveat)
+  - [x] 40 · JEPA and world models (best-of-K against proposal correlation; a measured D3 analogue from the GeCO runs)
+  - [x] Labs 41–63: a summary and a sources list for each
+  - [ ] Re-run section E (full render, test-all, book-check, overflow).

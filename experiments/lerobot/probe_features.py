@@ -106,12 +106,16 @@ def main():
     test_eps = set(rng.choice(eps, size=len(eps) // 5, replace=False).tolist())
     idx = rng.choice(len(ds), size=a.n, replace=False)
     F = extract(policy, pre, ds, idx, device, rename)
-    st = np.stack([np.asarray(ds[int(i)]["observation.state"]) for i in idx])
+    # Targets come from the non-image columns only: reading ds[i] again would decode every camera frame once per
+    # target, which made this step several times slower than the feature extraction itself.
+    cols = ds.hf_dataset.with_format(None).select_columns(["observation.state", "action", "task_index", "frame_index"])
+    rows = cols[[int(i) for i in idx]]
+    st = np.asarray(rows["observation.state"], dtype=np.float64)
     # LIBERO state = [eef pos(3), axis-angle(3), finger qpos(2)]: finger 1 is always > 0, so use the COMMANDED
     # gripper (action[6], +1 close / -1 open) as the binary target instead.
-    grip = np.array([float(np.asarray(ds[int(i)]["action"])[6]) > 0 for i in idx])
-    task = np.array([int(ds[int(i)]["task_index"]) for i in idx])
-    fi = np.array([int(ds[int(i)]["frame_index"]) for i in idx])
+    grip = np.asarray(rows["action"], dtype=np.float64)[:, 6] > 0
+    task = np.asarray(rows["task_index"], dtype=int)
+    fi = np.asarray(rows["frame_index"], dtype=int)
     ep_len = {int(e): int((ep_of == e).sum()) for e in np.unique(ep_of[idx])}
     prog = fi / np.array([ep_len[int(ep_of[i])] for i in idx])
     te = np.array([int(ep_of[i]) in test_eps for i in idx])

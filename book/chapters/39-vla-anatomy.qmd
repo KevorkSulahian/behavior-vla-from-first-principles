@@ -5,9 +5,18 @@
 **Chapter question.** Where do the gradients go when the action head is removed?
 
 ::: {.callout-note}
-## Class exercise
-The code, commands and probes are provided. You run the trainings in class. Label: `VLA_ANATOMY`.
+## What was run here, and what is left to you
+**Run (REAL):** C1 (the A3 baseline) and C3 (language model trained as well) were trained and evaluated on LIBERO,
+and the linear probes were run on three checkpoints: the pretrained SmolVLA, A3 and C3. **Exercises:** C2, C4, C5
+and C6 have commands and patches but no runs. C3 has one training seed (A3 has two), 10,000 steps at batch 16 (each run's `run.json`), far
+below the published SmolVLA budget. Label: `VLA_ANATOMY`.
 :::
+
+```{python}
+#| include: false
+from behavior_course.viz import plotly_template
+plotly_template()  # theme-neutral Plotly styling (transparent background, mid-grey ink)
+```
 
 A VLA has three parts with different origins. The **vision encoder** (eyes) was trained on web images. The
 **language model** (reasoning) was trained on web text and images. The **action expert** (hands) starts almost from
@@ -40,7 +49,7 @@ Learning to drive: new glasses (vision), a better map (language), or practice wi
 |---|---|---|---|---|---|
 | C1 (= A3) | frozen | frozen | trained | ~100M (expert 98.2 + proj 1.6) | Is a generic VLM already enough? |
 | C2 | **trained** | frozen | trained | ~198M (+ vision 86.4 + connector 11.8) | Do the eyes need adapting? |
-| C3 | frozen | **trained** | trained | ≲ 364M (+ connector, LM 251.9 minus its always-frozen last layer) | Does the reasoning need adapting? |
+| C3 | frozen | **trained** | trained | 306.5M measured (connector 11.8 + LM 194.8 of 251.9 + expert 98.2 + proj 1.6) | Does the reasoning need adapting? |
 | C4 | trained | trained | trained | ≲ 450M | Full fine-tune |
 | C5 | random init, trained | random init, trained | trained | ~450M | What does web pre-training buy? |
 | C6 | VLM-only stage, then expert | | | two stages | Can the VLM learn robot structure without actions? |
@@ -68,10 +77,11 @@ envs/lerobot/.venv/bin/python experiments/lerobot/probe_features.py --policy exp
 
 ### Worked example
 
-A linear probe asks: *is this information linearly readable from these features?* Suppose the commanded-gripper
-probe on frozen vision features scores 95%. Then the eyes already see the gripper, and training them (C2) cannot help
-there. Suppose progress R² is near 0 on vision features but 0.6 on prefix features after C3. Then the language
-model learned a sense of "how far along am I", which is exactly what PiBehavior's stage head asks for (@sec-m14).
+A linear probe asks: *is this information linearly readable from these features?* Before looking at the measured
+probes below, predict. If the commanded-gripper probe on frozen vision features scored 95%, the eyes would already
+see the gripper, and training them (C2) could not help there. If progress were near 0 on vision features but 0.6 on
+prefix features after C3, the language model would have learned a sense of "how far along am I", which is what
+PiBehavior's stage head asks for (@sec-m14). The measured answer is less dramatic than either guess.
 
 ### Follow a shared batch through two training configurations
 
@@ -96,6 +106,42 @@ for use_head in (True, False):
 
 The parameter count in memory stays fixed because both modules exist. The gradient destinations depend on which graph produced the loss. Compare a frozen trunk, an unused head, and a head whose gradient happens to be numerically zero. Which cases can you distinguish by inspecting grad alone?
 
+### What earlier work found about which part to train
+
+Three results frame the C runs.
+
+* **OpenVLA** fine-tuned a 7B VLA in several ways and found that LoRA, training about 1.4% of the parameters,
+  matched full fine-tuning, while freezing the vision encoder did worse than configurations that let it adapt
+  [@kim2024openvla]. The eyes mattered for its tasks; most of the language model's capacity did not need to move.
+* **SmolVLA** trains only the action expert and keeps the VLM frozen by default [@shukor2025smolvla]. That is C1
+  (our A3), the cheapest configuration, and the one every other C run is compared with.
+* **Knowledge insulation** argues that letting the action loss flow into the VLM erodes what the VLM knew, and trains
+  the VLM with FAST action tokens while blocking the expert's gradients [@knowledge_insulation]. PiBehavior's
+  recorded configuration does not do this (@sec-m24), and C6 is the experiment that would test it here.
+
+None of these is a law. They are measured on other models, tasks and budgets, which is exactly why the C runs exist.
+
+### What a probe can and cannot tell you
+
+Alain and Bengio introduced linear probes as a way to read what each layer of a network makes linearly available,
+without changing the network [@alain2016probes]. Tenney et al. used the same idea across the layers of BERT and
+found different kinds of information peaking at different depths [@tenney2019bert]. Our probe script applies it at
+three depths of SmolVLA: the vision connector, the VLM's output (prefix) and the action expert.
+
+A high probe score has two possible causes. The features may encode the target, or the probe may be expressive
+enough to learn the target from almost anything. Hewitt and Liang made this precise with **control tasks**: give
+each input type a random label, train the same probe, and report *selectivity*, the gap between the real task and
+the control [@hewitt2019control]. A probe that does well on both has learned the labels, not read the features.
+
+Two features of our setting matter for reading the numbers below:
+
+* **Task identity is in the scene, not only in the instruction.** Chapter 37 showed that the first camera frame alone
+  identifies the task for most LIBERO suites (@sec-m37). A high task-probe accuracy from *vision* features therefore
+  says the scene is recognisable, not that the model understood the instruction.
+* **The split is by episode.** The script holds out a fifth of the episodes, so a probe cannot score by memorising
+  frames from an episode it was fitted on. Frames from the same task and scene can still appear on both sides; that
+  is intended, since the question is what the features hold about a new episode of a known task.
+
 ## In code
 
 ```{python}
@@ -113,6 +159,61 @@ for p in sorted((REPO_ROOT / "experiments/results/phase2").glob("*/probes.json")
         rows.append({"run": p.parent.name, "depth": depth, **{k: round(x, 3) for k, x in v.items() if k != "dim"}})
 display(pd.DataFrame(rows) if rows else "No probe results yet.")
 ```
+
+### What each depth knows: base, A3 and C3
+
+The same probes, on the same 3,000 dataset frames and the same held-out fifth of the episodes, for three
+checkpoints: the pretrained SmolVLA (no LIBERO training), A3 (action expert trained) and C3 (language model trained
+too). One sample of frames and one split, so differences of a point or two are within noise (REAL).
+
+```{python}
+#| fig-cap: "Linear-probe scores at three depths of SmolVLA, for the pretrained model, A3 and C3. Held-out episodes; R² for end-effector position and progress, accuracy for the commanded gripper and the task (REAL)."
+from behavior_course.viz import lab
+
+NAMES = {"probes_smolvla_base": "pretrained", "A3": "A3 (expert trained)", "C3": "C3 (language model trained)"}
+DEPTHS = ["vision", "prefix", "expert"]
+TARGETS = {"ee_pos_r2": "end-effector position (R²)", "gripper_cmd_acc": "commanded gripper (accuracy)",
+           "task_acc": "task, 40 classes (accuracy)", "progress_r2": "progress through the episode (R²)"}
+probes = {}
+for key, name in NAMES.items():
+    found = sorted((REPO_ROOT / "experiments/results/phase2").glob(f"{key}*/probes.json"))
+    if found:
+        probes[name] = json.loads(found[0].read_text())["results"]
+for target, label in TARGETS.items():
+    fig = lab.bars(DEPTHS, {name: [r[d][target] for d in DEPTHS] for name, r in probes.items()}, label,
+                   xaxis="features read at")
+    fig.update_layout(title=label, height=300)
+    fig.show()
+pd.DataFrame({(name, t): [r[d][t] for d in DEPTHS] for name, r in probes.items() for t in TARGETS},
+             index=DEPTHS).T.round(3)
+```
+
+Read the four charts in this order.
+
+**The frozen parts did not move, and that calibrates the noise.** A3 trains only the action expert, so its vision
+and prefix features come from the same weights as the pretrained model. Their probe scores match the pretrained
+model's to within about 0.005. That gap comes from the computation itself (GPU arithmetic, the probe fit); it is the
+smallest difference worth reading. It does not cover the choice of frames, which another sample of 3,000 would test.
+
+**The pretrained model already holds most of it.** From the image features alone, before any LIBERO training, a
+linear probe recovers end-effector position with R² around 0.95, the task with about 94% accuracy, and progress with
+R² around 0.72. Task identity from vision is the scene, not the instruction, as chapter 37 showed.
+
+**Some of the high scores are reading an input.** SmolVLA puts the robot state into the prefix, and the state
+*contains* the end-effector position. So the near-perfect position scores at the prefix and the expert are a probe
+reading its own input back, the trap Hewitt and Liang's control tasks are designed to expose. Only the vision row is
+evidence that the model *sees* where the arm is. Progress may also be partly readable from the state (the arm's
+pose changes over an episode), so the same caution applies there to a lesser degree.
+
+**Training the expert taught the expert the task's phase.** From the pretrained model to A3, the expert's progress R²
+rises from about 0.82 to 0.90, and its gripper accuracy from about 0.90 to 0.93. The action expert learned where in
+the task it is, which is what PiBehavior's stage head (@sec-m14) asks for.
+
+**Training the language model moved the prefix, not the end result.** C3 raises progress R² at the prefix from about
+0.72 to 0.78, and slightly at the connector, which C3 also trains. The language model did learn something about
+"how far along am I". At the expert, C3 and A3 are level (about 0.89 against 0.90): the information was already
+reaching the expert through the frozen model. This matches C3's success rates in the next section, a few points
+above A3 on both suites, with paired tests far from significance.
 
 ### Read a run against the baseline
 
@@ -150,14 +251,52 @@ embodied-reasoning data.
 * Probing on frames from episodes that were also used to fit the probe (the script splits by episode).
 * Reading a frozen-vision win as "vision doesn't matter". It only means the generic features already contain what this
   task needs.
+* Probing for something the layer receives as input. SmolVLA's prefix contains the robot state, so a position probe
+  there reads the input back; compare with a control task or with a layer that does not see the state.
+* Reading probe differences smaller than the gap between two identical frozen layers.
 
 **Debugging.** Check the `[train_variant] params(total, trainable)` line. If C2 shows 0 trainable vision parameters, the patch did not load.
 
 ![Check trainable parameters and actual gradient destinations separately. (SCHEMATIC)](../figures/chapter_39_guide.svg){fig-alt="Which parameters receive a gradient?. Shared batch. Keep examples and initial weights fixed. Action loss. Pass through the trunk and head. Both receive gradients. Representation loss. Read the trunk output directly. The unused head has no gradient."}
 
+## Summary
+
+* A VLA's three parts (vision encoder, language model, action expert) can be frozen or trained separately; which
+  ones to train decides compute, data needs and how much web knowledge survives.
+* Earlier work points different ways: OpenVLA found LoRA as good as full fine-tuning but frozen vision worse;
+  SmolVLA trains only the expert; knowledge insulation blocks action gradients into the VLM.
+* Linear probes read what a layer makes linearly available. A probe is only informative if it is selective (control
+  tasks) and if the target is not simply an input to that layer.
+* Measured here: the pretrained SmolVLA already encodes arm position, task and much of progress in its image
+  features. Training the expert (A3) taught the expert the task's phase. Training the language model too (C3)
+  moved progress information into the prefix but not further, and C3's success gain over A3 is not significant.
+
+## Sources and further reading
+
+* Alain and Bengio, [Understanding intermediate layers using linear classifier probes](https://arxiv.org/abs/1610.01644)
+  [@alain2016probes]: the linear probe as a measuring tool that leaves the network unchanged.
+* Hewitt and Liang, [Designing and interpreting probes with control tasks](https://aclanthology.org/D19-1275/)
+  [@hewitt2019control]: selectivity, and why an expressive probe can score well on random labels.
+* Tenney, Das and Pavlick, [BERT rediscovers the classical NLP pipeline](https://arxiv.org/abs/1905.05950)
+  [@tenney2019bert]: probing across depth.
+* Kim et al., [OpenVLA](https://arxiv.org/abs/2406.09246) [@kim2024openvla]: LoRA against full fine-tuning, and the
+  cost of freezing vision.
+* Shukor et al., [SmolVLA](https://arxiv.org/abs/2506.01844) [@shukor2025smolvla]: the model probed here, and its
+  expert-only training recipe.
+* Driess et al., [Knowledge insulating vision-language-action models](https://arxiv.org/abs/2505.23705)
+  [@knowledge_insulation]: training the VLM without the action loss eroding it.
+
+### Videos
+
+Found through ordinary web search; titles and creators are taken from the public listings.
+
+* Chelsea Finn (ICLR 2025 keynote), [Developing Generalist Vision-Language-Action Models](https://iclr.cc/virtual/2025/10000092):
+  what VLAs inherit from web pre-training and what robot data must add.
+
 ## Practice
 
-**Starter.** Run the probes on `lerobot/smolvla_base` (no robot fine-tuning) and predict which depth knows the gripper state.
+**Starter.** Rerun the probes on `lerobot/smolvla_base` with `--seed 1` (another sample of frames and another
+split) and measure how far the scores move. That is the sampling noise the chart above does not show.
 
 **Progressive.** Run C2–C4, then the probes on each checkpoint. Plot probe score against depth for each run.
 
