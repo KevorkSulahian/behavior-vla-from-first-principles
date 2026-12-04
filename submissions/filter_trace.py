@@ -152,6 +152,36 @@ PARAPHRASE = {
     "2026-12-03T11:10": "Bring more of the book into the Space for the explainer award: the run reports, the flow-matching "
                         "chapter and the tiny-VLA lab. Publish, then refine before the deadline.",
 }
+PARAPHRASE.update({
+    "2026-12-04T00:07": "ML Intern's task prompt for this paper is quoted below. Review the published Space against it, "
+                        "item by item, and report what is covered and what is missing. Do not change anything yet.\n\n",
+    "2026-12-04T00:12": "Work on all of the gaps overnight.",
+    "2026-12-04T09:00": "Isn't the small gap mostly a property of SmolVLA's strong baseline? Against the paper's baseline, "
+                        "these GeCO scores are even higher than the paper's.",
+    "2026-12-04T09:07": "Given that, keep the verdict as verified.",
+    "2026-12-04T11:17": "Can the book and the Hugging Face submission be marked complete?",
+    "2026-12-04T11:20": "Run the remaining checks, and fix the CPU workflow that is failing on GitHub.",
+    "2026-12-04T14:05": "Rebuild and republish the Space, publish the trace, and scrub the local paths from the repository. "
+                        "I will check the pages afterwards.",
+})
+DROP_TURNS["2026-12-03T22:46"] = "context summary (repeats earlier messages)"
+# messages the person sent while a turn was running are stored as queued attachments; these minutes are kept as messages.
+# The paraphrase above replaces the person's own words; the quoted task text after them is kept verbatim.
+QUEUED_KEEP = {"2026-12-04T00:07": "Reproduce or falsify"}
+
+
+def queued_as_message(d):
+    """A queued mid-turn message listed in QUEUED_KEEP, as an ordinary user event (else None)."""
+    a = d.get("attachment") if d.get("type") == "attachment" else None
+    ts = d.get("timestamp", "")[:16]
+    if not isinstance(a, dict) or a.get("type") != "queued_command" or ts not in QUEUED_KEEP:
+        return None
+    text = a.get("prompt", "")
+    i = text.find(QUEUED_KEEP[ts])
+    return {"type": "user", "timestamp": d["timestamp"], "uuid": d.get("uuid"), "sessionId": d.get("sessionId"),
+            "message": {"role": "user", "content": text}, "_quoted": text[i:] if i >= 0 else ""}
+
+
 # the service's copy stamps a few messages with the minute they were sent mid-turn rather than the minute the local
 # log had: exact timestamp -> the key used above
 RETIMED = {"2026-12-02T10:38:57": "2026-12-02T10:39"}
@@ -270,6 +300,9 @@ def main():
             ts = d.get("timestamp", "")
             if since and (not ts or ts < since):
                 continue
+            q = queued_as_message(d)
+            if q is not None:
+                d = q
             if person_text(d) is not None:
                 why = DROP_TURNS.get(ts[:16])
                 if not why and ts[:16] in DROP_MESSAGE_ONLY:
@@ -285,7 +318,7 @@ def main():
                     if para is None and ts[:16] not in PREFIX:
                         sys.exit(f"no paraphrase for the person's message at {ts[:16]}: add one or drop the turn")
                     if para is not None:
-                        d["message"]["content"] = PARAPHRASE_MARK + para
+                        d["message"]["content"] = PARAPHRASE_MARK + para + d.pop("_quoted", "")
                 dropping = why is not None
                 if dropping:
                     dropped[ts[:16]] = why

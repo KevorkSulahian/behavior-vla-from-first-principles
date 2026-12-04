@@ -161,6 +161,7 @@ the outlier (0.49). Choosing by the OOD column would have inflated the result.
 | Path | What |
 |---|---|
 | `index.html` | the full report: method from first principles, results, the review and both fixes, figures (AUROC forest plot, ROC curves, score distributions, step-by-step residuals, step-size sweep, per-task success) and a rollout gallery with videos |
+| `trace.html` | the agent session (filtered to the GeCO work, scrubbed), as a readable page with filters and search |
 | `episodes.html` | **every rollout** of the final GeCO policy (100 ID + 100 OOD): video, task, outcome, and GeCO's score at every planning call, with filters |
 | `media/` | the rollout videos behind `episodes.html` |
 | `learn/` | **explainer pages from the companion book**, rendered from the same sources: `flow-matching.html` (flow matching from first principles: what GeCO changes), `chunk-policy.html` (train and sample a flow-matching chunk policy on a CPU), `tiny-vla.html` (assemble a tiny vision-language-action model and flip each input), `run-reports.html` (every training run behind the verdict: loss curves, success with intervals, per-task bars, rule-picked rollouts with videos) |
@@ -179,4 +180,6 @@ local paths, workspace names) was removed from logs with `scrub.py`.
 ## Agent
 
 Built with **Claude Code** (Anthropic), with the human directing scope and decisions, and an independent review by a
-second agent (Lor). The agent session is in the linked Hub dataset (scrubbed of personal data).
+second agent (Lor). The agent session is in the Hub dataset
+[herooooooooo/repro-generative-control-as-optimization-trace](https://huggingface.co/datasets/herooooooooo/repro-generative-control-as-optimization-trace)
+(scrubbed of personal data), and readable as a page in `trace.html`.
