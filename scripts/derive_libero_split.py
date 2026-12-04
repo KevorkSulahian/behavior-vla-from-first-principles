@@ -6,13 +6,12 @@
 Writes artifacts/tables/libero_split_audit.json: per episode its task and suite (from the dataset's metadata and
 LIBERO's own suite/task map), and per run folder the episodes passed to --dataset.episodes (all, if none).
 """
+import ast
 import glob
 import json
 import re
-from pathlib import Path
-
-import ast
 import sys
+from pathlib import Path
 
 import pandas as pd
 

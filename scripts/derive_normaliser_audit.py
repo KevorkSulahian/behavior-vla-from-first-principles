@@ -31,7 +31,7 @@ def main():
     t["suite"] = t.episode_index.map(suite)
     out = dict(checkpoint=ckpt_dir.name, trained_on=sorted(set(suite[e] for e in split["runs"][ckpt_dir.name])))
     for key in ("action", "observation.state"):
-        def stats(df):
+        def stats(df, key=key):
             x = np.stack(df[key].values).astype(np.float64)
             return dict(n_frames=len(x), mean=x.mean(0).round(5).tolist(), std=x.std(0).round(5).tolist())
         out[key] = dict(checkpoint=dict(n_frames=int(norm[f"{key}.count"][0]), mean=norm[f"{key}.mean"].round(5).tolist(),
