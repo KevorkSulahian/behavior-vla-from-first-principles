@@ -1,8 +1,8 @@
-Using Python 3.10.22 environment at: /home/hero/miniforge3/envs/behavior
+Using Python 3.10.22 environment at: ~/miniforge3/envs/behavior
 Resolved 236 packages in 3.30s
-   Building omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
-   Building bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
-   Building joylo @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo
+   Building omnigibson @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+   Building bddl @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+   Building joylo @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo
 Downloading mediapipe (34.0MiB)
 Downloading sentencepiece (1.3MiB)
 Downloading pillow (4.2MiB)
@@ -15,9 +15,9 @@ Downloading ml-dtypes (4.8MiB)
 Downloading scipy (35.9MiB)
 Downloading numpy (17.4MiB)
 Downloading av (37.9MiB)
-      Built joylo @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo
-      Built omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
-      Built bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+      Built joylo @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo
+      Built omnigibson @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+      Built bddl @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
  Downloaded sentencepiece
  Downloaded jax
  Downloaded numba
@@ -36,10 +36,10 @@ Installed 19 packages in 81ms
  - av==17.1.0
  - av==16.0.1 (from file:///home/conda/feedstock_root/build_artifacts/av_1764676090727/work)
  + av==16.0.1
- ~ bddl==3.7.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl)
+ ~ bddl==3.7.0 (from file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl)
  + jax==0.6.2
  + jaxlib==0.6.2
- ~ joylo==3.7.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo)
+ ~ joylo==3.7.0 (from file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/joylo)
  - llvmlite==0.50.0
  + llvmlite==0.45.1
  - mediapipe==1.2.3
@@ -50,7 +50,7 @@ Installed 19 packages in 81ms
  - numpy==2.2.6
  - numpy==1.26.4 (from file:///home/conda/feedstock_root/build_artifacts/numpy_1707225380409/work/dist/numpy-1.26.4-cp310-cp310-linux_x86_64.whl)
  + numpy==1.26.4
- ~ omnigibson==3.7.1 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson)
+ ~ omnigibson==3.7.1 (from file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson)
  - opencv-contrib-python==5.1.0.95
  + opencv-contrib-python==4.11.0.86
  + opt-einsum==3.4.0

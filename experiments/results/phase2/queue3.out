@@ -1,13 +1,13 @@
-2026-12-01T01:38:05Z start C3 (resume C3_20261130T094531Z): --resume-run /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z
-done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/C3_20261130T094531Z
+2026-12-01T01:38:05Z start C3 (resume C3_20261130T094531Z): --resume-run experiments/results/phase2/C3_20261130T094531Z
+done: experiments/results/phase2/C3_20261130T094531Z
 2026-12-01T03:13:03Z end C3 (resume C3_20261130T094531Z): rc=0
 2026-12-01T03:13:06Z start B4: B4
-done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B4_20261201T031306Z
+done: experiments/results/phase2/B4_20261201T031306Z
 2026-12-01T07:46:59Z end B4: rc=0
-2026-12-01T07:47:00Z start B9 on A3: B9 --from-run /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_20261128T210128Z
-done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B9_20261201T074700Z
+2026-12-01T07:47:00Z start B9 on A3: B9 --from-run experiments/results/phase2/A3_20261128T210128Z
+done: experiments/results/phase2/B9_20261201T074700Z
 2026-12-01T08:59:00Z end B9 on A3: rc=0
-2026-12-01T08:59:03Z start B8 on A3: B8 --from-run /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_20261128T210128Z
-done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B8_20261201T085903Z
+2026-12-01T08:59:03Z start B8 on A3: B8 --from-run experiments/results/phase2/A3_20261128T210128Z
+done: experiments/results/phase2/B8_20261201T085903Z
 2026-12-01T10:14:03Z end B8 on A3: rc=0
 2026-12-01T10:14:06Z start A3 seed 2000: A3 --seed 2000

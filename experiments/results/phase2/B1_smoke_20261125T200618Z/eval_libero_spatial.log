@@ -27,7 +27,7 @@ INFO 2026-11-26 00:09:24 bot_eval.py:813 {'env': {'camera_name': 'agentview_imag
           'recording_repo_id': None,
           'use_async_envs': True},
  'job_name': 'libero_smolvla',
- 'output_dir': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial'),
+ 'output_dir': PosixPath('experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial'),
  'policy': {'adapt_to_pi_aloha': False,
             'add_image_special_tokens': False,
             'attention_mode': 'cross_attn',
@@ -73,7 +73,7 @@ INFO 2026-11-26 00:09:24 bot_eval.py:813 {'env': {'camera_name': 'agentview_imag
                                            'type': <FeatureType.ACTION: 'ACTION'>}},
             'pad_language_to': 'longest',
             'prefix_length': -1,
-            'pretrained_path': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/train/checkpoints/last/pretrained_model'),
+            'pretrained_path': PosixPath('experiments/results/phase2/B1_smoke_20261125T200618Z/train/checkpoints/last/pretrained_model'),
             'pretrained_revision': None,
             'private': None,
             'push_to_hub': False,
@@ -98,14 +98,14 @@ INFO 2026-11-26 00:09:24 bot_eval.py:813 {'env': {'camera_name': 'agentview_imag
  'seed': 1000,
  'tf32': True,
  'trust_remote_code': False}
-INFO 2026-11-26 00:09:24 bot_eval.py:835 Output dir: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial
+INFO 2026-11-26 00:09:24 bot_eval.py:835 Output dir: experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial
 INFO 2026-11-26 00:09:24 bot_eval.py:837 Making environment (batch_size=1, async=True).
 [robosuite WARNING] No private macro file found! (__init__.py:7)
 WARNING 2026-11-26 00:09:24 e/__init__.py:7 No private macro file found!
 [robosuite WARNING] It is recommended to use a private macro file (__init__.py:8)
 WARNING 2026-11-26 00:09:24 e/__init__.py:8 It is recommended to use a private macro file
-[robosuite WARNING] To setup, run: python /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py (__init__.py:9)
-WARNING 2026-11-26 00:09:24 e/__init__.py:9 To setup, run: python /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py
+[robosuite WARNING] To setup, run: python envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py (__init__.py:9)
+WARNING 2026-11-26 00:09:24 e/__init__.py:9 To setup, run: python envs/lerobot/.venv/lib/python3.12/site-packages/robosuite/scripts/setup_macros.py
 INFO 2026-11-26 00:09:26 s/libero.py:510 Creating LIBERO envs | suites=['libero_spatial'] | n_envs(per task)=1 | init_states=True
 INFO 2026-11-26 00:09:26 s/libero.py:517 Restricting to task_ids=[0]
 INFO 2026-11-26 00:09:26 bot_eval.py:862 Making policy.
@@ -113,7 +113,7 @@ INFO 2026-11-26 00:09:26 bot_eval.py:862 Making policy.
 Reducing the number of VLM layers to 16 ...
 Loading weights from local directory
 Stepping through eval batches:   0%|          | 0/1 [00:00<?, ?it/s]Local assets not found. Downloading from HuggingFace Hub...
-Assets already downloaded at /home/hero/.cache/libero/assets
+Assets already downloaded at ~/.cache/libero/assets
 
 Running rollout with at most 280 steps:   0%|          | 0/280 [00:00<?, ?it/s][A
 Running rollout with at most 280 steps:   0%|          | 0/280 [00:02<?, ?it/s, running_success_rate=0.0%][A
@@ -655,15 +655,15 @@ Assets already downloaded at /home/hero/.cache/libero/assets
 Running rollout with at most 280 steps: 100%|██████████| 280/280 [00:39<00:00,  6.86it/s, running_success_rate=0.0%][A
                                                                                                                     [AStepping through eval batches:   0%|          | 0/1 [00:47<?, ?it/s, running_success_rate=0.0%]Stepping through eval batches: 100%|██████████| 1/1 [00:47<00:00, 47.96s/it, running_success_rate=0.0%]Stepping through eval batches: 100%|██████████| 1/1 [00:47<00:00, 47.96s/it, running_success_rate=0.0%]
 INFO 2026-11-26 00:10:32 bot_eval.py:908 Overall Aggregated Metrics:
-INFO 2026-11-26 00:10:32 bot_eval.py:909 {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'eval_s': 49.05216979980469, 'eval_ep_s': 49.052170276641846, 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}
+INFO 2026-11-26 00:10:32 bot_eval.py:909 {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'eval_s': 49.05216979980469, 'eval_ep_s': 49.052170276641846, 'video_paths': ['experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}
 INFO 2026-11-26 00:10:32 bot_eval.py:911 Success rate 0.0% (0/1 episodes, 95% Wilson interval 0.0% to 79.3%)
 INFO 2026-11-26 00:10:32 bot_eval.py:922 
 Aggregated Metrics for per_task:
-INFO 2026-11-26 00:10:32 bot_eval.py:923 [{'task_group': 'libero_spatial', 'task_id': 0, 'metrics': {'sum_rewards': [0.0], 'max_rewards': [0.0], 'successes': [False], 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}, 'n_episodes': 1, 'n_success': 0, 'pc_success': 0.0, 'pc_success_ci95': [0.0, 79.34506856227625]}]
+INFO 2026-11-26 00:10:32 bot_eval.py:923 [{'task_group': 'libero_spatial', 'task_id': 0, 'metrics': {'sum_rewards': [0.0], 'max_rewards': [0.0], 'successes': [False], 'video_paths': ['experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}, 'n_episodes': 1, 'n_success': 0, 'pc_success': 0.0, 'pc_success_ci95': [0.0, 79.34506856227625]}]
 INFO 2026-11-26 00:10:32 bot_eval.py:922 
 Aggregated Metrics for per_group:
-INFO 2026-11-26 00:10:32 bot_eval.py:923 {'libero_spatial': {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}}
+INFO 2026-11-26 00:10:32 bot_eval.py:923 {'libero_spatial': {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'video_paths': ['experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}}
 INFO 2026-11-26 00:10:32 bot_eval.py:922 
 Aggregated Metrics for overall:
-INFO 2026-11-26 00:10:32 bot_eval.py:923 {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'eval_s': 49.05216979980469, 'eval_ep_s': 49.052170276641846, 'video_paths': ['/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}
+INFO 2026-11-26 00:10:32 bot_eval.py:923 {'avg_sum_reward': 0.0, 'avg_max_reward': 0.0, 'pc_success': 0.0, 'n_episodes': 1, 'n_success': 0, 'pc_success_ci95': [0.0, 79.34506856227625], 'eval_s': 49.05216979980469, 'eval_ep_s': 49.052170276641846, 'video_paths': ['experiments/results/phase2/B1_smoke_20261125T200618Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4'], 'predicted_video_paths': []}
 INFO 2026-11-26 00:10:32 bot_eval.py:941 End of eval

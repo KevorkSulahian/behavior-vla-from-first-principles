@@ -1,6 +1,6 @@
 {
   "policy_server": [
-    "/home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/.venv/bin/python",
+    "historical/upstream/behavior-1k-solution/.venv/bin/python",
     "scripts/serve_b1k.py",
     "--task-id=40",
     "--port=8000",
@@ -8,7 +8,7 @@
     "--record",
     "policy:checkpoint",
     "--policy.config=pi_behavior_b1k_fast",
-    "--policy.dir=/home/hero/models/checkpoint_4"
+    "--policy.dir=~/models/checkpoint_4"
   ],
   "simulator": [
     "powershell.exe",

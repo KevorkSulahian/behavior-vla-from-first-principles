@@ -1,7 +1,7 @@
-2026-12-01T16:10:19Z start A3 seed 2000 (resume A3_s2000_20261201T101406Z): --resume-run /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_s2000_20261201T101406Z
-done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A3_s2000_20261201T101406Z
+2026-12-01T16:10:19Z start A3 seed 2000 (resume A3_s2000_20261201T101406Z): --resume-run experiments/results/phase2/A3_s2000_20261201T101406Z
+done: experiments/results/phase2/A3_s2000_20261201T101406Z
 2026-12-01T18:46:23Z end A3 seed 2000 (resume A3_s2000_20261201T101406Z): rc=0
 2026-12-01T18:46:24Z start D1 smoke: D1 --smoke
-done: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/D1_smoke_20261201T184624Z
+done: experiments/results/phase2/D1_smoke_20261201T184624Z
 2026-12-01T18:51:34Z end D1 smoke: rc=0
 2026-12-01T18:51:35Z start D1: D1

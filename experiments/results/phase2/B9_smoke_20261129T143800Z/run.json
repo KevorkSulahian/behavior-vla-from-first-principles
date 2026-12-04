@@ -14,8 +14,8 @@
   "eval_n_action_steps": 10,
   "commands": {
     "eval_libero_spatial": [
-      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
-      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "envs/lerobot/.venv/bin/python",
+      "experiments/lerobot/eval_variant.py",
       "--gripper-retry",
       "--",
       "--policy.path=experiments/results/phase2/A3_20261128T210128Z/train/checkpoints/last/pretrained_model",
@@ -29,7 +29,7 @@
       "--seed=1000",
       "--eval.batch_size=1",
       "--env.task_ids=[0]",
-      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B9_smoke_20261129T143800Z/eval_libero_spatial"
+      "--output_dir=experiments/results/phase2/B9_smoke_20261129T143800Z/eval_libero_spatial"
     ]
   },
   "label": "PIBEHAVIOR_LITE_ABLATION",

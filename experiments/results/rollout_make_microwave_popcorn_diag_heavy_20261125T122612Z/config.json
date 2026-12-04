@@ -1,7 +1,7 @@
 {
   "task": "make_microwave_popcorn",
   "task_id": 40,
-  "checkpoint": "/home/hero/models/checkpoint_4",
+  "checkpoint": "~/models/checkpoint_4",
   "instances": "0",
   "eval_tricks": true,
   "max_steps": "300",

@@ -3,9 +3,9 @@ Note that running a local entrypoint in detached mode only keeps the last trigge
 https://modal.com/apps/kevork-ysulahian/main/ap-Bl2iwXbo3C4qOtqyptgFXS
 ✓ Created objects.
 ├── ✓ Uploaded 
-│   /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app.
+│   experiments/lerobot/modal/app.
 │   py
-├── ✓ Uploaded /home/hero/behavior-vla-from-first-principles/experiments/lerobot
+├── ✓ Uploaded experiments/lerobot
 ├── ✓ Created Function prefetch.
 ├── ✓ Created Function probe.
 ├── ✓ Created Function train.
@@ -16,72 +16,72 @@ https://modal.com/apps/kevork-ysulahian/main/ap-Bl2iwXbo3C4qOtqyptgFXS
 ├── ✓ Created Function diagnose_job.
 └── ✓ Created Function kmax_pipeline.
 Task exception was never retrieved
-future: <Task finished name='Task-16' coro=<get_app_logs_loop() done, defined at /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_output/pty.py:91> exception=OSError("Multiple exceptions: [Errno 110] Connect call failed ('52.200.203.71', 443), [Errno 110] Connect call failed ('54.82.163.184', 443), [Errno 110] Connect call failed ('52.0.45.136', 443), [Errno 110] Connect call failed ('52.0.2.201', 443), [Errno 110] Connect call failed ('3.90.79.180', 443)")>
+future: <Task finished name='Task-16' coro=<get_app_logs_loop() done, defined at envs/modal/lib/python3.12/site-packages/modal/_output/pty.py:91> exception=OSError("Multiple exceptions: [Errno 110] Connect call failed ('52.200.203.71', 443), [Errno 110] Connect call failed ('54.82.163.184', 443), [Errno 110] Connect call failed ('52.0.45.136', 443), [Errno 110] Connect call failed ('52.0.2.201', 443), [Errno 110] Connect call failed ('3.90.79.180', 443)")>
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_output/pty.py", line 223, in get_app_logs_loop
+  File "envs/modal/lib/python3.12/site-packages/modal/_output/pty.py", line 223, in get_app_logs_loop
     app_done = await _get_logs()
                ^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_output/pty.py", line 180, in _get_logs
+  File "envs/modal/lib/python3.12/site-packages/modal/_output/pty.py", line 180, in _get_logs
     async for log_batch in client._stub.AppGetLogs.unary_stream(request):
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_grpc_client.py", line 196, in unary_stream
+  File "envs/modal/lib/python3.12/site-packages/modal/_grpc_client.py", line 196, in unary_stream
     async for response in self.client._call_stream(self.wrapped_method, request, metadata=metadata):
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/client.py", line 624, in _call_stream
+  File "envs/modal/lib/python3.12/site-packages/modal/client.py", line 624, in _call_stream
     await self._call_safely(stream.send_message(request, end=True), f"{grpclib_method.name}.send_message")
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/client.py", line 561, in _call_safely
+  File "envs/modal/lib/python3.12/site-packages/modal/client.py", line 561, in _call_safely
     return await request_task
            ^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 242, in send_message
+  File "envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 242, in send_message
     await self.send_request()
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 174, in send_request
+  File "envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 174, in send_request
     protocol = await self._channel.__connect__()
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_utils/grpc_utils.py", line 137, in __connect__
+  File "envs/modal/lib/python3.12/site-packages/modal/_utils/grpc_utils.py", line 137, in __connect__
     return await super().__connect__()
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 748, in __connect__
+  File "envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 748, in __connect__
     self._protocol = await self._create_connection()
                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_utils/grpc_utils.py", line 147, in _create_connection
+  File "envs/modal/lib/python3.12/site-packages/modal/_utils/grpc_utils.py", line 147, in _create_connection
     protocol = await self._open_connection()
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/modal/_utils/grpc_utils.py", line 169, in _open_connection
+  File "envs/modal/lib/python3.12/site-packages/modal/_utils/grpc_utils.py", line 169, in _open_connection
     return await super()._create_connection()
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 725, in _create_connection
+  File "envs/modal/lib/python3.12/site-packages/grpclib/client.py", line 725, in _create_connection
     _, protocol = await self._loop.create_connection(
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/usr/lib/python3.12/asyncio/base_events.py", line 1130, in create_connection
     raise OSError('Multiple exceptions: {}'.format(
 OSError: Multiple exceptions: [Errno 110] Connect call failed ('52.200.203.71', 443), [Errno 110] Connect call failed ('54.82.163.184', 443), [Errno 110] Connect call failed ('52.0.45.136', 443), [Errno 110] Connect call failed ('52.0.2.201', 443), [Errno 110] Connect call failed ('3.90.79.180', 443)
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/client.py:174 in send_request                              │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_utils/grpc_utils.py:137 in __connect__                      │
 │                                                                              │
 │   136 │   │   │   raise ClientClosed(self._closed_error_message)             │
 │ ❱ 137 │   │   return await super().__connect__()                             │
 │   138                                                                        │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/client.py:748 in __connect__                               │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_utils/grpc_utils.py:147 in _create_connection               │
 │                                                                              │
 │   146 │   │   try:                                                           │
 │ ❱ 147 │   │   │   protocol = await self._open_connection()                   │
 │   148 │   │   except (asyncio.CancelledError, Exception) as exc:             │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_utils/grpc_utils.py:169 in _open_connection                 │
 │                                                                              │
 │   168 │   │   if proxy_url is None:                                          │
 │ ❱ 169 │   │   │   return await super()._create_connection()                  │
 │   170                                                                        │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/client.py:725 in _create_connection                        │
 │                                                                              │
 │ /usr/lib/python3.12/asyncio/base_events.py:1104 in create_connection         │
@@ -107,37 +107,37 @@ CancelledError
 During handling of the above exception, another exception occurred:
 
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_grpc_client.py:164 in direct                                │
 │                                                                              │
 │   163 │   │   self.wrapped_method.channel = await self.client._get_channel(s │
 │ ❱ 164 │   │   return await self.client._call_unary(self.wrapped_method, req, │
 │   165                                                                        │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/client.py:611 in _call_unary                                 │
 │                                                                              │
 │   610 │   │   coro = grpclib_method(request, timeout=timeout, metadata=metad │
 │ ❱ 611 │   │   return await self._call_safely(coro, grpclib_method.name)      │
 │   612                                                                        │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/client.py:561 in _call_safely                                │
 │                                                                              │
 │   560 │   │   │   │   request_task.set_name(readable_method)                 │
 │ ❱ 561 │   │   │   │   return await request_task                              │
 │   562 │   │   │   except asyncio.CancelledError:                             │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/client.py:912 in __call__                                  │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/client.py:242 in send_message                              │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/client.py:173 in send_request                              │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/grpclib/utils.py:70 in __exit__                                    │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 TimeoutError: Deadline exceeded
@@ -145,35 +145,35 @@ TimeoutError: Deadline exceeded
 During handling of the above exception, another exception occurred:
 
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app. │
+│ experiments/lerobot/modal/app. │
 │ py:149 in full                                                               │
 │                                                                              │
 │   148 │   # Launch with `modal run --detach`: the pipeline runs remotely and │
 │ ❱ 149 │   print("all done:", pipeline.remote(runs.split(","), trials, steps) │
 │   150                                                                        │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_object.py:49 in wrapped                                     │
 │                                                                              │
 │    48 │   │   await self.hydrate()                                           │
 │ ❱  49 │   │   return await method(self, *args, **kwargs)                     │
 │    50                                                                        │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_functions.py:2115 in remote                                 │
 │                                                                              │
 │   2114 │   │                                                                 │
 │ ❱ 2115 │   │   return await self._call_function(args, kwargs)                │
 │   2116                                                                       │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_functions.py:2050 in _call_function                         │
 │                                                                              │
 │   2049 │   │                                                                 │
 │ ❱ 2050 │   │   return await invocation.run_function()                        │
 │   2051                                                                       │
 │                                                                              │
-│ /home/hero/behavior-vla-from-first-principles/envs/modal/lib/python3.12/site │
+│ envs/modal/lib/python3.12/site │
 │ -packages/modal/_functions.py:496 in run_function                            │
 │                                                                              │
 │    495 │   │   │   metadata = await self.client.get_input_plane_metadata(sel │

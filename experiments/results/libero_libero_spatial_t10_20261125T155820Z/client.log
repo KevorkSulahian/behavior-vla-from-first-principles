@@ -1,13 +1,13 @@
 [robosuite WARNING] No private macro file found! (macros.py:53)
 [robosuite WARNING] It is recommended to use a private macro file (macros.py:54)
-[robosuite WARNING] To setup, run: python /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/robosuite/scripts/setup_macros.py (macros.py:55)
+[robosuite WARNING] To setup, run: python historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/robosuite/scripts/setup_macros.py (macros.py:55)
 INFO:root:Task suite: libero_spatial
 INFO:root:Waiting for server at ws://127.0.0.1:8000...
 [info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-  0%|          | 0/10 [00:00<?, ?it/s]/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/numba/np/arraymath.py:3845: DeprecationWarning: `np.MachAr` is deprecated (NumPy 1.22).
+  0%|          | 0/10 [00:00<?, ?it/s]historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/numba/np/arraymath.py:3845: DeprecationWarning: `np.MachAr` is deprecated (NumPy 1.22).
   @overload(np.MachAr)
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl between the plate and the ramekin and place it on the plate
@@ -82,8 +82,8 @@ INFO:root:# successes: 10 (100.0%)
 100%|██████████| 10/10 [02:34<00:00, 13.62s/it][A100%|██████████| 10/10 [02:34<00:00, 15.44s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 10%|█         | 1/10 [02:36<23:30, 156.76s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 10%|█         | 1/10 [02:36<23:30, 156.76s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl next to the ramekin and place it on the plate
@@ -158,8 +158,8 @@ INFO:root:# successes: 20 (100.0%)
 100%|██████████| 10/10 [02:45<00:00, 16.24s/it][A100%|██████████| 10/10 [02:45<00:00, 16.53s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 20%|██        | 2/10 [05:22<21:38, 162.33s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 20%|██        | 2/10 [05:22<21:38, 162.33s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl from table center and place it on the plate
@@ -234,8 +234,8 @@ INFO:root:# successes: 30 (100.0%)
 100%|██████████| 10/10 [02:39<00:00, 15.75s/it][A100%|██████████| 10/10 [02:39<00:00, 15.94s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 30%|███       | 3/10 [08:03<18:49, 161.42s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 30%|███       | 3/10 [08:03<18:49, 161.42s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl on the cookie box and place it on the plate
@@ -310,8 +310,8 @@ INFO:root:# successes: 40 (100.0%)
 100%|██████████| 10/10 [02:43<00:00, 15.43s/it][A100%|██████████| 10/10 [02:43<00:00, 16.36s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 40%|████      | 4/10 [10:47<16:15, 162.65s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 40%|████      | 4/10 [10:47<16:15, 162.65s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate
@@ -386,8 +386,8 @@ INFO:root:# successes: 50 (100.0%)
 100%|██████████| 10/10 [03:40<00:00, 21.18s/it][A100%|██████████| 10/10 [03:40<00:00, 22.08s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 50%|█████     | 5/10 [14:29<15:19, 183.93s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 50%|█████     | 5/10 [14:29<15:19, 183.93s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl on the ramekin and place it on the plate
@@ -462,8 +462,8 @@ INFO:root:# successes: 60 (100.0%)
 100%|██████████| 10/10 [02:48<00:00, 16.47s/it][A100%|██████████| 10/10 [02:48<00:00, 16.87s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 60%|██████    | 6/10 [17:19<11:56, 179.09s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 60%|██████    | 6/10 [17:19<11:56, 179.09s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl next to the cookie box and place it on the plate
@@ -538,8 +538,8 @@ INFO:root:# successes: 70 (100.0%)
 100%|██████████| 10/10 [02:56<00:00, 17.71s/it][A100%|██████████| 10/10 [02:56<00:00, 17.69s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 70%|███████   | 7/10 [20:17<08:56, 178.67s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 70%|███████   | 7/10 [20:17<08:56, 178.67s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl on the stove and place it on the plate
@@ -614,8 +614,8 @@ INFO:root:# successes: 80 (100.0%)
 100%|██████████| 10/10 [03:28<00:00, 22.06s/it][A100%|██████████| 10/10 [03:28<00:00, 20.82s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 1.0
- 80%|████████  | 8/10 [23:46<06:16, 188.37s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 80%|████████  | 8/10 [23:46<06:16, 188.37s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl next to the plate and place it on the plate
@@ -690,8 +690,8 @@ INFO:root:# successes: 89 (98.9%)
 100%|██████████| 10/10 [03:30<00:00, 19.95s/it][A100%|██████████| 10/10 [03:30<00:00, 21.07s/it]
 INFO:root:Current task success rate: 0.9
 INFO:root:Current total success rate: 0.9888888888888889
- 90%|█████████ | 9/10 [27:19<03:16, 196.21s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 90%|█████████ | 9/10 [27:19<03:16, 196.21s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: pick up the black bowl on the wooden cabinet and place it on the plate

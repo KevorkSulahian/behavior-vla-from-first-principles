@@ -1,13 +1,13 @@
 [robosuite WARNING] No private macro file found! (macros.py:53)
 [robosuite WARNING] It is recommended to use a private macro file (macros.py:54)
-[robosuite WARNING] To setup, run: python /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/robosuite/scripts/setup_macros.py (macros.py:55)
+[robosuite WARNING] To setup, run: python historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/robosuite/scripts/setup_macros.py (macros.py:55)
 INFO:root:Task suite: libero_goal
 INFO:root:Waiting for server at ws://127.0.0.1:8000...
 [info] using task orders [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-  0%|          | 0/10 [00:00<?, ?it/s]/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/numba/np/arraymath.py:3845: DeprecationWarning: `np.MachAr` is deprecated (NumPy 1.22).
+  0%|          | 0/10 [00:00<?, ?it/s]historical/upstream/openpi_official/examples/libero/.venv/lib/python3.8/site-packages/numba/np/arraymath.py:3845: DeprecationWarning: `np.MachAr` is deprecated (NumPy 1.22).
   @overload(np.MachAr)
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: open the middle drawer of the cabinet
@@ -82,8 +82,8 @@ INFO:root:# successes: 9 (90.0%)
 100%|██████████| 10/10 [03:43<00:00, 18.35s/it][A100%|██████████| 10/10 [03:43<00:00, 22.38s/it]
 INFO:root:Current task success rate: 0.9
 INFO:root:Current total success rate: 0.9
- 10%|█         | 1/10 [03:46<33:57, 226.43s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 10%|█         | 1/10 [03:46<33:57, 226.43s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: put the bowl on the stove
@@ -158,8 +158,8 @@ INFO:root:# successes: 19 (95.0%)
 100%|██████████| 10/10 [02:15<00:00, 13.18s/it][A100%|██████████| 10/10 [02:15<00:00, 13.55s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.95
- 20%|██        | 2/10 [06:03<23:10, 173.84s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 20%|██        | 2/10 [06:03<23:10, 173.84s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: put the wine bottle on top of the cabinet
@@ -234,8 +234,8 @@ INFO:root:# successes: 29 (96.7%)
 100%|██████████| 10/10 [02:07<00:00, 13.20s/it][A100%|██████████| 10/10 [02:07<00:00, 12.79s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.9666666666666667
- 30%|███       | 3/10 [08:12<17:52, 153.21s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 30%|███       | 3/10 [08:12<17:52, 153.21s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: open the top drawer and put the bowl inside
@@ -310,8 +310,8 @@ INFO:root:# successes: 39 (97.5%)
 100%|██████████| 10/10 [04:46<00:00, 32.50s/it][A100%|██████████| 10/10 [04:46<00:00, 28.63s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.975
- 40%|████      | 4/10 [12:59<20:36, 206.08s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 40%|████      | 4/10 [12:59<20:36, 206.08s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: put the bowl on top of the cabinet
@@ -386,8 +386,8 @@ INFO:root:# successes: 48 (96.0%)
 100%|██████████| 10/10 [03:23<00:00, 18.68s/it][A100%|██████████| 10/10 [03:23<00:00, 20.33s/it]
 INFO:root:Current task success rate: 0.9
 INFO:root:Current total success rate: 0.96
- 50%|█████     | 5/10 [16:30<17:19, 207.92s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 50%|█████     | 5/10 [16:30<17:19, 207.92s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: push the plate to the front of the stove
@@ -462,8 +462,8 @@ INFO:root:# successes: 58 (96.7%)
 100%|██████████| 10/10 [03:58<00:00, 26.51s/it][A100%|██████████| 10/10 [03:58<00:00, 23.83s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.9666666666666667
- 60%|██████    | 6/10 [20:30<14:35, 218.97s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 60%|██████    | 6/10 [20:30<14:35, 218.97s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: put the cream cheese in the bowl
@@ -538,8 +538,8 @@ INFO:root:# successes: 68 (97.1%)
 100%|██████████| 10/10 [02:46<00:00, 16.86s/it][A100%|██████████| 10/10 [02:46<00:00, 16.63s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.9714285714285714
- 70%|███████   | 7/10 [23:25<10:13, 204.55s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 70%|███████   | 7/10 [23:25<10:13, 204.55s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: turn on the stove
@@ -614,8 +614,8 @@ INFO:root:# successes: 78 (97.5%)
 100%|██████████| 10/10 [02:19<00:00, 13.75s/it][A100%|██████████| 10/10 [02:19<00:00, 13.94s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.975
- 80%|████████  | 8/10 [25:49<06:10, 185.29s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 80%|████████  | 8/10 [25:49<06:10, 185.29s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: put the bowl on the plate
@@ -690,8 +690,8 @@ INFO:root:# successes: 88 (97.8%)
 100%|██████████| 10/10 [02:21<00:00, 14.27s/it][A100%|██████████| 10/10 [02:21<00:00, 14.18s/it]
 INFO:root:Current task success rate: 1.0
 INFO:root:Current total success rate: 0.9777777777777777
- 90%|█████████ | 9/10 [28:12<02:52, 172.03s/it][Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
-[Warning]: datasets path /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+ 90%|█████████ | 9/10 [28:12<02:52, 172.03s/it][Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
+[Warning]: datasets path historical/upstream/openpi_official/third_party/libero/libero/libero/../datasets does not exist!
 
   0%|          | 0/10 [00:00<?, ?it/s][AINFO:root:
 Task: put the wine bottle on the rack

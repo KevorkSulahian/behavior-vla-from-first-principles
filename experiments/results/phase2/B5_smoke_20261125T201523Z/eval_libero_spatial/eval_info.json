@@ -14,7 +14,7 @@
           false
         ],
         "video_paths": [
-          "/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B5_smoke_20261125T201523Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
+          "experiments/results/phase2/B5_smoke_20261125T201523Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
         ],
         "predicted_video_paths": []
       },
@@ -39,7 +39,7 @@
         79.34506856227625
       ],
       "video_paths": [
-        "/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B5_smoke_20261125T201523Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
+        "experiments/results/phase2/B5_smoke_20261125T201523Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
       ],
       "predicted_video_paths": []
     }
@@ -57,7 +57,7 @@
     "eval_s": 43.589232444763184,
     "eval_ep_s": 43.58923292160034,
     "video_paths": [
-      "/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B5_smoke_20261125T201523Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
+      "experiments/results/phase2/B5_smoke_20261125T201523Z/eval_libero_spatial/videos/libero_spatial_0/eval_episode_0.mp4"
     ],
     "predicted_video_paths": []
   }

@@ -31,7 +31,7 @@ Mem:            27Gi       1.1Gi        20Gi       3.8Mi       6.3Gi        26Gi
 Swap:           16Gi          0B        16Gi
 ```
 ```
-$ df -h '/home/hero/behavior-vla-from-first-principles' | tail -1
+$ df -h '.' | tail -1
 /dev/sdd       1007G  548G  409G  58% /
 ```
 ## GPU
@@ -80,16 +80,16 @@ nvidia-container-toolkit: not found
 ```
 $ python3 --version; command -v uv && uv --version
 Python 3.12.3
-/home/hero/.local/bin/uv
+~/.local/bin/uv
 uv 0.11.7 (x86_64-unknown-linux-gnu)
 ```
 ```
 $ command -v quarto && quarto --version || echo 'quarto: not found'
-/home/hero/.local/bin/quarto
+~/.local/bin/quarto
 1.6.40
 ```
 ```
-$ '/home/hero/behavior-vla-from-first-principles/.venv/bin/python' -c 'import torch,numpy;print("torch",torch.__version__,"cuda",torch.cuda.is_available());print("numpy",numpy.__version__)' || echo 'Track A venv missing: run make setup'
+$ '.venv/bin/python' -c 'import torch,numpy;print("torch",torch.__version__,"cuda",torch.cuda.is_available());print("numpy",numpy.__version__)' || echo 'Track A venv missing: run make setup'
 torch 2.15.0+cpu cuda False
 numpy 2.5.5
 ```

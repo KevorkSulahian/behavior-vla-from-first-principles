@@ -2,9 +2,9 @@
 https://modal.com/apps/kevork-ysulahian/main/ap-RfdXtacWBm6htoSA6wG1ct
 ✓ Created objects.
 ├── ✓ Uploaded 
-│   /home/hero/behavior-vla-from-first-principles/experiments/lerobot/modal/app.
+│   experiments/lerobot/modal/app.
 │   py
-├── ✓ Uploaded /home/hero/behavior-vla-from-first-principles/experiments/lerobot
+├── ✓ Uploaded experiments/lerobot
 ├── ✓ Created Function prefetch.
 ├── ✓ Created Function probe.
 ├── ✓ Created Function train.

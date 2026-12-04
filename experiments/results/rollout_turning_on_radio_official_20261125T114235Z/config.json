@@ -1,7 +1,7 @@
 {
   "task": "turning_on_radio",
   "task_id": 0,
-  "checkpoint": "/home/hero/models/checkpoint_2",
+  "checkpoint": "~/models/checkpoint_2",
   "instances": "0",
   "eval_tricks": true,
   "max_steps": "null",

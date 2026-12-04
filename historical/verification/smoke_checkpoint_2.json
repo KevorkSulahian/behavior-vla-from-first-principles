@@ -1,5 +1,5 @@
 {
-  "ckpt": "/home/hero/models/hf_behavior_submission/checkpoint_2",
+  "ckpt": "~/models/hf_behavior_submission/checkpoint_2",
   "task": 0,
   "steps": {
     "A_import": {

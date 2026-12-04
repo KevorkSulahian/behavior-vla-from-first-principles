@@ -26,7 +26,7 @@ INFO 2026-11-25 23:11:38 bot_eval.py:813 {'env': {'camera_name': 'agentview_imag
           'recording_repo_id': None,
           'use_async_envs': True},
  'job_name': 'libero_smolvla',
- 'output_dir': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B5_smoke_20261125T185629Z/eval_libero_spatial'),
+ 'output_dir': PosixPath('experiments/results/phase2/B5_smoke_20261125T185629Z/eval_libero_spatial'),
  'policy': {'adapt_to_pi_aloha': False,
             'add_image_special_tokens': False,
             'attention_mode': 'cross_attn',
@@ -72,7 +72,7 @@ INFO 2026-11-25 23:11:38 bot_eval.py:813 {'env': {'camera_name': 'agentview_imag
                                            'type': <FeatureType.ACTION: 'ACTION'>}},
             'pad_language_to': 'longest',
             'prefix_length': -1,
-            'pretrained_path': PosixPath('/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B5_smoke_20261125T185629Z/train/checkpoints/last/pretrained_model'),
+            'pretrained_path': PosixPath('experiments/results/phase2/B5_smoke_20261125T185629Z/train/checkpoints/last/pretrained_model'),
             'pretrained_revision': None,
             'private': None,
             'push_to_hub': False,
@@ -97,32 +97,32 @@ INFO 2026-11-25 23:11:38 bot_eval.py:813 {'env': {'camera_name': 'agentview_imag
  'seed': 1000,
  'tf32': True,
  'trust_remote_code': False}
-INFO 2026-11-25 23:11:38 bot_eval.py:835 Output dir: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/B5_smoke_20261125T185629Z/eval_libero_spatial
+INFO 2026-11-25 23:11:38 bot_eval.py:835 Output dir: experiments/results/phase2/B5_smoke_20261125T185629Z/eval_libero_spatial
 INFO 2026-11-25 23:11:38 bot_eval.py:837 Making environment (batch_size=1, async=True).
 Do you want to specify a custom path for the dataset folder? (Y/N): Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py", line 34, in <module>
+  File "experiments/lerobot/eval_variant.py", line 34, in <module>
     main()
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 1243, in main
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 1243, in main
     eval_main()
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 468, in wrapper_inner
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 468, in wrapper_inner
     response = fn(cfg, *args, **kwargs)
                ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 838, in eval_main
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_eval.py", line 838, in eval_main
     envs = make_env(
            ^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/factory.py", line 103, in make_env
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/factory.py", line 103, in make_env
     return cfg.create_envs(n_envs=n_envs, use_async_envs=use_async_envs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 118, in create_envs
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 118, in create_envs
     descriptor, make = self._environment_factory(n_envs, use_async_envs)
                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 188, in _environment_factory
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 188, in _environment_factory
     sim = self.sim_config()
           ^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 110, in sim_config
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/envs/configs.py", line 110, in sim_config
     return SimConfig.resolve(self.sim_settings())
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/sim/config.py", line 77, in resolve
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/sim/config.py", line 77, in resolve
     integration = importlib.import_module(f"lerobot.sim.integrations.{settings['type']}")
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
@@ -134,9 +134,9 @@ Do you want to specify a custom path for the dataset folder? (Y/N): Traceback (m
   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
   File "<frozen importlib._bootstrap_external>", line 995, in exec_module
   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/sim/integrations/libero.py", line 30, in <module>
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/lerobot/sim/integrations/libero.py", line 30, in <module>
     from libero.libero import benchmark, get_libero_path
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/libero/libero/__init__.py", line 104, in <module>
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/libero/libero/__init__.py", line 104, in <module>
     answer = input(
              ^^^^^^
 EOFError: EOF when reading a line

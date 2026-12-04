@@ -267,7 +267,7 @@ Installed 271 packages in 434ms
  + attrs==25.4.0
  + augmax==0.4.1
  + av==16.0.1
- + b1k-solution==0.1.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution)
+ + b1k-solution==0.1.0 (from file://historical/upstream/behavior-1k-solution)
  + babel==2.17.0
  + beartype==0.19.0
  + beautifulsoup4==4.14.3
@@ -416,8 +416,8 @@ Installed 271 packages in 434ms
  + oauthlib==3.3.1
  + opencv-python==4.11.0.86
  + opencv-python-headless==4.11.0.86
- + openpi==0.1.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/openpi)
- + openpi-client==0.1.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/openpi/packages/openpi-client)
+ + openpi==0.1.0 (from file://historical/upstream/behavior-1k-solution/openpi)
+ + openpi-client==0.1.0 (from file://historical/upstream/behavior-1k-solution/openpi/packages/openpi-client)
  + opt-einsum==3.4.0
  + optax==0.2.6
  + orbax-checkpoint==0.11.13
@@ -525,8 +525,8 @@ Installed 271 packages in 434ms
  + yarl==1.22.0
  + zipp==3.23.0
 Resolved 196 packages in 1.48s
-   Building omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
-   Building bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+   Building omnigibson @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+   Building bddl @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
 Downloading h5py (4.5MiB)
 Downloading plotly (9.4MiB)
 Downloading llvmlite (53.7MiB)
@@ -536,8 +536,8 @@ Downloading open3d (426.9MiB)
 Downloading numba (3.6MiB)
 Downloading lxml (5.0MiB)
 Downloading nltk (1.4MiB)
-      Built omnigibson @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
-      Built bddl @ file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
+      Built omnigibson @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson
+      Built bddl @ file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl
  Downloaded nltk
  Downloaded numba
  Downloaded h5py
@@ -553,7 +553,7 @@ Installed 37 packages in 101ms
  + addict==2.4.0
  + aenum==3.1.16
  + antlr4-python3-runtime==4.9.3
- + bddl==3.7.0 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl)
+ + bddl==3.7.0 (from file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/bddl)
  - cffi==2.0.0
  + cffi==1.17.1
  + configargparse==1.7.1
@@ -573,7 +573,7 @@ Installed 37 packages in 101ms
  + nltk==3.9.2
  + numba==0.62.1
  + omegaconf==2.3.0
- + omnigibson==3.7.1 (from file:///home/hero/behavior-vla-from-first-principles/historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson)
+ + omnigibson==3.7.1 (from file://historical/upstream/behavior-1k-solution/BEHAVIOR-1K/OmniGibson)
  + open3d==0.19.0
  - pillow==12.0.0
  + pillow==11.0.0

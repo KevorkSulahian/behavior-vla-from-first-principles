@@ -16,7 +16,7 @@ WARNING:lerobot.utils.import_utils:Could not load libtorchcodec. Likely causes:
 [start of libtorchcodec loading traceback]
 FFmpeg version 8:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -26,15 +26,15 @@ OSError: libavutil.so.60: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core8.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core8.so
 
 FFmpeg version 7:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -44,33 +44,33 @@ OSError: libavutil.so.59: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core7.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core7.so
 
 FFmpeg version 6:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
-OSError: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so: undefined symbol: nppiNV12ToRGB_8u_ColorTwist32f_P2C3R_Ctx, version libnppicc.so.12
+OSError: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so: undefined symbol: nppiNV12ToRGB_8u_ColorTwist32f_P2C3R_Ctx, version libnppicc.so.12
 
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so
 
 FFmpeg version 5:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -80,15 +80,15 @@ OSError: libavutil.so.57: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core5.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core5.so
 
 FFmpeg version 4:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -98,11 +98,11 @@ OSError: libavutil.so.56: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core4.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core4.so
 [end of libtorchcodec loading traceback].
 'torchcodec' is installed but cannot decode videos (see the error above). Falling back to 'pyav' as a default decoder.
 WARNING:lerobot.utils.import_utils:Could not load libtorchcodec. Likely causes:
@@ -123,7 +123,7 @@ WARNING:lerobot.utils.import_utils:Could not load libtorchcodec. Likely causes:
 [start of libtorchcodec loading traceback]
 FFmpeg version 8:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -133,15 +133,15 @@ OSError: libavutil.so.60: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core8.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core8.so
 
 FFmpeg version 7:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -151,33 +151,33 @@ OSError: libavutil.so.59: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core7.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core7.so
 
 FFmpeg version 6:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
-OSError: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so: undefined symbol: nppiNV12ToRGB_8u_ColorTwist32f_P2C3R_Ctx, version libnppicc.so.12
+OSError: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so: undefined symbol: nppiNV12ToRGB_8u_ColorTwist32f_P2C3R_Ctx, version libnppicc.so.12
 
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core6.so
 
 FFmpeg version 5:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -187,15 +187,15 @@ OSError: libavutil.so.57: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core5.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core5.so
 
 FFmpeg version 4:
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1503, in load_library
     ctypes.CDLL(path)
   File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
     self._handle = _dlopen(self._name, mode)
@@ -205,11 +205,11 @@ OSError: libavutil.so.56: cannot open shared object file: No such file or direct
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/_internally_replaced_utils.py", line 93, in load_torchcodec_shared_libraries
     torch.ops.load_library(core_library_path)
-  File "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
+  File "envs/lerobot/.venv/lib/python3.12/site-packages/torch/_ops.py", line 1505, in load_library
     raise OSError(f"Could not load this library: {path}") from e
-OSError: Could not load this library: /home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core4.so
+OSError: Could not load this library: envs/lerobot/.venv/lib/python3.12/site-packages/torchcodec/libtorchcodec_core4.so
 [end of libtorchcodec loading traceback].
 'torchcodec' is installed but cannot decode videos (see the error above). Falling back to 'pyav' as a default decoder.
 WARNING:lerobot.configs.policies:Device 'None' is not available. Switching to 'cuda'.
@@ -326,7 +326,7 @@ INFO 2026-11-25 22:49:13 ot_train.py:565 {'accelerator': {'activation_checkpoint
                'lr': 1e-05,
                'type': 'adamw',
                'weight_decay': 0.0001},
- 'output_dir': '/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A1_smoke_20261125T184908Z/train',
+ 'output_dir': 'experiments/results/phase2/A1_smoke_20261125T184908Z/train',
  'parallelism': {'cfg_parallel': 1,
                  'context_parallel': {'ring_degree': 1, 'ulysses_degree': 1},
                  'dp_replicate': 1,
@@ -400,10 +400,10 @@ INFO 2026-11-25 22:49:13 ot_train.py:589 Creating dataset
 Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files: 100%|██████████| 4/4 [00:00<00:00, 1379.14it/s]
 Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files: 100%|██████████| 4/4 [00:00<00:00, 1880.01it/s]
 INFO 2026-11-25 22:49:31 ot_train.py:628 Creating policy
-Downloading: "https://download.pytorch.org/models/resnet18-f37072fd.pth" to /home/hero/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
+Downloading: "https://download.pytorch.org/models/resnet18-f37072fd.pth" to ~/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
   0%|          | 0.00/44.7M [00:00<?, ?B/s]  1%|          | 256k/44.7M [00:00<00:20, 2.31MB/s]  4%|▎         | 1.62M/44.7M [00:00<00:05, 8.78MB/s] 16%|█▌        | 7.25M/44.7M [00:00<00:01, 30.6MB/s] 23%|██▎       | 10.4M/44.7M [00:00<00:01, 27.8MB/s] 36%|███▋      | 16.2M/44.7M [00:00<00:00, 32.9MB/s] 46%|████▌     | 20.6M/44.7M [00:00<00:00, 36.5MB/s] 70%|███████   | 31.4M/44.7M [00:00<00:00, 57.9MB/s] 83%|████████▎ | 37.2M/44.7M [00:00<00:00, 48.3MB/s] 97%|█████████▋| 43.2M/44.7M [00:01<00:00, 52.0MB/s]100%|██████████| 44.7M/44.7M [00:01<00:00, 41.9MB/s]
 INFO 2026-11-25 22:49:37 ot_train.py:723 Creating optimizer and scheduler
-INFO 2026-11-25 22:49:37 ot_train.py:784 Output dir: /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A1_smoke_20261125T184908Z/train
+INFO 2026-11-25 22:49:37 ot_train.py:784 Output dir: experiments/results/phase2/A1_smoke_20261125T184908Z/train
 INFO 2026-11-25 22:49:37 ot_train.py:791 cfg.steps=20 (20)
 INFO 2026-11-25 22:49:37 ot_train.py:792 dataset.num_frames=273465 (273K)
 INFO 2026-11-25 22:49:37 ot_train.py:793 dataset.num_episodes=1693
@@ -412,6 +412,6 @@ INFO 2026-11-25 22:49:37 ot_train.py:799 num_learnable_params=51600263 (52M)
 INFO 2026-11-25 22:49:37 ot_train.py:800 num_total_params=51600263 (52M)
 Training:   0%|          | 0/20 [00:00<?, ?step/s]INFO 2026-11-25 22:49:37 ot_train.py:848 Start offline training on a fixed dataset, with effective batch size: 32
 Training:   5%|▌         | 1/20 [01:14<23:43, 74.95s/step]Training:  10%|█         | 2/20 [01:15<09:16, 30.94s/step]Training:  15%|█▌        | 3/20 [01:15<04:46, 16.87s/step]Training:  20%|██        | 4/20 [01:15<02:44, 10.26s/step]Training:  25%|██▌       | 5/20 [01:15<01:39,  6.60s/step]Training:  30%|███       | 6/20 [01:15<01:01,  4.40s/step]Training:  35%|███▌      | 7/20 [01:15<00:38,  3.00s/step]Training:  40%|████      | 8/20 [01:15<00:24,  2.08s/step]Training:  45%|████▌     | 9/20 [01:16<00:17,  1.63s/step]Training:  50%|█████     | 10/20 [01:16<00:11,  1.17s/step]Training:  55%|█████▌    | 11/20 [01:16<00:07,  1.18step/s]Training:  60%|██████    | 12/20 [01:16<00:05,  1.59step/s]Training:  65%|██████▌   | 13/20 [01:16<00:03,  2.11step/s]Training:  70%|███████   | 14/20 [01:17<00:02,  2.72step/s]Training:  75%|███████▌  | 15/20 [01:17<00:01,  3.41step/s]Training:  80%|████████  | 16/20 [01:17<00:00,  4.14step/s]Training:  85%|████████▌ | 17/20 [01:17<00:00,  4.87step/s]Training:  90%|█████████ | 18/20 [01:19<00:01,  1.42step/s]Training:  95%|█████████▌| 19/20 [01:19<00:00,  1.89step/s]Training: 100%|██████████| 20/20 [01:19<00:00,  2.46step/s]INFO 2026-11-25 22:50:57 ot_train.py:936 Checkpoint policy after step 20
-INFO 2026-11-25 22:51:01 n/_torch.py:299 Model weights successfully saved to /home/hero/behavior-vla-from-first-principles/experiments/results/phase2/A1_smoke_20261125T184908Z/train/checkpoints/000020/pretrained_model!
+INFO 2026-11-25 22:51:01 n/_torch.py:299 Model weights successfully saved to experiments/results/phase2/A1_smoke_20261125T184908Z/train/checkpoints/000020/pretrained_model!
 Training: 100%|██████████| 20/20 [01:30<00:00,  4.51s/step]
 INFO 2026-11-25 22:51:07 t_train.py:1026 End of training

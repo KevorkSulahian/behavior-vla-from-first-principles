@@ -5,45 +5,45 @@ INFO:2026-11-25 19:53:56,340:jax._src.xla_bridge:925: Unable to initialize backe
 INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
 INFO:absl:orbax-checkpoint version: 0.11.13
 INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x72aa5683ecd0>
-INFO:absl:Restoring checkpoint from /home/hero/.cache/openpi/openpi-assets/checkpoints/pi05_libero/params.
+INFO:absl:Restoring checkpoint from ~/.cache/openpi/openpi-assets/checkpoints/pi05_libero/params.
 INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
 INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 140.4 MiB/s (total bytes: 6.2 GiB) (time elapsed: 45 seconds) (per-host)
-INFO:absl:Finished restoring checkpoint in 45.55 seconds from /home/hero/.cache/openpi/openpi-assets/checkpoints/pi05_libero/params.
-INFO:openpi.shared.download:Downloading gs://big_vision/paligemma_tokenizer.model to /home/hero/.cache/openpi/big_vision/paligemma_tokenizer.model
+INFO:absl:Finished restoring checkpoint in 45.55 seconds from ~/.cache/openpi/openpi-assets/checkpoints/pi05_libero/params.
+INFO:openpi.shared.download:Downloading gs://big_vision/paligemma_tokenizer.model to ~/.cache/openpi/big_vision/paligemma_tokenizer.model
 INFO:tqdm_loggable.tqdm_logging:Progress on: -/4264023 rate:- remaining:? elapsed:00:00 postfix:-
 INFO:tqdm_loggable.tqdm_logging:Progress on: 4.07MiB/4.07MiB rate:4,176,348.0iB/s remaining:00:00 elapsed:00:01 postfix:-
-INFO:root:Norm stats not found in /home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/assets/pi05_libero/physical-intelligence/libero, skipping.
-INFO:root:Loaded norm stats from /home/hero/.cache/openpi/openpi-assets/checkpoints/pi05_libero/assets/physical-intelligence/libero
+INFO:root:Norm stats not found in historical/upstream/openpi_official/assets/pi05_libero/physical-intelligence/libero, skipping.
+INFO:root:Loaded norm stats from ~/.cache/openpi/openpi-assets/checkpoints/pi05_libero/assets/physical-intelligence/libero
 INFO:root:Creating server (host: herooooooooo, ip: 127.0.1.1)
 INFO:websockets.server:server listening on 0.0.0.0:8000
 ERROR:websockets.server:opening handshake failed
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
     request_line = yield from parse_line(read_line)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
     line = yield from read_line(MAX_LINE_LENGTH)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
     raise EOFError(f"stream ends after {p} bytes, before end of line")
 EOFError: stream ends after 0 bytes, before end of line
 
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
     request = yield from Request.parse(
               ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
     raise EOFError("connection closed while reading HTTP request line") from exc
 EOFError: connection closed while reading HTTP request line
 
 The above exception was the direct cause of the following exception:
 
 Traceback (most recent call last):
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
     await connection.handshake(
-  File "/home/hero/behavior-vla-from-first-principles/historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+  File "historical/upstream/openpi_official/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
     raise self.protocol.handshake_exc
 websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
 INFO:websockets.server:connection open

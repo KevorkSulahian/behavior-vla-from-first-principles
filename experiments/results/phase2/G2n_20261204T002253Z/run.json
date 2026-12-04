@@ -15,8 +15,8 @@
   "eval_n_action_steps": 10,
   "commands": {
     "train": [
-      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
-      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/train_variant.py",
+      "envs/lerobot/.venv/bin/python",
+      "experiments/lerobot/train_variant.py",
       "--geco",
       "--geco-zero-pad",
       "--train-stats",
@@ -31,19 +31,19 @@
       "--save_freq=1000",
       "--log_freq=50",
       "--seed=1000",
-      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/G2n_20261204T002253Z/train",
+      "--output_dir=experiments/results/phase2/G2n_20261204T002253Z/train",
       "--policy.push_to_hub=false",
       "--job_name=G2n"
     ],
     "eval_libero_goal": [
-      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
-      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "envs/lerobot/.venv/bin/python",
+      "experiments/lerobot/eval_variant.py",
       "--geco",
       "--geco-zero-pad",
       "--geco-schedule",
       "e",
       "--",
-      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/G2n_20261204T002253Z/train/checkpoints/last/pretrained_model",
+      "--policy.path=experiments/results/phase2/G2n_20261204T002253Z/train/checkpoints/last/pretrained_model",
       "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
       "--policy.n_action_steps=10",
       "--env.type=libero",
@@ -53,17 +53,17 @@
       "--eval.n_episodes=10",
       "--seed=1000",
       "--eval.batch_size=1",
-      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/G2n_20261204T002253Z/eval_libero_goal"
+      "--output_dir=experiments/results/phase2/G2n_20261204T002253Z/eval_libero_goal"
     ],
     "eval_libero_spatial": [
-      "/home/hero/behavior-vla-from-first-principles/envs/lerobot/.venv/bin/python",
-      "/home/hero/behavior-vla-from-first-principles/experiments/lerobot/eval_variant.py",
+      "envs/lerobot/.venv/bin/python",
+      "experiments/lerobot/eval_variant.py",
       "--geco",
       "--geco-zero-pad",
       "--geco-schedule",
       "e",
       "--",
-      "--policy.path=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/G2n_20261204T002253Z/train/checkpoints/last/pretrained_model",
+      "--policy.path=experiments/results/phase2/G2n_20261204T002253Z/train/checkpoints/last/pretrained_model",
       "--rename_map={\"observation.images.image\": \"observation.images.camera1\", \"observation.images.image2\": \"observation.images.camera2\"}",
       "--policy.n_action_steps=10",
       "--env.type=libero",
@@ -73,7 +73,7 @@
       "--eval.n_episodes=10",
       "--seed=1000",
       "--eval.batch_size=1",
-      "--output_dir=/home/hero/behavior-vla-from-first-principles/experiments/results/phase2/G2n_20261204T002253Z/eval_libero_spatial"
+      "--output_dir=experiments/results/phase2/G2n_20261204T002253Z/eval_libero_spatial"
     ]
   },
   "label": "GECO_REPRO",
