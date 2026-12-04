@@ -20,6 +20,7 @@ PiBehavior-lite patches (Part B, experiments/lerobot/variants.py), combinable wi
   --fast-aux assets/fast_tokenizer         B4 FAST auxiliary loss (training only; needs a trainable VLM)
   --stage assets/libero_task_ids.json      B3 stage token + stage head (eval must pass --stage too)
   --geco                                   GeCO time-unconditional flow matching (arXiv 2603.17834; eval --geco too)
+  --train-stats                            normalise with the training episodes' statistics only (G0n, G2n)
 
 Usage: envs/lerobot/.venv/bin/python experiments/lerobot/train_variant.py --variant stock [patches] -- <lerobot-train args>
 """
@@ -86,6 +87,8 @@ if __name__ == "__main__":
     ap.add_argument("--stage", default=None)
     ap.add_argument("--geco", action="store_true")
     ap.add_argument("--geco-zero-pad", action="store_true", help="GeCO with SmolVLA's padded action dims held at 0")
+    ap.add_argument("--train-stats", action="store_true",
+                    help="normalise with statistics of the training episodes only (not the dataset-wide stats.json)")
     a, rest = ap.parse_known_args()
     if rest and rest[0] == "--":
         rest = rest[1:]
@@ -120,6 +123,8 @@ if __name__ == "__main__":
         report_trainable()
     except Exception as e:  # non-SmolVLA policies
         print("[train_variant] param report unavailable:", e)
+    if a.train_stats:
+        V.patch_train_episode_stats()
     from lerobot.scripts.lerobot_train import main
     sys.argv = ["lerobot-train", *rest]
     main()

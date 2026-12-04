@@ -130,3 +130,67 @@ def time_saved(eps_steps: list[list[np.ndarray]], rule, exec_steps: int = 10, T_
         saved.append(1.0 - t / T_total)
     return {"time_saved": float(np.mean(saved)) if saved else float("nan"),
             "episodes_flagged": n_flag / max(1, len(eps_steps))}
+
+
+# ---- Calibrated online filters (Table 5's "Moving Avg" and "Leaky Bucket" rows) --------------------------------------
+# App. D fixes absolute thresholds, (τ_ma, τ, λ, B) = (0.6, 0.5, 0, 0.7), for residual norms on the paper's scale. Our
+# residuals live on another scale (a 50 x 7 chunk), so those thresholds flag every call. To keep the filters' shape and
+# move only their scale, each filter is turned into one scalar per planning call whose threshold can be calibrated with
+# the paper's own operating-point rule (keep ≈ 90% of ID calls):
+#   * moving average (w = 5): flag iff max_k mean(r_{k-w+1..k}) > θ, so the scalar is that maximum (ours: for k < w
+#     the mean of what exists);
+#   * leaky bucket with the paper's λ = 0 and B/τ = 0.7/0.5: scale both by c (τ = 0.5c, B = 0.7c). With λ = 0 the bucket
+#     only fills, b_K = Σ_k (r_k - 0.5c)+, and it triggers iff Σ_k (r_k - 0.5c)+ ≥ 0.7c. The left side falls and the
+#     right side rises with c, so there is one crossing c*; the call triggers at scale c iff c ≤ c*. The scalar is c*.
+# The residuals are r_1..r_K, the norms after each refinement step (App. D: {r_k}_{k=1}^K); r_0 at the initial noise is
+# dropped (ours: the paper's indexing is the only guide).
+
+def ma_stat(r, w: int = 5) -> float:
+    """Largest moving average (window w, the mean of what exists for k < w) of the step residuals of one call."""
+    r = np.asarray(r, float)
+    return float(max(r[max(0, k - w + 1):k + 1].mean() for k in range(len(r))))
+
+
+def lb_stat(r, tau: float = 0.5, cap: float = 0.7, iters: int = 80) -> float:
+    """The largest common scale c of (τ, B) at which the paper's λ = 0 leaky bucket still triggers on these residuals."""
+    r = np.asarray(r, float)
+    f = lambda c: np.clip(r - tau * c, 0, None).sum() - cap * c  # noqa: E731  decreasing in c, f(0) = Σ r ≥ 0
+    lo, hi = 0.0, 2.0 * max(float(r.max()), 1e-12) / tau + 1.0
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if f(mid) >= 0 else (lo, mid)
+    return lo
+
+
+def moving_average_over_calls(scores, w: int = 5) -> np.ndarray:
+    """Causal moving average over the planning calls of one episode (ours: the paper's 'Baseline (Moving Avg)' is not
+    defined; its baseline has one scalar per call, so the only sequence to average is the calls themselves)."""
+    s = np.asarray(scores, float)
+    return np.array([s[max(0, j - w + 1):j + 1].mean() for j in range(len(s))])
+
+
+def stop_time_saved(eps_scores: list[np.ndarray], threshold: float, exec_steps: int = 10,
+                    T_total: int = 280) -> dict:
+    """Early reporting on per-call scalars: an episode stops at the first call whose score exceeds threshold (call j at
+    env step j * exec_steps). Returns mean Time Saved and the fraction of episodes stopped."""
+    saved, n = [], 0
+    for s in eps_scores:
+        hit = np.flatnonzero(np.asarray(s) > threshold)
+        t = T_total if len(hit) == 0 else min(T_total, int(hit[0]) * exec_steps)
+        n += len(hit) > 0
+        saved.append(1.0 - t / T_total)
+    return {"time_saved": float(np.mean(saved)), "episodes_stopped": n / max(1, len(eps_scores))}
+
+
+def filter_table(id_eps: list[np.ndarray], ood_eps: list[np.ndarray], J: int = 20, seed: int = 0,
+                 exec_steps: int = 10, T_total: int = 280) -> dict:
+    """One detector's Table 5 row from per-call scalars: AUROC on J sampled calls per episode, the operating point
+    (≈ 90% of sampled ID calls kept), and, at that threshold, Time Saved on OOD episodes and the fraction of ID episodes
+    wrongly stopped (every call of every episode, in order)."""
+    neg, pos = np.concatenate(sample_calls(id_eps, J, seed)), np.concatenate(sample_calls(ood_eps, J, seed + 1))
+    op = operating_point(neg, pos)
+    ts = stop_time_saved(ood_eps, op["threshold"], exec_steps, T_total)
+    wrong = stop_time_saved(id_eps, op["threshold"], exec_steps, T_total)["episodes_stopped"]
+    return {"auroc": auroc(neg, pos), "tnr_ood_flagged": op["ood_flagged"], "tpr_id_kept": op["id_kept"],
+            "threshold": op["threshold"], "time_saved": ts["time_saved"], "ood_episodes_stopped": ts["episodes_stopped"],
+            "id_episodes_wrongly_stopped": wrong}

@@ -21,6 +21,7 @@ from behavior_course.metrics import geco as G
 from behavior_course.metrics.phase2 import PHASE2
 
 plotly_template()
+pd.set_option("display.max_colwidth", None)
 ROOT = PHASE2.parents[2]
 spec = importlib.util.spec_from_file_location("variants", ROOT / "experiments/lerobot/variants.py")
 V = importlib.util.module_from_spec(spec); spec.loader.exec_module(V)
@@ -71,6 +72,11 @@ residual beats the flow-matching-loss baseline as an OOD detector on SmolVLA by 
   in-distribution data alone ranked App. E's schedule first, narrowly.
 * On a VLA the baseline is much stronger (0.76-0.79 against the paper's 0.53), so the margin is about 0.06, not 0.40.
   The paper's own OOD model (a small transformer, not a VLA) is not released, so its exact numbers were not tested.
+* **Against the task's falsification rule** ("the baseline comes within about 0.1 AUROC of GeCO"), the margin fails:
+  the whole pooled interval lies below 0.1 (@sec-geco-rule). The direction holds; the claimed size does not.
+* **Table 5's filter rows**, with their thresholds calibrated to our scale by the paper's own operating-point rule,
+  bring GeCO to the paper's level (most OOD calls flagged at 90% ID kept), but at that operating point about a third
+  of ID episodes would also be stopped (@sec-geco-filters).
 
 The paper's authors have not released code ("Code soon" on the project page, December 2026), so everything here is
 a reimplementation from the paper's text, and every place where we had to choose is listed in @sec-geco-deviations.
@@ -442,6 +448,163 @@ The independent run also checked the published code on new hardware (two H100 GP
 apart from a rendering error when an evaluation runs on a second GPU (MuJoCo's EGL device index), which a
 single-GPU machine never meets. Task success matched ours: 80% and 83% on Goal for G2 and G0.
 
+### The paper's filter rows, calibrated to our scale {#sec-geco-filters}
+
+Table 5 has three rows, and two of them carry a filter: "Ours (Moving Avg)" and "Ours (Leaky Bucket)". It is easy to
+read them as filtered detectors with their own AUROC. The paper says otherwise. Its AUROC is computed on the raw
+score of each planning call ("We use the final-step norm as the raw anomaly score", App. D), which is why both GeCO
+rows show the same 0.93. The filters run over the residuals $r_1, \dots, r_K$ of the refinement steps *inside* one
+planning call (App. D: "We evaluate two online filters over $\{r_k\}_{k=1}^K$ within each planning call"), and an
+episode stops at the first call that triggers. They decide the operating point and Time Saved, not the AUROC.
+
+The filters have absolute thresholds, $(\tau_{ma}, \tau, \lambda, B) = (0.6, 0.5, 0, 0.7)$, set for the paper's
+residual scale. On SmolVLA's 50 × 7 chunk the residuals are several times larger, and those thresholds stop every
+episode, ID and OOD alike (`geco_report_all.json`). To test the rows at all, we keep each filter's shape and calibrate
+only its scale, with the paper's own operating-point rule: the threshold that keeps about 90% of ID planning calls.
+The moving average (window 5) becomes one number per call, its largest windowed mean; the leaky bucket keeps the
+paper's $\lambda = 0$ and ratio $B/\tau$, and becomes the largest common scale at which it still triggers
+(`behavior_course.metrics.geco`, "Calibrated online filters"). The paper never defines "Baseline (Moving Avg)": its
+baseline has one number per call, so the only sequence to average is the calls themselves. We use a causal average
+over the last five calls, and, for a fair comparison, apply the same average to GeCO's raw score. Time Saved follows
+the paper's definition, $1 - t_\text{report}/T_\text{total}$ on OOD episodes, with our 280-step horizon; we add the
+fraction of ID episodes the same rule would stop, which the paper does not report.
+
+```{python}
+#| label: tbl-geco-filters
+#| tbl-cap: "Table 5's rows on SmolVLA, both training seeds, closed loop, K_max = 10, App. E step sizes. Filters calibrated to keep about 90% of ID calls; 95% intervals from an episode bootstrap with the threshold re-calibrated in every resample. 'AUROC' for a filter row is the AUROC of the filter's per-call number (ours; the paper reports the raw score's) (REAL; experiments/lerobot/geco_filters.py)."
+FILT = load(PHASE2 / "geco_filters.json")
+if FILT is None:
+    print("geco_filters.json not found: run experiments/lerobot/geco_filters.py")
+else:
+    rows = [{"detector": f"Paper: {k}", "AUROC": f"{v['auroc']:.2f}", "OOD flagged": f"{v['tnr']:.1f}%",
+             "ID kept": f"{v['tpr']:.1f}%", "Time Saved (OOD)": f"{v['time_saved']:.1f}%", "ID episodes stopped": "not reported"}
+            for k, v in FILT["paper_table5"].items()]
+    for seed, rep in FILT["seeds"].items():
+        for name, r in rep["rows"].items():
+            c = r["ci95"]
+            rows.append({"detector": f"Ours, seed {seed}: {name}", "AUROC": f"{r['auroc']:.3f}",
+                         "OOD flagged": f"{100*r['tnr_ood_flagged']:.1f}% [{100*c['tnr_ood_flagged'][0]:.0f}, {100*c['tnr_ood_flagged'][1]:.0f}]",
+                         "ID kept": f"{100*r['tpr_id_kept']:.1f}%",
+                         "Time Saved (OOD)": f"{100*r['time_saved']:.1f}% [{100*c['time_saved'][0]:.0f}, {100*c['time_saved'][1]:.0f}]",
+                         "ID episodes stopped": f"{100*r['id_episodes_wrongly_stopped']:.0f}%"})
+    display(pd.DataFrame(rows))
+    pdiff = pd.DataFrame([{"contrast (mean of the two seeds' paired differences)": k,
+                           **{m: f"{v[m]['point']:+.3f} [{v[m]['ci95'][0]:+.3f}, {v[m]['ci95'][1]:+.3f}]"
+                              for m in ("auroc", "tnr_ood_flagged", "time_saved")}}
+                          for k, v in FILT["pooled_differences"].items()])
+    display(pdiff)
+```
+
+Three readings.
+
+1. **With the filters, GeCO reaches the paper's numbers.** GeCO's leaky bucket and moving average flag a large majority of
+   OOD calls at 90% ID kept, in the range of the paper's 82–84%, and their per-call AUROC is around the paper's 0.93.
+   The filters see all ten residuals of a call, and *how* the optimisation converges carries more information than
+   where it ends.
+2. **The baseline gains little from the same treatment.** Averaging over calls helps both detectors by a similar
+   amount; the GeCO-minus-baseline gap is about the same with and without it. The large gap between GeCO's filters and
+   the baseline's moving average comes from GeCO having a sequence of residuals inside each call, which a one-number
+   score does not have.
+3. **Time Saved is not the paper's quantity, and early reporting is costly.** At a per-call threshold that keeps 90% of
+   ID calls, an ID episode with a dozen calls is likely to trip it at least once, so about a third of ID episodes
+   would be stopped, and with GeCO's filters OOD episodes are stopped within their first few calls (the first
+   20–30 environment steps). The paper's 42–44% Time Saved, with no
+   ID cost reported, implies a far stricter per-episode rule than its per-call operating point. We report ours for
+   completeness and do not compare it.
+
+### Against the task's falsification rule {#sec-geco-rule}
+
+The hackathon task that set this reproduction stated, before any run, when the claim counts as falsified: if the
+final residual norm gives AUROC below about 0.8, **or** if the flow-matching-loss baseline comes within about 0.1
+AUROC of GeCO's score. The table checks both conditions on the score the rule names (the raw final residual), and adds
+the filter rows for context.
+
+```{python}
+#| label: tbl-geco-rule
+#| tbl-cap: "The task's falsification rule, condition by condition (REAL; computed from the tables above)."
+if FILT is not None:
+    raw = {s: FILT["seeds"][s]["rows"]["GeCO, raw final residual"]["auroc"] for s in FILT["seeds"]}
+    gap = FILT["pooled_differences"]["raw GeCO - raw baseline"]["auroc"]
+    lb = FILT["pooled_differences"]["leaky bucket - baseline moving average"]["auroc"]
+    rule = pd.DataFrame([
+        {"condition": "GeCO AUROC (final residual) below ~0.8",
+         "ours": ", ".join(f"seed {s}: {v:.3f}" for s, v in raw.items()),
+         "met?": "yes" if min(raw.values()) < 0.8 else "no"},
+        {"condition": "baseline within ~0.1 AUROC of GeCO (final residual, the rule's score)",
+         "ours": f"gap {gap['point']:+.3f} [{gap['ci95'][0]:+.3f}, {gap['ci95'][1]:+.3f}]",
+         "met?": "yes" if gap["ci95"][1] < 0.1 else ("no" if gap["ci95"][0] > 0.1 else "borderline")},
+        {"condition": "(context) the same gap with Table 5's filters: leaky bucket vs baseline moving average",
+         "ours": f"gap {lb['point']:+.3f} [{lb['ci95'][0]:+.3f}, {lb['ci95'][1]:+.3f}]",
+         "met?": "yes" if lb["ci95"][1] < 0.1 else ("no" if lb["ci95"][0] > 0.1 else "borderline")},
+    ])
+    display(rule)
+```
+
+On the score the rule names, the second condition is met: GeCO beats the baseline, and the interval excludes zero,
+but the whole interval lies below 0.1. By the task's own rule, the paper's claimed margin is falsified on SmolVLA,
+while the direction of the effect holds. With the paper's filters the gap is about 0.1 and its interval straddles
+the line, so the filter rows neither rescue nor sink the claim.
+
+### What 100 episodes per suite can and cannot establish {#sec-geco-scale}
+
+The paper scores 500 ID and 500 OOD episodes (20 calls each); we score 100 and 100. Calls inside an episode are
+correlated, so the episode count sets the precision, and AUROC intervals shrink roughly with the square root of the
+number of episodes: our per-run intervals are about ±0.04, the paper's design would give about ±0.02. At our scale
+two things are settled: the *direction* of the GeCO-minus-baseline gap (both seeds, pooled interval clear of zero) and
+the failure of App. A.3's step sizes (an interval around chance). Two things are not: the gap's *size* to better than
+about ±0.03, which matters because the falsification rule sits at 0.1, and how much it varies between training runs,
+which two seeds cannot estimate. Matching the paper's 500 episodes would cost about five times our evaluation time
+(@sec-geco-compute).
+
+### Compute: what was planned, and what was spent {#sec-geco-compute}
+
+No compute estimate was written down before the first run; the plan was sized by the Modal credit budget, which is a
+gap in the record. What the runs cost, from the logs: training one model for 10,000 steps at batch 16 took about 50
+minutes on one L40S; evaluating one model on 100 + 100 episodes with K_max = 10 took about 1.5 hours on one L4; the
+offline step-size sweep took about 20 minutes on an L4. Over G0, G1 and G2 with all their evaluations, that is on the
+order of 15 GPU-hours. The independent seed-2000 run of G0 and G2 cost \$66.91 on two H100 GPUs. A run at the paper's
+sample size (500 + 500 episodes per model) would add about 6 GPU-hours of evaluation per model on an L4.
+
+### Retrained with Goal-only normalisation statistics {#sec-geco-norm}
+
+Chapter 34's leakage audit found that G0, G1 and G2 normalise state and action with statistics of the whole LIBERO
+dataset, LIBERO-Spatial included (@sec-m34). G0n and G2n repeat G0 and G2 (seed 1000) with one change: the statistics
+come from the 428 Goal training episodes only (`train_variant.py --train-stats`). G2n is evaluated directly with App.
+E's step sizes, the headline configuration.
+
+```{python}
+#| label: tbl-geco-norm
+#| tbl-cap: "G0 and G2 against their Goal-only-statistics retrains, seed 1000, closed loop, K_max = 10 (REAL; shown once both runs have finished)."
+def finished(run):
+    for f in sorted(PHASE2.glob(f"{run}_2*"), reverse=True):
+        if (f / "eval_libero_spatial/ood_scores.json").exists() and (f / "eval_libero_goal/ood_scores.json").exists():
+            return f
+    return None
+G0N, G2N = finished("G0n"), finished("G2n")
+if G0N is None or G2N is None:
+    print("G0n / G2n have not finished yet: python3 experiments/lerobot/run.py G2n, then G0n.")
+else:
+    rows = []
+    for label, folder, sfx in (("G0 (dataset-wide stats)", G0, ""), ("G0n (Goal-only stats)", G0N, ""),
+                               ("G2 (dataset-wide stats)", G2, "_k10_e"), ("G2n (Goal-only stats)", G2N, "")):
+        d = det(folder, sfx)
+        rows.append({"model": label, "AUROC": f"{d['auroc']:.3f} [{d['auroc_ci95'][0]:.3f}, {d['auroc_ci95'][1]:.3f}]",
+                     "OOD flagged at 90% ID kept": f"{100*d['ood_flagged']:.1f}%",
+                     "Goal success": f"{success(folder, 'libero_goal' + sfx):.0f}%"})
+    display(pd.DataFrame(rows))
+    _, a_i = G.load_scores(G0N / "eval_libero_goal/ood_scores.json"); _, a_o = G.load_scores(G0N / "eval_libero_spatial/ood_scores.json")
+    _, b_i = G.load_scores(G2N / "eval_libero_goal/ood_scores.json"); _, b_o = G.load_scores(G2N / "eval_libero_spatial/ood_scores.json")
+    rng = np.random.default_rng(0)
+    diffs = []
+    for _ in range(2000):
+        ii, oo, s_ = rng.integers(0, 100, 100), rng.integers(0, 100, 100), int(rng.integers(1 << 30))
+        pick = lambda eps, ix, s: np.concatenate(G.sample_calls([eps[k] for k in ix], 20, s))
+        diffs.append(G.auroc(pick(b_i, ii, s_), pick(b_o, oo, s_ + 1)) - G.auroc(pick(a_i, ii, s_), pick(a_o, oo, s_ + 1)))
+    pt = G.auroc(np.concatenate(G.sample_calls(b_i, 20, 0)), np.concatenate(G.sample_calls(b_o, 20, 1))) - \
+         G.auroc(np.concatenate(G.sample_calls(a_i, 20, 0)), np.concatenate(G.sample_calls(a_o, 20, 1)))
+    print(f"G2n - G0n, paired over episodes: {pt:+.3f} [{np.percentile(diffs, 2.5):+.3f}, {np.percentile(diffs, 97.5):+.3f}]")
+```
+
 ## 8. What the runs look like {#sec-geco-visual}
 
 The tables above compress 900 simulated episodes into a few numbers. This section shows them: where each detector's
@@ -736,13 +899,14 @@ settings, which we have asked them for.
 * **Under-specified details.** The OOD model, its training length, and the score's exact normalisation are only
   partly described; parts of the appendix we relied on (A.3, A.4, D) were read once and are cited by section.
 * **App. E's decay law** is not given ("initialized at 0.25 and decaying to 0.02"); ours is geometric over 10 steps.
-* **Online filters.** The paper's absolute thresholds flag every episode on our scale, so Time Saved is not compared.
 * **Normalisation statistics include the OOD suite (@sec-m34).** G0–G2 trained on the 428 LIBERO-Goal episodes, but
   LeRobot normalised state and action with the mean and standard deviation of the whole dataset (273,465 frames,
   LIBERO-Spatial included), because it loads the dataset-wide statistics even when `--dataset.episodes` selects a
   subset. Both arms share the same normaliser, so the paired difference compares the two objectives under identical
-  preprocessing. Still, the OOD suite was not entirely unseen by the pipeline. How much this moves either AUROC is not
-  measured; the fix is Goal-only statistics and a retrain.
+  preprocessing. Still, the OOD suite was not entirely unseen by the pipeline. The retrain with Goal-only statistics
+  (G0n, G2n) is in @sec-geco-norm.
+* **Online filters.** The paper's thresholds do not transfer; the filter rows in @sec-geco-filters are calibrated with
+  the paper's operating-point rule, which is our choice, and the baseline's moving average is our interpretation.
 
 ## 10. Reproduce it
 
@@ -758,6 +922,10 @@ envs/modal/bin/modal run experiments/lerobot/modal/app.py::diagnose --g1 <G1 fol
 # fetch results and print every evaluation next to Table 5
 envs/modal/bin/modal volume get behavior-results phase2/<folder> experiments/results/phase2/
 .venv/bin/python experiments/lerobot/geco_report.py --g0 <G0 folder> --geco <G1 folder> --geco <G2 folder>
+# Table 5's filter rows, calibrated (CPU, about 30 s; reads both seeds' saved scores)
+.venv/bin/python experiments/lerobot/geco_filters.py
+# the retrain with Goal-only normalisation statistics (local 16 GB GPU, one after the other)
+python3 experiments/lerobot/run.py G2n && python3 experiments/lerobot/run.py G0n
 ```
 
 The same commands run locally with `python3 experiments/lerobot/run.py G0` / `G1` / `G2` on a 16 GB GPU.

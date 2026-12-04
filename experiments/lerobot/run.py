@@ -31,7 +31,7 @@ SMOL_BATCH = 16  # largest that fits full fine-tuning (C4) on 16 GB; kept equal 
 SMOL = ["--policy.type=smolvla", "--policy.pretrained_path=lerobot/smolvla_base", f"--batch_size={SMOL_BATCH}", RENAME]
 
 GOAL_EPISODES = "--dataset.episodes=" + json.dumps(json.loads((A / "libero_goal_episodes.json").read_text())).replace(" ", "")
-SUITES = {"G0": "libero_goal,libero_spatial", "G1": "libero_goal,libero_spatial", "G2": "libero_goal,libero_spatial"}  # default otherwise: --suites
+SUITES = {g: "libero_goal,libero_spatial" for g in ("G0", "G1", "G2", "G0n", "G2n")}  # default otherwise: --suites
 
 # Actions executed per prediction at eval time, fixed for every run (B8 uses its own 26->20 rule). LeRobot's default
 # executes the whole 50-action chunk open-loop; HuggingFaceVLA/smolvla_libero used 1 (re-plan every step). Published
@@ -86,6 +86,13 @@ RUNS = {
     "G2": ("G1 with SmolVLA's padded action dims held at 0 (train + infer)", "G", ["--geco", "--geco-zero-pad"],
            SMOL + [GOAL_EPISODES], ["--geco", "--geco-zero-pad"],
            "Without it the 25 padded dims leak the noise level to the time-unconditional field (found in review)."),
+    "G0n": ("G0 normalised with Goal-only statistics", "G", ["--train-stats"], SMOL + [GOAL_EPISODES], ["--fm-score"],
+            "LeRobot normalises with dataset-wide stats even under --dataset.episodes, so G0 saw LIBERO-Spatial's "
+            "statistics (chapter 34). Same baseline, statistics of the 428 Goal episodes only."),
+    "G2n": ("G2 normalised with Goal-only statistics, App. E step sizes", "G",
+            ["--geco", "--geco-zero-pad", "--train-stats"], SMOL + [GOAL_EPISODES],
+            ["--geco", "--geco-zero-pad", "--geco-schedule", "e"],
+            "The headline GeCO configuration without the OOD suite in its normalisation statistics."),
     "G3": ("GeCO (padded dims at 0, App. E step sizes) on the A3 recipe", "G", ["--geco", "--geco-zero-pad"], SMOL,
            ["--geco", "--geco-zero-pad", "--geco-schedule", "e"],
            "GeCO as a drop-in action head on the Phase 2 data: task success vs A3, and adaptive compute (steps used)."),

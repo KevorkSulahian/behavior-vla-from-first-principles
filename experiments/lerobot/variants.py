@@ -914,3 +914,38 @@ def patch_fm_score(real_dims: int = 7, score_times=(1.0, 0.5)):
     _episode_tracker(S, stats)
     print(f"[variants] FM-loss OOD score at t={list(score_times)}", flush=True)
     return stats
+
+
+def episode_stats(hf_dataset, keys=("action", "observation.state")) -> dict:
+    """Mean, std, min, max, count and quantiles of `keys` over the frames of a (possibly episode-filtered) dataset, in
+    LeRobot's stats layout. Population std (ddof 0), as LeRobot's own aggregation."""
+    cols = hf_dataset.with_format(None).select_columns(list(keys))
+    out = {}
+    for k in keys:
+        x = np.asarray(cols[k], dtype=np.float64)
+        out[k] = {"mean": x.mean(0), "std": x.std(0), "min": x.min(0), "max": x.max(0), "count": np.array([len(x)]),
+                  **{f"q{q:02d}": np.quantile(x, q / 100, axis=0) for q in (1, 10, 50, 90, 99)}}
+    return out
+
+
+def patch_train_episode_stats():
+    """Normalise with statistics of the TRAINING episodes only. LeRobot 0.7 keeps the dataset-wide meta/stats.json
+    even under --dataset.episodes, so a policy trained on LIBERO-Goal alone is normalised with statistics that include
+    LIBERO-Spatial, its OOD test suite (found in chapter 34's leakage audit). This replaces the action and state
+    statistics with ones computed over the selected episodes before the policy and its processors are built; the
+    processors (and their stats) are saved in every checkpoint, so evaluation uses them too."""
+    import lerobot.scripts.lerobot_train as T
+    orig = T.make_train_eval_datasets
+
+    def make_train_eval_datasets(cfg):
+        dataset, eval_dataset = orig(cfg)
+        new = episode_stats(dataset.hf_dataset)
+        for k, v in new.items():
+            old = dataset.meta.stats[k]
+            dataset.meta.stats[k] = {s: v[s].astype(np.asarray(old[s]).dtype) if s in v else old[s] for s in old}
+        n = int(new["action"]["count"][0])
+        print(f"[variants] normalisation statistics from the {n} training frames only "
+              f"(action mean {np.round(new['action']['mean'], 3).tolist()})", flush=True)
+        return dataset, eval_dataset
+
+    T.make_train_eval_datasets = make_train_eval_datasets

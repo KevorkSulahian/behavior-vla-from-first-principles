@@ -53,3 +53,26 @@ def test_auroc_weighted_matches_unweighted_and_equal_weight():
     ids, oods = [np.zeros(100), np.full(1, 2.0)], [np.ones(1)]
     d = G.detection_table(ids, oods, J=1000, n_boot=20)
     assert abs(d["auroc"] - 100 / 101) < 1e-12 and abs(d["auroc_equal_weight"] - 0.5) < 1e-12
+
+
+def test_calibrated_filters():
+    r = np.array([3.0, 2.0, 1.0, 1.0, 1.0, 1.0])
+    assert G.ma_stat(r, w=5) == 3.0  # the first window holds only r_1
+    assert abs(G.ma_stat(np.array([1.0, 1, 1, 1, 1, 6]), w=5) - 2.0) < 1e-12
+    c = G.lb_stat(r)
+    # at the crossing scale the paper's bucket sum equals its capacity
+    assert abs(np.clip(r - 0.5 * c, 0, None).sum() - 0.7 * c) < 1e-9
+    # the scale is linear: doubling every residual doubles c*
+    assert abs(G.lb_stat(2 * r) - 2 * c) < 1e-9
+    # at the paper's own scale (c = 1) the bucket triggers iff c* >= 1
+    small = np.full(10, 0.55)  # sum of excess 0.5 < 0.7: no trigger
+    assert G.lb_stat(small) < 1.0 and G.lb_stat(np.full(10, 0.6)) >= 1.0  # excess 1.0 >= 0.7: trigger
+    np.testing.assert_allclose(G.moving_average_over_calls([2, 4, 6, 8, 10, 12], w=5), [2, 3, 4, 5, 6, 8])
+
+
+def test_filter_table_and_stop():
+    ide = [np.zeros(12) for _ in range(10)]
+    ood = [np.r_[np.zeros(3), np.ones(20)] for _ in range(10)]
+    t = G.filter_table(ide, ood, J=20)
+    assert t["id_episodes_wrongly_stopped"] == 0.0 and t["ood_episodes_stopped"] == 1.0
+    assert abs(t["time_saved"] - (1 - 30 / 280)) < 1e-12
