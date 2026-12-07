@@ -8,6 +8,21 @@ app_file: index.html
 pinned: false
 license: apache-2.0
 short_description: GeCO OOD claim (arXiv 2603.17834) tested on SmolVLA
+tags:
+  - neurips-2026-repro-hackathon
+  - neurips-2026-repro
+  - reproducibility
+  - arxiv:2603.17834
+  - robotics
+  - vision-language-action
+  - flow-matching
+  - out-of-distribution-detection
+models:
+  - herooooooooo/smolvla-geco-libero-goal
+  - lerobot/smolvla_base
+datasets:
+  - herooooooooo/repro-generative-control-as-optimization-trace
+  - HuggingFaceVLA/libero
 ---
 
 # Reproduction: Generative Control as Optimization (GeCO), Table 5

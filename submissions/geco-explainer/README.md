@@ -8,6 +8,18 @@ app_file: index.html
 pinned: false
 license: apache-2.0
 short_description: Why GeCO's OOD score works, and why it first failed
+tags:
+  - neurips-2026-repro-hackathon
+  - neurips-2026-repro
+  - reproducibility
+  - arxiv:2603.17834
+  - explainer
+  - robotics
+  - out-of-distribution-detection
+models:
+  - herooooooooo/smolvla-geco-libero-goal
+datasets:
+  - herooooooooo/repro-generative-control-as-optimization-trace
 ---
 
 # GeCO's out-of-distribution alarm, step by step

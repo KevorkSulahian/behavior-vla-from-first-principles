@@ -1,7 +1,7 @@
 ---
 license: apache-2.0
 pretty_name: "GeCO reproduction: agent trace"
-tags: [agent-trace, neurips2026-repro]
+tags: [agent-trace, neurips-2026-repro-hackathon, neurips-2026-repro, reproducibility, arxiv:2603.17834]
 ---
 
 # Agent trace: GeCO reproduction on SmolVLA

@@ -14,6 +14,10 @@ tags:
 - out-of-distribution-detection
 - libero
 - reproduction
+- neurips-2026-repro-hackathon
+- neurips-2026-repro
+- reproducibility
+- arxiv:2603.17834
 ---
 
 # SmolVLA + GeCO on LIBERO-Goal: a policy that reports when it is out of its depth
