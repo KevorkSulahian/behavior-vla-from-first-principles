@@ -26,8 +26,8 @@ out-of-distribution (OOD) alarm with no extra network, ensemble or repeated samp
 
 This checkpoint is the final model of a public reproduction of the paper's Table 5 on a VLA:
 [Space](https://huggingface.co/spaces/herooooooooo/repro-generative-control-as-optimization) ·
-[agent trace](https://huggingface.co/datasets/herooooooooo/repro-generative-control-as-optimization-trace) ·
-[code](https://github.com/KevorkSulahian/behavior-vla-from-first-principles) (run `G2n`).
+[agent trace](https://huggingface.co/datasets/herooooooooo/repro-generative-control-as-optimization-trace) (code in the Space's
+`code/` folder; this is run `G2n`).
 
 ## What it is
 
@@ -69,10 +69,11 @@ data, since the score's scale depends on the chunk size and the scene.
 ## How to use it
 
 The GeCO sampler is a patch on LeRobot 0.7's SmolVLA (it replaces the training target and the sampler), so use it with
-the reproduction's code:
+the reproduction's code (the `code/` folder of the
+[reproduction Space](https://huggingface.co/spaces/herooooooooo/repro-generative-control-as-optimization)):
 
 ```bash
-git clone https://github.com/KevorkSulahian/behavior-vla-from-first-principles && cd behavior-vla-from-first-principles
+git clone https://huggingface.co/spaces/herooooooooo/repro-generative-control-as-optimization geco && cd geco/code
 # environment: LeRobot 0.7.0, torch 2.11 (exact versions: experiments/lerobot/modal/requirements.txt)
 python experiments/lerobot/eval_variant.py --geco --geco-zero-pad --geco-schedule e -- \
   --policy.path=herooooooooo/smolvla-geco-libero-goal \
@@ -98,8 +99,8 @@ if final_norm > 4.40:
 ## Training
 
 10,000 steps at batch 16 (about 3 epochs of LIBERO-Goal), seed 1000, AdamW at 1e-4 with LeRobot's SmolVLA defaults,
-on one laptop RTX 4090 (16 GB). Exact command: `run.json` of `G2n` in the code repository
-(`experiments/results/phase2/G2n_20261204T002253Z/`), with its training and evaluation logs.
+on one laptop RTX 4090 (16 GB). The exact training and evaluation commands are in this repository's `train_config.json` and in the
+reproduction's run records.
 
 ## Limitations
 
