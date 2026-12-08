@@ -15,7 +15,10 @@ and which conventions to keep. `README.md` has the reader-facing overview; `STAT
 | `historical/` | Track B: the winning team's code at pinned commits. Never mixed with Track A |
 | `experiments/lerobot/` | the GPU experiments on LIBERO with SmolVLA (LeRobot 0.7): `run.py` (one run = train + evaluate), `run_queue.py`, `variants.py` (every model change as a patch), `train_variant.py`, `eval_variant.py`, `modal/app.py` (the same runs on Modal) |
 | `experiments/results/phase2/<RUN>_<timestamp>/` | one folder per run (layout below) |
-| `submissions/` | the NeurIPS 2026 reproduction-hackathon Space for GeCO (built by `build_geco_space.sh`) |
+| `src/minivla/` | **generated**: the book's own model, MiniVLA, one module per chapter, exported from the chapters' cells tagged `export` by `scripts/export_code.py`. Never edit by hand |
+| `code/chNN/` | per-chapter MiniVLA code (rasbt LLMs-from-scratch style): README, standalone script, `test_chNN.py`, `exercise-solutions.py` -> executed `.ipynb` (`scripts/build_code_notebooks.py`); `code/README.md` indexes them; `code/data/prepare_libero_goal.py` builds the data |
+| `data/minivla/`, `artifacts/minivla/` | MiniVLA data cache and checkpoints (git-ignored) / small result files the chapters read (committed) |
+| `submissions/` | the NeurIPS 2026 reproduction-hackathon Space for GeCO (built by `build_geco_space.sh`) and the other hackathon entries (`geco-explainer/`, `geco-model/` card, `geco-trace/`) |
 | `research/` | claims, sources, traceability. `tests/` | unit and notebook tests |
 
 A run folder:
@@ -38,6 +41,10 @@ python3 experiments/lerobot/run.py --list          # every run, with what it tea
 python3 experiments/lerobot/run.py A3              # train + evaluate one run on the local GPU (~3 h on a 16 GB laptop GPU)
 python3 experiments/lerobot/run.py A3 --smoke      # 20 steps + 1 episode: check the plumbing first
 python3 experiments/lerobot/run.py --resume-run <folder>   # continue a stopped run from its last checkpoint
+python3 code/data/prepare_libero_goal.py         # MiniVLA: cache LIBERO-Goal at 64x64 (data/minivla/, once)
+python3 code/ch10/train_minivla.py               # MiniVLA: train the checkpoint later chapters use (~30 min, GPU)
+make code                                        # MiniVLA: export src/minivla from the chapters + rebuild code/chNN notebooks
+python3 scripts/export_code.py --check           # MiniVLA: CI check that src/minivla matches the chapters
 ```
 
 ## Rule: after every training run, show the reader what happened
@@ -77,6 +84,23 @@ per-task heatmap and a rule-picked rollout gallery. Copy its cells rather than i
 Plot style: Plotly with `behavior_course.viz.plotly_template()` and the validated colour order
 `behavior_course.viz.SERIES` (fixed order, never cycled; it is checked for colour-blind separation in light and dark
 mode). One y-axis per chart, a legend for two or more series, hover labels on every chart.
+
+## Building MiniVLA (chapters 08-23)
+
+The building chapters write one small VLA from scratch, chapter by chapter, and train it on LIBERO-Goal. Progress and
+the next chapter to do are at the top of `STATUS.md`.
+
+* **The chapter is the source.** A cell that defines something later chapters reuse is tagged `#| tags: [export]`;
+  run `python3 scripts/export_code.py` after editing such a cell, and commit `src/minivla/` with the chapter. Later
+  chapters import it (`from minivla.ch10 import train_minivla`), never redefine it.
+* **Each rebuilt chapter gets `code/chNN/`** (README, standalone script, tests that run without data, exercise
+  solutions built with `python3 scripts/build_code_notebooks.py chNN`) and a row in `code/README.md`.
+* **GPU or checkpoint results go through a file.** The chapter's script writes `artifacts/minivla/chNN_*.json`; the
+  chapter reads it. Cells that need the LIBERO cache check `default_data_root().exists()` and fall back (CI has no
+  data): test with `MINIVLA_DATA=/nonexistent`.
+* **Write the explanation after seeing the output.** Several predictions written before running were wrong; every
+  number in the prose must be one the page computes or reads.
+* **Comparisons are paired:** same seed, batches, noise and times, changing one thing; one seed means say so.
 
 ## Conventions
 

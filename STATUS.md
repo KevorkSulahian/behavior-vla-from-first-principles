@@ -1,8 +1,102 @@
-# STATUS: 2026-12-04
+# STATUS: 2026-12-09
 
 The current state is in this first section. Everything below "History" is the dated log kept since 2026-11-25.
 
+## Next session starts here: MiniVLA, chapter 14
+
+The book is being given rasbt-style code (LLMs-from-scratch): one small vision-language-action model, **MiniVLA**,
+built from scratch across the building chapters (08-23), trained on LIBERO-Goal and, in chapter 23, evaluated in the
+LIBERO simulator. **Chapters 08-13 are done. Start at chapter 14**, then 15, 16, ... 23, one commit per chapter.
+
+How it works (details in `AGENTS.md`, "Building MiniVLA"):
+* The chapter is the source. Cells tagged `#| tags: [export]` are collected by `python3 scripts/export_code.py` into
+  `src/minivla/chNN.py` (each module star-imports the previous chapter's). CI fails if the package drifts
+  (`export_code.py --check`). Never edit `src/minivla/` by hand.
+* Every rebuilt chapter gets `code/chNN/`: `README.md`, a standalone script, `test_chNN.py` (runs without data),
+  `exercise-solutions.py` (percent format) built into an executed `exercise-solutions.ipynb` by
+  `python3 scripts/build_code_notebooks.py chNN`; a row in `code/README.md`; MiniVLA exercises in the chapter's
+  Practice section with a link to the solutions.
+* Results that need the GPU or the (git-ignored) checkpoint are written by the chapter's script to
+  `artifacts/minivla/chNN_*.json` and read by the chapter, so the page renders without the data or the GPU.
+* Before committing: `python3 scripts/export_code.py --check`, `.venv/bin/python -m ruff check src tests exercises
+  scripts code`, `.venv/bin/python -m pytest -q`, `make notebooks`, render the chapter, and run its notebook with
+  `MINIVLA_DATA=/nonexistent` (CI has no LIBERO data).
+
+Data and checkpoints on this machine (git-ignored):
+* `data/minivla/libero_goal_64/`: LIBERO-Goal, 428 episodes, 52,042 frames, two 64x64 cameras
+  (`python3 code/data/prepare_libero_goal.py`; it locates episodes by parquet footer statistics because the dataset's
+  `meta/episodes` file index is wrong).
+* `data/minivla/checkpoints/minivla_ch10.pt`: the 20,000-step MiniVLA (chapter 10, 26 min on the laptop GPU).
+
+Done so far (commits a98b58e, 71da0ff, a285b0f, f8a481b):
+| Chapter | Builds | Measured |
+|---|---|---|
+| 08 | attention, RoPE, multi-head attention with GQA and a KV cache, RMSNorm, GeGLU, blocks | reversal task: 99.8% with RoPE, 31.8% without (bound 31.6%) |
+| 09 | MiniVLA: patch encoder, word tokenizer, two-stream AdaRMS layers, prefix cache | cache = joint pass exactly; a fresh model ignores its cameras (zero gates) |
+| 10 | flow-matching loss, Euler sampler, chunk sampler, evaluation, `train_minivla` | held-out flow loss lowest at step 4k then rises; 10-step sample error keeps improving (0.72 -> 0.35); 1 step beats 10 on squared error |
+| 11 | DCT matrix, BPE, `FASTTokenizer` | 112 values -> ~21 tokens; 29 with a gripper event vs 18 |
+| 12 | `valid_steps`, `masked_flow_matching_loss` | 12.3% of windows cross an episode end; masking changes held-out error 0.536 -> 0.532 |
+| 13 | `chunk_error_given_instruction`, `MiniVLATaskID` | wrong instruction 1.09 vs 0.32 correct; task id ~ words; word order barely read |
+
+Plan for the rest (adapt each to what the chapter teaches; measure on MiniVLA where it makes sense):
+* 14 System 2 / stage tracker; 15 attention isolation (masks; `make_attn_mask` already exists in `minivla.ch09`);
+  16 gripper retry: mostly analysis, about 1 h each.
+* 17 correlated noise, 18 mixed-layer KV, 19 multi-sample flow matching, 20 FAST auxiliary loss (uses `minivla.ch11`):
+  each changes training, so each needs a paired short GPU run (3,000 steps, same seed, batches and noise), about
+  1-1.5 h each.
+* 21 real-time chunking, 22 inpainting: about 1 h each.
+* 23 action compression and the executor, then MiniVLA in the LIBERO simulator through LeRobot's LIBERO env
+  (`envs/lerobot`, observations match the dataset): the first closed-loop success numbers, 3-4 h. Consider comparing
+  the step-4k and final checkpoints there (chapter 10's open question) by saving intermediate checkpoints.
+* Optional: chapters 02-07 (math foundations).
+
+Lessons from 08-13: write the prose **after** seeing the outputs (six pre-written predictions turned out wrong);
+`lab.lines` takes at most six series; the GPU often has about 8.6 GB in use by a Windows-side process (not ours).
+
 ## Where the book stands
+* **Chapters 00-64 written and rendering** (`make book`). The depth pass (`reports/book-improvement-checklist.md`,
+  section F) is complete for every chapter, with a summary and sources in every lab (41-63). Final verification
+  (2026-12-04): full render, 222 unit tests, all 64 notebooks from fresh kernels, links and downloads, no page overflow
+  at 390 or 1200 px (`scripts/check_overflow.py`). Section B (reader pilots) needs real readers and stays open.
+* **Tests:** `make test` and `make test-slow` run in CI (`.github/workflows/cpu.yml`, job tier0), plus
+  `scripts/export_code.py --check` and ruff over `code/`.
+
+## Experiments
+| Track | Result | Where |
+|---|---|---|
+| Historical BEHAVIOR stack | checkpoints 2 and 4 load and infer; every episode scores q = 0 on this laptop (render dropouts, C-SIM-006). Gate H stays open | chapters 24-28 |
+| π0.5 on LIBERO (base model) | 384/400 = 96.0% vs 96.85% published | chapter 29 |
+| PiBehavior-lite on SmolVLA/LIBERO | A3 (two seeds), B1, B3, B4, B6, B7, B8, B9, C3, D1: 10k steps, 100 episodes per suite each | chapter 38 |
+| GeCO reproduction (hackathon) | two seeds: +0.064 AUROC [+0.033, +0.095] over the FM-loss baseline; Goal-only normalisation retrain (G0n, G2n): GeCO 0.917 vs 0.854, gap +0.063; Table 5 filter rows calibrated | chapter 64, Space |
+| MiniVLA (this book's own model) | trained on LIBERO-Goal (chapter 10); no simulator evaluation yet (chapter 23) | chapters 08-13, `artifacts/minivla/` |
+
+## NeurIPS 2026 ML Intern hackathon (GeCO, arXiv 2603.17834)
+* **Submitted 2026-12-09** through the form. Verdict: verified on a VLA at the paper's absolute level; the paper's
+  margin does not carry over.
+* Entries, all public under `herooooooooo`: reproduction Space `repro-generative-control-as-optimization`, explainer
+  Space `geco-ood-explained` (build entry), model `smolvla-geco-libero-goal` (open artifact), trace dataset
+  `repro-generative-control-as-optimization-trace`. Sources in `submissions/`.
+* **Open:** the explainer's README section was added after the submission, so the owner resubmits once (judged as at
+  the last submission). Deadline 2026-12-13, 23:59 AoE.
+* Publishing rules: scrub (`submissions/scrub.py`, then `--check`) and owner's go-ahead; do not link
+  github.com/KevorkSulahian from Hub pages (the Hub account is pseudonymous).
+
+## Resume
+```bash
+make setup && make test && make book
+python3 code/data/prepare_libero_goal.py          # MiniVLA data (once)
+python3 code/ch10/train_minivla.py                # MiniVLA checkpoint (once, ~30 min on a GPU)
+make code                                         # export minivla + rebuild code/chNN solution notebooks
+python3 experiments/lerobot/run.py --list         # the SmolVLA runs
+```
+
+---
+
+# History
+
+## 2026-12-04 snapshot
+
+### Where the book stands
 * **Chapters 00-64 written and rendering** (`make book`). Chapters 00-31, 38 and 64 meet the depth standard
   (`reports/book-improvement-checklist.md`, section F); the 2026-12-04 pass covers 32-40 and adds a summary and
   sources to every lab (41-63).
@@ -11,7 +105,7 @@ The current state is in this first section. Everything below "History" is the da
 * **Tests:** `make test` (unit, property, regression, exercises) and `make test-slow` (every notebook from a fresh
   kernel) run in CI (`.github/workflows/cpu.yml`, job tier0).
 
-## Experiments
+### Experiments
 | Track | Result | Where |
 |---|---|---|
 | Historical BEHAVIOR stack | checkpoints 2 and 4 load and infer; the simulator runs on Windows; every episode scores q = 0 because about half the camera frames lose their geometry on this laptop (C-SIM-006). Gate H stays open | chapters 24-28 |
@@ -22,20 +116,17 @@ The current state is in this first section. Everything below "History" is the da
 Runs registered but run only as 20-step plumbing checks (class exercises in chapters 37 and 39): A1, A2, B2, B5, C2,
 C4, C5.
 
-## Open
+### Open
 * Publishing the agent trace (dataset + `trace.html` in the Space) awaits the owner's go-ahead.
 * Hackathon submission form (deadline 2026-12-13) once it opens.
 * BEHAVIOR success numbers (Gate H) and a paired ablation on BEHAVIOR itself need a Linux GPU host (C-SIM-006).
 
-## Resume
+### Resume
 ```bash
 make setup && make test && make book
 python3 experiments/lerobot/run.py --list      # every run; --resume-run <folder> continues a stopped one
 ```
 
----
-
-# History
 
 ## 2026-11-25 (end of Work Package 1)
 
