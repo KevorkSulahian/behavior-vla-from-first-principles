@@ -39,5 +39,15 @@ every refinement step. It comes from the reproduction of the paper's Table 5:
 
 ## The concept, what was confusing, and how this page explains it
 
-<!-- TO BE WRITTEN BY THE AUTHOR BEFORE SUBMISSION (the hackathon requires this section in your own words):
-     what the concept is, what was confusing about it, and how the page explains it. -->
+**The concept.** GeCO trains a robot policy's action field so that good actions sit where the field is zero. To act,
+it starts from noise and steps towards that zero. How strong the field still is when it stops tells you whether the
+scene is familiar: small for scenes like the training data, large for new ones.
+
+**What was confusing.** My intuition was wrong. I expected the steps not to matter much, as in normal flow matching,
+where you just split time into equal steps. In GeCO the steps are not fixed like that: you choose how far each one
+moves, and the paper does not say which sizes it used here. With small steps, ten of them never get close to an
+action, so the score only reflects the random starting point, and the alarm looked broken. With larger steps the same
+model works.
+
+**How the page explains it.** Pick small or large steps and move the stopping point. With small steps, familiar and
+unfamiliar scenes never separate. With large steps, they split after a single step.
