@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: false
 license: apache-2.0
-short_description: MiniVLA in PyTorch & reproducing PiBehavior (2025 BEHAVIOR 1st place)
+short_description: MiniVLA in PyTorch & reproducing PiBehavior
 tags:
   - robotics
   - vla
