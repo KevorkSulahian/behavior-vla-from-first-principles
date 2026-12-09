@@ -2,11 +2,12 @@
 
 The current state is in this first section. Everything below "History" is the dated log kept since 2026-11-25.
 
-## Next session starts here: MiniVLA, chapter 23
+## MiniVLA: complete (chapters 08-23)
 
 The book is being given rasbt-style code (LLMs-from-scratch): one small vision-language-action model, **MiniVLA**,
 built from scratch across the building chapters (08-23), trained on LIBERO-Goal and, in chapter 23, evaluated in the
-LIBERO simulator. **Chapters 08-22 are done. Start at chapter 23**, the last, one commit per chapter.
+LIBERO simulator. **All of chapters 08-23 are done** (2026-12-10). MiniVLA, 1.5 M parameters trained from scratch,
+succeeds in 76% of 100 closed-loop LIBERO-Goal episodes. What could come next is listed under "Open" below.
 
 How it works (details in `AGENTS.md`, "Building MiniVLA"):
 * The chapter is the source. Cells tagged `#| tags: [export]` are collected by `python3 scripts/export_code.py` into
@@ -28,7 +29,7 @@ Data and checkpoints on this machine (git-ignored):
   `meta/episodes` file index is wrong).
 * `data/minivla/checkpoints/minivla_ch10.pt`: the 20,000-step MiniVLA (chapter 10, 26 min on the laptop GPU).
 
-Done so far (commits a98b58e, 71da0ff, a285b0f, f8a481b, 4972850, 36c3e55, 3d2cb1b, 8921588, 8f7c94b, c6d675f, 409d9f2, edc527c, and the chapter 22 commit):
+Commits ( a98b58e, 71da0ff, a285b0f, f8a481b, 4972850, 36c3e55, 3d2cb1b, 8921588, 8f7c94b, c6d675f, 409d9f2, edc527c, bcaeb30, and the chapter 23 commit):
 | Chapter | Builds | Measured |
 |---|---|---|
 | 08 | attention, RoPE, multi-head attention with GQA and a KV cache, RMSNorm, GeGLU, blocks | reversal task: 99.8% with RoPE, 31.8% without (bound 31.6%) |
@@ -46,15 +47,19 @@ Done so far (commits a98b58e, 71da0ff, a285b0f, f8a481b, 4972850, 36c3e55, 3d2cb
 | 20 | `fast_token_table`, `MiniVLAFAST`, `fast_aux_loss` | FAST tokens causal after the prefix, cut from the actions' cache (exact); paired 3k-step runs, 2 seeds: weight 0.05 no measurable change in action error (one seed +, one -), FAST accuracy 10-12%, gradient cosine with flow ~+0.03; weights up to 1 do not hurt |
 | 21 | `rtc_weights`, `sample_actions_rtc` | open-loop replay of held-out episodes, a call every 8 frames: independent chunks step 0.220 at a handover vs 0.024 inside (demos 0.027); RTC 0.066 (delay 0) / 0.043 (delay 2), and error vs demo 0.327 -> 0.29; helps most with long overlaps |
 | 22 | `inpainting_matrix`, `sample_actions_inpaint` | beta-0.5 MiniVLA (3k steps, `data/minivla/checkpoints/minivla_ch22_corr.pt`), replay pinning 4 steps: replace leaves a seam (0.050 vs 0.023), propagation removes it (0.022) and lowers error 0.400 -> 0.382; handover 0.13 (release at t<=0.3) vs RTC 0.062; pinning almost to the end gives 0.035 |
+| 23 | `compress_actions` (delta actions: integrate, resample, difference), `MiniVLAExecutor` (RTC, compression, retry rule) | closed loop in LIBERO-Goal, 10 tasks x 10 initial states, paired: plain 76% [67, 83], RTC 74%, 1.25x compression 82% (+6, CI -6 to +19; successes ~21% shorter), retry rule 77% (fired in 10 episodes, rescued 1); compression at 1.25x clips 2% of demo motion |
 
-Plan for the rest (adapt each to what the chapter teaches; measure on MiniVLA where it makes sense):
-* 23 action compression and the executor (with chapter 16's width rule as an option, since only closed loop can
-  show whether it helps), then MiniVLA in the LIBERO simulator through LeRobot's LIBERO env
-  (`envs/lerobot`, observations match the dataset): the first closed-loop success numbers, 3-4 h. Consider comparing
-  the step-4k and final checkpoints there (chapter 10's open question) by saving intermediate checkpoints.
-* Optional: chapters 02-07 (math foundations).
+Open (none started):
+* Chapter 10's question in closed loop: does the step-4k checkpoint (lowest held-out flow loss) beat the final one?
+  Needs intermediate checkpoints saved by `train_minivla`.
+* More episodes (all 50 initial states per task) and a second sampling seed would resolve the few-point differences
+  of chapter 23 (its second exercise estimates about 1,000 paired episodes for the speed-up's +6 points).
+* Optional: MiniVLA code for chapters 02-07 (math foundations).
+* The simulator runs in the LeRobot environment: `MUJOCO_GL=egl LIBERO_CONFIG_PATH=envs/lerobot/libero_config
+  PYTHONPATH=src envs/lerobot/.venv/bin/python code/ch23/libero_eval.py` (about 15 s per episode; a background job
+  is stopped after 2 h, so run one configuration at a time with `--configs`; results merge into the JSON).
 
-Lessons from 08-22: write the prose **after** seeing the outputs (six pre-written predictions turned out wrong);
+Lessons from 08-23: write the prose **after** seeing the outputs (six pre-written predictions turned out wrong);
 `lab.lines` takes at most six series; the GPU often has about 8.6 GB in use by a Windows-side process (not ours).
 LIBERO-Goal episodes are short (median 105 frames, 10 Hz), so rules tuned for BEHAVIOR's long tasks can fail here
 (chapter 14's voting tracker); measure before carrying a claim over. Render one chapter with the venv Python:
@@ -77,7 +82,7 @@ To look at figures: `playwright` is pip-installed in `.venv` (not in pyproject) 
 | π0.5 on LIBERO (base model) | 384/400 = 96.0% vs 96.85% published | chapter 29 |
 | PiBehavior-lite on SmolVLA/LIBERO | A3 (two seeds), B1, B3, B4, B6, B7, B8, B9, C3, D1: 10k steps, 100 episodes per suite each | chapter 38 |
 | GeCO reproduction (hackathon) | two seeds: +0.064 AUROC [+0.033, +0.095] over the FM-loss baseline; Goal-only normalisation retrain (G0n, G2n): GeCO 0.917 vs 0.854, gap +0.063; Table 5 filter rows calibrated | chapter 64, Space |
-| MiniVLA (this book's own model) | trained on LIBERO-Goal (chapter 10); no simulator evaluation yet (chapter 23) | chapters 08-22, `artifacts/minivla/` |
+| MiniVLA (this book's own model) | trained on LIBERO-Goal (chapter 10); 76% in closed loop on LIBERO-Goal (100 episodes, chapter 23) | chapters 08-23, `artifacts/minivla/` |
 
 ## NeurIPS 2026 ML Intern hackathon (GeCO, arXiv 2603.17834)
 * **Submitted 2026-12-09** through the form. Verdict: verified on a VLA at the paper's absolute level; the paper's

@@ -125,7 +125,266 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 * `B1KPolicyWrapper._interpolate_actions` (L176–188): parity with ours is tested by executing the original source.
 * `act()` L247–275: `check_gripper_variation` (threshold 0.2, `correction_rules.py`), `compressed_actions[:, :3] *= compression_factor`.
 
+## Build it: MiniVLA in the LIBERO simulator
+
+Everything so far measured MiniVLA against held-out demonstrations. This section closes the loop: an executor turns
+MiniVLA's chunks into one action per simulator step, with the handover of @sec-m21, the speed-up of this chapter and
+the retry rule of @sec-m16 as options, and MiniVLA runs in the LIBERO-Goal simulator for the first time.
+
+### Step 1: compressing delta actions
+
+PiBehavior compresses *absolute* joint targets: resampling 26 positions onto 20 steps reaches the same positions
+sooner. LIBERO's actions are *deltas*, end-effector displacements per step, and resampling them alone would cover only
+20/26 of the distance. So the translation and rotation channels are first integrated into the path they describe
+(cumulative sums), the path is resampled at the new step times exactly as PiBehavior resamples its positions, and the
+result is differenced back into deltas: the total motion is kept exactly, and each new delta is about $n_{in}/n_{out}$
+times an old one. The gripper command is a level, not a displacement, and is only resampled (nearest, so an open or
+close event is never averaged away). LIBERO clips actions to $[-1, 1]$, so a scaled
+delta can saturate.
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+
+from minivla.ch10 import sample_actions
+from minivla.ch21 import rtc_weights, sample_actions_rtc
+
+
+def compress_actions(actions, n_out, delta_dims=(0, 1, 2, 3, 4, 5), clip=1.0):
+    """Play actions [n_in, A] in n_out steps. Delta channels are integrated into a path, the path is resampled at n_out
+    evenly spaced times and differenced again, so their sum (the total motion) is kept exactly; the other channels (the
+    gripper) are resampled by nearest neighbour. Returns [n_out, A], clipped to [-clip, clip]."""
+    actions = np.asarray(actions, dtype=np.float64)
+    n_in = len(actions)
+    out = np.empty((n_out, actions.shape[1]))
+    path_t, new_t = np.arange(n_in + 1), np.linspace(0, n_in, n_out + 1)
+    for d in range(actions.shape[1]):
+        if d in delta_dims:
+            path = np.r_[0.0, np.cumsum(actions[:, d])]
+            out[:, d] = np.diff(np.interp(new_t, path_t, path))
+        else:
+            out[:, d] = actions[np.minimum(np.floor((np.arange(n_out) + 0.5) * n_in / n_out).astype(int), n_in - 1), d]
+    return np.clip(out, -clip, clip)
+
+
+class MiniVLAExecutor:
+    """Runs MiniVLA in a control loop: call the policy when the queue of actions is empty, execute `execute` planned
+    actions, then call again. Options: RTC guidance toward the previous chunk (rtc_delay, chapter 21), compression of
+    `execute * speedup` planned actions into `execute` steps (this chapter), and the finger-width retry rule (closed_below
+    in metres, chapter 16). Observations: images [2, 64, 64, 3] uint8 (agent, wrist) and state [8], as in the cache."""
+
+    def __init__(self, model, stats, text_ids, text_mask, execute=8, steps=10, rtc_delay=None, speedup=1.0,
+                 closed_below=None, device="cpu", seed=0):
+        self.model, self.stats, self.device = model.eval(), stats, device
+        self.text_ids, self.text_mask = text_ids, text_mask
+        self.execute, self.steps, self.rtc_delay = execute, steps, rtc_delay
+        self.planned = int(round(execute * speedup))
+        if self.planned > model.cfg.horizon:
+            raise ValueError("execute * speedup exceeds the chunk length")
+        self.closed_below, self.seed = closed_below, seed
+        self.reset(0)
+
+    def reset(self, task, episode=0):
+        self.task, self.queue, self.previous, self.calls, self.retries = task, [], None, 0, 0
+        self.gen = torch.Generator().manual_seed(self.seed * 100_003 + task * 1_009 + episode)
+
+    @torch.no_grad()
+    def _plan(self, images, state):
+        H, A = self.model.cfg.horizon, self.model.cfg.action_dim
+        imgs = torch.as_tensor(np.asarray(images)[None], device=self.device)
+        st = torch.as_tensor(np.asarray(state, dtype=np.float32)[None], device=self.device)
+        prefix, pmask = self.model.embed_prefix(imgs, self.text_ids[self.task][None].to(self.device),
+                                                self.text_mask[self.task][None].to(self.device), st)
+        noise = torch.randn((1, H, A), generator=self.gen).to(self.device)
+        if self.rtc_delay is None or self.previous is None:
+            chunk = sample_actions(self.model, prefix, pmask, self.steps, noise=noise)
+        else:
+            target = torch.zeros((1, H, A), device=self.device)
+            target[0, : H - self.planned] = self.previous[self.planned:]
+            chunk = sample_actions_rtc(self.model, prefix, pmask, target, rtc_weights(H, self.planned, self.rtc_delay),
+                                       self.steps, noise=noise)
+        self.previous = chunk[0].float()
+        raw = chunk[0].float().cpu().numpy() * self.stats["std"] + self.stats["mean"]
+        return raw[: self.planned]
+
+    def act(self, images, state):
+        """One action [7] for the current observation."""
+        if not self.queue:
+            planned = self._plan(images, state)
+            self.calls += 1
+            if self.planned != self.execute:
+                planned = compress_actions(planned, self.execute)
+            if self.closed_below is not None and state[6] - state[7] < self.closed_below and planned[0, 6] > 0:
+                planned[:, 6] = -1.0                           # closed on nothing: reopen for this chunk (retry)
+                self.retries += 1
+            self.queue = list(planned)
+        return np.clip(self.queue.pop(0), -1.0, 1.0)
+```
+
+**Predict** how often compressing LIBERO-Goal's demonstrations would push a delta beyond LIBERO's limit of 1, given
+that no demonstration action reaches it.
+
+```{python}
+#| fig-cap: "Compressing the training demonstrations' delta actions into 8 steps: share of compressed deltas beyond LIBERO's limit, and share of the motion that clipping would lose (REAL; artifacts/minivla/ch23_compression.json)."
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+COMP = REPO_ROOT / "artifacts/minivla/ch23_compression.json"
+comp = json.loads(COMP.read_text()) if COMP.exists() else None
+if comp:
+    print(f"largest delta in the training demonstrations: {comp['largest_demo_delta']:.3f}")
+    for s, r in comp["speedups"].items():
+        print(f"speed-up {s:>4}: {r['share_beyond_limit']:5.1%} of compressed deltas beyond 1; "
+              f"{r['windows_with_clipping']:4.0%} of 8-step windows clipped; {r['motion_lost_mean']:5.2%} of motion lost")
+    speeds = list(comp["speedups"])
+    lab.bars([f"{s}x" for s in speeds],
+             {"deltas beyond the limit": [comp["speedups"][s]["share_beyond_limit"] for s in speeds],
+              "motion lost to clipping": [comp["speedups"][s]["motion_lost_mean"] for s in speeds]},
+             "share", "speed-up").show()
+else:
+    print("artifacts/minivla/ch23_compression.json not found: run python3 code/ch23/compression_report.py")
+```
+
+The demonstrations already move close to the limit: their largest delta is just under 1, so even a 1.25x speed-up
+pushes some deltas past it, and nearly half of all 8-step windows lose a little motion to clipping. PiBehavior's
+absolute joint targets have no such ceiling, which is one reason the same trick is gentler there. A 1.25x speed-up
+loses about 2% of the motion, a 2x speed-up about a sixth.
+
+### Step 2: closed loop in LIBERO-Goal
+
+`code/ch23/libero_eval.py` runs the executor in the LIBERO simulator through LeRobot's LIBERO environment, whose
+observations match the training cache (the images are rendered at 256 pixels, rotated as in the dataset and reduced
+to 64 with the same filter; the 8-number state is the dataset's). Each of the 10 tasks starts from LIBERO's first 10
+fixed initial states, an episode ends at success or after 300 steps, and the policy is the chapter 10 checkpoint
+executing 8 actions per call. Four configurations see exactly the same 100 episodes: the plain executor, RTC (delay 0,
+@sec-m21), a 1.25x speed-up (10 planned actions in 8 steps) and the finger-width retry rule of @sec-m16. **Predict**
+the plain executor's success rate. MiniVLA has 1.5 million parameters and no pretraining; π0.5 reaches about 97% on
+this suite (@sec-m29).
+
+```{python}
+#| fig-cap: "MiniVLA's success rate in the LIBERO-Goal simulator per executor configuration, with 95% Wilson intervals (REAL; 10 tasks x 10 initial states each, the same episodes in every configuration; artifacts/minivla/ch23_libero.json)."
+import pandas as pd
+import plotly.graph_objects as go
+from behavior_course.metrics.phase2 import paired_outcomes
+from behavior_course.metrics.scores import wilson_ci
+from behavior_course.viz import SERIES
+
+LIBERO = REPO_ROOT / "artifacts/minivla/ch23_libero.json"
+sim = json.loads(LIBERO.read_text()) if LIBERO.exists() else None
+if sim:
+    tables = {name: pd.DataFrame(c["episodes"]).assign(suite="libero_goal").rename(columns={"task": "task_id"})
+              for name, c in sim["configs"].items()}
+    rows = []
+    for name, t in tables.items():
+        k, n = int(t.success.sum()), len(t)
+        lo, hi = wilson_ci(k, n)
+        rows.append((name, k, n, k / n, lo, hi))
+        print(f"{name:18s} {k:3d}/{n} = {k / n:.0%}  95% CI [{lo:.0%}, {hi:.0%}]")
+    fig = go.Figure(go.Scatter(
+        x=[r[3] for r in rows], y=[r[0] for r in rows], mode="markers", name="success rate",
+        marker=dict(color=SERIES[0], size=11),
+        error_x=dict(type="data", symmetric=False, array=[r[5] - r[3] for r in rows],
+                     arrayminus=[r[3] - r[4] for r in rows], thickness=2, width=0, color=SERIES[0]),
+        hovertemplate="%{y}: %{x:.0%}<extra></extra>"))
+    fig.update_layout(height=280, xaxis=dict(title="success rate", range=[0, 1], tickformat=".0%"),
+                      yaxis=dict(autorange="reversed", title=None), margin=dict(l=10, r=10, t=20, b=40))
+    fig.show()
+else:
+    print("artifacts/minivla/ch23_libero.json not found: run code/ch23/libero_eval.py (see its docstring)")
+```
+
+MiniVLA, trained from scratch on 428 demonstrations, solves about three LIBERO-Goal episodes in four in closed loop.
+The scale matters for reading that number: 1.5 million parameters, 64-pixel cameras, no pretraining, 20,000 training
+steps and one training seed, against π0.5's 97% with a pretrained 3-billion-parameter VLM (@sec-m29). The intervals
+come from 100 episodes and cover episode noise only.
+
+Every configuration ran on the same initial states, so the fair comparison with the plain executor is paired: count
+the episodes that one configuration solved and the other did not. The interval resamples whole tasks, because outcomes
+within a task are correlated.
+
+```{python}
+if sim:
+    base = tables["baseline"]
+    rows = []
+    for name, t in tables.items():
+        if name == "baseline":
+            continue
+        p = paired_outcomes(t, base).iloc[0]
+        rows.append({"configuration": name, "difference": f"{p['diff']:+.0%}",
+                     "95% CI (task bootstrap)": f"[{p['ci95_low']:+.0%}, {p['ci95_high']:+.0%}]",
+                     "only this solved": int(p["run_only"]), "only baseline solved": int(p["baseline_only"]),
+                     "McNemar p": f"{p['mcnemar_p']:.2f}"})
+    display(pd.DataFrame(rows))
+```
+
+None of the three options changes the success rate measurably. RTC and the speed-up each flip ten or more
+episodes in each direction: once a chunk differs, the rest of the episode diverges, so a stochastic policy's
+outcome on one initial state is close to a coin weighted by its success rate, and 100 paired episodes cannot resolve
+a few points (the second exercise asks how many could). The retry rule is the exception that shows the design working:
+it changes an episode only when it fires, and every configuration draws the same noise, so its outcomes equal the plain
+executor's except where it acted. It fired in 10 episodes and turned one failure into a success; the other nine
+failed anyway.
+
+```{python}
+#| fig-cap: "Success per task and configuration (REAL; 10 episodes per cell)."
+if sim:
+    names = list(tables)
+    grid = np.array([[tables[n][tables[n].task_id == k].success.mean() for n in names] for k in range(10)])
+    instructions = json.loads((REPO_ROOT / "artifacts/minivla/ch16_gripper.json").read_text())["instructions"]
+    short = [s if len(s) <= 34 else s[:32] + "…" for s in instructions]
+    lab.heatmap(grid, names, short, "success rate", annotate=True, height=420).show()
+```
+
+The two hardest tasks for the plain executor are the two-step "open the top drawer and put the bowl inside" and
+"put the cream cheese in the bowl". Per task, ten episodes are too few to separate the options, but the pattern is
+worth a look: the speed-up does well on both hardest tasks and worse on pushing the plate and on the wine rack; whether
+that is the clipping measured above or chance, ten episodes per task cannot say.
+
+```{python}
+#| fig-cap: "Simulator steps to success, per configuration (REAL; successful episodes only)."
+if sim:
+    for name, t in tables.items():
+        s = t[t.success].steps
+        print(f"{name:18s} median {s.median():.0f} steps to success (5-95%: {s.quantile(0.05):.0f}-{s.quantile(0.95):.0f}); "
+              f"{t.calls.sum() / t.steps.sum():.3f} policy calls per step; retry rule fired {t.retries.sum()} times")
+```
+
+What the speed-up does buy is time. Successful episodes finish in a median of about 77 steps instead of about 98,
+close to the nominal 1.25x, which is the reason PiBehavior compresses: BEHAVIOR's episodes have a time limit that the
+policy often reaches. LIBERO-Goal's limit of 300 steps is three times the median success here, so the saved time is
+not yet needed. Two questions stay open for the reader: whether chapter 10's early checkpoint, with the lower held-out
+flow loss, does better in closed loop, and how much of the remaining failure is the policy and how much is the
+64-pixel view.
+
+Two plain-executor episodes, picked by rule rather than by eye: the success whose length is closest to the median, and
+the first failure of the task with the lowest success rate. Each strip is the policy's own 64-pixel agent camera, one
+frame every 20 steps (and the final frame of a success).
+
+```{python}
+#| fig-cap: "Rule-picked rollouts of the plain executor: the median-length success, then the first failure of the hardest task (REAL; the policy's 64 x 64 agent camera, every 20 steps)."
+from IPython.display import Image as DisplayImage, display
+if sim:
+    b = tables["baseline"]
+    wins = b[b.success]
+    typical = wins.iloc[(wins.steps - wins.steps.median()).abs().argsort().iloc[0]]
+    hardest = b.groupby("task_id").success.mean().idxmin()
+    failure = b[(b.task_id == hardest) & ~b.success].iloc[0]
+    for label, r in (("median-length success", typical), ("first failure of the hardest task", failure)):
+        print(f"{label}: task {r.task_id} ({instructions[r.task_id]}), initial state {r.episode}, {r.steps} steps")
+        strip = REPO_ROOT / f"artifacts/minivla/ch23_rollouts/task{r.task_id}_ep{r.episode}.png"
+        if strip.exists():
+            from PIL import Image as PILImage
+            display(DisplayImage(filename=str(strip), width=min(900, 2 * PILImage.open(strip).width)))
+```
+
 ## Pitfalls
+
+* Compressing delta actions by resampling alone: the robot covers only part of the distance. Integrate, resample the
+  path, and difference again, and watch the clip limit.
+* Comparing configurations on different initial states, or reading a few points of success difference from 100
+  episodes as a result: pair the episodes and look at the interval.
 
 * Scaling joint positions by 1.3, which overshoots.
 * Compressing during gripper motion, which can mis-time grasps (hence the guard).
@@ -139,6 +398,11 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 * Faster targets increase the controller's tracking lag roughly in proportion to the speed-up.
 * Compression is switched off when either gripper's range in the chunk exceeds 0.2, because interpolation blurs brief gripper events; the inpainting tail then comes from steps 20–23.
 * The saved time is a budget for recovery under the 2× timeout; its effect on success is unmeasured here.
+* LIBERO's actions are deltas, so compression must keep the total motion (integrate, resample, difference) and runs
+  into the controller's limit: at 1.25x about 2% of the demonstrations' motion would be clipped.
+* MiniVLA, trained from scratch on LIBERO-Goal, succeeds in about 76% of 100 closed-loop episodes in the simulator. RTC,
+  1.25x compression and the retry rule do not change that measurably on 100 paired episodes; compression makes
+  successful episodes about a fifth shorter.
 
 ## Sources and further reading
 
@@ -158,6 +422,18 @@ Measured (`exp23`): maximum deviation from the true path is nearest 0.025, linea
 **Starter.** [ex23_compress.py](../downloads/exercises/starter/ex23_compress.py): implement `compress`.
 
 **Progressive.** Try ratios 1.1–1.6 and plot the deviation.
+
+**MiniVLA: which channels saturate?** Compress 8, 9, 10, 12 and 16 planned LIBERO-Goal actions into 8 steps and
+count the deltas beyond LIBERO's limit, per action dimension.
+
+**MiniVLA: how many episodes?** From the saved simulator results, estimate how many paired episodes the exact McNemar
+test would need to detect the speed-up's measured effect reliably.
+
+**MiniVLA in the simulator (run it yourself).** In the LeRobot environment, run `code/ch23/libero_eval.py` with a
+second sampling seed for the plain executor and compare it with the first: how many episodes change outcome from noise
+alone?
+
+Solutions: [`code/ch23/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch23/exercise-solutions.ipynb).
 
 **Challenge.** Measure the q_score effect of compression on/off on real rollouts (Module 33 ablation K).
 

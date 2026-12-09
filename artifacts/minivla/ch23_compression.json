@@ -1,0 +1,62 @@
+{
+ "execute": 8,
+ "largest_demo_delta": 0.9375,
+ "speedups": {
+  "1.0": {
+   "windows": 5663,
+   "share_beyond_limit": 0.0,
+   "share_beyond_by_dim": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "windows_with_clipping": 0.0,
+   "motion_lost_mean": 0.0
+  },
+  "1.25": {
+   "windows": 4479,
+   "share_beyond_limit": 0.0499972091984818,
+   "share_beyond_by_dim": [
+    0.0754,
+    0.0595,
+    0.1651,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "windows_with_clipping": 0.46304978789908463,
+   "motion_lost_mean": 0.021412058764770633
+  },
+  "1.5": {
+   "windows": 3697,
+   "share_beyond_limit": 0.0830121269497791,
+   "share_beyond_by_dim": [
+    0.1291,
+    0.1117,
+    0.2573,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "windows_with_clipping": 0.6591831214498242,
+   "motion_lost_mean": 0.06474684696824785
+  },
+  "2.0": {
+   "windows": 2725,
+   "share_beyond_limit": 0.13240825688073393,
+   "share_beyond_by_dim": [
+    0.2299,
+    0.1772,
+    0.3873,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "windows_with_clipping": 0.8370642201834863,
+   "motion_lost_mean": 0.16247626322255768
+  }
+ }
+}

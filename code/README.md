@@ -26,8 +26,9 @@ on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
 | [`ch20`](ch20) | FAST auxiliary loss | FAST tokens as causal prefix tokens cut from the actions' cache, the weighted joint loss, gradient agreement | [`fast_aux.py`](ch20/fast_aux.py) |
 | [`ch21`](ch21) | Real-time chunking | RTC's soft mask and guided Euler sampler; an open-loop chunk-by-chunk replay of held-out episodes | [`rtc_replay.py`](ch21/rtc_replay.py) |
 | [`ch22`](ch22) | Correlation-aware soft inpainting | PiBehavior's correction matrix and pinned-prefix sampler, against replacement and RTC on held-out replays | [`inpaint_replay.py`](ch22/inpaint_replay.py) |
+| [`ch23`](ch23) | Action compression and closed loop | delta-action compression, the executor (RTC, compression, retry rule), MiniVLA in the LIBERO-Goal simulator | [`libero_eval.py`](ch23/libero_eval.py) |
 
-(The table grows as chapters are rebuilt.)
+Chapters 08-23 are complete: MiniVLA is built, trained on LIBERO-Goal and evaluated in the LIBERO simulator.
 
 A chapter folder holds a README, the chapter's **exercise solutions** as an executed notebook (built from its `.py`
 source by `python3 scripts/build_code_notebooks.py`), a **standalone script** that runs the chapter's main experiment
