@@ -123,7 +123,131 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 * `B1KWrapperConfig`: actions_to_execute 26, actions_to_keep 4, execute_in_n_steps 20 [VERIFIED_CODE · C-INP-001]{.claim}.
 * `act()`: `self.next_initial_actions = actions[26:30]` (or `[20:24]` when compression is off) [VERIFIED_CODE · C-INP-004]{.claim}.
 
+## Build it: real-time chunking for MiniVLA
+
+MiniVLA samples every chunk from fresh noise (@sec-m10), so consecutive chunks are independent draws. This section
+measures what that does at the handover on LIBERO-Goal, then adds RTC's guidance to MiniVLA's sampler, training-free.
+
+### Step 1: RTC's guided sampler
+
+RTC's guidance, translated to MiniVLA's convention ($t = 1$ is noise, $x_t = t\varepsilon + (1-t)a$, the network predicts
+$v = \varepsilon - a$). At each Euler step the current estimate of the clean chunk is $\hat a = x_t - t\,v$. Its weighted
+error against the target $Y$ (the previous chunk's not-yet-executed actions, shifted to the new chunk's time) is pulled
+back through the network with one vector-Jacobian product, $g = \big((Y - \hat a) \odot W\big)^\top \partial \hat a /
+\partial x_t$, and the velocity is corrected by $-k\,g$ with RTC's weight $k = \min\big(\beta, \tfrac{t}{(1-t)\,r^2}\big)$,
+$r^2 = \tfrac{t^2}{t^2 + (1-t)^2}$ (their Eq. 2-4, with $\tau = 1 - t$). The weights $W$ are their Eq. 5: 1 on the first
+$d$ steps, an exponential decay over the rest of the overlap, 0 after it.
+
+```{python}
+#| tags: [export]
+import math
+
+import numpy as np
+import torch
+
+
+def rtc_weights(horizon, execute, delay):
+    """RTC's soft mask (Black et al., Eq. 5) over a new chunk of `horizon` steps when the previous chunk executes
+    `execute` actions per call and inference takes `delay` steps: 1 on the first `delay` steps, an exponential decay
+    over the rest of the previous chunk's overlap, 0 beyond it."""
+    i = np.arange(horizon)
+    c = (horizon - execute - i) / (horizon - execute - delay + 1)
+    w = np.where(i < delay, 1.0, c * (np.exp(c) - 1) / (math.e - 1))
+    return np.where(i >= horizon - execute, 0.0, w)
+
+
+def sample_actions_rtc(model, prefix, prefix_mask, target, weights, steps=10, noise=None, max_guidance=5.0):
+    """Euler sampling (t from 1 to 0) with RTC's pseudoinverse guidance toward `target` [B, H, A] under `weights` [H].
+    The prefix cache is computed once; each step costs one extra backward pass through the action stream."""
+    cfg = model.cfg
+    x = noise if noise is not None else torch.randn(len(prefix), cfg.horizon, cfg.action_dim, device=prefix.device)
+    with torch.no_grad():
+        cache = model.prefix_cache(prefix, prefix_mask)
+    W = torch.as_tensor(weights, dtype=x.dtype, device=x.device)[None, :, None]
+    dt = -1.0 / steps
+    for i in range(steps):
+        t_val = 1.0 + i * dt
+        t = torch.full((len(x),), t_val, device=x.device, dtype=x.dtype)
+        x_in = x.detach().requires_grad_(True)
+        with torch.enable_grad():
+            v = model.velocity(cache, prefix_mask, x_in, t)
+            a_hat = x_in - t_val * v
+            (g,) = torch.autograd.grad((((target - a_hat) * W).detach() * a_hat).sum(), x_in)
+        if t_val < 1.0:                                   # at t = 1 the guidance weight is unbounded: RTC clips it
+            r2 = t_val ** 2 / (t_val ** 2 + (1 - t_val) ** 2)
+            k = min(max_guidance, t_val / ((1 - t_val) * r2))
+        else:
+            k = max_guidance
+        x = (x + dt * (v.detach() - k * g)).detach()
+    return x
+```
+
+For MiniVLA's chunks of 16 executing 8 per call, the weights are:
+
+```{python}
+from minivla.ch21 import rtc_weights
+for d in (0, 2):
+    print(f"H=16, s=8, d={d}:", rtc_weights(16, 8, d).round(2))
+```
+
+### Step 2: replay held-out episodes chunk by chunk
+
+`code/ch21/rtc_replay.py` replays every held-out episode with the chapter 10 policy: it is called on the
+demonstration's frame every 8 frames, executes the first 8 actions of its chunk, and the next call starts from fresh
+noise, either independently or with RTC guidance toward the 8 actions the previous chunk had planned but not executed.
+This is an *open-loop* replay: the observations are the demonstration's, not the ones the policy's own actions would
+produce, so it measures the handover and the agreement with the demonstration, not task success (@sec-m23 runs the
+simulator). **Predict** how much larger the step-to-step change is at a handover than inside a chunk with independent
+chunks, and what RTC does to the error against the demonstration.
+
+```{python}
+#| fig-cap: "Mean squared step-to-step change of the executed actions at chunk handovers and inside chunks, for independent chunks and RTC, against the demonstrations' own (REAL; 44 held-out episodes, normalised action units; artifacts/minivla/ch21_rtc.json)."
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+RTC = REPO_ROOT / "artifacts/minivla/ch21_rtc.json"
+rtc_run = json.loads(RTC.read_text()) if RTC.exists() else None
+if rtc_run:
+    modes = rtc_run["modes"]
+    for name, m in modes.items():
+        print(f"{name:20s}: jump at handover {m['handover_jump']:.3f}; step change at handover "
+              f"{m['step_change_at_handover']:.3f}, inside chunks {m['step_change_inside']:.3f}; executed actions vs "
+              f"demonstration {m['error_vs_demo']:.3f}")
+    print(f"the demonstrations' own step change: {rtc_run['demo_step_change']:.3f}")
+    lab.bars(list(modes), {"at a handover": [m["step_change_at_handover"] for m in modes.values()],
+                           "inside a chunk": [m["step_change_inside"] for m in modes.values()]},
+             "mean squared step change").show()
+else:
+    print("artifacts/minivla/ch21_rtc.json not found: run python3 code/ch21/rtc_replay.py")
+```
+
+With independent chunks, the step from the last executed action of one chunk to the first of the next is about nine
+times larger than a step inside a chunk, and eight times larger than the demonstrations ever move in one step: the new
+draw lands somewhere else in the distribution, and the arm would jerk there. RTC removes most of it without any
+training. With delay 0 the guidance pulls the start of the new chunk toward the old plan; with delay 2 the first two
+steps are held to it at full weight, and the handover shrinks further, though not to zero, because guidance is a soft
+pull, not a hard copy.
+
+The surprise is the last column: RTC also brings the executed actions *closer to the demonstration*. Two independent
+draws can commit to different ways of doing the same motion, and switching between them every 8 steps follows neither
+well; conditioning each chunk on the previous plan keeps the policy on one of them. One episode, chosen as the first
+held-out episode, shows both effects on the x translation:
+
+```{python}
+#| fig-cap: "The x action executed on the first held-out episode by independent chunks and by RTC (delay 0), against the demonstration; the policy is called every 8 frames (REAL, open-loop replay)."
+if rtc_run:
+    ex = {name: np.array(m["example"]["executed"])[:, 0] for name, m in modes.items() if name != "RTC, delay 2"}
+    demo_x = np.array(modes["independent chunks"]["example"]["demo"])[:, 0]
+    print(f"episode {modes['independent chunks']['example']['episode']}, {len(demo_x)} frames")
+    lab.lines(list(range(len(demo_x))), {**{k: v.tolist() for k, v in ex.items()}, "demonstration": demo_x.tolist()},
+              "frame", "x action (normalised)", dashed=["demonstration"]).show()
+```
+
 ## Pitfalls
+
+* Judging a handover by the jump alone: compare it with the step size inside chunks and in the demonstrations, and
+  check that agreement with the demonstrations did not get worse.
 
 * Keeping steps 0..3 instead of steps 26..29 of the previous chunk.
 * Forgetting that the kept tail must be re-expressed relative to the **new** state before normalisation. The policy does this by running the full input transform on it.
@@ -136,6 +260,9 @@ for k, v in m.items(): print(f"{k:20s} mean jump {v['mean_boundary_jump']:.3f}  
 * On real robots the inference delay $d$ means the first $d$ actions of a new chunk are already committed; RTC freezes them and softly guides the overlap.
 * PiBehavior faces no latency in simulation, but uses the same inpainting idea for smoothness: it keeps steps 26–29 of each chunk and pins them as the start of the next.
 * A small boundary jump alone can reward a stalled trajectory; check progress and timing too.
+* On MiniVLA, replayed open loop on held-out LIBERO-Goal episodes, independent chunks make the step at each handover
+  about nine times larger than a step inside a chunk; RTC's guidance, training-free, removes most of it and also
+  brings the executed actions closer to the demonstrations.
 
 ## Sources and further reading
 
@@ -161,6 +288,13 @@ Follow the old commands as two ticks elapse, then watch the replacement arrive. 
 **Starter.** [ex21_jump.py](../downloads/exercises/starter/ex21_jump.py): compute boundary jumps for a list of chunks.
 
 **Progressive.** Vary the overlap length (2, 4, 8) in exp22 and plot the jump against freedom.
+
+**MiniVLA: how many actions per call?** Replay with 4, 8 and 12 of the 16 planned actions executed per call, with
+independent chunks and with RTC. When does RTC help most?
+
+**MiniVLA: how hard to pull?** Replay RTC with its guidance cap $\beta$ = 1, 5 and 20.
+
+Solutions: [`code/ch21/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch21/exercise-solutions.ipynb).
 
 **Challenge.** Implement RTC's soft masking in the exp22 toy, with weights from `rtc_weights` and a simple guidance step that pulls the masked steps of the denoised estimate toward the previous chunk. Compare its boundary jump and its distance travelled with PiBehavior-style hard pinning.
 
