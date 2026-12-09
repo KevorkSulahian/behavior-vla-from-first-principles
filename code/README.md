@@ -23,6 +23,7 @@ on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
 | [`ch17`](ch17) | Correlated flow matching | the chunk correlation matrix, correlated noise, the shortcut calculation, the paired short training loop, an observation-dependence probe | [`correlated_noise.py`](ch17/correlated_noise.py) |
 | [`ch18`](ch18) | Mixed-layer KV-cache attention | an identity-initialised mixer over the VLM layers' keys and values, trained into MiniVLA | [`kv_mix.py`](ch18/kv_mix.py) |
 | [`ch19`](ch19) | Multi-sample flow matching | the prefix computed once and K flow draws through the action stream; gradient variance by source | [`multi_sample.py`](ch19/multi_sample.py) |
+| [`ch20`](ch20) | FAST auxiliary loss | FAST tokens as causal prefix tokens cut from the actions' cache, the weighted joint loss, gradient agreement | [`fast_aux.py`](ch20/fast_aux.py) |
 
 (The table grows as chapters are rebuilt.)
 

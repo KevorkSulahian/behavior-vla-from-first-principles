@@ -143,6 +143,173 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 * Weights: training config `fast_loss_weight=0.05` (the class default is 0.1) and `subtask_loss_weight=0.1`. The paper says 0.05 was "reduced from 0.1 after initial training".
 * FAST global quantile normalisation: `TokenizeFASTActions` (C-FAST-001).
 
+## Build it: a FAST auxiliary loss for MiniVLA
+
+MiniVLA learns from one loss, flow matching. PiBehavior adds a second task for the VLM: predict the action chunk as
+FAST tokens (@sec-m11), one token at a time, from the same prefix. This section adds that task to MiniVLA with the
+tokenizer chapter 11 fitted on LIBERO-Goal, trains with and without it, and measures what the extra loss does to the
+actions and how its gradient relates to the action loss's.
+
+### Step 1: FAST tokens in the prefix
+
+PiBehavior's layout (@sec-m15) puts the FAST tokens after the state, each in its own causal block: token $j$ sees the
+whole prefix and tokens before it; the prefix never sees them; and they are cut from the cache before the action
+expert runs, so the actions cannot read the answer. In MiniVLA: a start token plus the chunk's tokens (shifted by one,
+teacher forcing) are appended to the prefix, a linear head predicts the next token at each position, and the action
+stream receives only the first $P$ positions of every layer's cache. Because the FAST tokens are in later blocks, those
+positions are exactly what the prefix alone would produce.
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+import torch.nn as nn
+
+from minivla.ch09 import MiniVLA, make_attn_mask
+
+
+def fast_token_table(tokenizer, chunks, max_tokens):
+    """Encode chunks [N, H, A] (raw action units) with a fitted FASTTokenizer into an int array [N, max_tokens] padded
+    with -1, and the share of chunks that had to be truncated."""
+    table = np.full((len(chunks), max_tokens), -1, dtype=np.int64)
+    truncated = 0
+    for i, chunk in enumerate(chunks):
+        tokens = tokenizer.encode(chunk)
+        truncated += len(tokens) > max_tokens
+        tokens = tokens[:max_tokens]
+        table[i, : len(tokens)] = tokens
+    return table, truncated / max(len(chunks), 1)
+
+
+class MiniVLAFAST(MiniVLA):
+    """MiniVLA whose VLM stream also predicts the chunk's FAST tokens autoregressively (PiBehavior's auxiliary task).
+    The FAST tokens follow the prefix, each in its own causal block, and are cut from the cache the actions read."""
+
+    def __init__(self, cfg, fast_vocab=1024):
+        super().__init__(cfg)
+        self.fast_vocab = fast_vocab
+        self.fast_embedding = nn.Embedding(fast_vocab + 1, cfg.d_vlm)        # the last id is the start token
+        self.fast_head = nn.Linear(cfg.d_vlm, fast_vocab)
+
+    def _fast_inputs(self, tokens):
+        """tokens [B, F] (-1 = padding) -> input ids (start token, then tokens shifted by one) and their real mask."""
+        start = torch.full_like(tokens[:, :1], self.fast_vocab)
+        inputs = torch.cat([start, tokens[:, :-1].clamp(min=0)], 1)
+        real = torch.cat([torch.ones_like(tokens[:, :1], dtype=torch.bool), tokens[:, :-1] >= 0], 1)
+        return inputs, real
+
+    def prefix_with_fast(self, prefix_tokens, prefix_mask, tokens):
+        """Run the VLM stream over prefix + FAST inputs. Returns the cache cut to the prefix (what the actions read)
+        and the FAST logits [B, F, vocab] (position j predicts token j)."""
+        B, P = prefix_mask.shape
+        inputs, real = self._fast_inputs(tokens)
+        x = torch.cat([prefix_tokens, self.fast_embedding(inputs).to(prefix_tokens.dtype)], 1)
+        input_mask = torch.cat([prefix_mask, real], 1)
+        ar = torch.zeros(input_mask.shape[1], dtype=torch.long)
+        ar[P:] = 1                                     # every FAST token starts a new block: causal
+        mask, positions = make_attn_mask(input_mask, ar), input_mask.long().cumsum(1) - 1
+        cache = []
+        for block in self.blocks:
+            x, (k, v) = block.prefix(x, mask, positions[:, : x.shape[1]])
+            cache.append((k[:, :, :P], v[:, :, :P]))
+        return cache, self.fast_head(x[:, P:])
+
+
+def fast_aux_loss(model, prefix, prefix_mask, actions, tokens, noise, t, weight=0.05):
+    """PiBehavior's total: flow matching on the prefix-only cache plus `weight` times the FAST token cross-entropy
+    (averaged over real tokens). Returns (total, flow loss, FAST loss, FAST token accuracy)."""
+    cache, logits = model.prefix_with_fast(prefix, prefix_mask, tokens)
+    x_t = t[:, None, None] * noise + (1 - t[:, None, None]) * actions
+    flow = (model.velocity(cache, prefix_mask, x_t, t) - (noise - actions)).square().mean()
+    tokens = tokens.to(logits.device)
+    real = tokens >= 0
+    ce = nn.functional.cross_entropy(logits[real].float(), tokens[real])
+    accuracy = (logits[real].argmax(-1) == tokens[real]).float().mean()
+    return flow + weight * ce, flow, ce, accuracy
+```
+
+**Predict** the largest difference between the cache that `prefix_with_fast` hands to the actions and the cache of the
+prefix alone, and whether changing a later FAST token can change an earlier position's prediction.
+
+```{python}
+from minivla.ch09 import MiniVLAConfig
+from minivla.ch20 import MiniVLAFAST
+
+torch.manual_seed(0)
+model = MiniVLAFAST(MiniVLAConfig(vocab=25), fast_vocab=1024).eval()
+images = torch.randint(0, 256, (2, 2, 64, 64, 3), dtype=torch.uint8)
+words, word_mask = torch.randint(1, 25, (2, 16)), torch.ones(2, 16, dtype=torch.bool)
+prefix, pmask = model.embed_prefix(images, words, word_mask, torch.randn(2, 8))
+tokens = torch.tensor([[5, 17, 300, -1, -1], [8, 9, 10, 11, 12]])
+with torch.no_grad():
+    cache, logits = model.prefix_with_fast(prefix, pmask, tokens)
+    alone = model.prefix_cache(prefix, pmask)
+    changed = tokens.clone()
+    changed[:, 2] = 999                                        # change the third token only
+    _, logits_changed = model.prefix_with_fast(prefix, pmask, changed)
+print(f"cache with FAST tokens vs prefix alone: largest difference "
+      f"{max((a[0] - b[0]).abs().max().item() for a, b in zip(cache, alone, strict=True)):.1e}")
+print(f"predictions at positions 0-2 after changing token 2: largest change "
+      f"{(logits[:, :3] - logits_changed[:, :3]).abs().max().item():.1e}; at position 3: "
+      f"{(logits[:, 3] - logits_changed[:, 3]).abs().max().item():.2f}")
+```
+
+The actions read the same cache as without FAST tokens (up to float rounding), and the token predictions are causal:
+position $j$ predicts token $j$ from the tokens before it, so changing token 2 first changes the prediction at
+position 3.
+
+### Step 2: train with and without the FAST loss
+
+`code/ch20/fast_aux.py` fits chapter 11's tokenizer on the training chunks, encodes every frame's chunk once, and trains
+`MiniVLAFAST` twice per seed with the paired loop of @sec-m17: FAST weight 0 (the same architecture, plain flow
+matching) and PiBehavior's 0.05. **Predict** whether the auxiliary loss changes the held-out action error, and whether
+the two losses' gradients on the shared VLM agree, disagree or ignore each other.
+
+```{python}
+#| fig-cap: "FAST tokens per LIBERO-Goal action chunk (16 steps, vocabulary 1,024), every frame of the cache (REAL; artifacts/minivla/ch20_fast.json)."
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+FAST_RUN = REPO_ROOT / "artifacts/minivla/ch20_fast.json"
+fast_run = json.loads(FAST_RUN.read_text()) if FAST_RUN.exists() else None
+if fast_run:
+    counts = np.array(fast_run["token_lengths"])
+    lengths = np.repeat(np.arange(len(counts)), counts)
+    print(f"tokens per chunk: median {np.median(lengths):.0f}, 95th percentile {np.percentile(lengths, 95):.0f}, "
+          f"max {lengths.max()}; truncated at {fast_run['max_tokens']}: {fast_run['truncated']:.2%}")
+    lab.bars([str(k) for k in range(len(counts))], {"chunks": counts.tolist()}, "chunks", "FAST tokens per chunk",
+             text=False).show()
+else:
+    print("artifacts/minivla/ch20_fast.json not found: run python3 code/ch20/fast_aux.py")
+```
+
+```{python}
+#| fig-cap: "Training loss (flow matching plus the weighted FAST loss) of the four runs (mean of every 50 steps; REAL)."
+if fast_run:
+    runs = sorted(fast_run["runs"], key=lambda r: (r["weight"], r["seed"]))
+    for r in runs:
+        print(f"FAST weight {r['weight']:4.2f}, seed {r['seed']}: held-out chunk error {r['error_10_steps']:.3f} "
+              f"(10 steps), FAST next-token accuracy {r['fast_accuracy']:.1%}, gradient cosine flow vs FAST on the "
+              f"shared VLM {np.mean(r['grad_cosine_end']):+.3f} (8 batches, range {min(r['grad_cosine_end']):+.2f} to "
+              f"{max(r['grad_cosine_end']):+.2f})")
+    lab.training_curve({f"FAST weight {r['weight']}, seed {r['seed']}": r["loss"] for r in runs},
+                       xaxis="step / 50").show()
+```
+
+At PiBehavior's weight the auxiliary loss does nothing measurable to the actions: it helps one seed and hurts the
+other, each by about as much as the two weight-0 seeds differ from each other. Its own task is learned only a little, about one
+token in ten right after 3,000 steps, which is not surprising with a 1,024-token vocabulary and 5% of the gradient.
+The gradient measurement explains why the actions do not care: on the VLM parameters both losses reach, the two
+gradients are nearly orthogonal. They neither compete, as the scalar example at the top of the chapter could, nor
+cooperate; at this weight the FAST gradient is a small push in an unrelated direction.
+
+This is a short run of a small model on ten tasks, and PiBehavior's reason for the loss is different: it trains a
+3-billion-parameter VLM whose pretrained language head already predicts tokens, and FAST tokens keep that head and the
+VLM's representation tied to actions. What MiniVLA does show is the bookkeeping that keeps the auxiliary task honest:
+the actions never see the tokens, the tokens never see the future, and a weight of 0.05 leaves the action loss in
+charge. The first exercise turns the weight up.
+
 ## Pitfalls
 
 * Comparing the weights without comparing the loss scales.
@@ -156,6 +323,9 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 * In the shipped config all three losses reach the VLM, and the action loss also reaches the vision encoder, because knowledge insulation is off and `freeze_vision_backbone` does not freeze anything.
 * With insulation on, the action loss would stop at the KV mixer.
 * Multi-task losses can conflict; their weights decide whose gradient wins on shared parameters.
+* MiniVLA with PiBehavior's FAST layout (tokens after the prefix, causal, cut from the actions' cache) trains with the
+  0.05-weighted loss at no cost and no measurable gain in held-out action error after 3,000 steps (two seeds); the two
+  losses' gradients on the shared VLM are nearly orthogonal.
 
 ## Sources and further reading
 
@@ -176,6 +346,11 @@ go.Figure([go.Scatter(x=ws, y=r[:, 0], name="main MSE"), go.Scatter(x=ws, y=r[:,
 **Starter.** [ex20_loss.py](../downloads/exercises/starter/ex20_loss.py): implement `total_loss`.
 
 **Progressive.** Plot the per-term gradient norms at the shared trunk for each weight.
+
+**MiniVLA: turn the weight up.** Train `MiniVLAFAST` with FAST weights 0, 0.05, 0.5 and 1.0. When does the token
+task start to compete with the actions?
+
+Solutions: [`code/ch20/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch20/exercise-solutions.ipynb).
 
 **Challenge.** Reproduce the knowledge-insulation variant in the toy (stop-gradient on the trunk for the main loss) and compare.
 
