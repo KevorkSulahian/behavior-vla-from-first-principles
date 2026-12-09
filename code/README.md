@@ -18,6 +18,7 @@ on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
 | [`ch12`](ch12) | Action chunks | chunk statistics on LIBERO, a valid-step mask and the masked flow-matching loss | [`chunk_report.py`](ch12/chunk_report.py) |
 | [`ch13`](ch13) | Task embeddings | an instruction intervention on the trained policy; a task-id variant of MiniVLA | [`instruction_probe.py`](ch13/instruction_probe.py) |
 | [`ch14`](ch14) | System 2 and stage tracking | equal-time stage labels, a linear stage head on the policy's features, the voting tracker, a forward filter, a stage input token | [`stage_probe.py`](ch14/stage_probe.py) |
+| [`ch15`](ch15) | Attention isolation | a two-block prefix mask, reachability through layers, a stage head trained jointly with the policy, with and without the mask | [`leak_experiment.py`](ch15/leak_experiment.py) |
 
 (The table grows as chapters are rebuilt.)
 

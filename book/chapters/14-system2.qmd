@@ -419,7 +419,7 @@ if stage_run:
         per_stage = stage_run["train_episode_length_median"] / S / every
         print(f"a call every {every:2d} frames ({per_stage:4.1f} calls per stage): " + ", ".join(
             f"{k} wrong {wrong[k]:.1%} ({changes[k]:.1f} changes)" for k in wrong))
-    lab.bars([f"every {c} frames" for c in cadences],
+    lab.bars([f"every {c} frames" if c > 1 else "every frame" for c in cadences],
              {k: [results[c][0][k] for c in cadences] for k in results[1][0]},
              "share of calls with a wrong stage").show()
 ```
@@ -459,9 +459,9 @@ if stage_run:
     tracker = VotingTracker(S)
     frames = list(range(0, len(ep["stage"]), every))
     print(f"episode {ep['episode']}, task {ep['task']}: {len(frames)} calls")
-    lab.lines(frames, {"true stage": true.tolist(), "raw argmax": probs.argmax(1).tolist(),
+    lab.lines(frames, {"raw argmax": probs.argmax(1).tolist(),
                        "voting tracker": [tracker.update(p) for p in probs.argmax(1)],
-                       "forward filter": forward_filter(probs, stay).tolist()},
+                       "forward filter": forward_filter(probs, stay).tolist(), "true stage": true.tolist()},
               "frame of the episode", "stage", markers=True, step=True, dashed=["true stage"]).show()
 ```
 

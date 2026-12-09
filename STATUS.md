@@ -2,11 +2,11 @@
 
 The current state is in this first section. Everything below "History" is the dated log kept since 2026-11-25.
 
-## Next session starts here: MiniVLA, chapter 15
+## Next session starts here: MiniVLA, chapter 16
 
 The book is being given rasbt-style code (LLMs-from-scratch): one small vision-language-action model, **MiniVLA**,
 built from scratch across the building chapters (08-23), trained on LIBERO-Goal and, in chapter 23, evaluated in the
-LIBERO simulator. **Chapters 08-14 are done. Start at chapter 15**, then 16, 17, ... 23, one commit per chapter.
+LIBERO simulator. **Chapters 08-15 are done. Start at chapter 16**, then 17, 18, ... 23, one commit per chapter.
 
 How it works (details in `AGENTS.md`, "Building MiniVLA"):
 * The chapter is the source. Cells tagged `#| tags: [export]` are collected by `python3 scripts/export_code.py` into
@@ -28,7 +28,7 @@ Data and checkpoints on this machine (git-ignored):
   `meta/episodes` file index is wrong).
 * `data/minivla/checkpoints/minivla_ch10.pt`: the 20,000-step MiniVLA (chapter 10, 26 min on the laptop GPU).
 
-Done so far (commits a98b58e, 71da0ff, a285b0f, f8a481b, and the chapter 14 commit):
+Done so far (commits a98b58e, 71da0ff, a285b0f, f8a481b, 4972850, and the chapter 15 commit):
 | Chapter | Builds | Measured |
 |---|---|---|
 | 08 | attention, RoPE, multi-head attention with GQA and a KV cache, RMSNorm, GeGLU, blocks | reversal task: 99.8% with RoPE, 31.8% without (bound 31.6%) |
@@ -38,11 +38,11 @@ Done so far (commits a98b58e, 71da0ff, a285b0f, f8a481b, and the chapter 14 comm
 | 12 | `valid_steps`, `masked_flow_matching_loss` | 12.3% of windows cross an episode end; masking changes held-out error 0.536 -> 0.532 |
 | 13 | `chunk_error_given_instruction`, `MiniVLATaskID` | wrong instruction 1.09 vs 0.32 correct; task id ~ words; word order barely read |
 | 14 | `stage_labels`, `prefix_features`, `StageHead`/`fit_stage_head`, `VotingTracker`, `forward_filter`, `MiniVLAStage` | linear probe on frozen ch10 features reads the stage 84.8% (arm state 59.0%), 97% of errors on a neighbour, clustered at boundaries; at 1 call / 10 frames (2.6 calls per stage) voting tracker wrong 36.5% vs filter 12.6%; stage input: true 0.301 ~ none 0.302, wrong stage 0.998 |
+| 15 | `reachable`, `MiniVLAStageHead` (block mask on/off, joint stage head), `stage_head_loss` | paired 3k-step runs: no mask -> head 99.8% given the true stage, copies a wrong one 53.5%, closed loop 31.6% right and 0/44 episodes reach the last stage; block mask -> 86.9% whatever the input, 44/44; action error equal (0.286 vs 0.283). Two-hop leak via the state token: used as a hint (96.5%), hardly copied (2.8%) |
 
 Plan for the rest (adapt each to what the chapter teaches; measure on MiniVLA where it makes sense):
-* 15 attention isolation (masks; `make_attn_mask` already exists in `minivla.ch09`; `MiniVLAStage` from ch14 puts
-  a stage token in the prefix, so a stage head that can attend to it would learn to copy it: the leak ch15's mask
-  prevents); 16 gripper retry: mostly analysis, about 1 h each.
+* 16 gripper retry: mostly analysis, about 1 h (the stage machinery of 14-15 is available if the retry rule needs
+  a stage).
 * 17 correlated noise, 18 mixed-layer KV, 19 multi-sample flow matching, 20 FAST auxiliary loss (uses `minivla.ch11`):
   each changes training, so each needs a paired short GPU run (3,000 steps, same seed, batches and noise), about
   1-1.5 h each.
@@ -52,11 +52,13 @@ Plan for the rest (adapt each to what the chapter teaches; measure on MiniVLA wh
   the step-4k and final checkpoints there (chapter 10's open question) by saving intermediate checkpoints.
 * Optional: chapters 02-07 (math foundations).
 
-Lessons from 08-14: write the prose **after** seeing the outputs (six pre-written predictions turned out wrong);
+Lessons from 08-15: write the prose **after** seeing the outputs (six pre-written predictions turned out wrong);
 `lab.lines` takes at most six series; the GPU often has about 8.6 GB in use by a Windows-side process (not ours).
 LIBERO-Goal episodes are short (median 105 frames, 10 Hz), so rules tuned for BEHAVIOR's long tasks can fail here
 (chapter 14's voting tracker); measure before carrying a claim over. Render one chapter with the venv Python:
 `cd book && PATH=../.venv/bin:$PATH QUARTO_PYTHON=../.venv/bin/python quarto render chapters/<file>.qmd`.
+To look at figures: `playwright` is pip-installed in `.venv` (not in pyproject) with the cached browser
+`CHROMIUM=~/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`; screenshot `.js-plotly-plot` elements.
 
 ## Where the book stands
 * **Chapters 00-64 written and rendering** (`make book`). The depth pass (`reports/book-improvement-checklist.md`,
@@ -73,7 +75,7 @@ LIBERO-Goal episodes are short (median 105 frames, 10 Hz), so rules tuned for BE
 | π0.5 on LIBERO (base model) | 384/400 = 96.0% vs 96.85% published | chapter 29 |
 | PiBehavior-lite on SmolVLA/LIBERO | A3 (two seeds), B1, B3, B4, B6, B7, B8, B9, C3, D1: 10k steps, 100 episodes per suite each | chapter 38 |
 | GeCO reproduction (hackathon) | two seeds: +0.064 AUROC [+0.033, +0.095] over the FM-loss baseline; Goal-only normalisation retrain (G0n, G2n): GeCO 0.917 vs 0.854, gap +0.063; Table 5 filter rows calibrated | chapter 64, Space |
-| MiniVLA (this book's own model) | trained on LIBERO-Goal (chapter 10); no simulator evaluation yet (chapter 23) | chapters 08-14, `artifacts/minivla/` |
+| MiniVLA (this book's own model) | trained on LIBERO-Goal (chapter 10); no simulator evaluation yet (chapter 23) | chapters 08-15, `artifacts/minivla/` |
 
 ## NeurIPS 2026 ML Intern hackathon (GeCO, arXiv 2603.17834)
 * **Submitted 2026-12-09** through the form. Verdict: verified on a VLA at the paper's absolute level; the paper's

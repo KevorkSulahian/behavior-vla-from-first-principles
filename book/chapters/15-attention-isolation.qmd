@@ -159,9 +159,208 @@ px.bar(x=["leaking mask", "PiBehavior mask"], y=[run(True), run(False)], labels=
 * `compute_detailed_loss` L779–795: FAST removed from the KV cache before the action expert runs.
 * Tests: `test_pibehavior_isolation_rules`, `test_fast_is_causal_within_itself`, and a source check of the exact `ar_mask` lines.
 
+## Build it: the leak in MiniVLA
+
+Chapter 14 gave MiniVLA a stage input token (`MiniVLAStage`) and read the stage with a probe on a frozen policy. PiBehavior
+does neither half that way: its stage head is trained *jointly* with the policy, from the same prefix that carries the
+stage token. That is exactly the setup this chapter warns about. This section builds it, with and without the block
+mask, and measures what the leak does.
+
+### Step 1: two blocks in the prefix, and a stage head
+
+MiniVLA's prefix is one bidirectional block: every image patch and word can attend to every other prefix token,
+including the state and, in `MiniVLAStage`, the stage. PiBehavior's layout splits it. Images and the task (here, the
+words) form block 0; stage and state form block 1, which can read block 0 but not the reverse. One `ar` flag on the
+stage token does it, through the same `make_attn_mask` as @sec-m09. The stage head reads the mean of the block-0 tokens
+at the last layer, as PiBehavior's reads the base-task token.
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+import torch.nn as nn
+
+from minivla.ch09 import make_attn_mask
+from minivla.ch10 import sample_flow_time
+from minivla.ch14 import MiniVLAStage
+
+
+def reachable(mask, depth):
+    """Which tokens can influence which after `depth` layers: the boolean power of mask [T, T] (rows read columns),
+    with every token's own residual stream on the diagonal."""
+    M = np.asarray(mask, dtype=bool) | np.eye(len(mask), dtype=bool)
+    R = np.eye(len(M), dtype=bool)
+    for _ in range(depth):
+        R = (R.astype(np.int64) @ M.astype(np.int64)) > 0
+    return R
+
+
+class MiniVLAStageHead(MiniVLAStage):
+    """MiniVLAStage with PiBehavior's jointly trained stage head, which reads the mean of the block-0 tokens (images
+    and words) at the VLM stream's last layer. isolate=True splits the prefix into PiBehavior's two blocks, so images and
+    words cannot attend to the stage and state tokens; isolate=False keeps MiniVLA's single bidirectional prefix, so
+    the tokens the head reads can see the stage."""
+
+    def __init__(self, cfg, n_tasks=10, n_stages=4, isolate=True):
+        super().__init__(cfg, n_tasks, n_stages)
+        self.isolate = isolate
+        self.stage_head = nn.Linear(cfg.d_vlm, n_stages)
+
+    def _masks(self, prefix_mask, H):
+        B, P = prefix_mask.shape
+        input_mask = torch.cat([prefix_mask, prefix_mask.new_ones(B, H)], 1)
+        ar = torch.zeros(P + H, dtype=torch.long)
+        if self.isolate:
+            ar[P - 2] = 1                          # the stage token starts block 1 (stage, state)
+        if H:
+            ar[P] = 1                              # the action block
+        positions = input_mask.long().cumsum(1) - 1
+        return make_attn_mask(input_mask, ar), positions
+
+    def stage_logits(self, x_vlm, prefix_mask):
+        block0 = prefix_mask.clone()
+        block0[:, -2:] = False                     # drop the stage and state tokens
+        w = block0[..., None].to(x_vlm.dtype)
+        return self.stage_head((x_vlm * w).sum(1) / w.sum(1))
+
+    def forward_with_stage(self, prefix, prefix_mask, noisy_actions, t):
+        """The joint pass of forward(), also returning the stage logits [B, n_stages]."""
+        x_act, cond = self._suffix_inputs(noisy_actions, t)
+        mask, positions = self._masks(prefix_mask, x_act.shape[1])
+        x_vlm = prefix
+        for block in self.blocks:
+            x_vlm, x_act = block(x_vlm, x_act, mask, positions, cond)
+        return self.action_out(self.action_norm(x_act)), self.stage_logits(x_vlm, prefix_mask)
+
+    @torch.no_grad()
+    def predict_stage(self, prefix, prefix_mask):
+        """Stage logits from the prefix alone, as at run time."""
+        mask, positions = self._masks(prefix_mask, 0)
+        x = prefix
+        for block in self.blocks:
+            x, _ = block.prefix(x, mask, positions)
+        return self.stage_logits(x, prefix_mask)
+
+
+def stage_head_loss(model, prefix, prefix_mask, actions, stage, weight=0.1, noise=None, t=None):
+    """PiBehavior's loss: flow matching plus `weight` times the stage cross-entropy. Returns (total, flow-matching
+    loss, stage loss, stage accuracy on the batch)."""
+    noise = torch.randn_like(actions) if noise is None else noise
+    t = sample_flow_time(len(actions), actions.device).to(actions.dtype) if t is None else t
+    x_t = t[:, None, None] * noise + (1 - t[:, None, None]) * actions
+    velocity, logits = model.forward_with_stage(prefix, prefix_mask, x_t, t)
+    fm = (velocity - (noise - actions)).square().mean()
+    stage = stage.to(logits.device)
+    ce = nn.functional.cross_entropy(logits.float(), stage)
+    return fm + weight * ce, fm, ce, (logits.argmax(1) == stage).float().mean()
+```
+
+Before training anything, prove the isolation on the real model, both ways this chapter taught: reachability through
+all four layers of MiniVLA's mask, and a perturbation test that changes only the stage input of an untrained model and
+watches the head's output. **Predict** both numbers for each mask.
+
+```{python}
+import torch
+from minivla.ch09 import MiniVLAConfig
+from minivla.ch15 import MiniVLAStageHead, reachable
+
+cfg_small = MiniVLAConfig(vocab=25)
+torch.manual_seed(0)
+images = torch.randint(0, 256, (1, 2, 64, 64, 3), dtype=torch.uint8)
+words, word_mask = torch.randint(1, 25, (1, 16)), torch.ones(1, 16, dtype=torch.bool)
+for isolate in (True, False):
+    torch.manual_seed(0)
+    model = MiniVLAStageHead(cfg_small, isolate=isolate).eval()
+    logits = []
+    for stage in range(4):
+        prefix, pmask = model.embed_prefix(images, words, word_mask, torch.zeros(1, 8), torch.tensor([3]),
+                                           torch.tensor([stage]))
+        logits.append(model.predict_stage(prefix, pmask))
+    P = pmask.shape[1]
+    M = model._masks(pmask, 0)[0][0].numpy()          # stage token at P - 2, the head's tokens before it
+    depths = [d for d in range(1, cfg_small.n_layers + 1) if reachable(M, d)[: P - 2, P - 2].any()]
+    change = max((x - logits[0]).abs().max().item() for x in logits)
+    print(f"isolate={isolate!s:5s}: the stage token reaches the head's tokens first at depth "
+          f"{depths[0] if depths else 'never'} (of {cfg_small.n_layers}); largest change in the head's logits "
+          f"when only the stage input changes: {change:.2e}")
+```
+
+With the block mask the change is exactly zero, not small: no path exists, so no amount of training can create one.
+Without it, the stage reaches the head's tokens in a single layer.
+
+### Step 2: train both and look for the leak
+
+`code/ch15/leak_experiment.py` trains the two models for 3,000 steps each, identical in seed, batches, noise and flow
+times, with the true stage as input (teacher forcing) and PiBehavior's loss, flow matching plus 0.1 times the stage
+cross-entropy. It then scores the stage head on held-out episodes three ways: given the true stage, given a wrong one
+(two stages away), and in **closed loop**, as at run time, where the stage input is the voting tracker's current
+estimate and the tracker is fed the head's own predictions, frame by frame. **Predict** the training curves first.
+
+```{python}
+#| fig-cap: "Stage-head accuracy on the training batches (mean over each 50 steps), with and without the block mask; the two runs share seed, batches and noise (REAL; artifacts/minivla/ch15_leak.json)."
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+LEAK = REPO_ROOT / "artifacts/minivla/ch15_leak.json"
+leak = json.loads(LEAK.read_text()) if LEAK.exists() else None
+if leak:
+    runs = leak["runs"]
+    first = next(iter(runs.values()))["history"]["step"]
+    lab.lines(first, {name: r["history"]["stage_acc"] for name, r in runs.items()}, "training step",
+              "stage accuracy on the batch").show()
+    lab.lines(first, {name: r["history"]["flow"] for name, r in runs.items()}, "training step",
+              "flow-matching loss on the batch").show()
+else:
+    print("artifacts/minivla/ch15_leak.json not found: run python3 code/ch15/leak_experiment.py")
+```
+
+The leaking head is perfect within a few hundred steps, the "suspicious accuracy" this chapter told you to distrust.
+The flow-matching losses lie on top of each other: the mask changes nothing about how well the policy learns its
+actions, so nothing in the action loss would warn you. Now the held-out tests.
+
+```{python}
+#| fig-cap: "The stage head on held-out frames: given the true stage, given a wrong stage, and in closed loop with the tracker (REAL; one seed, 3,000 steps per run)."
+if leak:
+    for name, r in runs.items():
+        print(f"{name:24s} true input {r['acc_true_input']:.1%}, wrong input {r['acc_wrong_input']:.1%} "
+              f"(copies the wrong input {r['copies_wrong_input']:.1%}), closed loop {1 - r['closed_loop_wrong']:.1%}; "
+              f"episodes ending in the last stage {sum(s == leak['n_stages'] - 1 for s in r['closed_loop_final_stage'])}"
+              f" of {leak['episodes']}; action error {r['action_error_true_input']:.3f}")
+    lab.bars(["true stage as input", "wrong stage as input", "closed loop (tracker)"],
+             {name: [r["acc_true_input"], r["acc_wrong_input"], 1 - r["closed_loop_wrong"]] for name, r in runs.items()},
+             "share of held-out frames with the right stage").show()
+```
+
+Given the true stage, the leaking head looks better than the masked one, nearly perfect against 87%. Every evaluation
+that teacher-forces the input, which is the easy one to write, would pick the wrong model. Given a wrong stage, the
+leaking head mostly repeats it; the masked head's accuracy does not move at all, because it cannot see the input.
+And in closed loop, where the input is the head's own past estimate, the leaking model has nothing to copy but itself:
+the tracker starts at stage 0, the head confirms stage 0, and the episode never advances far. The masked model
+reaches the last stage in every held-out episode; the leaking one in none. One episode shows it. The rule for
+choosing it: the held-out episode whose leaking closed-loop error is closest to the median.
+
+```{python}
+#| fig-cap: "Closed loop on one held-out episode: the stage each model acted on, frame by frame, against the true stage (REAL; episode closest to the median leaking error)."
+if leak:
+    leaky = runs["no mask (leaking)"]
+    err = np.array([np.mean(np.array(t) != np.array(y)) for t, y in zip(leaky["tracked"], leaky["truth"], strict=True)])
+    k = int(np.argmin(np.abs(err - np.median(err))))
+    lab.lines(list(range(len(leaky["truth"][k]))),
+              {**{name: r["tracked"][k] for name, r in runs.items()}, "true stage": leaky["truth"][k]},
+              "frame of the episode", "stage", step=True, dashed=["true stage"]).show()
+```
+
+Two lessons carry over to any model with a predicted input. Test with the input the model will see at run time, not
+the one training gives it. And make the isolation structural: here a single `ar` flag is the difference, it costs
+nothing in action quality, and the perturbation test proves it holds exactly.
+
 ## Pitfalls
 
 * Putting the stage head on a stage token.
+* Judging the stage head with the true stage as input. A leaking head is near-perfect there; test it with a wrong
+  stage, or in closed loop with the tracker.
 * Forgetting to cut FAST from the cache, which makes training and inference differ.
 
 **Debugging.** Write the "can X attend Y" table as tests *before* touching the model.
@@ -172,6 +371,9 @@ px.bar(x=["leaking mask", "PiBehavior mask"], y=[run(True), run(False)], labels=
 * PiBehavior's `ar_mask` puts images and the base-task token in block 0, stage and state in block 1, FAST in later causal blocks, and cuts FAST from the cache before the actions run.
 * Isolation must hold for the transitive closure of the mask over all layers; one relaxed entry can open a two- or three-hop path.
 * A perturbation test in a stacked network confirms whether a path carries signal; check more than one layer.
+* In MiniVLA, a jointly trained stage head without the mask scores 99.8% on held-out frames given the true stage and
+  copies a wrong one; in closed loop with the tracker it never reaches the last stage. With the mask it scores 87%
+  whatever the input, reaches the last stage in every held-out episode, and the actions are as good as without it.
 
 ## Sources and further reading
 
@@ -192,6 +394,15 @@ px.bar(x=["leaking mask", "PiBehavior mask"], y=[run(True), run(False)], labels=
 **Starter.** [ex15_mask.py](../downloads/exercises/starter/ex15_mask.py): produce the table above from `ar_mask`.
 
 **Progressive.** Change the stage tokens' first ar flag to False and show which test fails. Then write a test that checks the base token's isolation through $M^{18}$, and confirm it catches the relaxed mask above.
+
+**MiniVLA: a leak through two hops.** Keep the block mask but let the image and word tokens read the state token.
+Show with `reachable` and a perturbation test at 1, 2 and 4 layers where the stage reaches the head. Then train the
+model: does the head use the path, and would the wrong-input test catch it?
+
+**MiniVLA: what the leak costs the actions.** Score each model's held-out action error with the stage from the
+closed-loop tracker instead of the true one.
+
+Solutions: [`code/ch15/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch15/exercise-solutions.ipynb).
 
 **Challenge.** In the historical env, extract the real prefix `ar_mask` from `embed_prefix` with a fake observation and compare it with the shrunk layout.
 
