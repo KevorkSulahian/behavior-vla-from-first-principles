@@ -1,5 +1,5 @@
 ---
-title: "BEHAVIOR VLA from First Principles"
+title: "Build a VLA From Scratch"
 emoji: 🤖
 colorFrom: blue
 colorTo: indigo
@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: false
 license: apache-2.0
-short_description: Build a Vision-Language-Action (VLA) robot policy from scratch in PyTorch
+short_description: MiniVLA in PyTorch & reproducing PiBehavior (2025 BEHAVIOR 1st place)
 tags:
   - robotics
   - vla
@@ -18,7 +18,7 @@ tags:
   - book
 ---
 
-# BEHAVIOR VLA from First Principles
+# Build a VLA From Scratch
 
 An executable, from-scratch book for building, understanding, and reproducing modern Vision-Language-Action (VLA) robot policies—anchored by the 1st-place solution of the 2025 BEHAVIOR Challenge (**PiBehavior**).
 
