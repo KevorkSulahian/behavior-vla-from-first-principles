@@ -25,6 +25,7 @@ on LIBERO-Goal demonstrations and evaluated in the LIBERO simulator.
 | [`ch19`](ch19) | Multi-sample flow matching | the prefix computed once and K flow draws through the action stream; gradient variance by source | [`multi_sample.py`](ch19/multi_sample.py) |
 | [`ch20`](ch20) | FAST auxiliary loss | FAST tokens as causal prefix tokens cut from the actions' cache, the weighted joint loss, gradient agreement | [`fast_aux.py`](ch20/fast_aux.py) |
 | [`ch21`](ch21) | Real-time chunking | RTC's soft mask and guided Euler sampler; an open-loop chunk-by-chunk replay of held-out episodes | [`rtc_replay.py`](ch21/rtc_replay.py) |
+| [`ch22`](ch22) | Correlation-aware soft inpainting | PiBehavior's correction matrix and pinned-prefix sampler, against replacement and RTC on held-out replays | [`inpaint_replay.py`](ch22/inpaint_replay.py) |
 
 (The table grows as chapters are rebuilt.)
 
