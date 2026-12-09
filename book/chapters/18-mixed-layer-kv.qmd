@@ -145,6 +145,138 @@ Training left the diagonal dominant, so each expert layer still mostly reads its
 * `class KVCacheTransform` (pi_behavior.py L35–90). The einsum string is identical (tested by a source assertion).
 * Applied in `compute_detailed_loss` (L803) and `sample_actions` (L1025–1026) to the full prefix cache.
 
+## Build it: a layer mixer for MiniVLA
+
+MiniVLA's action stream reads its prefix layer by layer: action layer $\ell$ attends to the keys and values that VLM
+layer $\ell$ produced (@sec-m09), exactly π0.5's pattern. This section adds PiBehavior's mixer to MiniVLA's four-layer
+cache, checks the identity, trains MiniVLA with and without it, and reads what the mixer learned.
+
+### Step 1: the mixer on MiniVLA's cache
+
+MiniVLA's cache is a list of four (keys, values) pairs of shape [B, heads, P, head_dim]. Stack them, mix along the
+layer axis, add a bias per destination layer. With the mixer, the forward pass in training must compute the whole
+prefix before any action layer runs (each action layer may now read every VLM layer), so `forward` becomes
+`prefix_cache` followed by `velocity`. Without mixing that is exactly the joint pass of @sec-m09, because the prefix
+never attends to the actions.
+
+```{python}
+#| tags: [export]
+import torch
+import torch.nn as nn
+
+from minivla.ch09 import MiniVLA
+
+
+class KVMix(nn.Module):
+    """PiBehavior's KVCacheTransform for a list of per-layer (keys, values), each [B, heads, P, head_dim]:
+    K'_d = sum_s W^K[d, s] K_s + b^K_d, and the same for V. Rows are destination (action) layers, columns source (VLM)
+    layers. Identity coefficients and zero biases make it an exact no-op."""
+
+    def __init__(self, n_layers, n_heads, head_dim):
+        super().__init__()
+        self.k_coeffs = nn.Parameter(torch.eye(n_layers))
+        self.v_coeffs = nn.Parameter(torch.eye(n_layers))
+        self.k_bias = nn.Parameter(torch.zeros(n_layers, 1, n_heads, 1, head_dim))
+        self.v_bias = nn.Parameter(torch.zeros(n_layers, 1, n_heads, 1, head_dim))
+
+    def forward(self, cache):
+        k = torch.stack([kv[0] for kv in cache])                     # [L, B, heads, P, head_dim]
+        v = torch.stack([kv[1] for kv in cache])
+        k = torch.einsum("ds,sbhpe->dbhpe", self.k_coeffs.to(k.dtype), k) + self.k_bias.to(k.dtype)
+        v = torch.einsum("ds,sbhpe->dbhpe", self.v_coeffs.to(v.dtype), v) + self.v_bias.to(v.dtype)
+        return list(zip(k.unbind(0), v.unbind(0), strict=True))
+
+
+class MiniVLAKVMix(MiniVLA):
+    """MiniVLA whose action layers read a learned mixture of all VLM layers' keys and values."""
+
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.kv_mix = KVMix(cfg.n_layers, cfg.n_heads, cfg.head_dim)
+
+    def prefix_cache(self, prefix_tokens, prefix_mask):
+        return self.kv_mix(super().prefix_cache(prefix_tokens, prefix_mask))
+
+    def forward(self, prefix_tokens, prefix_mask, noisy_actions, t):
+        return self.velocity(self.prefix_cache(prefix_tokens, prefix_mask), prefix_mask, noisy_actions, t)
+```
+
+**Predict** the largest difference between `MiniVLAKVMix` at initialisation and the plain model with the same weights,
+and how many parameters the mixer adds.
+
+```{python}
+import numpy as np
+from minivla.ch09 import MiniVLAConfig
+from minivla.ch18 import MiniVLAKVMix
+
+cfg_small = MiniVLAConfig(vocab=25)
+torch.manual_seed(0)
+plain = MiniVLA(cfg_small).eval()
+mixed = MiniVLAKVMix(cfg_small).eval()
+mixed.load_state_dict(plain.state_dict(), strict=False)              # same weights; the mixer starts at the identity
+images = torch.randint(0, 256, (2, 2, 64, 64, 3), dtype=torch.uint8)
+words, word_mask = torch.randint(1, 25, (2, 16)), torch.ones(2, 16, dtype=torch.bool)
+prefix, pmask = plain.embed_prefix(images, words, word_mask, torch.randn(2, 8))
+x_t, t = torch.randn(2, cfg_small.horizon, 7), torch.rand(2)
+with torch.no_grad():
+    gap = (mixed(prefix, pmask, x_t, t) - plain(prefix, pmask, x_t, t)).abs().max().item()
+print(f"largest difference at initialisation: {gap:.1e}; parameters added: "
+      f"{sum(p.numel() for p in mixed.kv_mix.parameters())} (MiniVLA has {sum(p.numel() for p in plain.parameters()):,})")
+```
+
+The identity is exact, and the mixer adds about a thousand parameters to MiniVLA's 1.5 million.
+
+### Step 2: train with and without the mixer
+
+`code/ch18/kv_mix.py` trains both models from scratch with the paired loop of @sec-m17 (same batches, noise and flow
+times within a seed), two seeds, 3,000 steps, and keeps the learned coefficients. **Predict** whether the mixer lowers
+the held-out error, and which cross-layer reads it learns.
+
+```{python}
+#| fig-cap: "Training loss with and without the mixer (mean of every 50 steps; REAL; artifacts/minivla/ch18_kvmix.json)."
+import json
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+KVMIX = REPO_ROOT / "artifacts/minivla/ch18_kvmix.json"
+kv_run = json.loads(KVMIX.read_text()) if KVMIX.exists() else None
+if kv_run:
+    for r in kv_run["runs"]:
+        print(f"seed {r['seed']}, {r['model']:30s}: held-out chunk error {r['error_1_step']:.3f} (1 step), "
+              f"{r['error_10_steps']:.3f} (10 steps)")
+    runs = sorted(kv_run["runs"], key=lambda r: (r["model"], r["seed"]))
+    lab.training_curve({f"{r['model']}, seed {r['seed']}": r["loss"] for r in runs}, xaxis="step / 50").show()
+else:
+    print("artifacts/minivla/ch18_kvmix.json not found: run python3 code/ch18/kv_mix.py")
+```
+
+```{python}
+#| fig-cap: "The learned mixing coefficients minus the identity, keys and values, for each seed (row: destination action layer, column: source VLM layer; REAL)."
+if kv_run:
+    for r in (r for r in kv_run["runs"] if "k_coeffs" in r):
+        for name in ("k_coeffs", "v_coeffs"):
+            W = np.array(r[name])
+            off = W - np.diag(np.diag(W))
+            d, s = np.unravel_index(np.abs(off).argmax(), off.shape)
+            print(f"seed {r['seed']} {name[0].upper()}: diagonal {np.diag(W).min():.2f}-{np.diag(W).max():.2f}, "
+                  f"largest cross-layer read: action layer {d} <- VLM layer {s} ({W[d, s]:+.2f})")
+        layers = [f"VLM {k}" for k in range(len(W))]
+        lab.heatmap(np.array(r["k_coeffs"]) - np.eye(len(W)), layers, [f"action {k}" for k in range(len(W))],
+                    "K coefficient - identity", diverging=True, annotate=True,
+                    title=f"keys, seed {r['seed']}", height=260).show()
+```
+
+The mixer is learned but barely used. Every diagonal stays within a few percent of one, the held-out error is no
+better than without it, and in the second seed slightly worse. The largest departure, in both seeds, is the same
+connection the released BEHAVIOR checkpoint showed: the *first* action layer reading keys from the *last* VLM layer.
+But its sign flips between the seeds, so what is stable is that the first action layer wants something from the
+deepest features, not what it does with them.
+
+Why so little? MiniVLA has four layers, not eighteen, so its layers are less specialised and every action layer is at
+most three layers from any VLM layer; and it is trained from scratch, so its layers can organise themselves around the
+fixed reading pattern instead of having to work around a pretrained one. PiBehavior's setting, a large pretrained VLM
+fine-tuned with a mixer, is the first exercise.
+
 ## Pitfalls
 
 * Sharing one coefficient matrix for K and V. Production uses separate ones.
@@ -158,6 +290,9 @@ Training left the diagonal dominant, so each expert layer still mostly reads its
 * PiBehavior's `KVCacheTransform` computes $K'_d = \sum_s W^K_{ds}K_s + b^K_d$ (and the same for values) with separate 18×18 matrices for keys and values, about 9,900 parameters in total.
 * Initialising to the identity with zero bias reproduces π0.5 exactly at step 0, while leaving nonzero gradients for the off-diagonal coefficients.
 * The einsum's first index is the destination; only an asymmetric test catches a swap.
+* On MiniVLA (four or eight layers, from scratch or fine-tuned from the chapter 10 checkpoint) the mixer stays close to
+  the identity and leaves the held-out error unchanged; its largest learned read, in every run, is the first action
+  layer reading keys from a deep VLM layer.
 
 ## Sources and further reading
 
@@ -178,6 +313,13 @@ Training left the diagonal dominant, so each expert layer still mostly reads its
 **Starter.** [ex18_kvmix.py](../downloads/exercises/starter/ex18_kvmix.py): implement the forward pass with `einsum`.
 
 **Progressive.** Prove the no-op property algebraically for any input.
+
+**MiniVLA: PiBehavior's setting.** Fine-tune the chapter 10 checkpoint for 3,000 steps with and without the mixer.
+Does a converged model move its mixer?
+
+**MiniVLA: deeper.** Train an eight-layer MiniVLA with and without the mixer. Where does the mixer move now?
+
+Solutions: [`code/ch18/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch18/exercise-solutions.ipynb).
 
 **Challenge.** Compare checkpoints 2 and 4: compute the correlation between their K mixing matrices' off-diagonal entries. Do two separately fine-tuned checkpoints learn the same cross-layer reads?
 
