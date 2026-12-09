@@ -175,10 +175,211 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 | interpolate | `process_one_flow_sample` L813–818 (C-FLOW-001) |
 | dims | 960 padded, 660 non-trivial (C-CORR-001, **CONFLICT** with "690") |
 
+## Build it: correlated noise for MiniVLA
+
+MiniVLA (@sec-m10) trains with white noise. This section estimates its own action correlation on LIBERO-Goal, measures
+the shortcut it leaves, and trains MiniVLA both ways with everything else held fixed.
+
+### Step 1: the correlation of LIBERO-Goal chunks
+
+A MiniVLA chunk is 16 steps of 7 action dimensions, normalised with the training statistics (@sec-m12). Flatten it
+time-major (index $7t + d$, PiBehavior's layout) and estimate the $112 \times 112$ correlation over every training
+frame's chunk. PiBehavior estimates its matrix from standardised chunks in the same way (`compute_norm_stats.py`).
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+
+from minivla.ch10 import flow_matching_loss
+
+
+def action_correlation(sampler):
+    """Correlation matrix [H * A, H * A] of the normalised action chunks of every frame in the sampler, flattened
+    time-major (index A * t + d)."""
+    idx = sampler.index
+    rows = np.minimum(idx[:, None] + np.arange(sampler.horizon), sampler.end[idx][:, None])
+    chunks = sampler.normalise(np.asarray(sampler.data["action"])[rows])
+    return np.corrcoef(chunks.reshape(len(idx), -1).T)
+
+
+class CorrelatedNoise:
+    """PiBehavior's noise: eps = L z with L L^T = beta * Sigma + (1 - beta) * I, for z ~ N(0, I) of shape [n, H, A].
+    beta = 0 is white noise."""
+
+    def __init__(self, correlation, horizon, action_dim, beta=0.5):
+        self.shape, self.beta = (horizon, action_dim), beta
+        reg = beta * np.asarray(correlation) + (1 - beta) * np.eye(horizon * action_dim)
+        self.L = torch.as_tensor(np.linalg.cholesky(reg), dtype=torch.float32)
+
+    def __call__(self, z):
+        """Correlated noise from base draws z [n, H, A] (keeps z's device)."""
+        flat = z.reshape(len(z), -1) @ self.L.to(z.device, z.dtype).T
+        return flat.reshape(len(z), *self.shape)
+
+
+def shortcut_share(correlation, noise_covariance, t):
+    """Share of the action variance an observation-free estimator cannot recover from x_t = t * eps + (1 - t) * a,
+    for Gaussian a ~ N(0, Sigma_a) and eps ~ N(0, Sigma_eps): the trace of the posterior covariance over the prior's."""
+    S = np.asarray(correlation)
+    C = (1 - t) ** 2 * S + t ** 2 * np.asarray(noise_covariance)
+    return float(np.trace(S - (1 - t) ** 2 * S @ np.linalg.solve(C, S)) / np.trace(S))
+```
+
+```{python}
+#| tags: [export]
+import math
+
+
+def train_short(model, sampler, steps=3000, batch=64, seed=0, device="cpu", noise=None, loss=None, log_every=50,
+                lr=1e-3, warmup=300):
+    """The book's paired short run (chapters 17-20). Batches, base noise z ~ N(0, I) and flow times come from
+    generators seeded by `seed`, so two runs with the same seed differ only in what `noise` and `loss` change.
+    noise(z) turns base draws [B, H, A] into the training noise (default: z itself); loss(model, b, eps, t) returns a
+    scalar (default: flow matching on the batch's prefix). Returns the model (eval mode) and the mean loss of every
+    `log_every` steps."""
+    torch.manual_seed(seed)
+    model = model.to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt, lambda s: min(1.0, (s + 1) / warmup) * 0.5 * (1 + math.cos(math.pi * min(s, steps) / steps)))
+    rng, gen = np.random.default_rng(seed), torch.Generator().manual_seed(seed)
+    autocast = torch.autocast("cuda", dtype=torch.bfloat16, enabled=str(device).startswith("cuda"))
+    beta = torch.distributions.Beta(torch.tensor(1.5), torch.tensor(1.0))
+    history, window = [], []
+    for _ in range(steps):
+        b = sampler.batch(np.sort(rng.choice(sampler.index, batch)), device)
+        z = torch.randn(b["actions"].shape, generator=gen)
+        t = beta.sample((batch,)) * 0.999 + 0.001
+        eps = (noise(z) if noise is not None else z).to(device)
+        t = t.to(device)
+        with autocast:
+            if loss is None:
+                prefix, pmask = model.embed_prefix(b["images"], b["text_ids"], b["text_mask"], b["state"])
+                value = flow_matching_loss(model, prefix, pmask, b["actions"], noise=eps, t=t)
+            else:
+                value = loss(model, b, eps, t)
+        opt.zero_grad(set_to_none=True)
+        value.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        sched.step()
+        window.append(value.item())
+        if len(window) == log_every:
+            history.append(float(np.mean(window)))
+            window = []
+    return model.eval(), history
+
+
+@torch.no_grad()
+def observation_dependence(model, sampler, idx, t, noise=None, device="cpu", seed=0):
+    """How much the velocity field reads the observation: E||v(x_t, c) - v(x_t, c')||^2 / E||v(x_t, c)||^2, where c'
+    is the prefix of another frame (the batch rolled by one) and x_t is built from the true chunk and the model's
+    training noise. Larger means the field relies more on what the policy sees."""
+    model.eval()
+    b = sampler.batch(np.asarray(idx), device)
+    prefix, pmask = model.embed_prefix(b["images"], b["text_ids"], b["text_mask"], b["state"])
+    z = torch.randn(b["actions"].shape, generator=torch.Generator().manual_seed(seed))
+    eps = (noise(z) if noise is not None else z).to(device)
+    tt = torch.full((len(idx),), float(t), device=device)
+    x_t = t * eps + (1 - t) * b["actions"]
+    v = model(prefix, pmask, x_t, tt)
+    v_other = model(prefix.roll(1, 0), pmask.roll(1, 0), x_t, tt)
+    return float((v - v_other).square().sum() / v.square().sum())
+```
+
+`code/ch17/correlated_noise.py` estimates the matrix and runs the experiments below. **Predict** how fast the
+correlation between the first step of a chunk and later steps decays, and which action dimension decays slowest.
+
+```{python}
+#| fig-cap: "Correlation between step 0 of a LIBERO-Goal chunk and step k, per action dimension (REAL; training chunks, normalised; artifacts/minivla/ch17_correlated.json)."
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+CORR = REPO_ROOT / "artifacts/minivla/ch17_correlated.json"
+corr_run = json.loads(CORR.read_text()) if CORR.exists() else None
+DIMS = ["x", "y", "z", "roll", "pitch", "yaw", "gripper"]
+if corr_run:
+    lag = np.array(corr_run["lag_correlation"])
+    print("adjacent-step correlation: " + ", ".join(f"{d} {lag[i, 1]:.3f}" for i, d in enumerate(DIMS)))
+    ev = np.array(corr_run["eigenvalues"])
+    print(f"eigenvalues: largest {ev[0]:.1f}, smallest {ev[-1]:.1e}; the top 5 of 112 carry {ev[:5].sum() / ev.sum():.0%}")
+    lab.heatmap(lag, [str(k) for k in range(lag.shape[1])], DIMS, "correlation with step 0",
+                xaxis="step k of the chunk", height=300).show()
+else:
+    print("artifacts/minivla/ch17_correlated.json not found: run python3 code/ch17/correlated_noise.py")
+```
+
+Adjacent steps correlate at 0.97 or more in every dimension, as on BEHAVIOR. Over the whole chunk the rotations about
+the vertical axis (yaw) and the gripper stay correlated longest, while the x and z translations decorrelate within the
+chunk. The matrix is nearly singular, which is why PiBehavior shrinks it before the Cholesky factor (@sec-m06). The shortcut it leaves follows from the formula above,
+now with MiniVLA's own matrix:
+
+```{python}
+#| fig-cap: "Share of the action an observation-free estimator cannot recover from x_t, on LIBERO-Goal's chunk correlation (REAL statistics, Gaussian calculation)."
+if corr_run:
+    sc = corr_run["shortcut"]
+    for name in (k for k in sc if k != "t"):
+        print(f"{name:12s} " + "  ".join(f"t={t}: {v:5.1%}" for t, v in zip(sc["t"], sc[name], strict=True)))
+    lab.lines(sc["t"], {k: v for k, v in sc.items() if k != "t"}, "flow time t", "share left to the observation",
+              markers=True).show()
+```
+
+The numbers are close to BEHAVIOR's: at $t = 0.5$ white noise leaves only about an eighth of the action to the
+observation. A network trained with white noise can do most of its job at mid-noise levels by smoothing $x_t$.
+
+### Step 2: train it both ways
+
+`CorrelatedNoise` turns base draws $z$ into $Lz$. Because `train_short` draws the base noise, the batches and the flow
+times from seeded generators, a white-noise run and a correlated run with the same seed see identical data, identical
+$z$ and identical $t$; only the noise's shape differs. Two seeds of each, 3,000 steps. **Predict** two things: whether
+the correlated model reads the observation more, and whether its chunks are more accurate.
+
+```{python}
+#| fig-cap: "Training loss of the four runs (mean of every 50 steps; REAL). The two noises are different targets, so the losses are not comparable in level."
+if corr_run:
+    lab.training_curve({f"{r['noise']}, seed {r['seed']}": r["loss"] for r in corr_run["runs"]},
+                       xaxis="step / 50").show()
+```
+
+The first question has a direct measurement: swap the observation (another frame's images, words and state) while
+keeping $x_t$ fixed, and see how much the velocity changes, relative to its size.
+
+```{python}
+#| fig-cap: "How much the learned velocity field reads the observation, by flow time (REAL; 512 held-out frames; each model with its own noise)."
+if corr_run:
+    t = corr_run["shortcut"]["t"]
+    by_noise = sorted(corr_run["runs"], key=lambda r: (r["noise"] != "white noise", r["seed"]))
+    lab.lines(t, {f"{r['noise']}, seed {r['seed']}": r["observation_dependence"] for r in by_noise},
+              "flow time t", "observation dependence", markers=True,
+              dashed=[f"{r['noise']}, seed {r['seed']}" for r in by_noise if r["seed"] != by_noise[0]["seed"]]).show()
+    for r in corr_run["runs"]:
+        print(f"{r['noise']:12s} seed {r['seed']}: held-out chunk error {r['error_1_step']:.3f} (1 step), "
+              f"{r['error_10_steps']:.3f} (10 steps)")
+```
+
+The mechanism is there, in a real VLA. Trained with white noise, MiniVLA's velocity barely depends on the observation
+below $t = 0.5$: the cameras, the words and the state change its output by a few percent at $t = 0.3$, because smoothing
+$x_t$ already answers most of the question. With correlated noise the same network reads the observation an order of
+magnitude more at $t = 0.3$ and several times more at $t = 0.5$; at $t = 0.9$, where $x_t$ is almost pure noise and
+both must look, the two agree. Both seeds tell the same story.
+
+The accuracy does not follow. With 10 Euler steps the held-out chunk error is the same for both noises, within the
+spread between seeds; with one step the correlated model is slightly worse in both seeds, by about as much as the seeds
+differ. This is what the chapter's toy table found too: the shortcut changes *how* the field is computed, not, at
+this scale, how good its samples are. Two honest caveats. The runs are short (3,000 steps, against 20,000 in
+@sec-m10, and PiBehavior's far longer training), and open-loop chunk error is not task success; the claim in the
+technical report is about training efficiency and smooth inpainting, which @sec-m22 takes up, and about closed-loop
+results, which only the simulator (@sec-m23) can test.
+
 ## Pitfalls
 
 * Using the code's t-major flat layout as d-major, which scrambles the blocks.
 * Skipping shrinkage on a near-singular empirical matrix.
+* Comparing training losses across noises: white and correlated noise define different regression targets.
+* Sampling a correlated-noise model from white noise: the sampler must start from the noise it was trained on.
 * Claiming the 0.9999 number is measured. It is a didactic value [TOY_ANALOGUE · C-TOY-001]{.claim}.
 
 **Debugging.** Sample 10k chunks of $\varepsilon$ and check that `np.corrcoef` ≈ $\Sigma_{reg}$. Off-diagonals should be about half the data's correlations.
@@ -189,6 +390,9 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 * On PiBehavior's real temporal correlation, white noise leaves only 9% of the action to the observation at $t = 0.5$; correlated noise with $\beta = 0.5$ leaves 36%, and fully correlated noise 50%.
 * Production samples $\varepsilon = Lz$ with $LL^\top = 0.5\Sigma + 0.5I$, estimated from standardised delta chunks and padded to 960 dimensions.
 * The toy ablation shows the learned field relying more on the observation with correlated noise; it is not evidence about PiBehavior's task success.
+* MiniVLA on LIBERO-Goal shows the same in a real VLA: with white noise its velocity field barely reads the
+  observation below $t = 0.5$, with $\beta = 0.5$ it reads it about ten times more at $t = 0.3$, and after 3,000 steps
+  the held-out chunk error is unchanged (two seeds).
 
 ## Sources and further reading
 
@@ -209,6 +413,15 @@ toy's observation is clean and low-dimensional. Nothing in this table is a state
 **Starter.** [ex17_shortcut.py](../downloads/exercises/starter/ex17_shortcut.py): compute the shortcut MSE for one setting.
 
 **Progressive.** Plot the shortcut's error against the theory $t^2/(30(1-t)^2)$ for $\rho \to 1$.
+
+**MiniVLA: how much correlation?** Train MiniVLA with $\beta$ = 0.25 and 1.0 as well (with $\beta = 1$ the
+Cholesky factor needs a small diagonal jitter) and plot observation dependence at $t = 0.3$ and held-out error against
+$\beta$.
+
+**MiniVLA: what the shortcut model ignores.** For the white-noise and the $\beta = 0.5$ models, measure observation
+dependence separately for the cameras, the words and the state (swap one at a time).
+
+Solutions: [`code/ch17/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch17/exercise-solutions.ipynb).
 
 **Challenge.** Repeat `exp17b` with a high-dimensional, noisy observation where the shortcut should actually hurt sample quality.
 
