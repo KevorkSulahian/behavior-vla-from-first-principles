@@ -193,7 +193,7 @@ for errors in ("neighbour", "uniform"):
         print(f"{errors:9s} errors, accuracy {accuracy}: " + ", ".join(f"{k} wrong {v:5.1%}" for k, v in r.items()))
 ```
 
-With uniform errors the voting rule works well: two of three random wrong votes rarely agree. With neighbour errors it degrades sharply, and at 50% accuracy it is *worse than the raw classifier*. Two of three votes for "next stage" arrive quickly when half the errors point forward, so the tracker advances early, and rolling back needs three unanimous votes, which neighbour errors rarely provide. The HMM filter stays accurate because it weighs every vote by how likely it is under each stage and accumulates evidence instead of discarding it after every change. This is the motivation for the chapter's challenge exercise, and a reason to measure the real classifier's confusion matrix before trusting the voting rule.
+With uniform errors the voting rule works well: two of three random wrong votes rarely agree. With neighbour errors it degrades sharply, and at 50% accuracy it is *worse than the raw classifier*. Two of three votes for "next stage" arrive quickly when half the errors point forward, so the tracker advances early, and rolling back needs three unanimous votes, which neighbour errors rarely provide. The HMM filter stays accurate because it weighs every vote by how likely it is under each stage and accumulates evidence instead of discarding it after every change. This is the motivation for the chapter's challenge exercise, and a reason to measure the real classifier's confusion matrix before trusting the voting rule. The next section measures it, on MiniVLA.
 
 ### Implementation notes
 
@@ -203,11 +203,322 @@ With uniform errors the voting rule works well: two of three random wrong votes 
 * D: `eval_b1k_wrapper.py::update_current_stage` L126–161. **Our `StageTracker` is checked against the original method source on 300 random task/prediction sequences** (`tests/regression/test_tracker_parity.py`).
 * Leakage guard: at training time the stage label enters as an *input token* (teacher forcing). The classifier reads the base-task token, which sits in the image block and cannot attend to the stage tokens (Module 15). At inference the input stage comes from the tracker, never from the classifier directly ("ALWAYS use the input subtask state").
 
+## Build it: a stage tracker for MiniVLA
+
+The voting rule above was judged on simulated predictions, and the verdict hinged on one unmeasured fact: whether the
+classifier's errors fall on neighbouring stages. MiniVLA (@sec-m10) gives a real classifier to measure. This section
+builds PiBehavior's four layers for it, on LIBERO-Goal: equal-time stage labels (A), a linear stage head on the
+trained policy's VLM features (B), a stage input token (C), and the tracker (D), then runs the tracker and a forward
+filter on real held-out predictions.
+
+### Step 1: labels and a stage head
+
+Layer A is one line: a frame's stage is its share of the episode, cut into equal-time slices. Layer B reads the
+trained VLM stream. PiBehavior trains its stage head jointly with the policy, with a 0.1 loss weight; here the head is
+a **probe** [@alain2016probes]: the chapter 10 policy stays frozen, and a linear layer learns to read the stage from
+its last-layer features (the mean over the prefix tokens, and the state token). A probe answers a narrower question, whether the
+policy's representation already contains the stage, and costs seconds instead of a training run.
+
+```{python}
+#| tags: [export]
+import numpy as np
+import torch
+import torch.nn as nn
+
+from minivla.ch09 import MiniVLA
+
+
+def stage_labels(data, n_stages):
+    """PiBehavior's equal-time stages (ComputeSubtaskStateFromMeta) for every frame of the cache:
+    min(floor(frame * n_stages / episode length), n_stages - 1)."""
+    ep = np.asarray(data["episode"])
+    length = np.bincount(ep)[ep]
+    return np.minimum(np.asarray(data["frame"]) * n_stages // length, n_stages - 1)
+
+
+@torch.no_grad()
+def prefix_features(model, sampler, idx, device="cpu", batch=1024):
+    """The VLM stream's last-layer output on frames idx, summarised as [N, 2 * d_vlm]: the mean over the real prefix
+    tokens, then the state token (the last one)."""
+    model.eval()
+    out = []
+    for start in range(0, len(idx), batch):
+        b = sampler.batch(np.asarray(idx[start:start + batch]), device)
+        x, pmask = model.embed_prefix(b["images"], b["text_ids"], b["text_mask"], b["state"])
+        mask, positions = model._masks(pmask, 0)
+        for block in model.blocks:
+            x, _ = block.prefix(x, mask, positions)
+        w = pmask[..., None].to(x.dtype)
+        out.append(torch.cat([(x * w).sum(1) / w.sum(1), x[:, -1]], 1).float().cpu())
+    return torch.cat(out)
+
+
+class StageHead(nn.Module):
+    """PiBehavior's stage classifier: one linear layer from features to stage logits. Inputs are standardised with
+    the training features' statistics."""
+
+    def __init__(self, d, n_stages):
+        super().__init__()
+        self.linear = nn.Linear(d, n_stages)
+        self.register_buffer("mean", torch.zeros(d))
+        self.register_buffer("std", torch.ones(d))
+
+    def forward(self, x):
+        return self.linear((x - self.mean) / self.std)
+
+
+def fit_stage_head(features, labels, n_stages, steps=500, lr=1e-2, seed=0):
+    """Full-batch cross-entropy on features [N, d] and labels [N]. Returns the head and its per-step losses."""
+    torch.manual_seed(seed)
+    x, y = torch.as_tensor(features, dtype=torch.float32), torch.as_tensor(np.asarray(labels), dtype=torch.long)
+    head = StageHead(x.shape[1], n_stages)
+    head.mean.copy_(x.mean(0))
+    head.std.copy_(x.std(0) + 1e-6)
+    opt = torch.optim.Adam(head.parameters(), lr)
+    losses = []
+    for _ in range(steps):
+        loss = nn.functional.cross_entropy(head(x), y)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        losses.append(loss.item())
+    return head.eval(), losses
+```
+
+The probe needs the chapter 10 checkpoint and the LIBERO-Goal cache, which are not in git, so
+`code/ch14/stage_probe.py` fits two heads, one on the arm state alone (8 numbers) and one on the policy's features
+(256), on the training episodes, and saves what the rest of this section reads. **Predict** the held-out accuracy of
+each, against 25% for guessing among four stages.
+
+```{python}
+#| fig-cap: "Training loss of the two linear stage heads, full-batch on the training episodes' frames (REAL; artifacts/minivla/ch14_stage.json)."
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+from minivla.ch14 import VotingTracker, forward_filter
+
+STAGE_RUN = REPO_ROOT / "artifacts/minivla/ch14_stage.json"
+stage_run = json.loads(STAGE_RUN.read_text()) if STAGE_RUN.exists() else None
+if stage_run:
+    for name, h in stage_run["heads"].items():
+        print(f"{name:18s} {h['dims']:3d} inputs: held-out accuracy {h['val_accuracy']:.1%} (train "
+              f"{h['train_accuracy']:.1%}), errors that land on a neighbouring stage {h['neighbour_share_of_errors']:.0%}")
+    print(f"({stage_run['frames']:,} held-out frames from {stage_run['episodes']} episodes, "
+          f"{stage_run['n_stages']} stages per episode)")
+    lab.training_curve({name: h["loss"] for name, h in stage_run["heads"].items()}, xaxis="full-batch step",
+                       yaxis="cross-entropy").show()
+else:
+    print("artifacts/minivla/ch14_stage.json not found: run python3 code/ch14/stage_probe.py")
+```
+
+The policy's representation carries the stage: a single linear layer reads it on 85% of held-out frames, and the
+gap to the arm state alone (59%) is what the cameras and the instruction add. Nobody trained MiniVLA to know its
+stage; predicting the next actions was enough to make progress readable. Now the number the simulation above could
+only assume: almost every error lands on a *neighbouring* stage. Where?
+
+```{python}
+#| fig-cap: "The feature head on held-out frames: its confusion matrix (rows: true stage, each row sums to 1), then its error rate by distance to the nearest stage boundary (REAL)."
+if stage_run:
+    feats = stage_run["heads"]["MiniVLA features"]
+    S = stage_run["n_stages"]
+    lab.heatmap(np.array(feats["confusion"]), [f"pred {k}" for k in range(S)], [f"true {k}" for k in range(S)],
+                "share of the row", annotate=True, height=300).show()
+    dist = stage_run["error_by_boundary_distance"]
+    lab.bars([f"{b} ({n:,})" for b, n in zip(dist["bins"], dist["frames"])], {"held-out error": dist["error"]},
+             "share of frames wrong", "frames from the nearest stage boundary (held-out frames)").show()
+```
+
+The errors are not noise sprinkled over the episode. They sit at the boundaries: within two frames of one, the head
+is wrong 41% of the time, and twenty frames away only 4%. That is a property of the labels, not of the classifier.
+An equal-time boundary is an arbitrary cut through continuous motion, and demonstrations vary in speed, so a frame
+near a cut genuinely looks like both neighbours. Errors of this kind are also *correlated in time*: consecutive
+frames near a boundary are wrong together. No filter can average them away, because there is nothing independent to
+average.
+
+### Step 2: the tracker on real predictions
+
+Run the stage head's predictions through the voting tracker and through the forward filter, one held-out episode at
+a time, and count how often each estimate is wrong and how many stage changes it makes (the truth makes three). The
+policy is not called every frame: the SmolVLA runs of @sec-m38 execute 10 actions per chunk, so a call comes every
+10 frames, which on LIBERO-Goal's short episodes leaves under three calls per stage. The filter's stay probability
+comes from the training episodes' median length. **Predict** what changes as calls become sparser.
+
+```{python}
+#| tags: [export]
+from collections import deque
+
+
+class VotingTracker:
+    """PiBehavior's runtime stage tracker (rule D above) for a task with n_stages stages: it decides only on a full
+    history, advances on `votes` of `history` predictions for the next stage, skips ahead by one on a unanimous vote
+    two stages ahead, steps back on a unanimous vote one stage behind, freezes at the last stage, and clears its
+    history after every change."""
+
+    def __init__(self, n_stages, history=3, votes=2):
+        self.max_stage, self.votes = n_stages - 1, votes
+        self.history = deque(maxlen=history)
+        self.stage = 0
+
+    def update(self, prediction):
+        self.history.append(min(int(prediction), self.max_stage))
+        h, s = list(self.history), self.stage
+        if len(h) == self.history.maxlen and s + 1 <= self.max_stage:
+            if sum(p == s + 1 for p in h) >= self.votes:
+                self.stage = s + 1
+            elif all(p == s + 2 for p in h):
+                self.stage = s + 1
+            elif all(p == s - 1 for p in h) and s > 0:
+                self.stage = s - 1
+            if self.stage != s:
+                self.history.clear()
+        return self.stage
+
+
+def forward_filter(probs, stay):
+    """Hidden-Markov forward filter over stages that only stay or move one forward. probs [T, S] are the stage head's
+    probabilities at each policy call, used as likelihoods (equal-time stages have a uniform prior); stay is the
+    chance of remaining in a stage from one call to the next. Returns the most probable stage after each call."""
+    probs = np.maximum(np.asarray(probs, dtype=np.float64), 1e-6)   # a rounded-to-zero probability must not end it
+    S = probs.shape[1]
+    A = np.eye(S) * stay + np.eye(S, k=1) * (1 - stay)
+    A[-1, -1] = 1.0
+    belief, out = np.eye(S)[0], []
+    for p in probs:
+        belief = (belief @ A) * p
+        belief /= belief.sum()
+        out.append(int(belief.argmax()))
+    return np.array(out)
+
+```
+
+```{python}
+#| fig-cap: "Share of held-out policy calls with a wrong stage, by how often the policy is called (REAL predictions; 44 held-out episodes)."
+def run_filters(episodes, every, n_stages, median_length):
+    """Raw argmax, voting tracker and forward filter on every episode, called every `every` frames: the share of
+    calls with a wrong stage and the mean number of stage changes per episode."""
+    stay = 1 - every / (median_length / n_stages)
+    wrong, changes = {}, {}
+    for ep in episodes:
+        probs, true = np.array(ep["probs"])[::every], np.array(ep["stage"])[::every]
+        raw = probs.argmax(1)
+        tracker = VotingTracker(n_stages)
+        estimates = {"raw argmax": raw, "voting tracker": np.array([tracker.update(p) for p in raw]),
+                     "forward filter": forward_filter(probs, stay)}
+        for name, est in estimates.items():
+            wrong.setdefault(name, []).append(est != true)
+            changes.setdefault(name, []).append(int((np.diff(est) != 0).sum()))
+    return ({k: float(np.concatenate(v).mean()) for k, v in wrong.items()},
+            {k: float(np.mean(v)) for k, v in changes.items()})
+
+if stage_run:
+    cadences = (1, 5, 10)
+    results = {every: run_filters(stage_run["val_episodes"], every, S, stage_run["train_episode_length_median"])
+               for every in cadences}
+    for every, (wrong, changes) in results.items():
+        per_stage = stage_run["train_episode_length_median"] / S / every
+        print(f"a call every {every:2d} frames ({per_stage:4.1f} calls per stage): " + ", ".join(
+            f"{k} wrong {wrong[k]:.1%} ({changes[k]:.1f} changes)" for k in wrong))
+    lab.bars([f"every {c} frames" for c in cadences],
+             {k: [results[c][0][k] for c in cadences] for k in results[1][0]},
+             "share of calls with a wrong stage").show()
+```
+
+The three regimes tell different stories. Called every frame, both filters do their real job, which is not accuracy
+but **stability**: the raw argmax flickers across boundaries and changes stage about seven times per episode, both
+filters change about three times, and none of the three is much more accurate than the others, because the errors
+that remain are the correlated boundary errors no filter removes. Called every 10 frames, the voting tracker breaks.
+It decides only on a full history of three predictions and clears the history after every move, so it needs at least
+three calls per stage just to keep up; with fewer, it falls behind and stays behind, and it ends many held-out
+episodes short of the last stage (the next cell counts them). The forward filter has no such floor: its transition model knows how long a stage lasts, so one call's
+evidence is enough to move.
+
+This is the mirror image of the BEHAVIOR estimate at the top of the chapter, where a stage lasts tens of calls and the
+tracker's latency is negligible. The rule was tuned for long tasks; carried to short ones, its history length becomes
+the dominant error. One episode makes it visible. The rule for choosing it: the held-out episode whose voting-tracker
+error at one call per 10 frames is closest to the median over episodes, so it is typical, not the worst.
+
+```{python}
+#| fig-cap: "One typical held-out episode, one policy call every 10 frames: the true stage, the stage head's raw prediction, the voting tracker and the forward filter (REAL; episode chosen as the one whose tracker error is closest to the median)."
+if stage_run:
+    every, stay = 10, 1 - 10 / (stage_run["train_episode_length_median"] / S)
+    def tracker_error(ep):
+        raw, true = np.array(ep["probs"])[::every].argmax(1), np.array(ep["stage"])[::every]
+        tracker = VotingTracker(S)
+        return np.mean([tracker.update(p) for p in raw] != true)
+    errors = np.array([tracker_error(ep) for ep in stage_run["val_episodes"]])
+    ends = {"voting tracker": 0, "forward filter": 0}
+    for e in stage_run["val_episodes"]:
+        p = np.array(e["probs"])[::every]
+        tr = VotingTracker(S)
+        ends["voting tracker"] += [tr.update(x) for x in p.argmax(1)][-1] < S - 1
+        ends["forward filter"] += forward_filter(p, stay)[-1] < S - 1
+    print(", ".join(f"{k} ends {n} of {len(errors)} episodes before the last stage" for k, n in ends.items()))
+    ep = stage_run["val_episodes"][int(np.argmin(np.abs(errors - np.median(errors))))]
+    probs, true = np.array(ep["probs"])[::every], np.array(ep["stage"])[::every]
+    tracker = VotingTracker(S)
+    frames = list(range(0, len(ep["stage"]), every))
+    print(f"episode {ep['episode']}, task {ep['task']}: {len(frames)} calls")
+    lab.lines(frames, {"true stage": true.tolist(), "raw argmax": probs.argmax(1).tolist(),
+                       "voting tracker": [tracker.update(p) for p in probs.argmax(1)],
+                       "forward filter": forward_filter(probs, stay).tolist()},
+              "frame of the episode", "stage", markers=True, step=True, dashed=["true stage"]).show()
+```
+
+### Step 3: the stage as an input
+
+Layer C closes the loop: the tracked stage goes back into the policy as an input. `MiniVLAStage` adds one prefix token,
+a learned row per (task, stage) pair as in PiBehavior's 50-task table, between the words and the state. During
+training the token carries the true stage (teacher forcing); at run time it carries the tracker's estimate, never the
+head's raw prediction.
+
+```{python}
+#| tags: [export]
+class MiniVLAStage(MiniVLA):
+    """MiniVLA with PiBehavior's stage input (layer C): one extra prefix token, a learned row per (task, stage),
+    placed before the state token. embed_prefix takes the task ids and stages [B] as two extra arguments."""
+
+    def __init__(self, cfg, n_tasks=10, n_stages=4):
+        super().__init__(cfg)
+        self.n_stages = n_stages
+        self.stage_embedding = nn.Embedding(n_tasks * n_stages, cfg.d_vlm)
+
+    def embed_prefix(self, images, text_ids, text_mask, state, task, stage):
+        tokens, mask = super().embed_prefix(images, text_ids, text_mask, state)
+        row = self.stage_embedding(task.to(tokens.device) * self.n_stages + stage.to(tokens.device))[:, None]
+        return (torch.cat([tokens[:, :-1], row, tokens[:, -1:]], 1),
+                torch.cat([mask[:, :-1], mask[:, -1:], mask[:, -1:]], 1))
+```
+
+```{python}
+import torch
+from minivla.ch09 import MiniVLA, MiniVLAConfig
+from minivla.ch14 import MiniVLAStage
+
+cfg_small = MiniVLAConfig(vocab=25)
+plain, staged = MiniVLA(cfg_small), MiniVLAStage(cfg_small, n_tasks=10, n_stages=4)
+images, words = torch.zeros(1, 2, 64, 64, 3, dtype=torch.uint8), torch.zeros(1, 16, dtype=torch.long)
+mask = torch.ones(1, 16, dtype=torch.bool)
+p0, _ = plain.embed_prefix(images, words, mask, torch.zeros(1, 8))
+p1, _ = staged.embed_prefix(images, words, mask, torch.zeros(1, 8), torch.tensor([3]), torch.tensor([2]))
+print(f"prefix tokens: {p0.shape[1]} without a stage, {p1.shape[1]} with one; "
+      f"stage rows: {staged.stage_embedding.num_embeddings}")
+```
+
+Does the policy use the stage? On LIBERO-Goal the arm state and the cameras already reveal most of the progress (the
+probe above read it from them), so the stage token adds less than it does on a 15-stage BEHAVIOR task. The second
+exercise trains both models and measures it. The token also opens a leak: if the stage head could attend to the stage
+token, it would learn to copy its input. @sec-m15 builds the attention mask that prevents it.
+
 ## Pitfalls
 
 * Implementing "skip" as $s+2$.
 * Letting the classifier's raw argmax drive the model directly (oscillation).
 * Forgetting the tracker resets on task change.
+* Carrying the voting rule to short tasks: it decides only on a full history, so a stage shorter than three policy calls
+  is one it can never keep up with.
+* Feeding the stage head's raw prediction, or a stale stage, back into the policy: a policy trained with the true stage
+  as input trusts it.
 
 **Debugging.** Log `tr.events`. A healthy rollout shows a monotone sequence of advances with rare backs.
 
@@ -217,11 +528,16 @@ With uniform errors the voting rule works well: two of three random wrong votes 
 * PiBehavior labels stages by equal-time slices, predicts them with a linear head, fuses the stage into four prefix tokens, and filters predictions with a voting tracker that moves at most one stage per change.
 * A stage lasts tens of policy calls, so tracker latency is negligible; its weakness is false advances when errors point to neighbouring stages.
 * A probabilistic forward filter accumulates evidence and is much more robust to neighbour errors in simulation.
+* On MiniVLA and LIBERO-Goal, a linear head reads the stage from the frozen policy's features on most held-out frames,
+  and nearly all its errors fall on a neighbouring stage, clustered at the boundaries, where no filter can fix them.
+* The voting rule needs at least three policy calls per stage. LIBERO-Goal's short episodes give fewer, and the tracker
+  falls behind; the forward filter, whose transition model knows how long a stage lasts, does not.
 
 ## Sources and further reading
 
 * Shi et al., [Hi Robot: Open-Ended Instruction Following with Hierarchical Vision-Language-Action Models](https://arxiv.org/abs/2502.19417) [@shi2025hirobot]: the System 1 / System 2 split for VLAs.
 * Physical Intelligence, [π0.5](https://arxiv.org/abs/2504.16054) [@pi05]: high-level subtask inference followed by action generation.
+* Alain and Bengio, [Understanding intermediate layers using linear classifier probes](https://arxiv.org/abs/1610.01644) [@alain2016probes]: reading what a frozen network represents with a linear classifier, the method of the MiniVLA stage head.
 * Christopher Bishop, [*Pattern Recognition and Machine Learning*](https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/) [@bishop_prml], §13.2: hidden Markov models and the forward recursion.
 * The pinned [`update_current_stage`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L126-L161) and [`ComputeSubtaskStateFromMeta`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L102-L185).
 
@@ -239,6 +555,19 @@ With uniform errors the voting rule works well: two of three random wrong votes 
 **Progressive.** Write the 7 regression cases (advance, noise, jump, skip, rollback, final-stage, reset) yourself.
 
 **Challenge.** Design a probabilistic tracker (an HMM over stages), and argue where it might beat the voting rule.
+
+**MiniVLA: how many stages?** Fit the stage head with 2, 4 and 8 equal-time stages. How do held-out accuracy and the
+voting tracker's error at one call per 10 frames change, and which of the two effects (harder labels, fewer calls per
+stage) dominates?
+
+**MiniVLA: does the policy use a stage input?** Train `MiniVLA` and `MiniVLAStage` for 3,000 steps each, identical
+otherwise, and score the staged policy's held-out error with the true stage, the filtered stage and a wrong stage.
+Before running it: what is the best the stage token can do on LIBERO-Goal, and what is the worst?
+
+**MiniVLA: tune the tracker for short tasks.** Choose the voting rule's history length and vote count on the training
+episodes at one call per 10 frames, then report the held-out error of the chosen rule once.
+
+Solutions: [`code/ch14/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch14/exercise-solutions.ipynb).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Why can't the tracker roll back at the last stage?
