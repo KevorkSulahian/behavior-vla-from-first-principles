@@ -1,4 +1,4 @@
-# Model zoo: ACT, Diffusion Policy, SmolVLA and π0.5 on LIBERO (Phase 2, Part A) {#sec-m37}
+# Model zoo: ACT, Diffusion Policy, SmolVLA and π0.5 on LIBERO {#sec-m37}
 
 <!-- layout: v2 -->
 

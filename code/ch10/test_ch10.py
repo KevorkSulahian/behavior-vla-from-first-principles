@@ -3,10 +3,9 @@ few training steps. They use a small synthetic dataset in the cache's layout, so
 import numpy as np
 import torch
 
-from minivla.ch09 import MiniVLAConfig
+from minivla.ch09 import InstructionTokenizer, MiniVLAConfig
 from minivla.ch10 import (
     ChunkSampler,
-    InstructionTokenizer,
     episode_tasks,
     flow_matching_loss,
     sample_actions,

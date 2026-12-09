@@ -2,9 +2,8 @@
 
 The chapters are the source. A code cell tagged `export` (Quarto cell option `#| tags: [export]`) defines something
 later chapters reuse: a layer, a loss, a sampler, a data loader. This script collects the exported cells of each
-chapter, in book order, into `src/minivla/chNN.py`. Each module starts by importing everything the earlier chapters
-exported, so `from minivla.ch10 import MiniVLA` gives the model as it stands at the end of chapter 10, the way
-`previous_chapters.py` works in Sebastian Raschka's LLMs-from-scratch.
+chapter, in book order, into `src/minivla/chNN.py`. Each module contains only what that chapter introduces and imports
+earlier chapters explicitly, so readers and IDEs can always see which chapter introduced every symbol.
 
   python3 scripts/export_code.py           # write src/minivla/
   python3 scripts/export_code.py --check   # exit 1 if src/minivla/ differs from the chapters (CI)
@@ -56,8 +55,7 @@ def build() -> dict[Path, str]:
         num = path.name[:2]
         title = re.search(r"^# (.+?)(?:\s*\{#.*\})?$", text, re.M).group(1)
         body = HEADER.format(num=num, title=title, path=path.relative_to(BOOK))
-        body += "".join(f"from minivla.ch{p} import *  # noqa: F401,F403\n" for p in previous[-1:])
-        body += "\n\n" + "\n\n\n".join(cells) + "\n"
+        body += "\n" + "\n\n\n".join(cells) + "\n"
         files[PKG / f"ch{num}.py"] = body
         previous.append(num)
     chapters = ", ".join(f"ch{n}" for n in previous)

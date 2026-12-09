@@ -26,8 +26,19 @@ The technical report states the contribution plainly: "Our primary contribution 
 4. Compute, on the real temporal correlation, how much of the action an observation-free estimator can recover under white, β = 0.5 and β = 1 noise.
 5. Run a controlled β ablation (toy) and interpret it honestly.
 
-**Before you start:** @sec-m05, @sec-m06, @sec-m10.
+**Before you start:** [Prerequisites](../prerequisites.qmd), @sec-m10.
 :::
+
+```{mermaid}
+%%| fig-cap: "Correlated noise pipeline: standard normal draws are shaped by the Cholesky factor L of the shrunk chunk correlation before entering flow matching."
+flowchart LR
+  DATA["Normalised training chunks [N, 112]"] --> CORR["Sigma = corrcoef [112, 112]"]
+  CORR --> SHRINK["Sigma_reg = beta*Sigma + (1-beta)*I"]
+  SHRINK --> CHOL["L = cholesky(Sigma_reg)"]
+  Z["z ~ N(0, I) [B, 16, 7]"] --> MUL["z_flat @ L.T -> reshape [B, 16, 7]"]
+  CHOL --> MUL
+  MUL --> FM["x_t = t*eps_corr + (1-t)*a"]
+```
 
 ## The idea
 
@@ -100,7 +111,7 @@ for corr in (False, True):
 
 ### The shortcut on the real statistics
 
-The 0.9999 toy exaggerates on purpose. How big is the shortcut with PiBehavior's real chunk smoothness? For Gaussian actions $a \sim \mathcal{N}(0, \Sigma_a)$ and noise $\varepsilon \sim \mathcal{N}(0, \Sigma_\varepsilon)$, the best estimate of $a$ from $x_t = t\varepsilon + (1-t)a$ *without* any observation is the conditional mean from @sec-m05, and its error covariance is
+The 0.9999 toy exaggerates on purpose. How big is the shortcut with PiBehavior's real chunk smoothness? For Gaussian actions $a \sim \mathcal{N}(0, \Sigma_a)$ and noise $\varepsilon \sim \mathcal{N}(0, \Sigma_\varepsilon)$, the best estimate of $a$ from $x_t = t\varepsilon + (1-t)a$ *without* any observation is the conditional mean from [Prerequisites](../prerequisites.qmd), and its error covariance is
 
 $$\Sigma_a - (1-t)^2\,\Sigma_a\big[(1-t)^2\Sigma_a + t^2\Sigma_\varepsilon\big]^{-1}\Sigma_a.$$
 
@@ -124,7 +135,7 @@ for t in (0.1, 0.3, 0.5, 0.7, 0.9):
     print(f"{t:.1f}   " + "   ".join(f"{v:10.1%}" for v in row))
 ```
 
-With white noise, smoothing $x_t$ alone recovers all but 9% of the action at $t = 0.5$, so a network could learn most of its job at mid-noise levels without looking at the cameras. Fully correlated noise leaves exactly $t^2/((1-t)^2 + t^2)$, half at $t = 0.5$, because noise and action are then indistinguishable by shape. PiBehavior's $\beta = 0.5$ sits between: it removes most of the shortcut at mid-to-high noise but not all of it. That is the price of the shrinkage @sec-m06 showed is needed for a well-conditioned factor.
+With white noise, smoothing $x_t$ alone recovers all but 9% of the action at $t = 0.5$, so a network could learn most of its job at mid-noise levels without looking at the cameras. Fully correlated noise leaves exactly $t^2/((1-t)^2 + t^2)$, half at $t = 0.5$, because noise and action are then indistinguishable by shape. PiBehavior's $\beta = 0.5$ sits between: it removes most of the shortcut at mid-to-high noise but not all of it. That is the price of the shrinkage [Prerequisites](../prerequisites.qmd) showed is needed for a well-conditioned factor.
 
 ![Real 690-dim correlation, checkpoint 2 (REAL).](../figures/real_action_correlation.svg){fig-alt="Heatmap of real action correlation and temporal decay curves."}
 
@@ -314,7 +325,7 @@ else:
 
 Adjacent steps correlate at 0.97 or more in every dimension, as on BEHAVIOR. Over the whole chunk the rotations about
 the vertical axis (yaw) and the gripper stay correlated longest, while the x and z translations decorrelate within the
-chunk. The matrix is nearly singular, which is why PiBehavior shrinks it before the Cholesky factor (@sec-m06). The shortcut it leaves follows from the formula above,
+chunk. The matrix is nearly singular, which is why PiBehavior shrinks it before the Cholesky factor ([Prerequisites](../prerequisites.qmd)). The shortcut it leaves follows from the formula above,
 now with MiniVLA's own matrix:
 
 ```{python}

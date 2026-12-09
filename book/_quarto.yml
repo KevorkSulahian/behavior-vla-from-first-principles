@@ -12,19 +12,16 @@ book:
   chapters:
     - index.qmd
     - roadmap.qmd
+    - prerequisites.qmd
     - prerequisite_graph.qmd
-    - part: "Foundations (Work Package 1)"
+    - part: "Part I: The Problem, Robot, and Data"
       chapters:
         - chapters/00-reproducibility.qmd
         - chapters/01-behavior-r1pro.qmd
         - chapters/02-frames-control.qmd
         - chapters/03-imitation-learning.qmd
-        - chapters/04-linear-algebra.qmd
-        - chapters/05-probability-covariance.qmd
-        - chapters/06-cholesky.qmd
-    - part: "Mechanisms (Work Packages 2-3)"
+    - part: "Part II: Building MiniVLA from Scratch"
       chapters:
-        - chapters/07-calculus-optimization.qmd
         - chapters/08-transformers.qmd
         - chapters/09-vlm-action-expert.qmd
         - chapters/10-flow-matching.qmd
@@ -41,7 +38,7 @@ book:
         - chapters/21-rtc-context.qmd
         - chapters/22-correlated-inpainting.qmd
         - chapters/23-action-compression.qmd
-    - part: "Historical reproduction (Work Packages 4-6)"
+    - part: "Part III: Reproducing PiBehavior"
       chapters:
         - chapters/24-checkpoint-reproduction.qmd
         - chapters/25-simulator-smoke.qmd
@@ -55,46 +52,13 @@ book:
         - chapters/34-leakage-audit.qmd
         - chapters/35-capstone.qmd
         - chapters/36-extension-locked.qmd
-    - part: "Phase 2: beyond the reproduction"
+    - part: "Part IV: Ablations, World Models, and GeCO"
       chapters:
         - chapters/37-model-zoo.qmd
         - chapters/38-pibehavior-lite.qmd
         - chapters/39-vla-anatomy.qmd
         - chapters/40-jepa-world-models.qmd
         - chapters/64-geco-reproduction.qmd
-    - part: "Engineering labs: build a policy and reproduce the result"
-      chapters:
-        - chapters/41-build-action-contract.qmd
-        - chapters/42-train-chunk-policy.qmd
-        - chapters/43-build-executor.qmd
-        - chapters/44-build-evaluator.qmd
-        - chapters/45-reproduction-capstone.qmd
-    - part: "VLA workshop: observations, data and baseline"
-      chapters:
-        - chapters/46-vla-camera-adapter.qmd
-        - chapters/47-vla-frames-and-control.qmd
-        - chapters/48-vla-episode-loader.qmd
-        - chapters/49-vla-bc-baseline.qmd
-    - part: "VLA workshop: architecture and training"
-      chapters:
-        - chapters/50-vla-vision-language-fusion.qmd
-        - chapters/51-vla-prefix-mask-cache.qmd
-        - chapters/52-vla-fast-token-roundtrip.qmd
-        - chapters/53-vla-gradient-routing.qmd
-        - chapters/54-vla-flow-noise-ablation.qmd
-    - part: "VLA workshop: execution and checkpoint inspection"
-      chapters:
-        - chapters/55-vla-stage-and-recovery.qmd
-        - chapters/56-vla-act-ensemble.qmd
-        - chapters/57-vla-inpainting-and-compression.qmd
-        - chapters/58-vla-checkpoint-fingerprints.qmd
-    - part: "VLA workshop: evaluation and advanced engineering"
-      chapters:
-        - chapters/59-vla-matched-eval.qmd
-        - chapters/60-vla-adaptation-freeze.qmd
-        - chapters/61-vla-latent-planning.qmd
-        - chapters/62-vla-latency-budget.qmd
-        - chapters/63-vla-run-evidence.qmd
   appendices:
     - glossary.qmd
     - reproducibility.qmd

@@ -38,7 +38,7 @@ PiBehavior keeps that combination during its own fine-tuning: a flow loss on the
 
 The obvious tokenizer bins each action dimension at each time step into, say, 256 levels. FAST's authors show what goes wrong for smooth, high-frequency signals. Consecutive actions are almost equal, so "highly correlated action tokens diminish the effectiveness of the next token prediction objective", and "low token prediction loss can often be achieved with mappings as trivial as simply copying the most recent action token" [@fast, Sec. I]. The information carried by each new token "approaches zero as the control frequency of the training signal increases" [@fast, Sec. IV].
 
-Measure it on realistic chunks. The book's summary of checkpoint 2 contains the real 30×30 temporal correlation of PiBehavior's action chunks (@sec-m04); sampling a Gaussian with that correlation gives synthetic chunks exactly as smooth as the real ones. **Predict:** with 256 bins, how often is the next token within two bins of the current one?
+Measure it on realistic chunks. The book's summary of checkpoint 2 contains the real 30×30 temporal correlation of PiBehavior's action chunks ([Prerequisites](../prerequisites.qmd)); sampling a Gaussian with that correlation gives synthetic chunks exactly as smooth as the real ones. **Predict:** with 256 bins, how often is the next token within two bins of the current one?
 
 ```{python}
 import json

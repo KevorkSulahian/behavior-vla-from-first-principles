@@ -36,7 +36,7 @@ A factor of twenty fewer decisions is a factor of twenty fewer chances to start 
 3. Compute per-timestamp $\mu_{t,d}, \sigma_{t,d}$ by hand and apply them.
 4. Know exactly which dims are delta and how the code's normalisation differs from the paper's sentence.
 
-**Before you start:** @sec-m01, @sec-m05.
+**Before you start:** @sec-m01, [Prerequisites](../prerequisites.qmd).
 :::
 
 ## The idea

@@ -15,7 +15,7 @@ averaging the losses [VERIFIED_CODE · C-FLOW-003]{.claim}.
 2. Measure gradient variance, step time, memory and convergence against K.
 3. Explain why K=15 is cheap relative to a 15× larger batch.
 
-**Before you start:** @sec-m07, @sec-m10.
+**Before you start:** [Prerequisites](../prerequisites.qmd), @sec-m10.
 :::
 
 ## The idea

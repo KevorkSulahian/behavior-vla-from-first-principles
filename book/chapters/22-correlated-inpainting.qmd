@@ -22,7 +22,7 @@ $\delta_U = \Sigma_{UO}\Sigma_{OO}^{-1}\delta_O$ [VERIFIED_CODE · C-INP-003]{.c
 3. Verify the 960-vs-690 equivalence on the real matrix.
 4. Separate the two meanings of "soft".
 
-**Before you start:** @sec-m06, @sec-m10, @sec-m21.
+**Before you start:** [Prerequisites](../prerequisites.qmd), @sec-m10, @sec-m21.
 :::
 
 ## The idea

@@ -244,6 +244,39 @@ if rtc_run:
               "frame", "x action (normalised)", dashed=["demonstration"]).show()
 ```
 
+## Hands-on: comparing with LeRobot's ACT temporal ensembling
+
+Before RTC, the standard way to smooth chunk handovers was **ACT temporal ensembling** [@act]: average every active chunk that covers the current tick with exponential weights $\exp(-m \cdot i)$, where $i = 0$ is the oldest prediction. Below we run LeRobot's pinned [`ACTTemporalEnsembler`](../downloads/exercises/upstream/lerobot_act_ensemble.py) ([Apache-2.0](../downloads/exercises/upstream/LICENSE-APACHE-2.0.txt)) against an independent offline formula. Unlike RTC, ensembling averages across chunks *after* generation, so it trades responsiveness to new observations for continuity:
+
+```{python}
+import runpy
+import torch
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+Ensemble = runpy.run_path(str(REPO_ROOT / "exercises/upstream/lerobot_act_ensemble.py"))["ACTTemporalEnsembler"]
+chunks = [torch.tensor(v).view(1, 3, 1) for v in
+          ([1., 2., 3.], [10., 20., 30.], [100., 200., 300.], [1000., 2000., 3000.])]
+online = Ensemble(0.3, chunk_size=3)
+actual = torch.stack([online.update(c) for c in chunks]).flatten()
+
+def offline_ensemble(chunks, coeff):
+    out = []
+    for tick in range(len(chunks)):
+        reused = torch.stack([chunks[s][0, tick - s, 0] for s in range(max(0, tick - 2), tick + 1)])
+        w = torch.exp(-coeff * torch.arange(len(reused)))
+        out.append((w * reused).sum() / w.sum())
+    return torch.stack(out)
+
+torch.testing.assert_close(actual, offline_ensemble(chunks, 0.3))
+uniform = offline_ensemble(chunks, 0.0)
+newest = torch.stack([c[0, 0, 0] for c in chunks])
+fig = lab.lines(range(4), {"newest chunk only": newest, "ensembled (uniform)": uniform,
+                           "ensembled (m = 0.3)": actual}, "tick", "executed action", markers=True)
+fig.update_yaxes(type="log")
+fig
+```
+
 ## Pitfalls
 
 * Judging a handover by the jump alone: compare it with the step size inside chunks and in the demonstrations, and

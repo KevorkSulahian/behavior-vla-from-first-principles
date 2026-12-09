@@ -168,8 +168,7 @@ commands, the compute used, and the number of runs behind each figure.
   the method's claim against the new model's own baseline.
 * Treating a failed R1 run as evidence against the method when the environment changed (C-SIM-006).
 
-**Debugging.** Check the linked evidence and its scope before treating a row as complete. Run the cumulative
-engineering project in @sec-m41 through @sec-m45.
+**Debugging.** Check the linked evidence and its scope before treating a row as complete. For a full end-to-end closed-loop policy built from scratch, see MiniVLA in @sec-m08 through @sec-m23.
 
 ![Use the same claim, evidence, calculation and limitation structure for all four submission rows. (SCHEMATIC)](../figures/chapter_35_guide.svg){fig-alt="Make each capstone claim auditable. Claim. A recorded zero-action run shows repeated dropouts. Recompute. 286 flagged frames / 600 total ≈ 47.7% by the saved threshold. Scope. One run and one threshold. Record the missing control."}
 

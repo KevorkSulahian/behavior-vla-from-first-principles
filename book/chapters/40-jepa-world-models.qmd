@@ -1,4 +1,4 @@
-# Thinking ahead: JEPA and world models for a VLA like PiBehavior (Phase 2, Part D) {#sec-m40}
+# Thinking ahead: JEPA and world models for VLAs {#sec-m40}
 
 <!-- layout: v2 -->
 
@@ -120,7 +120,7 @@ print("Collapsed encoder (all zeros) MSE:", np.mean((context @ (0 * encoder) - (
 The last line is the collapse problem in one number. A constant encoder gives a perfect prediction loss while
 representing nothing, so the loss alone cannot tell a good world model from a useless one. I-JEPA's defences are
 the EMA target encoder and the asymmetric predictor; in an experiment, the check is the target's spread and the
-drop in performance when actions are shuffled. Lab @sec-m61 trains and plans with this kind of model.
+drop in performance when actions are shuffled. The hands-on section below trains and plans with this kind of model.
 
 ### Worked example: how much can a judge add?
 
@@ -270,7 +270,7 @@ the same frames and the same held-out episodes, to earn a place.
 
 ## In code
 
-* @sec-m61: a lab that trains a latent predictor, checks it against persistence and collapse, and plans with it.
+* The hands-on section below trains a minimal latent predictor, checks it against persistence and collapse, and plans with it.
 * `experiments/lerobot/probe_features.py`: the probes behind D1's baseline.
 * `src/behavior_course/metrics/geco.py`: `load_scores` and `auroc`, used for the D3 analogue.
 
@@ -278,6 +278,43 @@ the same frames and the same held-out episodes, to earn a place.
 
 This is not part of the winning solution. Its hooks would be the tracker (`eval_b1k_wrapper.py` stage voting),
 the multi-sample path (`num_flow_samples`) and the correction rules (`correction_rules.py`).
+
+## Hands-on: a minimal latent predictor, collapse check, and 2-step planner
+
+Before training a neural JEPA world model, test the mechanics on a 1D linear latent dynamics toy: fit a predictor against a fixed target encoder, verify it beats persistence (predicting no change), and plan a 2-step action sequence to a latent goal:
+
+```{python}
+import itertools
+import numpy as np
+from behavior_course.viz import lab
+
+rng = np.random.default_rng(61)
+states = rng.normal(size=(128, 2))
+actions = rng.choice([-1.0, 0.0, 1.0], size=128)
+next_states = states + actions[:, None] * np.array([0.4, 0.2])
+encoder = np.array([1.0, 0.5])
+present, future = states @ encoder, next_states @ encoder
+
+design = np.column_stack([present, actions])
+weights, *_ = np.linalg.lstsq(design[:96], future[:96], rcond=None)
+pred = design[96:] @ weights
+assert future[96:].std() > 0.5  # guard against encoder collapse
+assert np.mean((pred - future[96:]) ** 2) < np.mean((present[96:] - future[96:]) ** 2)
+
+options = list(itertools.product([-1.0, 0.0, 1.0], repeat=2))
+def forecast(seq):
+    z = 0.0
+    for cmd in seq:
+        z = float(np.array([z, cmd]) @ weights)
+    return z
+
+best = min(options, key=lambda seq: abs(1.0 - forecast(seq)))
+assert best == (1.0, 1.0)
+print(f"fitted weights: {weights.round(3)}, best 2-step plan: {best} -> z = {forecast(best):.2f}")
+lab.bars([str(tuple(int(c) for c in s)) for s in options],
+         {"|goal - predicted latent|": [abs(1.0 - forecast(s)) for s in options]},
+         "latent error", xaxis="2-step command pair")
+```
 
 ## Pitfalls
 

@@ -1,4 +1,4 @@
-# PiBehavior-lite: which parts of a winning recipe transfer to a small VLA? (Phase 2, Part B) {#sec-m38}
+# PiBehavior-lite: which parts of a winning recipe transfer to a small VLA? {#sec-m38}
 
 <!-- layout: v2 -->
 

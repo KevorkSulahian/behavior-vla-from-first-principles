@@ -1,4 +1,4 @@
-# Reproducing GeCO: does a time-unconditional flow field detect out-of-distribution scenes? (Phase 2, Part G) {#sec-geco}
+# Reproducing GeCO: does a time-unconditional flow field detect out-of-distribution scenes? {#sec-geco}
 
 <!-- layout: v2 -->
 

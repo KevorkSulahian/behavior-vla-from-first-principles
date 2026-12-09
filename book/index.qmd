@@ -1,42 +1,40 @@
 # Welcome {.unnumbered}
 
-This book teaches you, one step at a time, the robotics, mathematics, and machine learning you need to
-**understand and reproduce** the 1st-place solution of the 2025 BEHAVIOR Challenge
-(Larchenko, Zarin, Karnatak) [@larchenko2025behavior; @solution_code].
+This is an executable, from-scratch book for **building, understanding, and reproducing** modern Vision-Language-Action (VLA) robot policies—anchored by the 1st-place solution of the 2025 BEHAVIOR Challenge (**PiBehavior**, by Larchenko, Zarin, and Karnatak [@larchenko2025behavior; @solution_code]).
 
-It runs on two separate tracks, and they never share an environment:
+## What you will build: MiniVLA
 
-| | Track A — Educational | Track B — Historical |
+Across **Part II (@sec-m08 – @sec-m23)**, you build **MiniVLA** from scratch in PyTorch—every layer written in a chapter, tested without data, exported cleanly to `src/minivla/`, and reused by the chapters after it:
+
+* A two-stream VLM + Action Expert with RoPE, AdaRMSNorm, and a prefix KV cache (@sec-m08, @sec-m09)
+* Flow-matching training and 10-step Euler sampling on real LIBERO-Goal demonstrations (@sec-m10)
+* Every major mechanism from PiBehavior—FAST tokenization, episode-boundary masking, System 2 stage tracking, attention isolation, gripper retry, correlated flow matching, mixed-layer KV attention, multi-sample FM, FAST auxiliary loss, real-time chunking (RTC), correlation-aware inpainting, and action compression (@sec-m11 – @sec-m23)
+* Closed-loop evaluation in the LIBERO simulator, where the 1.5M-parameter MiniVLA trained from scratch reaches **76% task success** (82% with 1.25× action compression) (@sec-m23)
+
+## Where to start
+
+* **Need a math or ML refresher?** Read [Prerequisites & Curated Reading](prerequisites.qmd) first—this book links to the best external explanations (3Blue1Brown, Karpathy, Raschka, Prince, Tedrake, Lipman) instead of re-teaching standard textbook basics, and summarizes only the five numerical traps specific to VLA code.
+* **Ready to read and run?** Start with @sec-m00 and follow the four parts in the [Roadmap](roadmap.qmd). Every chapter links to its standalone notebook, and `code/ch08`–`code/ch23` hold standalone scripts, tests, and exercise solutions for MiniVLA.
+
+## Two tracks, never mixed
+
+| | Track A — Educational (`MiniVLA` & book helpers) | Track B — Historical (`PiBehavior` upstream) |
 |---|---|---|
-| Goal | Implement each idea yourself, small and readable | Run the authors' real code, checkpoints and simulator |
-| Stack | Python 3.12, NumPy, PyTorch (CPU), this repo's `src/behavior_course` | Python 3.11, JAX 0.5.3, openpi (wensi-ai fork) @ `01177e02`, BEHAVIOR-1K @ `684a8305` |
-| Where | `src/`, `notebooks/`, `exercises/`, this book | `historical/` |
-| Status | Modules 00–23 written and tested; Phase 2 (37–40) built as class exercises | Checkpoints run; simulator runs on Windows; BEHAVIOR success blocked by a renderer fault (C-SIM-006). π0.5 reproduces on LIBERO (96.0%). See the [roadmap](roadmap.qmd) |
-
-## Build the pipeline in five notebooks
-
-Start with @sec-m41 and work through @sec-m45. Encode the observations and actions, train a conditioned chunk policy, wire it into a rolling executor, then score the result. The CPU path gives you a complete replay with explicit checks. The last lab connects those checks to the released checkpoint and the historical evaluation protocol.
-
-## VLA engineering workshop
-
-The workshop adds 18 independent CPU notebooks. Work through @sec-m46 through @sec-m49 for cameras, frames, data and behavior cloning. Use @sec-m50 through @sec-m54 to build a tiny image-and-language policy and debug its attention, tokens, gradients and noise. Practice the runtime path in @sec-m55 through @sec-m58. Continue with @sec-m59 through @sec-m63 to assess evaluation pairs, fine-tuning, latent planning, timing and real run evidence.
-
-The camera and ACT exercises run pinned implementations from openpi and LeRobot. The chapters link the original source and include a local copy and its licence.
+| **Goal** | Build every idea from scratch in small, readable PyTorch | Inspect and run the authors' real JAX/openpi checkpoints and simulator |
+| **Stack** | Python 3.12, NumPy, PyTorch, `src/minivla/`, `src/behavior_course/` | Python 3.11, JAX 0.5.3, openpi (`01177e02`), BEHAVIOR-1K (`684a8305`) |
+| **Status** | MiniVLA complete (76% closed-loop on LIBERO-Goal); paired SmolVLA & GeCO ablations complete | Checkpoints 2 & 4 load and infer; π0.5 reproduces on LIBERO (96.0%); local BEHAVIOR rollouts blocked by a laptop renderer fault (C-SIM-006) |
 
 ## How to read a claim
 
-Every technical statement has a status tag that links back to `research/claims.yaml`:
+Every technical statement is backed by a checked-in artifact or pinned source line in `research/claims.yaml`:
 
-* [VERIFIED_CODE]{.claim}: read in the pinned source code (permalink in the registry).
-* [VERIFIED_PRIMARY_DOC]{.claim}: paper v2 / official challenge documents.
-* [VERIFIED_TRANSCRIPT]{.claim}: the spoken video transcript.
-* [VERIFIED_CHECKPOINT]{.claim}: measured from released checkpoint files.
-* [CONFLICT]{.claim}: sources disagree. See `research/contradictions.md`.
-* [TOY_ANALOGUE]{.claim}: our own teaching model. **Never** reported as PiBehavior performance.
+* [VERIFIED_CODE]{.claim}: verified in the pinned source code.
+* [VERIFIED_PRIMARY_DOC]{.claim}: verified in the paper or official challenge docs.
+* [VERIFIED_CHECKPOINT]{.claim}: measured directly from released checkpoint files.
+* [CONFLICT]{.claim}: paper, video, and code disagree (see `research/contradictions.md`).
+* [TOY_ANALOGUE]{.claim}: educational model—never reported as PiBehavior performance.
 
 ::: callout-important
 ## The metric you'll see everywhere
-The famous "26%" is **q_score** (mean fraction of goal predicates satisfied). Binary task success was
-**0.112 public / 0.124 private**. This book never says "success rate" when it means q_score.
-[CONFLICT · C-METRIC-002]{.claim}
+The headline "26%" in the 2025 BEHAVIOR Challenge is **q_score** (mean fraction of goal predicates satisfied). Binary task success was **0.112 public / 0.124 private**. This book never says "success rate" when it means `q_score`. [CONFLICT · C-METRIC-002]{.claim}
 :::

@@ -41,11 +41,14 @@ def example_chunks(model, val, device, n_samples=5, seed=0):
             torch.manual_seed(seed)
             one = sample_actions(model, prefix, pmask, 1)
             ten = [sample_actions(model, prefix, pmask, 10) for _ in range(n_samples)]
-        units = lambda x: val.denormalise(x[0].float().cpu().numpy()).T.round(4).tolist()  # noqa: E731
+        def to_units(x):
+            return val.denormalise(x[0].float().cpu().numpy()).T.round(4).tolist()
+
         task = int(np.asarray(val.data["task"])[i])
         out.append({"episode": int(e), "frame": int(i), "progress": frac,
                     "instruction": val.data["meta"]["instructions"][task],
-                    "demo": units(b["actions"]), "one_step": units(one), "ten_step_samples": [units(s) for s in ten]})
+                    "demo": to_units(b["actions"]), "one_step": to_units(one),
+                    "ten_step_samples": [to_units(s) for s in ten]})
     return out
 
 

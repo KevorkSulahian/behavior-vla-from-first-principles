@@ -26,6 +26,15 @@ Layers of a deep network specialise. Peters et al. found that in a language mode
 **Before you start:** @sec-m08, @sec-m09.
 :::
 
+```{mermaid}
+%%| fig-cap: "KVMix sits between the VLM prefix cache and the Action Expert, initialised to the identity matrix so training begins at exact pi0.5 parity."
+flowchart LR
+  V0["VLM Layer 0..L-1 (K, V)"] --> STACK["Stack [L, B, H, P, d]"]
+  STACK --> MIX["einsum('ds,sbhpe->dbhpe', W, KV) + b"]
+  INIT["W = I, b = 0 at init"] -.-> MIX
+  MIX --> ACT["Action Expert Layer 0..L-1"]
+```
+
 ## The idea
 
 Each expert layer gets a mixing desk with 18 sliders, one per VLM layer. All sliders start at "only my own

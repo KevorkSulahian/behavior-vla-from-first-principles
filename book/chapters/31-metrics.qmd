@@ -21,7 +21,7 @@ where goals were already true at the start.
 2. Match the official `TaskMetric` exactly (parity test).
 3. Report results with uncertainty, and never call q_score a "success rate".
 
-**Before you start:** @sec-m01, @sec-m05.
+**Before you start:** @sec-m01, [Prerequisites](../prerequisites.qmd).
 :::
 
 ## The idea

@@ -73,7 +73,7 @@ For a benchmark with exactly 50 fixed tasks, the embedding is the honest choice:
 
 ## How a lookup learns
 
-An embedding lookup is a one-hot product: $e_\tau = \mathbf{1}_\tau^\top E$ for a table $E \in \mathbb{R}^{50 \times 2048}$. Its gradient follows from @sec-m07: $\partial L/\partial E = \mathbf{1}_\tau\,(\partial L/\partial e_\tau)^\top$, which is zero everywhere except row $\tau$. **By hand:** $E = \begin{bmatrix}1&0\\0&1\\2&2\end{bmatrix}$, $\tau = 2$ gives $e_\tau = (2, 2)$; if $\partial L/\partial e = (0.5, -1)$, an SGD step changes only row 2.
+An embedding lookup is a one-hot product: $e_\tau = \mathbf{1}_\tau^\top E$ for a table $E \in \mathbb{R}^{50 \times 2048}$. Its gradient follows from [Prerequisites](../prerequisites.qmd): $\partial L/\partial E = \mathbf{1}_\tau\,(\partial L/\partial e_\tau)^\top$, which is zero everywhere except row $\tau$. **By hand:** $E = \begin{bmatrix}1&0\\0&1\\2&2\end{bmatrix}$, $\tau = 2$ gives $e_\tau = (2, 2)$; if $\partial L/\partial e = (0.5, -1)$, an SGD step changes only row 2.
 
 ```{python}
 E = torch.tensor([[1., 0.], [0., 1.], [2., 2.]], requires_grad=True)

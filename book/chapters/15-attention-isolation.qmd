@@ -28,6 +28,15 @@ This is a guard against a **shortcut**, in Geirhos et al.'s sense: a decision ru
 **Before you start:** @sec-m08, @sec-m14.
 :::
 
+```{mermaid}
+%%| fig-cap: "Attention isolation with a two-block prefix mask: the stage head sees only Block 0, preventing it from copying the teacher-forced stage input in Block 1."
+flowchart LR
+  B0["Block 0 (ar=0): Images + Text + Task"] --> SH["Stage head (reads Block 0 only)"]
+  B0 --> B1["Block 1 (ar=1): Teacher-forced Stage + State"]
+  B1 -. "BLOCKED by ar_mask" .-> B0
+  B0 & B1 --> B2["Block 2 (ar=1): Action chunk"]
+```
+
 ## The idea
 
 An exam where the answer sheet sits on a desk the student cannot see. The proctor can see it (later tokens), but the student (base-task token) cannot.

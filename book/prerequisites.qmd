@@ -1,0 +1,44 @@
+# Prerequisites & Curated Reading {#sec-prerequisites .unnumbered}
+
+This book does **not** re-explain linear algebra, probability, backpropagation, or vanilla transformers from scratch — other authors have already explained them far better than a few extra chapters here would. Instead, this page points you to the best free resources for each topic, followed by the **five numerical traps specific to VLA code** that those general references do not cover.
+
+If you are already comfortable with PyTorch, matrix multiplication, multivariate Gaussians, and basic attention, skim the five VLA traps below and jump straight to @sec-m00.
+
+## Curated prerequisites
+
+| Topic | Recommended resource | Why this one |
+|---|---|---|
+| **Linear algebra** | Grant Sanderson (3Blue1Brown), [*Essence of Linear Algebra*](https://www.3blue1brown.com/topics/linear-algebra) (videos, ~3 h) | Best geometric intuition for matrices as linear maps, basis vectors, and eigenvalues. |
+| **Tensor contractions (`einsum`)** | Tim Rocktäschel, [*Einsum is All you Need*](https://rockt.ai/2018/04/30/einsum) (blog, 15 min) | Covers the exact notation used by PiBehavior's KV-cache mixer (`'ds,sbtkh->dbtkh'`). |
+| **Solving linear systems** | John D. Cook, [*Don't invert that matrix*](https://www.johndcook.com/blog/2010/01/19/dont-invert-that-matrix/) & Gregory Gundersen, [*Why Shouldn't I Invert That Matrix?*](https://www.gregorygundersen.com/blog/2020/12/09/matrix-inversion/) | Explains why PiBehavior's inpainting calls `solve(..., assume_a='pos')` instead of `inv`. |
+| **Probability & multivariate Gaussians** | Simon J. D. Prince, [*Understanding Deep Learning*](https://udlbook.github.io/udlbook/) (Ch. 3 & App. C, free PDF) | Clean, visual derivations of covariance, $\mathrm{Cov}(Az) = A\Sigma A^\top$, and conditional Gaussians (used in @sec-m17 and @sec-m22). |
+| **Cholesky factorisation** | Nick Higham, [*What Is a Cholesky Factorization?*](https://nhigham.com/2020/08/11/what-is-a-cholesky-factorization/) | Concise summary of uniqueness, $O(n^3/3)$ cost, and why a failed pivot diagnoses a non-positive-definite covariance. |
+| **Calculus, backprop & AdamW** | Andrej Karpathy, [*micrograd*](https://www.youtube.com/watch?v=VMj-3S1tku0) (video, 2.5 h) & Sebastian Ruder, [*An overview of gradient descent optimization algorithms*](https://www.ruder.io/optimizing-gradient-descent/) | Everything you need for gradients, AdamW, and warmup-cosine schedules. *(PiBehavior trains with AdamW, linear warmup, cosine decay, and gradient clipping.)* |
+| **Transformers & attention** | Jay Alammar, [*The Illustrated Transformer*](https://jalammar.github.io/illustrated-transformer/), 3Blue1Brown [*Attention in transformers*](https://www.3blue1brown.com/lessons/attention), Sebastian Raschka [*Build a Large Language Model (From Scratch)*](https://github.com/rasbt/LLMs-from-scratch) (Ch. 3–4), and Karpathy [*Let's build GPT*](https://www.youtube.com/watch?v=kCc8FmEb1nY) | @sec-m08 skips the introductory tutorial and focuses on the four details Gemma and PiBehavior rely on: $1/\sqrt{d_k}$, block-prefix `ar_mask`, RoPE, and KV caching. |
+| **Rotary embeddings (RoPE)** | EleutherAI, [*Rotary Embeddings: A Relative Revolution*](https://blog.eleuther.ai/rotary-embeddings/) | Clear derivation of why rotating query/key pairs makes dot products depend only on relative offset $m - n$. |
+| **Flow matching** | Yaron Lipman et al., [*Flow Matching Guide and Code*](https://arxiv.org/abs/2412.06264) | Comprehensive reference for conditional flow matching. @sec-m10 focuses on openpi's $t = 1 \to 0$ convention, `Beta(1.5, 1)` time sampling, and training MiniVLA. |
+| **Robotics frames & kinematics** | Kevin Lynch & Frank Park, [*Modern Robotics*](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) (Ch. 3–5, free PDF & videos) & Russ Tedrake, [*Robotic Manipulation*](https://manipulation.csail.mit.edu/) | Standard rigid transforms, quaternions, camera geometry, and Jacobians. @sec-m02 focuses on the R1Pro base-frame velocity and OmniGibson camera/quaternion traps. |
+| **Imitation learning & diffusion policies** | Chi et al., [*Diffusion Policy*](https://diffusion-policy.cs.columbia.edu/) project page & Ross, Gordon, Bagnell, [*DAgger*](https://arxiv.org/abs/1011.0686) | Standard background on compounding error and multimodal action distributions; @sec-m03 connects them directly to BEHAVIOR's 10,000 teleoperated demonstrations. |
+
+---
+
+## Five VLA-specific numerical traps you actually need
+
+Even if you know the math above cold, five subtle numerical details recur throughout PiBehavior and MiniVLA:
+
+1. **Shape checks miss transposes and reshape orders.**
+   PiBehavior draws `standard_normal` of shape `[B, 960]`, multiplies by `L.T`, and reshapes to `[B, 30, 32]` (30 steps × 32 action dims). NumPy and PyTorch default to C-order (last axis fastest, so flat index `32 * t + d` is step `t`, dim `d`). Using Fortran order or swapping `L` for `L.T` preserves every tensor shape while silently applying correlations to the wrong coordinates. Always test a new linear map or `einsum` on a basis vector or an asymmetric small matrix.
+
+2. **Explicit `einsum` indices prevent silent axis swaps.**
+   PiBehavior's layer mixer ([`KVCacheTransform`](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L79-L83)) computes `einsum('ds,sbtkh->dbtkh', k_coeffs, cache_k)`: `s` (source VLM layer) is summed, `d` (destination action layer) survives. Swapping `'ds'` to `'sd'` keeps the exact same output shape while transposing the mixing matrix (@sec-m18).
+
+3. **Real action-chunk correlations are nearly singular ($\kappa \approx 8 \times 10^7$).**
+   Smooth robot trajectories make step $t+1$ almost a linear copy of step $t$. In PiBehavior's real 690-D action correlation (checkpoint 2, stored in `artifacts/tables/real_action_correlation_summary.json`), the largest eigenvalue is $\approx 80.2$ and the smallest is $\approx 10^{-6}$ — a few dozen directions carry 90% of the variance. Factoring or solving against the raw matrix fails or explodes noise. Shrinking toward the identity,
+   $$\Sigma_{\text{reg}} = \beta \Sigma + (1 - \beta) I \quad (\beta = 0.5),$$
+   raises every eigenvalue to at least $0.5$ and drops the condition number from $\sim 8 \times 10^7$ to $\approx 81$ (@sec-m17).
+
+4. **The Cholesky triangle tells you how much fresh randomness each time step gets.**
+   Ordering a chunk by time and factoring $\Sigma_{\text{reg}} = LL^\top$ means row $t$ of $L$ builds step $t$'s noise from earlier draws $z_0, \dots, z_{t-1}$ plus a fresh draw weighted by the diagonal $L_{tt}$. On PiBehavior's real temporal correlation, step 1 inherits ~90% of its variance from step 0's draw; by step 5 only ~1% is fresh. That temporal smoothness is why white noise creates a smoothing shortcut and correlated noise closes it (@sec-m17).
+
+5. **Solve positive-definite systems directly; never call `inv`.**
+   Correlation-aware inpainting (@sec-m22) conditions the unknown suffix of a chunk on the observed prefix via $\Sigma_{UO}\Sigma_{OO}^{-1}$. Forming $\Sigma_{OO}^{-1}$ explicitly is ~3× slower and loses digits on ill-conditioned chunks. PiBehavior adds a small ridge $\varepsilon I$ and calls `solve(Sigma_OO + eps * I, Sigma_UO.T, assume_a='pos')`, which uses a Cholesky solve and stays at machine precision.

@@ -59,6 +59,7 @@ def main():
                 source = "".join(cell["source"])
                 source = re.sub(r"\[Download the chapter notebook\]\([^)]*\)", "", source)
                 source = source.replace("../figures/", "../../artifacts/figures/").replace("../downloads/", "../../")
+                source = source.replace("../prerequisites.qmd", "../../book/prerequisites.qmd")
                 def chapter_link(match, parent=target.parent):
                     other = anchors[match[1]]
                     return f"[Chapter {other.stem[:2]}]({os.path.relpath(other, parent)})"

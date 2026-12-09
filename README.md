@@ -1,47 +1,42 @@
 # behavior-vla-from-first-principles
 
-An executable, provenance-first course for understanding and reproducing the **1st-place solution of the
-2025 BEHAVIOR Challenge** (Larchenko, Zarin, Karnatak; [code](https://github.com/IliaLarchenko/behavior-1k-solution),
-[paper](https://arxiv.org/abs/2512.06951)).
+An executable, provenance-first book for **building a Vision-Language-Action (VLA) policy from scratch** and reproducing the **1st-place solution of the 2025 BEHAVIOR Challenge** (Larchenko, Zarin, Karnatak; [code](https://github.com/IliaLarchenko/behavior-1k-solution), [paper](https://arxiv.org/abs/2512.06951)).
 
 > The headline "26%" is **q_score** (partial goal completion). Binary task success was 0.112 public / 0.124 private.
 
-Start with [the reading roadmap](book/roadmap.qmd) and [Chapter 00](notebooks/foundations/00-reproducibility.ipynb). After setup, run `.venv/bin/jupyter lab notebooks` from the repository root. Open the notebook in its curriculum folder and select **Restart Kernel and Run All Cells**. Each rendered chapter also links to its notebook. Keep a downloaded copy in the same repository folder so figures and exercises resolve.
+## Build MiniVLA from scratch (`src/minivla/` & `code/ch08`–`ch23`)
 
-## Build a policy in five notebooks
+Across Part II of the book (Chapters 08–23), you build **MiniVLA**—a 1.5M-parameter two-stream VLM + flow-matching action expert—one chapter at a time, in the style of Raschka's *LLMs-from-scratch*:
 
-Open [Lab 1](notebooks/reproduction/41-build-action-contract.ipynb), then follow the notebooks in order through conditioning, rolling execution, official metric logic and the reproduction capstone. The default labs run in the repository’s CPU environment with synthetic fixtures and saved historical evidence. Each lab can be restarted independently.
+* Every chapter's exported code cells are compiled into `src/minivla/chNN.py` (`python3 scripts/export_code.py --check` in CI).
+* Every chapter has a standalone script, CPU unit tests, and executed exercise solutions in [`code/`](code/README.md).
+* Trained from scratch on LIBERO-Goal demonstrations (~26 min on a single GPU) and evaluated in closed loop in the LIBERO simulator, MiniVLA reaches **76% task success** (82% with 1.25× action compression).
 
-The [VLA workshop](notebooks/vla/46-vla-camera-adapter.ipynb) adds 18 CPU labs covering camera preprocessing through evaluation. Two exercises run locally included, licence-checked implementations from openpi and LeRobot. The [fine-tuning lab](notebooks/vla/60-vla-adaptation-freeze.ipynb) also includes the official ACT and SmolVLA training notebooks as optional GPU exercises. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Standard math/ML prerequisites (linear algebra, Gaussians, Cholesky, backprop, vanilla transformers, flow matching) are linked to the best external books, blogs, and videos in [`book/prerequisites.qmd`](book/prerequisites.qmd) rather than re-explained here.
 
 ## Quick start
 ```bash
-make setup            # uv env: Python 3.12, NumPy, CPU PyTorch, Jupyter
-make doctor           # read-only hardware probe -> reports/hardware_profile.md
-make freeze           # clone the winning repo at the pinned commit (into historical/upstream, git-ignored)
-make fetch-normstats  # one 18 MB real asset (checkpoint_2 norm_stats.json), sha256-checked
-make test             # Tier 0 CPU tests      (make test-slow: execute notebooks)
-make book             # Quarto book -> book/_site/index.html
-make book-check       # verify rendered chapter, exercise, evidence, and download links
-make dashboard        # provenance dashboard -> artifacts/tables/provenance_dashboard.html
+make setup                                 # uv env: Python 3.12, NumPy, CPU PyTorch, Jupyter
+make test                                  # Tier 0 CPU tests + MiniVLA unit tests
+make book                                  # Render Quarto book -> book/_site/index.html
+make book-check                            # Verify notebook coverage and local links
+python3 code/data/prepare_libero_goal.py   # Cache LIBERO-Goal at 64x64 (once, for MiniVLA training)
+python3 code/ch10/train_minivla.py         # Train MiniVLA checkpoint (~26 min on GPU)
+make code                                  # Export src/minivla from chapters + rebuild code/chNN notebooks
 ```
 
 ## Two tracks, never mixed
-* **Track A, educational** (`src/behavior_course`, `notebooks/`, `exercises/`, `book/`): small, readable NumPy/PyTorch re-implementations, each labelled `TOY_ANALOGUE` where applicable.
-* **Track B, historical** (`historical/`): the authors' JAX/openpi code at pinned commits. It needs a two-environment stack (Python 3.11 policy server + Python 3.10 Isaac Sim 4.5 client). Saved checkpoint and rollout records are included. Live reproduction needs the separate historical stack.
+* **Track A, educational** (`src/minivla/`, `code/chNN/`, `src/behavior_course/`, `notebooks/`, `book/`): clean PyTorch implementations built from scratch and tested in CI.
+* **Track B, historical** (`historical/`): the authors' JAX/openpi code at pinned commits (Python 3.11 policy server + Python 3.10 Isaac Sim 4.5 client). Saved checkpoint fingerprints and rollout records are included.
 
 ## Where the evidence lives
 | File | What |
 |---|---|
-| `research/claims.yaml` | every technical claim with status, transcript time, paper section, pinned permalink |
-| `research/traceability.csv` | claim → lesson → code → test matrix |
-| `research/contradictions.md` | documented disagreements between transcript, paper and code |
-| `research/snapshots/` | frozen commit hashes and upstream drift |
-| `research/sources.yaml` | source registry with licences |
-| `research/video_chapter_map.md` | video chapters → modules → claims |
-| `STATUS.md` | current state, blockers, next task |
-
-## Status
-The course covers Modules 00–63. Module 26 is taught in Chapter 27. Checkpoints 2 and 4 passed dummy inference. Saved BEHAVIOR rollouts show a render fault and zero final scores. The LIBERO reference run scored 384/400. See the [roadmap](book/roadmap.qmd) for evidence and open evaluation gates.
+| `book/roadmap.qmd` | 4-part book overview and chapter status |
+| `book/prerequisites.qmd` | Curated external prerequisites + 5 VLA numerical traps |
+| `code/README.md` | Index of all MiniVLA chapters, scripts, tests, and solutions |
+| `research/claims.yaml` | Technical claims with status, paper section, and pinned permalinks |
+| `research/contradictions.md` | Documented disagreements between talk, paper, and code |
+| `STATUS.md` | Detailed engineering log and experiment results |
 
 Licence: Apache-2.0 for this repository's original material. See `THIRD_PARTY_NOTICES.md` for upstream components.

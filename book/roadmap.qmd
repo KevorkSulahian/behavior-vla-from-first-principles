@@ -1,20 +1,15 @@
 # Roadmap {.unnumbered}
 
-Status as of 2026-12-04. Every status points to its evidence. `STATUS.md` has the full log.
+Every table and figure in this book is computed from checked-in artifacts or run folders at render time. `STATUS.md` holds the full engineering log.
 
-| Work package | Modules | Status | Gate | Evidence |
-|---|---|---|---|---|
-| WP1: foundations | Phase 0 + M00–M06 | **done** | A (provenance), B (part) | chapters 00–06, `make test` |
-| WP2: mechanisms | M07–M17: calculus, transformers, flow matching, π0/FAST, chunks, task embeddings, System 2, masks, gripper, correlated FM | **done** (toy implementations, tested) | B, C | chapters 07–17, `src/behavior_course`, `tests/` |
-| WP3: mechanisms | M18–M23: mixed KV, multi-sample FM, FAST loss, RTC, inpainting, compression | **done** (toy experiments exp18/19/22/23) | C | chapters 18–23, `experiments/results/exp*` |
-| WP4: historical setup | M24–M27: JAX env, checkpoints, simulator smoke, first rollout | **done technically, result blocked.** Checkpoints 2 and 4 load and infer (D, E). The simulator runs on Windows. Official-protocol episodes run end to end (F, technical). All score q = 0 because about half the camera frames lose their geometry on this laptop (C-SIM-006) | D, E, F | chapters 24–27, `simulator/smoke/`, `experiments/results/rollout_*` |
-| WP5: evaluation | M28–M33: radio/popcorn, metrics, failures, first ablation | **BEHAVIOR success numbers still blocked** by C-SIM-006 (Gate H needs a Linux GPU host). The metric parity test passes (G). The paired ablation (I) was run on LIBERO instead, in Phase 2 | G, H, I | chapters 28, 31–33, 38 |
-| WP5b: warm-up | M29b (chapter 29): π0.5 on LIBERO (base model, NOT PiBehavior) | **done.** 384/400 = 96.0% vs 96.85% published | – | chapter 29 (`29-libero-warmup`), `experiments/results/libero_*` |
-| WP6: wrap-up | M30, M34–M36: baselines, leakage audit, capstone, extensions | **done.** The capstone table is computed from repository state. M36 records how the extension gate was resolved: the extension moved to LIBERO and became the GeCO reproduction | J | chapters 30, 34–36, 64 |
-| Phase 2 | M37–M40, GeCO: model zoo, PiBehavior-lite, VLA anatomy, JEPA/world models, GeCO | **run.** PiBehavior-lite: A3 baseline (two seeds) and nine additions, 10k steps and 100 episodes per suite each, paired on matched episodes. GeCO: four variants plus a second seed pair (hackathon submission). A1, A2, B2, B5, C2, C4 and C5 are plumbing-checked class exercises | I | chapters 37–40, @sec-geco, `experiments/lerobot/`, `experiments/results/phase2/` |
+| Part | Chapters | What you build & measure | Status |
+|---|---|---|---|
+| **Prerequisites** | [Prerequisites](prerequisites.qmd), [Graph](prerequisite_graph.qmd) | Curated external links (3Blue1Brown, Karpathy, Raschka, Prince, Tedrake, Lipman) + 5 VLA numerical traps | Complete |
+| **Part I: The Problem, Robot, and Data** | @sec-m00 – @sec-m03 | Reproducibility & claim audits, BEHAVIOR-1K & R1Pro contract (plus openpi camera preprocessing), coordinate frames & control, teleoperation & imitation learning | Complete |
+| **Part II: Building MiniVLA from Scratch** | @sec-m08 – @sec-m23 | One 1.5M-param VLA built chapter by chapter in PyTorch (`src/minivla/`, `code/ch08`–`ch23`), trained on LIBERO-Goal, covering every PiBehavior mechanism through closed-loop LIBERO eval (**76%** plain, **82%** with 1.25× compression) | Complete |
+| **Part III: Reproducing PiBehavior** | @sec-m24 – @sec-m36 | Forensics of the winning JAX/openpi checkpoints (including CPU fingerprint checks), simulator setup, π0.5 LIBERO warm-up (**96.0%** vs 96.85% published), official `q_score` parity, failure taxonomy, and leakage audit. *(Local BEHAVIOR rollouts score q = 0 due to a laptop renderer fault, C-SIM-006; a Linux GPU host is needed for BEHAVIOR scores.)* | Complete (BEHAVIOR sim blocked locally) |
+| **Part IV: Ablations, World Models, and GeCO** | @sec-m37 – @sec-m40, @sec-geco | Model zoo (ACT, Diffusion Policy, SmolVLA, π0.5), paired PiBehavior-lite ablations on SmolVLA/LIBERO, VLA fine-tuning anatomy, JEPA/world-model design + latent planner, and a full reproduction of GeCO OOD detection (**+0.064 AUROC** over two seeds) | Complete |
 
-Full-scale retraining (8×H200, weeks) is **disabled** by default.
+Full-scale PiBehavior retraining (8×H200, weeks) is **disabled** by default.
 
-Start with @sec-m00. Continue through @sec-m23 for the mechanisms, then inspect saved checkpoint and episode evidence in @sec-m24 through @sec-m35. The original Module 26 (policy server and simulator) and Module 29 (evaluation expansion) are incorporated into @sec-m27. Chapter 29 is the LIBERO warm-up, Module 29b (@sec-m29b). Open the notebook linked from each chapter, including the short design gate in @sec-m36. Extension work begins at @sec-m37; the GeCO reproduction (@sec-geco) is the worked example of taking one paper's claim through the whole pipeline. The engineering labs (@sec-m41 onward) build each part on a CPU.
-
-Module IDs are the two-digit prefixes in notebook and exercise filenames. The HTML sidebar numbers chapters by reading order, beginning at 1. Use the chapter title to move between editions.
+Start with [Prerequisites](prerequisites.qmd) if you want external refreshers, or jump straight to @sec-m00 and work sequentially through Parts I–IV. Each chapter links to its runnable notebook.

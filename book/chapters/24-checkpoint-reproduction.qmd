@@ -135,6 +135,37 @@ px.bar(x=list(r["steps"]), y=[v["s"] for v in r["steps"].values()], labels={"x":
 * Wrapper: `B1KPolicyWrapper` with the `serve_b1k.py` defaults (eval tricks ON).
 * The config values printed by stage B (β = 0.5, K = 15, FAST 0.05, knowledge insulation False, KV transform True) match claims C-CORR-003, C-FLOW-003, C-LOSS-001/002 and C-KV-001, now verified from the *loaded* object as well as from source.
 
+## Hands-on: inspecting released checkpoint fingerprints on CPU
+
+Even without a GPU, you can verify parameter shapes and learned structure directly from the saved slices of PiBehavior checkpoints 2 and 4 (`historical/verification/params_checkpoint_{2,4}.npz`) and their dummy-inference smoke logs. Comparing `kv_transform__k_coeffs` minus the identity shows both checkpoints converged to the same layer-mixing pattern (differing by at most ~1/7 of the peak deviation):
+
+```{python}
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+mixes = {}
+for num in (2, 4):
+    with np.load(REPO_ROOT / f"historical/verification/params_checkpoint_{num}.npz", allow_pickle=False) as arr:
+        key, val = arr["kv_transform__k_coeffs"].astype(float), arr["kv_transform__v_coeffs"].astype(float)
+        assert key.shape == val.shape == (18, 18)
+        assert arr["stage_pred_from_vlm__kernel"].shape == (2048, 15)
+        assert arr["task_embeddings__embedding"].shape == (50, 2048)
+        mixes[num] = key - np.eye(18)
+    smoke = json.loads((REPO_ROOT / f"historical/verification/smoke_checkpoint_{num}.json").read_text())
+    print(f"ckpt {num}: max |K - I| = {np.abs(mixes[num]).max():.3f}, "
+          f"action_dim = {smoke['steps']['B_config']['action_dim']}, "
+          f"smoke = {smoke['result']}")
+
+limit = float(np.abs(mixes[4]).max())
+fig = lab.heatmap(mixes[4], x=range(18), y=range(18), zlabel="coeff", xaxis="source VLM layer",
+                  yaxis="destination action layer", diverging=True, height=400,
+                  title="Checkpoint 4: learned K-mix minus identity (REAL)")
+fig.update_traces(zmin=-limit, zmax=limit)
+fig
+```
+
 ## Pitfalls
 
 * Running `setup_remote.sh` on a personal machine. See the audit.

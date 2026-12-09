@@ -3,30 +3,24 @@
 Arrows mean "learn this first". Module numbers are shown in brackets.
 
 ```{mermaid}
-%%| fig-cap: "Curriculum dependency chains (original diagram)."
+%%| fig-cap: "Curriculum dependency chains."
 flowchart LR
-  subgraph Prob["Probability chain"]
-    P0[Programming / NumPy] --> P1[Vectors & matrices M04] --> P2[Probability M05] --> P3[Covariance / correlation M05]
-    P3 --> P4[Gaussian vectors M05] --> P5[Cholesky M06] --> P6[Correlated FM M17] --> P7[Correlation-aware inpainting M22]
+  subgraph Prereq["External prerequisites (see Prerequisites page)"]
+    P0[Linear algebra, Gaussians, Cholesky, Backprop]
   end
-  subgraph Calc["Calculus chain"]
-    C1[Derivatives M07] --> C2[Gradients M07] --> C3[Gradient descent M07] --> C4[Vector fields M10] --> C5[ODEs M10] --> C6[Flow matching M10]
+  subgraph Rob["Robotics & data"]
+    R1[R1Pro contract M01] --> R2[Frames & control M02] --> R3[Imitation learning M03] --> R4[Action chunks M12]
   end
-  subgraph LA["Linear-algebra chain"]
-    L1[Dot products M04] --> L2[Matrix multiplication M04] --> L3[Q/K/V M08] --> L4[Attention M08] --> L5[Attention masks M15]
-    L5 --> L6[Transformers M08] --> L7[VLM M09] --> L8[Action expert M09/M11] --> L9[Mixed-layer KV cache M18]
+  subgraph VLA["Building MiniVLA (M08–M23)"]
+    L1[Transformers & masks M08] --> L2[Two-stream VLM + Expert M09] --> L3[Flow matching M10] --> L4[FAST tokens M11]
+    L3 --> L5[Correlated FM M17] --> L6[Inpainting M22] --> L7[Compression & LIBERO eval M23]
+    L2 --> L8[System 2 & isolation M14–M16]
+    L2 --> L9[Mixed KV / Multi-sample / FAST aux / RTC M18–M21]
   end
-  subgraph Rob["Robotics chain"]
-    R1[Joints / DOF M01] --> R2[Coordinate frames M02] --> R3[Proprioception M01] --> R4[Control M02] --> R5[Trajectories M12]
-    R5 --> R6[Action chunks M12] --> R7[Delta actions M12] --> R8[Normalization M12] --> R9[R1Pro embodiment M01/M27]
-  end
-  subgraph IL["Imitation-learning chain"]
-    I1[Behaviour cloning M03] --> I2[Covariate shift M03] --> I3[Long-horizon error M03] --> I4[Recovery data M16] --> I5[System 2 M14] --> I6[Failure analysis M32]
-  end
-  C6 --> P6
-  P5 --> P6
-  L8 --> P6
-  R6 --> P6
+  P0 --> L1
+  P0 --> L3
+  P0 --> L5
+  R4 --> L3
 ```
 
-For the evidence labs, read @sec-m24 and @sec-m25 before @sec-m27. Use @sec-m28 and @sec-m31 before the failure and ablation exercises in @sec-m32 and @sec-m33. The capstone in @sec-m35 brings these paths together. The design exercise in @sec-m40 uses the gate in @sec-m36.
+For the historical reproduction and extensions, read @sec-m24 through @sec-m35 for PiBehavior's checkpoint, simulator, metrics, and failure analysis, then @sec-m37 through @sec-geco for Phase 2 ablations on SmolVLA, JEPA world models, and the GeCO reproduction.
