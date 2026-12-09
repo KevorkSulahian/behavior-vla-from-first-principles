@@ -141,6 +141,167 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 * `compute_detailed_loss` L851–858: `flow_rngs = jax.random.split(rng, num_flow_samples)`, `jax.vmap(process_one_flow_sample)`, then mean over axis 0.
 * Training config: `num_flow_samples=15` (L370).
 
+## Build it: multi-sample flow matching for MiniVLA
+
+MiniVLA's training step (@sec-m10) runs the whole network once per frame, with one $(t, \varepsilon)$ draw. The prefix
+does not depend on $t$ or $\varepsilon$, so PiBehavior's trick applies directly: compute the prefix once, then run only
+the action stream $K$ times against its cache.
+
+### Step 1: the loss, and what it costs
+
+The cache of @sec-m09 makes this a few lines: repeat every layer's keys and values $K$ times along the batch axis,
+stack the $K$ draws, and average. Gradients flow back through the cache into the VLM stream, so the whole model still
+trains.
+
+```{python}
+#| tags: [export]
+import torch
+
+from minivla.ch10 import sample_flow_time
+
+
+def multi_sample_flow_loss(model, prefix, prefix_mask, actions, noise, t):
+    """Flow-matching loss averaged over K draws per frame, with the prefix computed once. noise [K, B, H, A] and
+    t [K, B]; K = 1 equals the ordinary loss."""
+    K, B = t.shape
+    cache = model.prefix_cache(prefix, prefix_mask)
+    cache = [(k.repeat(K, 1, 1, 1), v.repeat(K, 1, 1, 1)) for k, v in cache]     # [K * B, heads, P, head_dim]
+    a = actions.repeat(K, 1, 1)
+    eps, tt = noise.reshape(K * B, *actions.shape[1:]), t.reshape(K * B)
+    x_t = tt[:, None, None] * eps + (1 - tt[:, None, None]) * a
+    velocity = model.velocity(cache, prefix_mask.repeat(K, 1), x_t, tt)
+    return (velocity - (eps - a)).square().mean()
+
+
+def multi_sample_loss_hook(K, seed=0):
+    """A `loss` for minivla.ch17.train_short that uses the loop's own (eps, t) as the first of K draws and draws the
+    other K - 1 from its own generator, so runs with different K share their first draw, batches and data order."""
+    gen = torch.Generator().manual_seed(10_000 + seed)
+    beta = torch.distributions.Beta(torch.tensor(1.5), torch.tensor(1.0))
+
+    def loss(model, b, eps, t):
+        prefix, pmask = model.embed_prefix(b["images"], b["text_ids"], b["text_mask"], b["state"])
+        if K > 1:
+            more_eps = torch.randn((K - 1, *eps.shape), generator=gen).to(eps.device)
+            more_t = (beta.sample((K - 1, len(t))) * 0.999 + 0.001).to(t.device)
+            eps, t = torch.cat([eps[None], more_eps]), torch.cat([t[None], more_t])
+        else:
+            eps, t = eps[None], t[None]
+        return multi_sample_flow_loss(model, prefix, pmask, b["actions"], eps, t)
+
+    return loss
+
+
+def gradient_variance(model, batch, K, draws=50, seed=0):
+    """Total variance of the gradient of the K-sample loss over `draws` repeated (t, eps) draws for one fixed batch,
+    split into the action stream's parameters and the rest (the VLM stream and the embeddings)."""
+    gen = torch.Generator().manual_seed(seed)
+    prefix_inputs = (batch["images"], batch["text_ids"], batch["text_mask"], batch["state"])
+    groups = {"action stream": [], "VLM and embeddings": []}
+    names = [n for n, p in model.named_parameters() if p.requires_grad]
+    is_action = [(".act." in n) or n.startswith(("action_", "time_mlp")) for n in names]
+    for _ in range(draws):
+        eps = torch.randn((K, *batch["actions"].shape), generator=gen).to(batch["actions"].device)
+        t = (sample_flow_time(K * len(batch["actions"])).reshape(K, -1)).to(eps.device)
+        model.zero_grad(set_to_none=True)
+        prefix, pmask = model.embed_prefix(*prefix_inputs)
+        multi_sample_flow_loss(model, prefix, pmask, batch["actions"], eps, t).backward()
+        grads = [p.grad.flatten() if p.grad is not None else torch.zeros(p.numel(), device=p.device)
+                 for p in model.parameters() if p.requires_grad]
+        groups["action stream"].append(torch.cat([g for g, a in zip(grads, is_action, strict=True) if a]).cpu())
+        groups["VLM and embeddings"].append(torch.cat([g for g, a in zip(grads, is_action, strict=True) if not a]).cpu())
+    model.zero_grad(set_to_none=True)
+    return {k: float(torch.stack(v).var(0).sum()) for k, v in groups.items()}
+```
+
+`code/ch19/multi_sample.py` measures what $K$ costs, how the gradient's variance falls, and what it does to training.
+**Predict** first: how much slower is a MiniVLA training step with $K = 15$ than with $K = 1$?
+
+```{python}
+#| fig-cap: "Compute per MiniVLA training step (forward and backward, batch 64, bfloat16, laptop GPU) against the number of flow samples K (REAL; artifacts/minivla/ch19_multisample.json)."
+import json
+import numpy as np
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.viz import lab
+
+MULTI = REPO_ROOT / "artifacts/minivla/ch19_multisample.json"
+ms_run = json.loads(MULTI.read_text()) if MULTI.exists() else None
+if ms_run:
+    Ks, fit = ms_run["K"], ms_run["cost_fit"]
+    print("ms per step: " + ", ".join(f"K={K} {m:.1f}" for K, m in zip(Ks, ms_run["ms_per_step"], strict=True)))
+    print(f"linear fit: {fit['c_enc_ms']:.1f} ms per step + {fit['c_head_ms']:.2f} ms per extra sample "
+          f"(ratio {fit['c_enc_ms'] / fit['c_head_ms']:.0f})")
+    lab.bars([f"K = {K}" for K in Ks], {"ms per step": ms_run["ms_per_step"]}, "milliseconds per step").show()
+else:
+    print("artifacts/minivla/ch19_multisample.json not found: run python3 code/ch19/multi_sample.py")
+```
+
+Almost nothing. MiniVLA's action stream is 16 tokens of width 64 against a prefix of 145 tokens of width 128, and on a
+GPU that is far from saturated at batch 64, fifteen action passes cost under ten percent more than one. The "encoder"
+term of the fit also holds everything else a step pays for once (launching kernels, the patch embedding, the
+backward pass through the prefix), which is exactly the cost that $K$ amortises.
+
+### Step 2: two kinds of gradient noise, measured
+
+The same split as the simulation above, now on the trained chapter 10 policy: the gradient's total variance over 40
+draws, once with one batch held fixed (only $t$ and $\varepsilon$ vary) and once with a fresh batch every time, for the
+action stream and for the VLM and embeddings separately.
+
+```{python}
+#| fig-cap: "Total gradient variance against K on the trained policy: noise draws only (fixed batch) and noise plus data (fresh batches), for the action stream and for the VLM and embeddings (REAL; 40 draws each)."
+if ms_run:
+    groups = ("action stream", "VLM and embeddings")
+    curves = {}
+    for g in groups:
+        curves[f"{g}, fixed batch"] = [ms_run["grad_var_fixed_batch"][str(K)][g] for K in Ks]
+        curves[f"{g}, fresh batches"] = [ms_run["grad_var_fresh_batches"][str(K)][g] for K in Ks]
+    lab.lines(Ks, curves, "flow samples K", "total gradient variance", markers=True,
+              dashed=[k for k in curves if "fixed" in k]).show()
+    for g in groups:
+        fixed, fresh = curves[f"{g}, fixed batch"], curves[f"{g}, fresh batches"]
+        a_fit, b_fit = np.linalg.lstsq(np.vstack([1 / np.array(Ks), np.ones(len(Ks))]).T, fresh, rcond=None)[0]
+        k_star = np.sqrt(a_fit / b_fit * fit["c_enc_ms"] / fit["c_head_ms"])
+        print(f"{g:19s}: fixed batch falls {fixed[0] / fixed[-1]:4.1f}x from K=1 to 15; fresh batches "
+              f"{fresh[0] / fresh[-1]:3.1f}x; fit a/K + b: a = {a_fit:.4f}, b = {b_fit:.4f} "
+              f"(data floor {b_fit / fresh[0]:.0%} of the K=1 total); K* = {k_star:.0f}")
+```
+
+With the batch fixed, both parts fall as $1/K$, the VLM included: its gradient's randomness, given the images, comes
+only from the draws too. With fresh batches the curves flatten at the data floor, and the floor is a larger share for
+the VLM than for the action stream: which images and instructions are in the batch matters more to the VLM's gradient
+than which noise was drawn. With MiniVLA's measured costs, the compute-optimal $K$ lands in the same range as
+PiBehavior's 15.
+
+### Step 3: training with K = 1, 4 and 15
+
+Three runs per seed, two seeds, 3,000 steps each, paired: the batches and the first draw are the same in all three, and
+`multi_sample_loss_hook` adds the other $K - 1$ draws. **Predict** whether the extra draws show up in the held-out error.
+
+```{python}
+#| fig-cap: "Held-out chunk error after 3,000 steps against K, for one-step and ten-step sampling, per seed (REAL; every held-out frame)."
+if ms_run:
+    runs = ms_run["runs"]
+    seeds = sorted({r["seed"] for r in runs})
+    curves = {}
+    for steps in ("1", "10"):
+        key = "error_1_step" if steps == "1" else "error_10_steps"
+        for s in seeds:
+            curves[f"{steps} Euler step{'s' if steps == '10' else ''}, seed {s}"] = [
+                r[key] for r in sorted((r for r in runs if r["seed"] == s), key=lambda r: r["K"])]
+    trainedK = sorted({r["K"] for r in runs})
+    lab.lines(trainedK, curves, "flow samples K", "held-out chunk error", markers=True,
+              dashed=[k for k in curves if k.endswith(f"seed {seeds[-1]}")]).show()
+    for r in sorted(runs, key=lambda r: (r["seed"], r["K"])):
+        print(f"seed {r['seed']} K={r['K']:2d}: {r['error_1_step']:.3f} (1 step), {r['error_10_steps']:.3f} (10 steps), "
+              f"{r['seconds']:.0f} s")
+```
+
+The ten-step error improves steadily with $K$ in both seeds, and the runs take the same wall-clock time: fifteen draws
+per frame are close to free here, as they are for PiBehavior. The one-step error does not improve, and in one seed it
+gets worse. One Euler step returns the network's average velocity at $t = 1$, the conditional mean of the chunk; ten
+steps follow the field through every $t$. More draws per frame teach the field at more times per step, which is what
+ten-step sampling uses. Two seeds and 3,000 steps: a consistent direction, not a converged result.
+
 ## Pitfalls
 
 * Reusing the same $t$ for all K samples, which defeats the purpose.
@@ -154,6 +315,9 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 * Gradient variance splits into a noise-draw part, which falls as $1/K$, and a data part, which does not; extra samples help only until the data floor dominates.
 * The compute-optimal $K$ grows with the square root of the encoder-to-head cost ratio; at PiBehavior's ratio of about 200, it lies in the tens.
 * Spreading the sampled times evenly (a low-discrepancy sampler) reduces the noise part further at no cost.
+* On MiniVLA, fifteen flow samples per frame cost under ten percent more compute per step; with the batch fixed the
+  gradient variance falls fifteenfold, with fresh batches it stops at a data floor, and after 3,000 steps the
+  ten-step held-out error is lower in both seeds (the one-step error is not).
 
 ## Sources and further reading
 
@@ -174,6 +338,14 @@ Measured (latest `exp19` run, warm-up excluded): variance falls from 2.67e-3 (K=
 **Starter.** [ex19_variance.py](../downloads/exercises/starter/ex19_variance.py): estimate the variance of a mean of K i.i.d. draws.
 
 **Progressive.** Repeat the variance simulation with batch sizes 8, 32 and 128. How does the floor $b$ scale with the batch size, and what does that do to $K^*$?
+
+**MiniVLA: evenly spread times.** Give each frame's $K = 4$ flow times one random offset and spread them evenly
+through the training distribution (Kingma et al.'s sampler). Compare with $K = 4$ and $K = 15$ independent times.
+
+**MiniVLA: one step or ten?** For the $K = 1$ and $K = 15$ models, plot the held-out error against the number of
+Euler steps from 1 to 20, and explain the shape.
+
+Solutions: [`code/ch19/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch19/exercise-solutions.ipynb).
 
 **Challenge.** Add the stage and FAST losses to the toy and measure their interaction with K.
 
