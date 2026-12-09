@@ -976,4 +976,4 @@ The same commands run locally with `python3 experiments/lerobot/run.py G0` / `G1
 * Lipman et al., *Flow Matching* [@lipman2023flow] and Liu et al., *Rectified Flow* [@liu2022rectified]: the
   time-conditioned baseline GeCO modifies (see @sec-m10).
 
-[Download the chapter notebook](../downloads/notebooks/evaluation/64-geco-reproduction.ipynb)
+[Download the chapter notebook](../downloads/notebooks/evaluation/41-geco-reproduction.ipynb)

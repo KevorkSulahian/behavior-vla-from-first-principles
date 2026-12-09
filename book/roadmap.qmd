@@ -12,4 +12,4 @@ Every table and figure in this book is computed from checked-in artifacts or run
 
 Full-scale PiBehavior retraining (8×H200, weeks) is **disabled** by default.
 
-Start with [Prerequisites](prerequisites.qmd) if you want external refreshers, or jump straight to @sec-m00 and work sequentially through Parts I–IV. Each chapter links to its runnable notebook.
+Start with [Prerequisites](prerequisites.qmd) if you want external refreshers, or jump straight to @sec-m00 and work sequentially through Parts I–IV. Each chapter links to its runnable notebook. *(Part II filenames keep prefixes `08–23` so every chapter matches `src/minivla/ch08`–`ch23` and `code/ch08`–`ch23` one-to-one.)*

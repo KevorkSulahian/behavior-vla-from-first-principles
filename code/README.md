@@ -46,5 +46,8 @@ python3 code/data/prepare_libero_goal.py
 
 ## Setup
 
-From the repository root: `make setup` (CPU environment with `uv`), then run any chapter notebook, script or test.
-The chapter notebooks are in [`notebooks/`](../notebooks); `make notebooks` regenerates them from the book.
+From the repository root: `make setup` (creates `.venv/` with `uv`—CUDA 12.6 PyTorch on Linux), then activate it with
+`source .venv/bin/activate` (or prefix commands with `uv run`) before running any chapter script or test. Folder names
+`ch08`–`ch23` match the chapter filenames and `src/minivla/chNN.py` modules (while the rendered HTML sidebar numbers
+chapters sequentially from 1). The chapter notebooks are in [`notebooks/`](../notebooks); `make notebooks` regenerates
+them from the book.

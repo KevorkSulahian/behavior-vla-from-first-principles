@@ -137,7 +137,7 @@ class Stream(nn.Module):
 
     def qkv(self, h: torch.Tensor, positions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         B, T, _ = h.shape
-        q = self.q(h).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)  # [B, H, T, head_dim]
+        q = self.q(h).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)  # [B, n_heads, T, head_dim]
         k = self.k(h).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
         v = self.v(h).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
         return apply_rope(q, positions[:, None]), apply_rope(k, positions[:, None]), v
@@ -145,7 +145,7 @@ class Stream(nn.Module):
     def finish(self, x: torch.Tensor, attended: torch.Tensor, gate, cond: torch.Tensor | None) -> torch.Tensor:
         """Output projection and (gated) residual, then the feed-forward sublayer with its own (gated) residual."""
         B, _, T, _ = attended.shape
-        merged = attended.transpose(1, 2).reshape(B, T, -1)                    # [B, T, H * head_dim]
+        merged = attended.transpose(1, 2).reshape(B, T, -1)                    # [B, T, n_heads * head_dim]
         x = x + gate * self.o(merged)                                          # [B, T, d]
         h, ffn_gate = self.norm(self.ffn_norm, x, cond)
         return x + ffn_gate * self.ffn(h)

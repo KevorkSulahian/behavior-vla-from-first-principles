@@ -20,6 +20,7 @@ plotly_template()  # theme-neutral Plotly styling (transparent background, mid-g
 3. Compute the exact velocity field for a two-mode action distribution and show what 1, 2, 5 and 20 Euler steps produce.
 4. Train a velocity network on a 2D dataset and integrate it.
 5. Read the pinned training and sampling code, including the time distribution, without sign errors.
+6. Implement `flow_matching_loss`, cached 10-step `sample_actions`, `ChunkSampler`, and `train_minivla` to train MiniVLA on LIBERO-Goal.
 
 **Before you start:** @sec-m03 (multimodality) and [Prerequisites](../prerequisites.qmd). For a general textbook treatment of flow matching, see Yaron Lipman et al.'s [*Flow Matching Guide and Code*](https://arxiv.org/abs/2412.06264); this chapter focuses on openpi's $t = 1 \to 0$ convention, `Beta(1.5, 1)` time sampling, why step count controls multimodality, and training MiniVLA on LIBERO-Goal.
 :::
@@ -500,11 +501,11 @@ chunk steps, whatever the number of steps. So squared error against one demonstr
 a sampler. It cannot tell "a different good action" from "a bad action", and the policy that minimises it is the
 blurry average that @sec-m03 warned about. The test that counts is closed-loop success in the simulator (@sec-m23).
 
-Finally, what the chunks look like, for held-out frames chosen by a fixed rule (the first frame of three held-out
-episodes, at 10%, 40% and 70% through each):
+Finally, what the chunks look like, for held-out frames chosen by a fixed rule (one frame from each of the first three
+validation episodes, at 10%, 40% and 70% through the episode):
 
 ```{python}
-#| fig-cap: "Held-out demonstrations (black) against MiniVLA's chunks for the end-effector x motion and the gripper: the 1-step chunk (dashed) and five 10-step samples (thin). Actions in their original units (REAL)."
+#| fig-cap: "Held-out demonstrations (blue) against MiniVLA's chunks for the end-effector x motion and the gripper: the 1-step chunk (orange dashed) and five 10-step samples (grey). Actions in their original units (REAL)."
 import plotly.graph_objects as go
 from behavior_course.viz import SERIES
 
@@ -542,7 +543,7 @@ if run:
 * Flow matching joins noise and data with straight lines and regresses a network onto the line's velocity, $\varepsilon - a$.
 * The per-pair targets are noisy, but their conditional average is the marginal velocity field; the two objectives have the same gradients.
 * For a two-mode distribution, one Euler step lands on the mean of the modes, which is regression; a handful of steps commits each sample to a mode.
-* PiBehavior trains with Beta(1.5, 1) times, emphasising the noisy end where modes are chosen, and samples with 20 steps from $t = 1$ to $t = 0$.
+* PiBehavior trains with Beta(1.5, 1) times, emphasising the noisy end where modes are chosen, and samples with 20 Euler steps from $t = 1$ to $t = 0$ (MiniVLA defaults to 10 steps for faster closed-loop rollouts on LIBERO-Goal).
 
 ## Sources and further reading
 
@@ -573,7 +574,7 @@ the error of ten-step samples. Why can the two training curves not be compared d
 frames, and plot their spread against progress through the episode. Where in a pick-and-place episode is the policy
 least certain, and why does that matter for executing chunks?
 
-Solutions: [`code/ch10/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch10/exercise-solutions.ipynb).
+Solutions for the two MiniVLA exercises: [`code/ch10/exercise-solutions.ipynb`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/code/ch10/exercise-solutions.ipynb) (Starter solution is in the box below).
 
 ::: {.callout-tip collapse="true" title="Check your understanding (answers in italics)"}
 1. Derive $u$ from $x_t$. *($dx_t/dt = \varepsilon - a$.)*

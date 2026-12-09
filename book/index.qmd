@@ -14,7 +14,7 @@ Across **Part II (@sec-m08 – @sec-m23)**, you build **MiniVLA** from scratch i
 ## Where to start
 
 * **Need a math or ML refresher?** Read [Prerequisites & Curated Reading](prerequisites.qmd) first—this book links to the best external explanations (3Blue1Brown, Karpathy, Raschka, Prince, Tedrake, Lipman) instead of re-teaching standard textbook basics, and summarizes only the five numerical traps specific to VLA code.
-* **Ready to read and run?** Start with @sec-m00 and follow the four parts in the [Roadmap](roadmap.qmd). Every chapter links to its standalone notebook, and `code/ch08`–`code/ch23` hold standalone scripts, tests, and exercise solutions for MiniVLA.
+* **Ready to read and run?** Start with @sec-m00 and follow the four parts in the [Roadmap](roadmap.qmd). Every chapter links to its standalone notebook, and `code/ch08`–`code/ch23` hold standalone scripts, tests, and exercise solutions for Part II *(their `ch08`–`ch23` names match the chapter filenames and `src/minivla/chNN.py` modules, while the HTML sidebar numbers chapters sequentially from 1)*.
 
 ## Two tracks, never mixed
 
@@ -36,5 +36,5 @@ Every technical statement is backed by a checked-in artifact or pinned source li
 
 ::: callout-important
 ## The metric you'll see everywhere
-The headline "26%" in the 2025 BEHAVIOR Challenge is **q_score** (mean fraction of goal predicates satisfied). Binary task success was **0.112 public / 0.124 private**. This book never says "success rate" when it means `q_score`. [CONFLICT · C-METRIC-002]{.claim}
+The 2025 BEHAVIOR Challenge winning team's headline leaderboard score ("26%") is **q_score** (mean fraction of goal predicates satisfied). Binary task success was **0.112 public / 0.124 private**. This book never says "success rate" when it means `q_score`. [CONFLICT · C-METRIC-002]{.claim}
 :::

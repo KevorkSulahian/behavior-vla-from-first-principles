@@ -195,13 +195,13 @@ for errors in ("neighbour", "uniform"):
 
 With uniform errors the voting rule works well: two of three random wrong votes rarely agree. With neighbour errors it degrades sharply, and at 50% accuracy it is *worse than the raw classifier*. Two of three votes for "next stage" arrive quickly when half the errors point forward, so the tracker advances early, and rolling back needs three unanimous votes, which neighbour errors rarely provide. The HMM filter stays accurate because it weighs every vote by how likely it is under each stage and accumulates evidence instead of discarding it after every change. This is the motivation for the chapter's challenge exercise, and a reason to measure the real classifier's confusion matrix before trusting the voting rule. The next section measures it, on MiniVLA.
 
-### Implementation notes
-
+::: {.callout-note collapse="true" title="Pinned PiBehavior implementation pointers"}
 [ComputeSubtaskStateFromMeta](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/transforms.py#L102-L185) · [compute_detailed_loss (stage head)](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L715-L731) · [fuse_task_and_subtask / embed_prefix](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/models/pi_behavior.py#L452-L590) · [B1KPolicyWrapper.update_current_stage](https://github.com/IliaLarchenko/behavior-1k-solution/blob/ca556f74a455cef7987a2be4537b5ac85cc56dd7/src/b1k/shared/eval_b1k_wrapper.py#L126-L161)
 
 * A: `src/b1k/transforms.py::ComputeSubtaskStateFromMeta`. B, C: `pi_behavior.py` L148, L452–517, L577–590, L715–731.
 * D: `eval_b1k_wrapper.py::update_current_stage` L126–161. **Our `StageTracker` is checked against the original method source on 300 random task/prediction sequences** (`tests/regression/test_tracker_parity.py`).
-* Leakage guard: at training time the stage label enters as an *input token* (teacher forcing). The classifier reads the base-task token, which sits in the image block and cannot attend to the stage tokens (Module 15). At inference the input stage comes from the tracker, never from the classifier directly ("ALWAYS use the input subtask state").
+* Leakage guard: at training time the stage label enters as an *input token* (teacher forcing). The classifier reads the base-task token, which sits in the image block and cannot attend to the stage tokens (@sec-m15). At inference the input stage comes from the tracker, never from the classifier directly ("ALWAYS use the input subtask state").
+:::
 
 ## Build it: a stage tracker for MiniVLA
 
