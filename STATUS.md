@@ -90,8 +90,7 @@ To look at figures: `playwright` is pip-installed in `.venv` (not in pyproject) 
 * Entries, all public under `herooooooooo`: reproduction Space `repro-generative-control-as-optimization`, explainer
   Space `geco-ood-explained` (build entry), model `smolvla-geco-libero-goal` (open artifact), trace dataset
   `repro-generative-control-as-optimization-trace`. Sources in `submissions/`.
-* **Open:** the explainer's README section was added after the submission, so the owner resubmits once (judged as at
-  the last submission). Deadline 2026-12-13, 23:59 AoE.
+* Resubmitted after the explainer README was added (owner confirmed, 2026-12-10). Nothing open.
 * Publishing rules: scrub (`submissions/scrub.py`, then `--check`) and owner's go-ahead; do not link
   github.com/KevorkSulahian from Hub pages (the Hub account is pseudonymous).
 
