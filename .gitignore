@@ -50,3 +50,5 @@ submissions/geco-trace/recovered.jsonl
 data/minivla/
 submissions/geco-model/*
 !submissions/geco-model/README.md
+submissions/book-space/*
+!submissions/book-space/README.md
