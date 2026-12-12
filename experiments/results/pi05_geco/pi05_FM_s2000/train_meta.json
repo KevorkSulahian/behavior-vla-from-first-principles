@@ -1,0 +1,55 @@
+{
+  "mode": "fm",
+  "params": {
+    "total_params": 4143404816,
+    "trainable_params": 430098464,
+    "groups": {
+      "paligemma_lm": [
+        3035179008,
+        0
+      ],
+      "vision_tower": [
+        412442352,
+        0
+      ],
+      "multi_modal_projector": [
+        2361344,
+        0
+      ],
+      "unused_expert_lm_head": [
+        263323648,
+        0
+      ],
+      "action_expert": [
+        427932672,
+        427932672
+      ],
+      "projections_time_mlp": [
+        2165792,
+        2165792
+      ]
+    }
+  },
+  "train_stats": {
+    "num_frames": 54447,
+    "num_episodes": 200,
+    "action_q01": [
+      -0.6348,
+      -0.7688,
+      -0.7473,
+      -0.1029,
+      -0.1479,
+      -0.285,
+      -1.0
+    ],
+    "action_q99": [
+      0.7661,
+      0.8438,
+      0.9375,
+      0.1382,
+      0.165,
+      0.3199,
+      1.0
+    ]
+  }
+}

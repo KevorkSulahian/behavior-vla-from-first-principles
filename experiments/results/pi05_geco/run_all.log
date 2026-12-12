@@ -1,0 +1,38 @@
+
+[13:08:13] START train pi05_FM_s1000 (mode=fm, seed=1000)
+[14:15:43] DONE  train pi05_FM_s1000 in 67.5 min
+[14:15:43] START pi05_FM_s1000 / eval_libero_10
+[14:33:43] DONE  pi05_FM_s1000 / eval_libero_10: success=28.0% calls=2251 (18.0 min)
+[14:33:43] START pi05_FM_s1000 / eval_libero_10_noisy
+[14:54:13] DONE  pi05_FM_s1000 / eval_libero_10_noisy: success=2.0% calls=2569 (20.5 min)
+[14:54:13] START pi05_FM_s1000 / eval_libero_spatial
+[15:08:43] DONE  pi05_FM_s1000 / eval_libero_spatial: success=0.0% calls=1400 (14.5 min)
+
+[15:08:43] START train pi05_GeCO_s1000 (mode=geco, seed=1000)
+[16:16:13] DONE  train pi05_GeCO_s1000 in 67.5 min
+[16:16:13] START pi05_GeCO_s1000 / eval_libero_10
+[16:32:13] DONE  pi05_GeCO_s1000 / eval_libero_10: success=36.0% calls=2054 (16.0 min)
+[16:32:13] START pi05_GeCO_s1000 / eval_libero_10_noisy
+[16:51:43] DONE  pi05_GeCO_s1000 / eval_libero_10_noisy: success=2.0% calls=2584 (19.5 min)
+[16:51:43] START pi05_GeCO_s1000 / eval_libero_spatial
+[17:05:43] DONE  pi05_GeCO_s1000 / eval_libero_spatial: success=0.0% calls=1400 (14.0 min)
+
+[17:05:43] START train pi05_FM_s2000 (mode=fm, seed=2000)
+[18:12:44] DONE  train pi05_FM_s2000 in 67.0 min
+[18:12:44] START pi05_FM_s2000 / eval_libero_10
+[18:30:44] DONE  pi05_FM_s2000 / eval_libero_10: success=22.0% calls=2303 (18.0 min)
+[18:30:44] START pi05_FM_s2000 / eval_libero_10_noisy
+[18:50:44] DONE  pi05_FM_s2000 / eval_libero_10_noisy: success=2.0% calls=2577 (20.0 min)
+[18:50:44] START pi05_FM_s2000 / eval_libero_spatial
+[19:05:14] DONE  pi05_FM_s2000 / eval_libero_spatial: success=2.0% calls=1394 (14.5 min)
+
+[19:05:14] START train pi05_GeCO_s2000 (mode=geco, seed=2000)
+[20:12:14] DONE  train pi05_GeCO_s2000 in 67.0 min
+[20:12:14] START pi05_GeCO_s2000 / eval_libero_10
+[20:27:44] DONE  pi05_GeCO_s2000 / eval_libero_10: success=42.0% calls=2005 (15.5 min)
+[20:27:44] START pi05_GeCO_s2000 / eval_libero_10_noisy
+[20:46:44] DONE  pi05_GeCO_s2000 / eval_libero_10_noisy: success=4.0% calls=2553 (19.0 min)
+[20:46:44] START pi05_GeCO_s2000 / eval_libero_spatial
+[21:00:44] DONE  pi05_GeCO_s2000 / eval_libero_spatial: success=0.0% calls=1400 (14.0 min)
+
+ALL REQUESTED RUNS COMPLETE.

@@ -1,0 +1,556 @@
+{
+  "per_task": [
+    {
+      "task_group": "libero_10",
+      "task_id": 0,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 1,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 2,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 3,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          true,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 1,
+      "pc_success": 20.0,
+      "pc_success_ci95": [
+        3.6224108632430143,
+        62.44653702374745
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 4,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 5,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 6,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 7,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 8,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    },
+    {
+      "task_group": "libero_10",
+      "task_id": 9,
+      "metrics": {
+        "sum_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_rewards": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "successes": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "video_paths": [
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_0.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_1.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_2.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_3.mp4",
+          "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_4.mp4"
+        ],
+        "predicted_video_paths": []
+      },
+      "n_episodes": 5,
+      "n_success": 0,
+      "pc_success": 0.0,
+      "pc_success_ci95": [
+        2.7755575615628914e-15,
+        43.448246478317465
+      ]
+    }
+  ],
+  "per_group": {
+    "libero_10": {
+      "avg_sum_reward": 0.02,
+      "avg_max_reward": 0.02,
+      "pc_success": 2.0,
+      "n_episodes": 50,
+      "n_success": 1,
+      "pc_success_ci95": [
+        0.3539259271646229,
+        10.495443589637809
+      ],
+      "video_paths": [
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_4.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_0.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_1.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_2.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_3.mp4",
+        "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_4.mp4"
+      ],
+      "predicted_video_paths": []
+    }
+  },
+  "overall": {
+    "avg_sum_reward": 0.02,
+    "avg_max_reward": 0.02,
+    "pc_success": 2.0,
+    "n_episodes": 50,
+    "n_success": 1,
+    "pc_success_ci95": [
+      0.3539259271646229,
+      10.495443589637809
+    ],
+    "eval_s": 1041.3338322639465,
+    "eval_ep_s": 20.826676654815675,
+    "video_paths": [
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_0/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_1/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_2/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_3/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_4/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_5/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_6/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_7/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_8/eval_episode_4.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_0.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_1.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_2.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_3.mp4",
+      "/root/results/pi05_GeCO_s1000/eval_libero_10_noisy/videos/libero_10_9/eval_episode_4.mp4"
+    ],
+    "predicted_video_paths": []
+  }
+}

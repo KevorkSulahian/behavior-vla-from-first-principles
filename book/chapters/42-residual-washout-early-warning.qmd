@@ -1,0 +1,142 @@
+# Residual washout and online failure warning across scales {#sec-m42-washout}
+
+<!-- layout: v2 -->
+
+**Chapter question.** @sec-geco tested GeCO's final residual $r_K$ on a 450M VLA for cross-suite OOD detection. What happens when we scale across a **2,000× parameter ladder** (1.5M MiniVLA → 450M SmolVLA → 3B $\pi_{0.5}$), test **within-distribution online failure early warning**, and try to act on the alarm in closed loop?
+
+```{python}
+#| include: false
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.metrics import geco as G
+from behavior_course.viz import SERIES, plotly_template
+
+plotly_template()
+PI_DIR = REPO_ROOT / "experiments/results/pi05_geco"
+P2_DIR = REPO_ROOT / "experiments/results/phase2"
+MV_DIR = REPO_ROOT / "artifacts/geco_minivla"
+```
+
+::: {.callout-important}
+## Headline findings (all computed from saved runs)
+1. **GeCO improves closed-loop control across every pretrained VLA:** $+10$ pts on SmolVLA `LIBERO-Goal` (`87% → 97%`), $+10$ pts on SmolVLA `LIBERO-Long` (`22% → 32%`), and **$+14.0$ pts** on 3B $\pi_{0.5}$ `LIBERO-Long` (`25.0% → 39.0%`, 2 seeds).
+2. **Residual washout at 3B scale:** GeCO's *final* residual $r_K$ ($k=10$) decays monotonically in discriminative power as the 430M Action Expert drives *all* states toward the $\tau = 0.707$ floor—dropping within-task `@10` failure AUROC from `0.892 → 0.571` (`s1000`) and `0.842 → 0.612` (`s2000`), and inverting `Long → Spatial` OOD detection to `0.231` despite `0%` OOD success.
+3. **Zero-cost early-step fix (`k = 1..2` / `ma(r_1..K)`):** Scoring the early refinement trajectory restores `0.867` within-task `@10` AUROC (beating FM-loss's `0.835`), fixes OOD inversion (`0.669`, peaking at `0.735` at $k=2$), and catches **81.5% of failing $\pi_{0.5}$ episodes early** at 95% OK retention (**51.0%** wasted failure steps saved vs. FM's `45.9%` / `29.7%`). The same $k=1..2$ peak replicates on 450M SmolVLA (`0.938` within-task, `0.996–1.000` OOD).
+4. **Detection $\neq$ recovery:** Across 750 closed-loop 1.5M MiniVLA episodes, reflex rules (`adaptive_speed`, `replan_hi`, `recover_lift`) fail to beat baseline (`72%`); only escalating to a stronger 450M SmolVLA fallback recovers $+8$ pts (`72% → 80%`) while keeping `49.4%` of steps on the tiny 1.5M model.
+:::
+
+## 1. The residual washout curve ($k = 0 \to 10$)
+
+At $k=0$ (pure random noise, $r_0 \approx 84$), the residual carries no information about the scene. After just **1–2 optimization steps**, familiar succeeding trajectories snap onto the learned action manifold while failing and OOD states resist—so AUROC peaks sharply at $k \in \{1, 2\}$. On an expressive 430M Action Expert ($\pi_{0.5}$), continuing to $k=10$ drives *every* state toward a local zero, washing out the alarm.
+
+```{python}
+#| fig-cap: "Within-task failure AUROC (at 10 calls, zero length bias) and cross-suite OOD episode-mean AUROC across GeCO refinement steps k = 0..10 (REAL)."
+def step_curves(id_dir: Path, ood_dir: Path, horizon: int = 10):
+    info = json.loads((id_dir / "eval_info.json").read_text())
+    raw = json.loads((id_dir / "ood_scores.json").read_text())
+    by_ep = {}
+    for c in raw["calls"]:
+        by_ep.setdefault(int(c[0]), []).append(c[3])
+    ood_by_ep = {}
+    for c in json.loads((ood_dir / "ood_scores.json").read_text())["calls"]:
+        ood_by_ep.setdefault(int(c[0]), []).append(c[3])
+    ks, wt, ood = list(range(11)), [], []
+    for k in ks:
+        idx, ws = 0, []
+        for t in info["per_task"]:
+            sc = t["metrics"]["successes"]
+            os_, fs_ = [], []
+            for j, ok in enumerate(sc):
+                ep = by_ep.get(idx + j, [])[:horizon]
+                if not ep:
+                    continue
+                v = float(np.mean([sn[min(k, len(sn) - 1)] for sn in ep]))
+                (os_ if ok else fs_).append(v)
+            idx += len(sc)
+            if os_ and fs_:
+                ws.append(G.auroc(np.array(os_), np.array(fs_)))
+        wt.append(float(np.mean(ws)))
+        id_m = np.array([np.mean([sn[min(k, len(sn) - 1)] for sn in ep]) for ep in by_ep.values() if ep])
+        od_m = np.array([np.mean([sn[min(k, len(sn) - 1)] for sn in ep]) for ep in ood_by_ep.values() if ep])
+        ood.append(float(G.auroc(id_m, od_m)))
+    return ks, wt, ood
+
+ks, pi1_wt, pi1_ood = step_curves(PI_DIR / "pi05_GeCO_s1000/eval_libero_10", PI_DIR / "pi05_GeCO_s1000/eval_libero_spatial")
+_,  pi2_wt, pi2_ood = step_curves(PI_DIR / "pi05_GeCO_s2000/eval_libero_10", PI_DIR / "pi05_GeCO_s2000/eval_libero_spatial")
+_,  g2n_wt, g2n_ood = step_curves(P2_DIR / "G2n_20261204T002253Z/eval_libero_goal", P2_DIR / "G2n_20261204T002253Z/eval_libero_spatial")
+
+fig = make_subplots(1, 2, subplot_titles=("Within-task failure AUROC (@10 calls)", "Cross-suite OOD AUROC (ep-mean)"))
+for name, wt, ood, col in [
+    ("π0.5 3B (s1000, Long)", pi1_wt, pi1_ood, SERIES[0]),
+    ("π0.5 3B (s2000, Long)", pi2_wt, pi2_ood, SERIES[5]),
+    ("SmolVLA 450M (G2n, Goal)", g2n_wt, g2n_ood, SERIES[2]),
+]:
+    fig.add_trace(go.Scatter(x=ks, y=wt, mode="lines+markers", name=name, line=dict(color=col, width=2)), 1, 1)
+    fig.add_trace(go.Scatter(x=ks, y=ood, mode="lines+markers", name=name, line=dict(color=col, width=2), showlegend=False), 1, 2)
+for col_idx in (1, 2):
+    fig.add_vrect(x0=0.7, x1=2.3, fillcolor="rgba(42,120,214,0.12)", line_width=0, row=1, col=col_idx)
+    fig.add_hline(y=0.5, line_dash="dot", line_color="#888", row=1, col=col_idx)
+fig.update_xaxes(title_text="Refinement step k", dtick=1)
+fig.update_yaxes(range=[0.05, 1.05])
+fig.update_layout(height=360, legend=dict(orientation="h", y=-0.22))
+fig
+```
+
+## 2. Control gains and online HITL on 3B $\pi_{0.5}$
+
+All four paired $\pi_{0.5}$ runs (`pi05_base`, frozen 2B PaliGemma, `430.1M` trainable Action Expert, 5,000 steps on 200 few-shot `libero_10` episodes = 54,447 leak-free frames, `lr=1e-4`, `bs=16`) are summarised directly from `experiments/results/pi05_geco/summary_metrics.json`:
+
+```{python}
+sm = json.loads((PI_DIR / "summary_metrics.json").read_text())
+rows = []
+for r in sm:
+    rows.append({
+        "Run": r["run"],
+        "Clean SR (%)": f"{r['success']['libero_10_clean']:.1f}% ({r['success']['libero_10_clean_n']})",
+        "OOD Ep-Mean": round(r["ood_cross_suite"]["ep_mean_auroc"], 3),
+        "Within-Task @10": round(r["within_task_early_warning"]["clean"]["@10"], 3),
+        "HITL @95% Fails Caught": f"{r['hitl_ma3_95ok']['clean']['fail_caught_early']:.1%}",
+        "Wasted Steps Saved": f"{r['hitl_ma3_95ok']['clean']['wasted_steps_saved']:.1%}",
+    })
+pd.DataFrame(rows)
+```
+
+Scoring the exact same logged `step_norms` with GeCO's Appendix~D moving-average filter `ma_stat(r_1..K)` (zero retraining) lifts 2-seed `pi05_GeCO` from `0.592 → 0.867` within-task `@10` AUROC, `0.371 → 0.669` OOD ep-mean AUROC, and **`22.2% → 81.5%` HITL failures caught early** (`51.0%` wasted failure steps saved vs. FM-loss's `45.9%` / `29.7%`).
+
+## 3. Detection $\neq$ recovery (1.5M MiniVLA + escalation to 450M SmolVLA)
+
+Can a residual alarm fix a failing rollout autonomously? Across 50 paired LIBERO-Goal episodes on 1.5M `MiniVLA-GeCO` (`artifacts/geco_minivla/eval_corr_s0.json` and `escalate_s0_t120_n10.json`), simple reflex rules either hurt or tie baseline (`72%`), whereas **GeCO-routed escalation** to 450M SmolVLA `G2n` raises success to **`80%` (`+8` pts)** while running **`49.4%` of all steps** on the 1.5M model:
+
+```{python}
+#| fig-cap: "50 paired LIBERO-Goal episodes on 1.5M MiniVLA-GeCO: reflex interventions vs. GeCO-routed escalation to 450M SmolVLA (REAL)."
+d_m = json.loads((MV_DIR / "eval_corr_s0.json").read_text())
+d_e = json.loads((MV_DIR / "escalate_s0_t120_n10.json").read_text())
+labels = ["Baseline (1.0x)", "Compress (1.25x)", "Adaptive Speed", "Replan q98 (4x)", "Lift + Reopen", "Escalate 1.5M→450M"]
+vals = [
+    d_m["modes"]["baseline"]["success"] / 50 * 100,
+    d_m["modes"]["compress_125"]["success"] / 50 * 100,
+    d_m["modes"]["adaptive_speed"]["success"] / 50 * 100,
+    d_m["modes"]["replan_hi"]["success"] / 50 * 100,
+    d_m["modes"]["recover_lift"]["success"] / 50 * 100,
+    d_e["success"] / d_e["total"] * 100,
+]
+colors = [SERIES[0], SERIES[0], SERIES[1], SERIES[1], SERIES[1], SERIES[2]]
+fig = go.Figure(go.Bar(x=labels, y=vals, marker_color=colors, text=[f"{v:.0f}%" for v in vals], textposition="outside"))
+fig.add_hline(y=vals[0], line_dash="dash", line_color="#666")
+fig.update_layout(height=340, yaxis_title="LIBERO-Goal success (%)", yaxis_range=[0, 96])
+fig
+```
+
+## Summary
+
+* **GeCO improves closed-loop control** across pretrained VLAs (`+10` pts SmolVLA Goal/Long, `+14` pts 3B $\pi_{0.5}$ Long).
+* **Residual washout** degrades GeCO's final residual $r_K$ at 3B scale, but reading **early-step residuals (`k = 1..2` / `ma_stat(r_1..K)`)** resolves both washout and complexity inversion at zero extra cost, catching **81.5%** of failing $\pi_{0.5}$ rollouts early.
+* **Reflex auto-fixes fail**, while **GeCO-routed escalation** (`1.5M → 450M`) recovers `+8` pts while keeping half of all robot steps on the tiny edge model.
+* The standalone paper manuscript and PDF/PNG figures live in `paper/` (`paper/main.tex`, `paper/make_paper_figures.py`).
+
+[Download the chapter notebook](../downloads/notebooks/evaluation/42-residual-washout-early-warning.ipynb)

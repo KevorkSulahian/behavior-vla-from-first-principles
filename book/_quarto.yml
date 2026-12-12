@@ -59,6 +59,7 @@ book:
         - chapters/39-vla-anatomy.qmd
         - chapters/40-jepa-world-models.qmd
         - chapters/41-geco-reproduction.qmd
+        - chapters/42-residual-washout-early-warning.qmd
   appendices:
     - glossary.qmd
     - reproducibility.qmd

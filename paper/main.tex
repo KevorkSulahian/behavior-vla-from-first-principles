@@ -1,0 +1,115 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\title{\textbf{Residual Washout in Large Flow-Matching VLAs:\\Early-Step Trajectory Scoring for Online Failure Warning and OOD Detection}}
+\author{Anonymous Authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Time-unconditional flow matching (GeCO) trains a robot policy's velocity field so expert action chunks become zeros of an optimization landscape, promising both adaptive refinement and zero-cost out-of-distribution (OOD) detection via the final residual norm $\|f(x_K)\|_2$. Evaluating GeCO against standard flow matching (FM) across a 2,000$\times$ parameter ladder---\textbf{MiniVLA (1.5M, scratch)}, \textbf{SmolVLA (450M)}, and \textbf{$\pi_{0.5}$ (3B, 430M trainable Action Expert)}---on LIBERO reveals three findings. First, GeCO consistently improves closed-loop task success across pretrained VLAs: $+10$ points on SmolVLA LIBERO-Goal ($87\% \to 97\%$), $+10$ points on SmolVLA LIBERO-Long ($22\% \to 32\%$), and $+14$ points on 3B $\pi_{0.5}$ LIBERO-Long ($25.0\% \to 39.0\%$, two seeds). Second, GeCO's final residual $r_K$ suffers from \textbf{residual washout} at 3B scale: an expressive 430M Action Expert drives even failing and OOD states toward the stopping floor by step $K=10$, degrading within-task failure AUROC from $0.892 \to 0.571$ (seed 1000) and $0.842 \to 0.612$ (seed 2000), and inverting cross-suite OOD detection (\texttt{Long}$\to$\texttt{Spatial}) to $0.231$ AUROC. Third, simply reading the \textbf{early-step refinement residual} ($k \in \{1, 2\}$ or moving average $ma(r_{1..K})$)---with zero retraining and zero extra compute---resolves washout across both 450M and 3B scales: on 3B $\pi_{0.5}$, it raises within-task $@10$ failure AUROC to $0.867$ (beating FM-loss's $0.835$), fixes OOD inversion to $0.669$ ($0.735$ at $k=2$), and catches \textbf{81.5\% of failing rollouts early} at 95\% success retention ($51.0\%$ wasted failure steps saved vs.\ FM-loss's $45.9\% / 29.7\%$). Finally, 750 closed-loop MiniVLA rollouts show that \textbf{detection does not imply easy recovery}: reflex interventions hurt or tie baseline, whereas escalating to a 450M fallback recovers $+8$ points ($72\% \to 80\%$) while keeping $49.4\%$ of steps on the 1.5M model.
+\end{abstract}
+
+\section{Introduction}
+Flow-matching Vision-Language-Action (VLA) policies such as $\pi_0$, $\pi_{0.5}$~\cite{pi0}, and SmolVLA~\cite{shukor2025smolvla} achieve strong manipulation performance, yet still fail on 10--70\% of long-horizon rollouts. Deploying them safely requires an online alarm that flags failing or out-of-distribution (OOD) executions \emph{before} timeout or physical damage, without training a separate ensemble or verifier.
+
+GeCO~\cite{zhang2026geco} offers an elegant mechanism: by removing the flow time input $t$ and training a time-unconditional velocity field $f_\theta(x, o)$ whose zeros are expert action chunks, inference becomes gradient-like optimization $x_{k+1} = x_k - \eta_k f_\theta(x_k, o)$, and the final residual norm $r_K = \|f_\theta(x_K, o)\|_2$ acts as an intrinsic uncertainty score.
+
+However, GeCO's OOD experiments were reported on a small non-VLA transformer, leaving open how the mechanism behaves on modern multi-hundred-million to multi-billion-parameter VLAs, how it performs on \emph{within-distribution online failure prediction} (rather than only cross-suite room swaps), and whether its alarm can drive autonomous closed-loop recovery. We conduct a controlled cross-scale study spanning three orders of magnitude in parameters (1.5M MiniVLA, 450M SmolVLA, 3B $\pi_{0.5}$) on LIBERO~\cite{libero} and contribute four findings:
+\begin{enumerate}
+    \item \textbf{Consistent closed-loop control gains:} Under matched budgets, leak-free normalization, zero-padded action masking, and Appendix~E step sizes, GeCO outperforms standard FM by $+10$ to $+14$ percentage points on both SmolVLA (450M) and $\pi_{0.5}$ (3B).
+    \item \textbf{Residual washout and complexity inversion at 3B scale:} On $\pi_{0.5}$ (430M Action Expert), $r_K$ decays monotonically in discriminative power from step $k=1$ to $k=10$, washing out within-task failure detection ($0.867 \to 0.592$ AUROC) and causing a robotics analogue of Nalisnick et al.'s complexity inversion~\cite{nalisnick2019deep} ($0.231$ OOD AUROC on \texttt{LIBERO-Long}$\to$\texttt{LIBERO-Spatial}).
+    \item \textbf{Early-step trajectory scoring ($r_{1..2}$ / $ma(r_{1..K})$):} Reading the residual after 1--2 refinement steps (or its App.~D moving average over $r_{1..K}$) eliminates washout across both 450M and 3B scales at zero extra cost, catching \textbf{81.5\%} of failing $\pi_{0.5}$ episodes early at 95\% success retention ($51.0\%$ wasted failure steps saved).
+    \item \textbf{Detection $\neq$ recovery:} Across 750 paired MiniVLA-GeCO rollouts, combining GeCO with PiBehavior's correlated noise~\cite{larchenko2025behavior} does not consistently lift cross-suite OOD or task success across seeds, and reflex recovery rules (adaptive speed, multi-start re-planning, scripted lift-and-reopen) fail to beat baseline; only escalating to a stronger 450M fallback improves closed-loop success ($72\% \to 80\%$, $49.4\%$ of steps kept on 1.5M).
+\end{enumerate}
+
+\section{Method and Cross-Scale Experimental Setup}
+\paragraph{GeCO Formulation and Implementation Details.}
+For an expert action chunk $a \in \mathbb{R}^{H \times A}$ and noise $\varepsilon \sim \mathcal{N}(0, \Sigma)$, GeCO samples $\gamma \sim \mathcal{U}(0, 1)$, forms $x = \gamma a + (1-\gamma)\varepsilon$, and minimizes $\|f_\theta(x, o; t{=}0) - c(\gamma)(\varepsilon - a)\|_2^2$ with $c(\gamma) = \lambda$ for $\gamma \le \alpha_0$ and $\lambda(1-\gamma)/(1-\alpha_0)$ otherwise ($\lambda = 4.0, \alpha_0 = 0.1$). At inference, we run $K_{\max}=10$ steps with Appendix~E geometric step sizes $\eta_k = 0.25 \cdot (0.02/0.25)^{k/9}$, early stopping when $\|f(x_k)\|_2 < \tau$ ($\tau = 0.4\sqrt{H \cdot 7 / 112}$). Critically, for padded VLAs (SmolVLA and $\pi_{0.5}$, which pad 7-dim LIBERO actions to 32 dims), padded channels $[:, :, 7:]$ must be held strictly at $0.0$ during both training and every inference step; otherwise a time-unconditional model leaks $\gamma$ through the padded noise. All normalization statistics are computed strictly on the training suite (no OOD leakage).
+
+\paragraph{Three-Scale Model Ladder.}
+\begin{itemize}
+    \item \textbf{MiniVLA (1.5M, scratch):} 4-layer two-stream VLM + Action Expert trained from scratch for 20k steps on LIBERO-Goal ($64{\times}64$ cameras, $H=16, A=7$), 2 seeds $\times$ \{white noise, correlated noise $\beta=0.5$\}.
+    \item \textbf{SmolVLA (450M, pretrained VLM):} \texttt{smolvla\_base} fine-tuned for 10k steps on LIBERO-Goal (\texttt{G0n}/\texttt{G2n}, leak-free stats; \texttt{G0}/\texttt{G2}, 2 seeds) and multi-suite LIBERO (\texttt{A3}/\texttt{G3}, evaluated on \texttt{libero\_object}, \texttt{libero\_spatial}, and \texttt{libero\_10}).
+    \item \textbf{$\pi_{0.5}$ (3B, pretrained PaliGemma + 430M Action Expert):} \texttt{lerobot/pi05\_base} with frozen 2B PaliGemma and unused \texttt{lm\_head} ($430.1\text{M}$ trainable params), fine-tuned for 5,000 steps ($\text{lr}=10^{-4}$, $\text{bs}=16$, \texttt{bf16}) on 200 few-shot \texttt{libero\_10} episodes (20/task, 54,447 frames), 2 paired seeds (\texttt{s1000}, \texttt{s2000}) for both FM and GeCO, evaluated over 50 paired episodes each on \texttt{libero\_10} (clean), \texttt{libero\_10\_noisy} (Gaussian noise $\sigma = 18/255$), and \texttt{libero\_spatial} (OOD).
+\end{itemize}
+
+\paragraph{Zero-Length-Bias Early-Warning Evaluation.}
+Because failing episodes run until timeout while succeeding episodes terminate early, naive per-call AUROC is confounded by episode length. We therefore report: (i) \textbf{fixed-horizon within-task AUROC} at calls $@5, @8, @10, @15$ (comparing failing vs.\ succeeding episodes of the \emph{same task} over identical prefix lengths), and (ii) \textbf{online HITL $@95\%$ OK kept}, which calibrates a causal 3-call moving-average threshold so $\ge 95\%$ of succeeding episodes finish uninterrupted, and reports the fraction of failing episodes caught early and the fraction of wasted failure steps saved.
+
+\section{Results}
+
+\subsection{GeCO Consistently Improves Closed-Loop Control Across Pretrained VLAs}
+Across every pretrained VLA comparison under equal training budgets (Figure~\ref{fig:control_hitl}A), GeCO outperforms standard FM by $+10$ to $+14$ points:
+\begin{itemize}
+    \item \textbf{SmolVLA 450M (\texttt{LIBERO-Goal}, Goal-only norm):} \texttt{G0n} (FM) $87/100$ ($87\%$) vs.\ \texttt{G2n} (GeCO) \textbf{$97/100$ ($97\%$, $+10$ pts)}.
+    \item \textbf{SmolVLA 450M (\texttt{LIBERO-Long}, multi-suite 10k):} \texttt{A3} (FM) $11/50$ ($22\%$) vs.\ \texttt{G3} (GeCO) \textbf{$16/50$ ($32\%$, $+10$ pts)}.
+    \item \textbf{$\pi_{0.5}$ 3B (\texttt{LIBERO-Long}, 2 seeds, 100 eps total):} \texttt{pi05\_FM} $25/100$ ($25.0\%$: $28\%, 22\%$) vs.\ \texttt{pi05\_GeCO} \textbf{$39/100$ ($39.0\%$: $36\%, 42\%$, $+14.0$ pts)}, using $9.25$ mean refinement steps vs.\ $10.0$.
+\end{itemize}
+On 1.5M scratch MiniVLA, GeCO matches standard FM ($73\%$ vs.\ $76\%$ plain), indicating that GeCO's control advantage scales positively with pretrained backbone/expert capacity.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig1_residual_washout.pdf}
+    \caption{\textbf{Residual washout across GeCO refinement steps ($k = 0 \to 10$, App.~E schedule).} Both within-task early-warning failure AUROC (\textbf{A}) and cross-suite OOD episode-mean AUROC (\textbf{B}) peak sharply at $k \in \{1, 2\}$ and decay monotonically toward $k = 10$ ($r_K$). On 3B $\pi_{0.5}$, $r_K$ washes out within-task detection ($0.892 \to 0.571$) and inverts \texttt{Long}$\to$\texttt{Spatial} OOD detection to $0.231$, whereas $k = 1..2$ recovers strong positive separation on every model and seed.}
+    \label{fig:washout}
+\end{figure}
+
+\subsection{Residual Washout at 3B Scale and the Early-Step Trajectory Fix}
+Figure~\ref{fig:washout} and Table~\ref{tab:pi05_main} reveal our central mechanistic finding. On 3B $\pi_{0.5}$, evaluating GeCO's \emph{final} residual $r_K$ performs poorly compared to the Diff-DAgger FM-loss baseline: within-task $@10$ AUROC is only $0.592$ (vs.\ FM's $0.835$), clean HITL $@95\%$ catches only $22.2\%$ of failures (vs.\ FM's $45.9\%$), and \texttt{Long}$\to$\texttt{Spatial} OOD AUROC \emph{inverts} to $0.371$ ($0.231$ on seed 1000)---assigning lower residuals to unseen \texttt{libero\_spatial} tasks despite $0\%$ task success, a robotics analogue of complexity inversion~\cite{nalisnick2019deep}.
+
+Inspecting the logged per-step residuals $r_0, r_1, \dots, r_{10}$ explains why: at $k=0$ (pure noise, $r_0 \approx 84$), scores are uninformative ($0.27$--$0.41$ AUROC). After \textbf{1--2 optimization steps} ($r_1 \approx 9.6$ ID vs.\ $10.4$ OOD), familiar succeeding states snap onto the action manifold while failing and OOD states resist, causing AUROC to peak at \textbf{$0.892 / 0.842$} (within-task $@10$) and \textbf{$0.688 / 0.735$} (OOD ep-mean at $k=2$). By step $k=10$, the 430M Action Expert is expressive enough to push \emph{all} trajectories toward the $\tau = 0.707$ floor ($r_{10} \approx 0.91$ vs.\ $0.93$), washing out the signal.
+
+Simply scoring the early trajectory with GeCO's Appendix~D moving-average filter $ma(r_{1..K}, w{=}5)$ (zero retraining, zero extra inference compute) transforms performance (Table~\ref{tab:pi05_main}, Figure~\ref{fig:control_hitl}B): on 3B $\pi_{0.5}$, it beats FM-loss on within-task $@10$ AUROC (\textbf{$0.867$} vs.\ $0.835$), cross-suite OOD (\textbf{$0.669$} vs.\ $0.548$), and online HITL $@95\%$ OK kept (\textbf{$81.5\%$} failures caught early and \textbf{$51.0\%$} wasted failure steps saved vs.\ FM's $45.9\% / 29.7\%$). The exact same $k=1..2$ peak replicates on 450M SmolVLA (\texttt{G2n}: within-task $@10$ peaks at \textbf{$0.938$} at $k=2$ vs.\ $0.844$ at $k=10$; OOD ep-mean hits \textbf{$1.000$} at $k=1..2$ and \textbf{$0.996$} on \texttt{G2 s2000} vs.\ $0.953$ at $k=10$).
+
+\begin{table}[t]
+\centering
+\small
+\caption{\textbf{3B $\pi_{0.5}$ on \texttt{LIBERO-Long} (2-seed mean, 100 clean + 100 OOD episodes per method).} GeCO's final residual $r_K$ washes out at 3B scale, whereas scoring the logged refinement trajectory $ma(r_{1..K})$ beats both $r_K$ and FM-loss across control, OOD, within-task $@10$, and online HITL.}
+\label{tab:pi05_main}
+\begin{tabular}{lcccccc}
+\toprule
+Method (3B $\pi_{0.5}$, 2-seed mean) & Clean SR & OOD Ep-Mean & Within-Task $@10$ & HITL Fails Caught & Wasted Steps Saved \\
+\midrule
+\texttt{pi05\_FM} (Diff-DAgger loss) & 25.0\% & 0.548 & 0.835 & 45.9\% & 29.7\% \\
+\texttt{pi05\_GeCO} ($r_K$, paper score) & \textbf{39.0\%} & 0.371 & 0.592 & 22.2\% & 8.1\% \\
+\textbf{\texttt{pi05\_GeCO} ($ma(r_{1..K})$, ours)} & \textbf{39.0\%} & \textbf{0.669} \scriptsize{($k{=}2$: 0.712)} & \textbf{0.867} & \textbf{81.5\%} & \textbf{51.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig2_control_and_hitl.pdf}
+    \caption{\textbf{A.} GeCO beats standard FM by $+10$ to $+14$ pts across every pretrained VLA benchmark. \textbf{B.} On 3B $\pi_{0.5}$ online HITL ($95\%$ OK kept), $ma(r_{1..K})$ catches $81.5\%$ of failing rollouts early ($51.0\%$ wasted failure steps saved), nearly doubling FM-loss and $3.7\times$ above $r_K$.}
+    \label{fig:control_hitl}
+\end{figure}
+
+\subsection{Detection $\neq$ Recovery: Correlated Noise, Reflex Fixes, and Two-Model Escalation}
+Using 1.5M MiniVLA-GeCO (750 closed-loop LIBERO-Goal/Spatial episodes across 2 seeds), we tested two natural extensions from PiBehavior~\cite{larchenko2025behavior}:
+\begin{itemize}
+    \item \textbf{Correlated GeCO ($\beta=0.5$ vs.\ white $\beta=0.0$):} Across 2 seeds, closed-loop success ($72\%$ vs.\ $73\%$) and cross-suite OOD AUROC ($0.664$ vs.\ $0.644$ call; $0.795$ vs.\ $0.836$ ep-mean) are statistically tied; correlated noise yielded a consistent lift only on within-suite failure AUROC ($+0.095$ call, $+0.114$ ep-mean).
+    \item \textbf{Closed-loop recovery (Figure~\ref{fig:recovery}):} Reflex interventions triggered by residual spikes all failed to improve over baseline ($72\%$): mid-episode speed switching (\texttt{adaptive\_speed}) dropped to $64\%$, high-threshold 4-start re-optimization (\texttt{replan\_hi}) tied at $72\%$, and scripted upward lift + reopen gripper (\texttt{recover\_lift}) dropped to $68\%$ by occasionally releasing held objects. By contrast, \textbf{GeCO-routed two-model escalation} (handing off from 1.5M MiniVLA-GeCO to 450M SmolVLA \texttt{G2n} when $r > 1.20$) lifted success by \textbf{$+8$ points ($72\% \to 80\%$)} while keeping \textbf{49.4\%} of all steps on the tiny 1.5M model (5 failed episodes rescued vs.\ 1 broken). Still, 9 late handoffs (steps 33--129) failed after irreversible physical errors (e.g., tipped bottle), confirming why early-warning HITL is essential.
+\end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.78\textwidth]{figures/fig3_detection_vs_recovery.pdf}
+    \caption{\textbf{Detection $\neq$ recovery on 50 paired LIBERO-Goal episodes (1.5M MiniVLA-GeCO).} Reflex interventions fail to beat baseline ($72\%$), whereas escalating to a 450M SmolVLA fallback on residual spikes raises success to $80\%$ while running $49.4\%$ of steps on the 1.5M model.}
+    \label{fig:recovery}
+\end{figure}
+
+\section{Limitations and Conclusion}
+Our $\pi_{0.5}$ experiments use 2 training seeds, a frozen 2B VLM, and LIBERO suites; under severe pixel noise ($\sigma = 18/255$) both $\pi_{0.5}$ variants collapsed to $2$--$4\%$ success, warranting milder perturbation sweeps ($\sigma \in [6, 10]/255$) and additional simulators (e.g., SimplerEnv, BEHAVIOR-1K) in future work. Nevertheless, the core mechanistic result---that \textbf{large Action Experts wash out GeCO's final residual $r_K$, while early-step trajectory scoring $ma(r_{1..K})$ / $r_{1..2}$ restores both OOD detection and 81.5\% early-warning HITL recall at zero extra cost}---replicates cleanly across seeds and scales, giving practitioners an immediate drop-in upgrade for monitoring flow-matching VLAs.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
