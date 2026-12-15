@@ -33,7 +33,11 @@ a velocity field $f_\theta(x,o)$ without a time input, so that expert action chu
 optimisation, $x_{k+1} = x_k - \eta_k f_\theta(x_k,o)$, and reads the final residual $r_K = \lVert f_\theta(x_K,o)
 \rVert_2$ as an uncertainty score.
 
-We ask whether that score warns of failure on modern VLAs. We find a mechanism and a measurement problem.
+We ask whether that score warns of failure on modern VLAs. When a large policy refines a plan, it gets expressive
+enough to hide its own mistakes by the final step, so checking its first refinement step instead gives a free
+early-failure warning. We also show that standard ways of scoring these warnings are heavily inflated by
+easy-versus-hard tasks and episode length, and introduce a stricter pre-registered test that separates real alarms
+from measurement artifacts.
 
 \paragraph{Contributions.}
 \begin{enumerate}
