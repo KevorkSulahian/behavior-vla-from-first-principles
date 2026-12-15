@@ -19,20 +19,24 @@ than a timer. The re-test settles the rest on new episodes, with the analysis fi
 and queue `run_local.py` (commit 7a7cc9a). Plan: `~/.claude/plans/plan-to-fix-the-snuggly-garden-*.md`.
 The user wants **local commits only**: no push, no Space upload.
 
-To-do:
-- [x] 0. pre-registration committed before any run
-- [x] 1a. Lor prompt `experiments/pi05_geco/lor_extend_prompt.md` (uses `eval_pi05.py` as on GitHub; no push needed)
-- [x] 1b. Lor retrained all 4 (checkpoints had been deleted; amendment 1) and ran the extended evals on 4x L40S, 2.95 h, $26.84; checkpoints in private HF repo herooooooooo/pi05-geco-libero10-retrain
-- [x] 1c. results in `experiments/results/pi05_geco_retrain/` (commit the tar.gz + JSONs + train logs, not the 17 MB raw eval logs)
-- [ ] 2. SmolVLA G0/G2 at 25/task (local queue, jobs 7-8)
-- [x] 3a. MiniVLA scripts: `--episode-start`, `--threshold-json`, `--handoff-schedule`
-- [ ] 3b/3c. MiniVLA calibration → threshold → baseline / residual / random arms (local queue, jobs 1-6)
-- [x] 4a. `early_warning.py` episode index + `split()`; tests
-- [ ] 4b. Chapter 38 section 8 "A pre-registered re-test" (code in place, shows "pending"): write its prose after
-      the results; update the verdict, summary and discussion
-- [ ] 4c. paper (arxiv/tmlr/paper.md) + `make_paper_figures.py`: rewrite to what holds
-- [ ] 4d. verify (pytest, ruff, make notebooks, render, nbconvert, screenshots); local commit
-
+To-do (updated 2026-12-15 14:50 UTC):
+- [x] 0. pre-registration + amendments 1-2 (cf78f23, 51cc59d, 2f6e2dc)
+- [x] 1. π0.5 retrained by Lor and evaluated (`experiments/results/pi05_geco_retrain/`); results in `results.json`
+- [x] 3. MiniVLA calibration (threshold 1.308) + three escalation arms: residual 174, random 177, baseline 160 of 250
+- [x] 4a. `early_warning.py` episode index + `split()`
+- [x] paper: `paper/STORY.md` agreed with Gemini + author decisions; single source `paper/body.tex` with
+      `paper/{tmlr,arxiv}/main.tex`; numbers are macros in `paper/generated/numbers.tex` from
+      `paper/make_paper_figures.py`; compiles with `~/.local/bin/tectonic -X compile main.tex` in each wrapper dir
+- [x] Chapter 38: re-test section with π0.5 + escalation prose; verdict/discussion/summary updated
+- [ ] 2. SmolVLA G0 done (86 min); **G2 running** (job 8, started 14:25 UTC, about 1.5-2 h)
+- [ ] C10 (SmolVLA within-task), once G2 is done:
+      1. `PYTHONPATH=src:. .venv/bin/python experiments/prereg_early_warning/analyse.py`
+      2. `PYTHONPATH=src .venv/bin/python paper/make_paper_figures.py`
+      3. replace the one `\PENDING` in `paper/body.tex` ("On SmolVLA: ...") and write the chapter's SmolVLA prose,
+         using the wording fixed in `paper/STORY.md` §4
+      4. add a SmolVLA line to the chapter's status callout
+- [ ] finish: `make notebooks`, render chapter 38, run its notebook with nbconvert, screenshot figures, compile both
+      PDFs, commit locally (no push), then ask Gemini for the number-by-number audit of the PDF
 Local queue (started 2026-12-15 08:19 UTC, detached, about 9 h, one job at a time):
 `setsid nohup .venv/bin/python experiments/prereg_early_warning/run_local.py > experiments/prereg_early_warning/local.log 2>&1 &`
 - progress: `experiments/prereg_early_warning/local.log` and `local_status.json`; job output: `jobs.log`;
