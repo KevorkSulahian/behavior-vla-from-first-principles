@@ -17,6 +17,7 @@ from behavior_course.metrics import early_warning as EW
 
 ROOT = Path(__file__).resolve().parents[2]
 PI = ROOT / "experiments/results/pi05_geco"
+PI_RE = ROOT / "experiments/results/pi05_geco_retrain"  # amendment 1: the four models retrained by Lor
 P2 = ROOT / "experiments/results/phase2"
 MV = ROOT / "artifacts/geco_minivla"
 OUT = ROOT / "artifacts/prereg_early_warning/results.json"
@@ -85,17 +86,18 @@ def determinism(full: EW.Run, explo: EW.Run, lo: int, hi: int) -> dict:
 
 
 def pi05() -> dict:
-    need = [PI / f"pi05_{m}_{s}/eval_libero_10_n25/ood_scores.json" for m in ("FM", "GeCO") for s in SEEDS]
+    need = [PI_RE / f"pi05_{m}_{s}/eval_libero_10_n25/ood_scores.json" for m in ("FM", "GeCO") for s in SEEDS]
     if not all(p.exists() for p in need):
         return {"status": "pending", "missing": [str(p.relative_to(ROOT)) for p in need if not p.exists()]}
-    out = {"status": "done", "determinism": {}, "detectors": {}, "alarm": {}, "success": {}}
+    out = {"status": "done", "retrain_vs_original": {}, "detectors": {}, "alarm": {}, "success": {}}
     test, explo = {}, {}
     for m in ("FM", "GeCO"):
         for s in SEEDS:
-            full = EW.load_run(PI / f"pi05_{m}_{s}/eval_libero_10_n25")
-            explo[m, s] = EW.load_run(PI / f"pi05_{m}_{s}/eval_libero_10")
+            full = EW.load_run(PI_RE / f"pi05_{m}_{s}/eval_libero_10_n25")
+            explo[m, s] = EW.split(full, 0, 5)  # amendment 1: the retrained model's own first 5 episodes per task
             test[m, s] = EW.split(full, 5)
-            out["determinism"][f"{m}_{s}"] = determinism(full, explo[m, s], 0, 5)
+            orig = EW.load_run(PI / f"pi05_{m}_{s}/eval_libero_10")
+            out["retrain_vs_original"][f"{m}_{s}"] = EW.paired_difference(orig.success, explo[m, s].success)
 
     def stacked(m, k, fn=None):
         sc, ok, st, sd = [], [], [], []
@@ -116,7 +118,7 @@ def pi05() -> dict:
     sp = {}
     for m in ("FM", "GeCO"):
         for s in SEEDS:
-            p = PI / f"pi05_{m}_{s}/eval_libero_spatial_n10"
+            p = PI_RE / f"pi05_{m}_{s}/eval_libero_spatial_n10"
             if (p / "ood_scores.json").exists():
                 sp[m, s] = EW.split(EW.load_run(p), 5)
     if len(sp) == 4:

@@ -66,3 +66,21 @@ check determinism against the existing files and are then dropped.
 
 Every number above is reported whatever it shows, in Chapter 38 under "A pre-registered re-test", next to the
 exploration numbers. A deviation from this document (a crash, a run cut short) is listed there with its reason.
+
+## Amendment 1 (2026-12-15, before any π0.5 test episode was run)
+
+Lor reported that the four original π0.5 checkpoints no longer exist: the cloud VM was deleted after the first
+run, and only the JSON and log files were kept. The four models are **retrained** with the identical command
+(`run_all.py` defaults, same seeds); LeRobot training is not bit-deterministic, so these are new models.
+Consequences, fixed before their evaluation:
+
+* **Exploration set for π0.5:** episodes 0-4 per task of the retrained models' 25-episode LIBERO-Long run. We have not
+  seen them; they set the alarm thresholds and the task prior. **Test set:** episodes 5-24, as before. Spatial:
+  episodes 5-9 of the 10-episode run.
+* The determinism check (re-run episodes 0-4 against the original files) no longer applies. Instead, the original
+  and retrained models are compared on episodes 0-4, paired by scene, as a measure of run-to-run variation. It is
+  descriptive only.
+* Results go to `experiments/results/pi05_geco_retrain/<run>/`, so the original files are not overwritten. The
+  original three evaluations (`n=5`) are not re-run; the 25- and 10-episode runs contain those scenes.
+* Training logs of the retrained runs (`train.log`, `run.json`, `train_meta.json`) are part of the deliverable, for
+  the training curves.
