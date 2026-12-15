@@ -1,0 +1,6 @@
+{
+  "rule": "70th percentile of per-episode max call residual, successful calibration episodes (scenes 5-14)",
+  "n_success": 71,
+  "n_episodes": 100,
+  "r_threshold": 1.308
+}

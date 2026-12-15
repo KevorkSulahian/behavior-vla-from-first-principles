@@ -1,4 +1,12 @@
-"""Generate publication-grade figures (PDF/PNG/SVG) and paper/summary_tables.json directly from saved run artifacts."""
+"""Figures and numbers for the paper, computed from the run files and the pre-registered results.
+
+Writes paper/figures/fig*.{pdf,png} and paper/generated/numbers.tex (LaTeX macros; the paper's text uses these, so
+every reported number comes from a file). Inputs: artifacts/prereg_early_warning/results.json (run
+experiments/prereg_early_warning/analyse.py first), the pi0.5 retrain and original runs, the SmolVLA phase-2 runs and
+the MiniVLA artifacts.
+
+    PYTHONPATH=src .venv/bin/python paper/make_paper_figures.py
+"""
 from __future__ import annotations
 
 import json
@@ -7,176 +15,264 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from behavior_course.metrics import early_warning as EW
 from behavior_course.metrics import geco as G
 
 ROOT = Path(__file__).resolve().parents[1]
-FIG_DIR = ROOT / "paper" / "figures"
-FIG_DIR.mkdir(parents=True, exist_ok=True)
+FIG = ROOT / "paper/figures"
+GEN = ROOT / "paper/generated"
+PI = ROOT / "experiments/results/pi05_geco"
+PIR = ROOT / "experiments/results/pi05_geco_retrain"
+P2 = ROOT / "experiments/results/phase2"
+MV = ROOT / "artifacts/geco_minivla"
+RES = json.loads((ROOT / "artifacts/prereg_early_warning/results.json").read_text())
+SEEDS = ("s1000", "s2000")
+FIG.mkdir(parents=True, exist_ok=True)
+GEN.mkdir(parents=True, exist_ok=True)
 
-# Clean publication styling (colour-blind-safe palette matching behavior_course.viz.SERIES)
-plt.rcParams.update({
-    "font.family": "DejaVu Sans",
-    "font.size": 10,
-    "axes.titlesize": 11,
-    "axes.titleweight": "bold",
-    "axes.labelsize": 10,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "legend.frameon": False,
-    "figure.dpi": 180,
-})
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.titlesize": 10.5,
+                     "axes.titleweight": "bold", "axes.spines.top": False, "axes.spines.right": False,
+                     "legend.frameon": False, "figure.dpi": 180})
+# behavior_course.viz.SERIES (light), fixed order
 BLUE, ORANGE, GREEN, AMBER, PINK, PURPLE = "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#6250d6"
+GREY = "#8a8984"
+MACROS: dict[str, str] = {}
 
 
-def load_step_curves(id_dir: Path, ood_dir: Path | None = None, horizon_calls: int = 10):
-    """Compute within-task @horizon_calls AUROC and optional OOD ep-mean AUROC for each refinement step k = 0..10."""
-    info = json.loads((id_dir / "eval_info.json").read_text())
-    raw = json.loads((id_dir / "ood_scores.json").read_text())
-    by_ep: dict[int, list[list[float]]] = {}
-    for c in raw["calls"]:
-        by_ep.setdefault(int(c[0]), []).append(c[3])
-
-    ood_by_ep: dict[int, list[list[float]]] = {}
-    if ood_dir and (ood_dir / "ood_scores.json").exists():
-        raw_o = json.loads((ood_dir / "ood_scores.json").read_text())
-        for c in raw_o["calls"]:
-            ood_by_ep.setdefault(int(c[0]), []).append(c[3])
-
-    ks = list(range(11))
-    wt_aurocs, ood_aurocs = [], []
-    for k in ks:
-        idx, ws = 0, []
-        for t in info["per_task"]:
-            sc = t["metrics"]["successes"]
-            os_, fs_ = [], []
-            for j, ok in enumerate(sc):
-                ep_calls = by_ep.get(idx + j, [])[:horizon_calls]
-                if not ep_calls:
-                    continue
-                val = float(np.mean([sn[min(k, len(sn) - 1)] for sn in ep_calls]))
-                (os_ if ok else fs_).append(val)
-            idx += len(sc)
-            if os_ and fs_:
-                ws.append(G.auroc(np.array(os_), np.array(fs_)))
-        wt_aurocs.append(float(np.mean(ws)) if ws else float("nan"))
-        if ood_by_ep:
-            id_m = np.array([np.mean([sn[min(k, len(sn) - 1)] for sn in ep]) for ep in by_ep.values() if ep])
-            od_m = np.array([np.mean([sn[min(k, len(sn) - 1)] for sn in ep]) for ep in ood_by_ep.values() if ep])
-            ood_aurocs.append(float(G.auroc(id_m, od_m)))
-    return ks, wt_aurocs, ood_aurocs
-
-
-def save_all(fig, stem: str):
-    for ext in ("pdf", "png", "svg"):
-        fig.savefig(FIG_DIR / f"{stem}.{ext}", bbox_inches="tight")
+def save_all(fig, stem: str) -> None:
+    for ext in ("pdf", "png"):
+        fig.savefig(FIG / f"{stem}.{ext}", bbox_inches="tight")
     plt.close(fig)
 
 
-def main():
-    p2 = ROOT / "experiments/results/phase2"
-    pi = ROOT / "experiments/results/pi05_geco"
+def m(name: str, value) -> None:
+    """Register a LaTeX macro \\<name> (letters only)."""
+    assert name.isalpha(), name
+    MACROS[name] = str(value)
 
-    # --- Figure 1: Residual Washout Curve (k = 0..10) ---
-    ks, pi1_wt, pi1_ood = load_step_curves(pi / "pi05_GeCO_s1000/eval_libero_10", pi / "pi05_GeCO_s1000/eval_libero_spatial")
-    _,  pi2_wt, pi2_ood = load_step_curves(pi / "pi05_GeCO_s2000/eval_libero_10", pi / "pi05_GeCO_s2000/eval_libero_spatial")
-    _,  g2n_wt, g2n_ood = load_step_curves(p2 / "G2n_20261204T002253Z/eval_libero_goal", p2 / "G2n_20261204T002253Z/eval_libero_spatial")
-    _,  g2s_wt, g2s_ood = load_step_curves(p2 / "G2_s2000_20261202T122643Z/eval_libero_goal_k10_e", p2 / "G2_s2000_20261202T122643Z/eval_libero_spatial_k10_e")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.1), sharex=True)
-    for ax in (ax1, ax2):
-        ax.axvspan(0.7, 2.3, color="#e8f3ff", alpha=0.85, zorder=0)
-        ax.axhline(0.5, color="#888888", ls=":", lw=1.0, zorder=1)
-        ax.set_xticks(ks)
-        ax.set_xlabel("GeCO refinement step $k$")
-        ax.set_ylim(0.05, 1.06)
+def f2(x) -> str:
+    return f"{x:.2f}"
 
-    ax1.plot(ks, pi1_wt, marker="o", lw=2.2, color=BLUE, label=r"$\pi_{0.5}$ 3B (s1000, Long)")
-    ax1.plot(ks, pi2_wt, marker="s", lw=2.2, color=PURPLE, ls="--", label=r"$\pi_{0.5}$ 3B (s2000, Long)")
-    ax1.plot(ks, g2n_wt, marker="^", lw=2.2, color=GREEN, label="SmolVLA 450M (G2n, Goal)")
-    ax1.set_ylabel("Within-task failure AUROC (@10 calls)")
-    ax1.set_title("A. Online Failure Early Warning")
-    ax1.annotate("Peak (k=1..2)", xy=(1.5, 0.94), xytext=(3.0, 0.97), fontsize=8.5, color="#1d3a6e", fontweight="bold")
-    ax1.annotate(r"Paper's $r_K$" + "\n(washed out)", xy=(10, 0.59), xytext=(6.7, 0.30),
-                 arrowprops=dict(arrowstyle="->", color=ORANGE, lw=1.2), fontsize=8.5, color=ORANGE)
-    ax1.legend(loc="lower left", fontsize=8.5)
 
-    ax2.plot(ks, pi1_ood, marker="o", lw=2.2, color=BLUE, label=r"$\pi_{0.5}$ 3B s1000 (Long $\to$ Spatial)")
-    ax2.plot(ks, pi2_ood, marker="s", lw=2.2, color=PURPLE, ls="--", label=r"$\pi_{0.5}$ 3B s2000 (Long $\to$ Spatial)")
-    ax2.plot(ks, g2n_ood, marker="^", lw=2.2, color=GREEN, label=r"SmolVLA 450M G2n (Goal $\to$ Spatial)")
-    ax2.plot(ks, g2s_ood, marker="D", lw=1.8, color=AMBER, ls=":", label=r"SmolVLA 450M G2 s2000 (Goal $\to$ Spatial)")
-    ax2.set_ylabel("Cross-suite OOD AUROC (episode mean)")
-    ax2.set_title("B. Cross-Suite OOD Detection")
-    ax2.annotate("Complexity\ninversion (0.23)", xy=(10, 0.231), xytext=(6.2, 0.12),
-                 arrowprops=dict(arrowstyle="->", color=ORANGE, lw=1.2), fontsize=8.5, color=ORANGE)
-    ax2.legend(loc="lower left", fontsize=8.0)
+def ci2(c) -> str:
+    return f"[{c[0]:.2f}, {c[1]:.2f}]"
 
-    fig.suptitle("Residual Washout Across GeCO Refinement Steps (App. E Schedule)", fontsize=12, fontweight="bold", y=1.02)
-    save_all(fig, "fig1_residual_washout")
 
-    # --- Figure 2: Control Gain + 3B pi0.5 Online HITL ---
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
-    suites = ["SmolVLA 450M\nLIBERO-Goal\n(G0n vs G2n)", "SmolVLA 450M\nLIBERO-Long\n(A3 vs G3)", r"$\pi_{0.5}$ 3B" + "\nLIBERO-Long\n(2-seed mean)"]
-    fm_sr = [87.0, 22.0, 25.0]
-    geco_sr = [97.0, 32.0, 39.0]
-    x = np.arange(len(suites))
-    w = 0.34
-    b1 = ax1.bar(x - w / 2, fm_sr, w, color=BLUE, label="Standard FM")
-    b2 = ax1.bar(x + w / 2, geco_sr, w, color=ORANGE, label="GeCO (ours)")
-    for bars in (b1, b2):
-        for b in bars:
-            ax1.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.8, f"{b.get_height():.0f}%",
-                     ha="center", va="bottom", fontsize=9, fontweight="bold")
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(suites, fontsize=8.8)
-    ax1.set_ylabel("Closed-loop success rate (%)")
-    ax1.set_ylim(0, 112)
-    ax1.set_title("A. Control Gain: GeCO vs. Standard FM")
-    ax1.legend(loc="upper right", fontsize=9)
+def pts(x) -> str:
+    return f"{100 * x:+.1f}".replace("-", "$-$")
 
-    detectors = ["FM-loss\n(Diff-DAgger)", "GeCO $r_K$\n(paper score)", "GeCO $r_1$\n(first update, ours)"]
-    caught = [45.9, 22.2, 81.5]
-    saved = [29.7, 8.1, 51.0]
-    x2 = np.arange(len(detectors))
-    c1 = ax2.bar(x2 - w / 2, caught, w, color=GREEN, label="Fails caught early (%)")
-    c2 = ax2.bar(x2 + w / 2, saved, w, color=PURPLE, label="Wasted fail-steps saved (%)")
-    for bars in (c1, c2):
-        for b in bars:
-            ax2.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.8, f"{b.get_height():.1f}%",
-                     ha="center", va="bottom", fontsize=8.8, fontweight="bold")
-    ax2.set_xticks(x2)
-    ax2.set_xticklabels(detectors, fontsize=8.8)
-    ax2.set_ylabel("Percentage (%) at 95% OK episodes kept")
-    ax2.set_ylim(0, 100)
-    ax2.set_title(r"B. $\pi_{0.5}$ 3B Online HITL (2-Seed Mean)")
-    ax2.legend(loc="upper left", fontsize=8.8)
 
-    save_all(fig, "fig2_control_and_hitl")
+def pct(x, d=0) -> str:
+    return f"{100 * x:.{d}f}\\%"
 
-    # --- Figure 3: Detection != Recovery on 1.5M MiniVLA ---
-    d_m = json.loads((ROOT / "artifacts/geco_minivla/eval_corr_s0.json").read_text())
-    d_e = json.loads((ROOT / "artifacts/geco_minivla/escalate_s0_t120_n10.json").read_text())
-    modes = [
-        ("Baseline\n(1.0x)", d_m["modes"]["baseline"]["success"] / 50 * 100, BLUE),
-        ("Compress\n(1.25x)", d_m["modes"]["compress_125"]["success"] / 50 * 100, BLUE),
-        ("Adaptive\nSpeed", d_m["modes"]["adaptive_speed"]["success"] / 50 * 100, ORANGE),
-        ("Replan\n(q98, 4x)", d_m["modes"]["replan_hi"]["success"] / 50 * 100, ORANGE),
-        ("Lift +\nReopen", d_m["modes"]["recover_lift"]["success"] / 50 * 100, ORANGE),
-        ("Escalate\n1.5M→450M", d_e["success"] / d_e["total"] * 100, GREEN),
-    ]
-    fig, ax = plt.subplots(figsize=(7.6, 3.6))
-    xs = np.arange(len(modes))
-    bars = ax.bar(xs, [m[1] for m in modes], color=[m[2] for m in modes], width=0.58)
-    ax.axhline(72.0, color="#666666", ls="--", lw=1.0)
-    for b in bars:
-        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.5, f"{b.get_height():.0f}%",
-                ha="center", va="bottom", fontsize=9.5, fontweight="bold")
-    ax.set_xticks(xs)
-    ax.set_xticklabels([m[0] for m in modes], fontsize=9)
-    ax.set_ylabel("LIBERO-Goal success rate (%, 50 paired eps)")
-    ax.set_ylim(0, 96)
-    ax.set_title("Detection ≠ Recovery: Reflex Fixes vs. Two-Model Escalation (1.5M MiniVLA-GeCO)")
-    save_all(fig, "fig3_detection_vs_recovery")
 
+def _strat(x, y, z):
+    return EW.stratified_auroc(x, y, z)[0]
+
+
+# ---------------------------------------------------------------- data
+def pi_runs(root: Path, suite: str, lo=None, hi=None) -> dict:
+    out = {}
+    for mth in ("FM", "GeCO"):
+        for s in SEEDS:
+            r = EW.load_run(root / f"pi05_{mth}_{s}/{suite}")
+            out[mth, s] = EW.split(r, lo, hi) if lo is not None else r
+    return out
+
+
+TEST = pi_runs(PIR, "eval_libero_10_n25", 5)
+EXPL = pi_runs(PIR, "eval_libero_10_n25", 0, 5)
+SPAT = pi_runs(PIR, "eval_libero_spatial_n10", 5)
+ORIG = pi_runs(PI, "eval_libero_10")
+ORIG_SP = pi_runs(PI, "eval_libero_spatial")
+
+
+def stack(runs: dict, mth: str, k, horizon=10):
+    sc, ok, st, sd = [], [], [], []
+    for i, s in enumerate(SEEDS):
+        r = runs[mth, s]
+        sc += list(EW.episode_scores(r, k=k, horizon=horizon)); ok += list(r.success)
+        st += list(r.task + 100 * i); sd += [i] * len(r)
+    return tuple(map(np.array, (sc, ok, st, sd)))
+
+
+def prior_stack(runs: dict, cal: dict, mth: str):
+    sc, ok, st, sd = [], [], [], []
+    for i, s in enumerate(SEEDS):
+        r, c = runs[mth, s], cal[mth, s]
+        sc += list(EW.task_prior(c.success, c.task, r.task)); ok += list(r.success)
+        st += list(r.task + 100 * i); sd += [i] * len(r)
+    return tuple(map(np.array, (sc, ok, st, sd)))
+
+
+def ood(id_runs: dict, ood_runs: dict, mth: str, k, horizon):
+    x, y, z = [], [], []
+    for i, s in enumerate(SEEDS):
+        a = EW.episode_scores(id_runs[mth, s], k=k, horizon=horizon)
+        b = EW.episode_scores(ood_runs[mth, s], k=k, horizon=horizon)
+        x += list(a) + list(b); y += [True] * len(a) + [False] * len(b); z += [i] * (len(a) + len(b))
+    x, y, z = map(np.array, (x, y, z))
+    return _strat(x, y, z), EW.bootstrap_ci(_strat, (x, y, z), strata=z, n_boot=1000)
+
+
+def pooled_alarm(runs: dict, cal: dict | None, mth: str, k, keep=0.95, kind=None) -> dict:
+    """EW.alarm per seed (threshold from `cal`, or the same episodes if None), pooled over episodes."""
+    vals = []
+    for s in SEEDS:
+        r = runs[mth, s]
+        c = cal[mth, s] if cal is not None else None
+        if kind == "timer":
+            r = EW.Run(r.success, r.task, [[[float(j)] for j in range(len(ep))] for ep in r.calls], "geco")
+            c = EW.Run(c.success, c.task, [[[float(j)] for j in range(len(ep))] for ep in c.calls], "geco") if c else None
+        elif kind == "prior":
+            src = c if c is not None else r
+            p = EW.task_prior(src.success, src.task, r.task)
+            r = EW.Run(r.success, r.task, [[[v]] * max(1, len(ep)) for v, ep in zip(p, r.calls)], "geco")
+            if c is not None:
+                pc = EW.task_prior(c.success, c.task, c.task)
+                c = EW.Run(c.success, c.task, [[[v]] * max(1, len(ep)) for v, ep in zip(pc, c.calls)], "geco")
+        a = EW.alarm(r, k=k, keep=keep, calibrate=c)
+        a["n_ok"] = int(r.success.sum())
+        vals.append(a)
+    w_ok = sum(v["n_ok"] for v in vals)
+    w_f = sum(v["n_fail"] for v in vals)
+    return {"ok_kept": sum(v["ok_kept"] * v["n_ok"] for v in vals) / w_ok,
+            "fail_caught_early": sum(v["fail_caught_early"] * v["n_fail"] for v in vals) / w_f,
+            "steps_saved": sum(v["steps_saved"] * v["n_fail"] for v in vals) / w_f}
+
+
+# ---------------------------------------------------------------- figure 1: washout
+def fig_washout() -> None:
+    ks = list(range(11))
+    within, within_lo, within_hi, pooled = [], [], [], []
+    for k in ks:
+        sc, ok, st, sd = stack(TEST, "GeCO", k)
+        within.append(_strat(sc, ok, st))
+        lo, hi = EW.bootstrap_ci(_strat, (sc, ok, st), strata=sd, n_boot=400, seed=k)
+        within_lo.append(lo); within_hi.append(hi)
+        pooled.append(_strat(sc, ok, sd))
+    prior = _strat(*[a for i, a in enumerate(prior_stack(TEST, EXPL, "GeCO")) if i != 2])
+    fm_within = _strat(*stack(TEST, "FM", None)[:3])
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 3.9))
+    a1.fill_between(ks, within_lo, within_hi, color=BLUE, alpha=0.15, lw=0)
+    a1.plot(ks, within, "o-", color=BLUE, lw=2, label="within-task (95% CI)")
+    a1.plot(ks, pooled, "s--", color=ORANGE, lw=1.6, label="pooled over tasks")
+    a1.axhline(prior, color=PURPLE, ls="--", lw=1.2, label="task prior, pooled")
+    a1.axhline(fm_within, color=GREEN, ls=":", lw=1.6, label="FM loss, within-task")
+    a1.axhline(0.5, color=GREY, ls=":", lw=1)
+    a1.set_xticks(ks); a1.set_ylim(0.2, 0.95)
+    a1.set_xlabel("refinement step $k$ scored ($r_k$)"); a1.set_ylabel("failure AUROC (first 10 calls)")
+    a1.set_title("A. Failure warning by step (pre-registered test)")
+    a1.legend(loc="lower right", fontsize=8, ncol=2)
+
+    for i, (lab, mth, mask_fn, col) in enumerate((
+            ("Long, succeeded", "GeCO", lambda r: r.success, BLUE),
+            ("Long, failed", "GeCO", lambda r: ~r.success, ORANGE),
+            ("Spatial (unseen)", "GeCO", None, GREEN))):
+        med = []
+        for k in ks:
+            vals = []
+            for s in SEEDS:
+                r = TEST[mth, s] if mask_fn else SPAT[mth, s]
+                v = EW.episode_scores(r, k=k)
+                vals += list(v[mask_fn(r)] if mask_fn else v)
+            med.append(float(np.nanmedian(vals)))
+        a2.plot(ks, med, "o-", color=col, lw=2, label=lab)
+    tau = json.loads((PIR / "pi05_GeCO_s1000/eval_libero_10_n25/ood_scores.json").read_text()).get("tau")
+    if tau:
+        a2.axhline(tau, color=GREY, ls=":", lw=1, label=r"stopping threshold $\tau$")
+    a2.set_yscale("log"); a2.set_xticks(ks)
+    a2.set_xlabel("refinement step $k$"); a2.set_ylabel("median residual $r_k$")
+    a2.set_title("B. Residuals converge for every state")
+    a2.legend(fontsize=8)
+    save_all(fig, "fig1_washout")
+    m("washoutWithinPeak", f2(max(within)))
+    m("washoutPeakK", int(np.argmax(within)))
+
+
+# ---------------------------------------------------------------- figure 2: the protocol
+def fig_protocol() -> None:
+    dets = (("$r_1$", "GeCO", 1), ("$r_K$", "GeCO", None), ("FM loss", "FM", None))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 3.6))
+    y = np.arange(len(dets))
+    for j, (lab, mth, k) in enumerate(dets):
+        sc, ok, st, sd = stack(TEST, mth, k)
+        for off, (val, ci, col, name) in zip((-0.15, 0.15), (
+                (_strat(sc, ok, sd), EW.bootstrap_ci(_strat, (sc, ok, sd), strata=sd, n_boot=1000), ORANGE, "pooled"),
+                (_strat(sc, ok, st), EW.bootstrap_ci(_strat, (sc, ok, st), strata=sd, n_boot=1000), BLUE,
+                 "within-task"))):
+            a1.errorbar(val, j + off, xerr=[[val - ci[0]], [ci[1] - val]], fmt="o", color=col, capsize=3,
+                        label=name if j == 0 else None)
+    prior = _strat(*[a for i, a in enumerate(prior_stack(TEST, EXPL, "GeCO")) if i != 2])
+    a1.axvline(prior, color=PURPLE, ls="--", lw=1.2, label="task prior (pooled)")
+    a1.axvline(0.5, color=GREY, ls=":", lw=1)
+    a1.set_yticks(y, [d[0] for d in dets]); a1.set_xlim(0.3, 1.0); a1.invert_yaxis()
+    a1.set_xlabel("failure AUROC, π0.5 test episodes"); a1.set_title("A. Pooled vs within-task")
+    a1.legend(fontsize=8, loc="lower left")
+    for j, (lab, mth, k) in enumerate(dets):
+        for off, (hz, col, name) in zip((-0.15, 0.15), ((None, ORANGE, "whole episode"), (10, BLUE, "first 10 calls"))):
+            val, ci = ood(TEST, SPAT, mth, k, hz)
+            a2.errorbar(val, j + off, xerr=[[val - ci[0]], [ci[1] - val]], fmt="o", color=col, capsize=3,
+                        label=name if j == 0 else None)
+    a2.axvline(0.5, color=GREY, ls=":", lw=1)
+    a2.set_yticks(y, [d[0] for d in dets]); a2.set_xlim(0.1, 1.0); a2.invert_yaxis()
+    a2.set_xlabel("OOD AUROC, LIBERO-Long vs LIBERO-Spatial"); a2.set_title("B. Whole-episode vs fixed horizon")
+    a2.legend(fontsize=8, loc="lower right")
+    save_all(fig, "fig2_protocol")
+
+
+# ---------------------------------------------------------------- figure 3: alarm trade-off
+def fig_alarm() -> None:
+    keeps = np.linspace(0.70, 1.0, 13)
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.8), sharey=True)
+    panels = (("A. GeCO episodes", (("$r_1$", "GeCO", 1, None, BLUE), ("$r_K$", "GeCO", None, None, ORANGE),
+                                    ("timer", "GeCO", None, "timer", GREY), ("task prior", "GeCO", None, "prior", PURPLE))),
+              ("B. FM episodes", (("FM loss", "FM", None, None, GREEN), ("timer", "FM", None, "timer", GREY),
+                                  ("task prior", "FM", None, "prior", PURPLE))))
+    for ax, (title, dets) in zip(axes, panels):
+        for lab, mth, k, kind, col in dets:
+            pts_ = [pooled_alarm(TEST, EXPL, mth, k, keep=kp, kind=kind) for kp in keeps]
+            ax.plot([p["ok_kept"] for p in pts_], [p["steps_saved"] for p in pts_], "o-", color=col, lw=1.8, ms=3.5,
+                    label=lab)
+        ax.set_title(title); ax.set_xlabel("successful episodes never stopped (test)")
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
+        ax.legend(fontsize=8)
+    axes[0].set_ylabel("failing steps saved (test)")
+    save_all(fig, "fig3_alarm")
+
+
+# ---------------------------------------------------------------- figure 4: acting on the alarm
+def fig_recovery() -> None:
+    cor = json.loads((MV / "eval_corr_s0.json").read_text())["modes"]
+    key = lambda e: (e["task"], e["episode"])  # noqa: E731
+    base = {key(e): e["success"] for e in cor["baseline"]["episodes"]}
+    rows = []
+    for lab, mode in (("compress 1.25x", "compress_125"), ("adaptive speed", "adaptive_speed"),
+                      ("re-plan (calibrated)", "adaptive_replan"), ("re-plan (98th pct.)", "replan_hi"),
+                      ("lift and reopen", "recover_lift")):
+        eps = cor[mode]["episodes"]
+        rows.append((lab, EW.paired_difference([base[key(e)] for e in eps], [e["success"] for e in eps]), ORANGE))
+    E = RES["escalation"]
+    if E.get("status") == "done":
+        rows.append((f"escalate, residual > {E['threshold']['r_threshold']}", E["residual"]["vs_baseline"], GREEN))
+        rows.append(("escalate, random calls", E["random"]["vs_baseline"], PURPLE))
+        rows.append(("residual vs random", E["residual_vs_random"], BLUE))
+    fig, ax = plt.subplots(figsize=(7.4, 0.42 * len(rows) + 1.0))
+    for j, (lab, d, col) in enumerate(rows):
+        ax.errorbar(100 * d["diff"], j, xerr=[[100 * (d["diff"] - d["lo"])], [100 * (d["hi"] - d["diff"])]], fmt="o",
+                    color=col, capsize=3)
+        ax.text(1.02, j, f"{d['after']}/{d['n']} vs {d['before']}/{d['n']}, p={d['p_mcnemar']:.2g}",
+                transform=ax.get_yaxis_transform(), va="center", fontsize=8, color=GREY)
+    ax.axvline(0, color=GREY, ls=":", lw=1)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows]); ax.invert_yaxis()
+    ax.set_xlabel("difference in success (percentage points), paired by scene")
+    save_all(fig, "fig4_recovery")
+
+
+def tiered_routing() -> None:
     # --- Figure 4: Future Work — Tiered VLA Routing & Compute Headroom ---
     from matplotlib.patches import FancyBboxPatch
 
@@ -241,20 +337,127 @@ def main():
 
     ax.set_title("Future Work: Three-Tier VLA Routing & Predictive Compute-Headroom Architecture",
                  fontsize=11, fontweight="bold", pad=6)
-    save_all(fig, "fig4_tiered_routing")
+    save_all(fig, "fig5_tiered_routing")
 
-    summary = {
-        "ks": ks,
-        "pi05_s1000_wt10": [round(v, 4) for v in pi1_wt],
-        "pi05_s2000_wt10": [round(v, 4) for v in pi2_wt],
-        "smolvla_g2n_wt10": [round(v, 4) for v in g2n_wt],
-        "pi05_s1000_ood": [round(v, 4) for v in pi1_ood],
-        "pi05_s2000_ood": [round(v, 4) for v in pi2_ood],
-        "smolvla_g2n_ood": [round(v, 4) for v in g2n_ood],
-        "smolvla_g2s2000_ood": [round(v, 4) for v in g2s_ood],
-    }
-    (ROOT / "paper/summary_tables.json").write_text(json.dumps(summary, indent=2))
-    print("Generated all 3 figures in paper/figures/ and paper/summary_tables.json")
+
+
+# ---------------------------------------------------------------- numbers for the text
+def numbers() -> None:
+    P = RES["pi05"]
+    meta = json.loads((PIR / "pi05_GeCO_s1000/train_meta.json").read_text())["params"]
+    m("piTotalParams", f"{meta['total_params'] / 1e9:.1f}")
+    m("piTrainParams", f"{meta['trainable_params'] / 1e6:.0f}")
+    # pre-registered test
+    for key, name in (("GeCO r_1", "Rone"), ("GeCO r_K", "RK"), ("FM loss", "FM"),
+                      ("Task prior (exploration episodes)", "Prior")):
+        d = P["detectors"][key]
+        m(f"piWithin{name}", f2(d["within"])); m(f"piWithin{name}CI", ci2(d["within_ci"]))
+        m(f"piPooled{name}", f2(d["pooled"])); m(f"piPooled{name}CI", ci2(d["pooled_ci"]))
+        m(f"piPairs{name}", f"{d['pairs']:,}"); m(f"piFail{name}", d["failures"]); m(f"piN{name}", d["n"])
+    ex = P["exploratory"]["r1_minus_rK_within"]
+    m("piRoneMinusRK", f"{ex['diff']:+.2f}"); m("piRoneMinusRKCI", f"[{ex['ci'][0]:+.2f}, {ex['ci'][1]:+.2f}]")
+    for key, name in (("GeCO r_1", "Rone"), ("GeCO r_K", "RK"), ("FM loss", "FM")):
+        o = P["ood_first10"][key]
+        m(f"piOOD{name}", f2(o["auroc"])); m(f"piOOD{name}CI", ci2(o["ci"]))
+        whole, wci = ood(TEST, SPAT, "GeCO" if name != "FM" else "FM", 1 if name == "Rone" else None, None)
+        m(f"piOODWhole{name}", f2(whole))
+    A = P["alarm"]
+    for key, name in (("GeCO r_1", "Rone"), ("GeCO r_K", "RK"), ("Timer (GeCO episodes)", "Timer"),
+                      ("Task prior (GeCO episodes)", "Prior"), ("FM loss", "FM"), ("Timer (FM episodes)", "TimerFM"),
+                      ("Task prior (FM episodes)", "PriorFM")):
+        a = A[key]
+        m(f"al{name}Saved", pct(a["steps_saved"])); m(f"al{name}Kept", pct(a["ok_kept"], 1))
+        m(f"al{name}Caught", pct(a["fail_caught_early"])); m(f"al{name}Some", pct(a["saved_sometimes_solved"]))
+    s = P["success"]
+    m("piSuccFM", s["before"]); m("piSuccGeCO", s["after"]); m("piSuccN", s["n"])
+    m("piSuccDiff", pts(s["diff"])); m("piSuccCI", f"[{pts(s['lo'])}, {pts(s['hi'])}]")
+    m("piSuccP", f2(s["p_mcnemar"]))
+    full = {k: EW.load_run(PIR / f"pi05_{k[0]}_{k[1]}/eval_libero_10_n25") for k in TEST}
+    a5 = EW.paired_difference(np.concatenate([full["FM", x].success for x in SEEDS]),
+                              np.concatenate([full["GeCO", x].success for x in SEEDS]))
+    m("piSuccAllDiff", pts(a5["diff"])); m("piSuccAllCI", f"[{pts(a5['lo'])}, {pts(a5['hi'])}]")
+    m("piSuccAllP", f2(a5["p_mcnemar"])); m("piSuccAllFM", a5["before"]); m("piSuccAllGeCO", a5["after"])
+    rv = P["retrain_vs_original"]
+    m("retrainMaxShift", max(abs(v["after"] - v["before"]) for v in rv.values()))
+    # the original runs (5 episodes per task): the standard protocol's numbers
+    o_sc, o_ok, o_st, o_sd = stack(ORIG, "GeCO", 1)
+    m("origPooledRone", f2(_strat(o_sc, o_ok, o_sd))); m("origWithinRone", f2(_strat(o_sc, o_ok, o_st)))
+    pr = []
+    for i, (x, other) in enumerate(zip(SEEDS, SEEDS[::-1])):
+        r, c = ORIG["GeCO", x], ORIG["GeCO", other]
+        pr.append((EW.task_prior(c.success, c.task, r.task), r.success, np.full(len(r), i)))
+    m("origPooledPrior", f2(_strat(*[np.concatenate([p[j] for p in pr]) for j in range(3)])))
+    m("origOODWholeRone", f2(ood(ORIG, ORIG_SP, "GeCO", 1, None)[0]))
+    m("origOODTenRone", f2(ood(ORIG, ORIG_SP, "GeCO", 1, 10)[0]))
+    same = pooled_alarm(ORIG, None, "GeCO", 1)
+    m("origAlarmCaught", pct(same["fail_caught_early"], 1)); m("origAlarmSaved", pct(same["steps_saved"]))
+    orig_succ = EW.paired_difference(np.concatenate([ORIG["FM", x].success for x in SEEDS]),
+                                     np.concatenate([ORIG["GeCO", x].success for x in SEEDS]))
+    m("origSuccDiff", pts(orig_succ["diff"])); m("origSuccCI", f"[{pts(orig_succ['lo'])}, {pts(orig_succ['hi'])}]")
+    # App. D filter = r_1, on the pre-registered test split (Long 5-24 + Spatial 5-9)
+    n = eq = 0
+    for runs in (TEST, SPAT):
+        for x in SEEDS:
+            for ep in runs["GeCO", x].calls:
+                for c in ep:
+                    rr = np.asarray(c[1:]); n += 1; eq += abs(G.ma_stat(rr, 5) - rr[0]) < 1e-9
+    m("maEqual", f"{eq:,}"); m("maCalls", f"{n:,}")
+    # SmolVLA: every FM/GeCO pair
+    def succ(p):
+        info = json.loads((p / "eval_info.json").read_text())["per_task"]
+        return np.array([bool(x) for t in info for x in t["metrics"]["successes"]])
+    pairs = {"GoalA": ("G0_20261130T222645Z/eval_libero_goal", "G2_20261201T214434Z/eval_libero_goal_k10_e"),
+             "GoalB": ("G0_s2000_20261202T122643Z/eval_libero_goal", "G2_s2000_20261202T122643Z/eval_libero_goal_k10_e"),
+             "GoalC": ("G0n_20261204T041622Z/eval_libero_goal", "G2n_20261204T002253Z/eval_libero_goal"),
+             "Long": ("A3_20261128T210128Z/eval_libero_10_fmscore", "G3_20261202T064641Z/eval_libero_10"),
+             "Spatial": ("A3_20261128T210128Z/eval_libero_spatial", "G3_20261202T064641Z/eval_libero_spatial"),
+             "Object": ("A3_20261128T210128Z/eval_libero_object", "G3_20261202T064641Z/eval_libero_object")}
+    for name, (a, b) in pairs.items():
+        d = EW.paired_difference(succ(P2 / a), succ(P2 / b))
+        m(f"smol{name}Diff", pts(d["diff"])); m(f"smol{name}CI", f"[{pts(d['lo'])}, {pts(d['hi'])}]")
+        m(f"smol{name}Before", d["before"]); m(f"smol{name}After", d["after"]); m(f"smol{name}N", d["n"])
+        pv = d["p_mcnemar"]
+        m(f"smol{name}P", f"$<10^{{{int(np.floor(np.log10(pv))) + 1}}}$" if pv < 1e-3 else f"{pv:.2g}")
+    g2n_id, g2n_ood = (EW.load_run(P2 / f"G2n_20261204T002253Z/{s}") for s in ("eval_libero_goal", "eval_libero_spatial"))
+    m("smolOODRone", f2(EW.auroc(EW.episode_scores(g2n_id, k=1), EW.episode_scores(g2n_ood, k=1))))
+    m("smolOODRK", f2(EW.auroc(EW.episode_scores(g2n_id), EW.episode_scores(g2n_ood))))
+    S = RES["smolvla"]
+    if S.get("status") == "done":
+        for key, name in (("GeCO r_1 (G2)", "Rone"), ("GeCO r_K (G2)", "RK"), ("FM loss (G0)", "FM")):
+            d = S["detectors"][key]
+            m(f"smolWithin{name}", f2(d["within"])); m(f"smolWithin{name}CI", ci2(d["within_ci"]))
+            m(f"smolFail{name}", d["failures"]); m(f"smolVerdict{name}", d["verdict"])
+    # MiniVLA
+    E = RES["escalation"]
+    w = E["baseline"]["within_task_failure_auroc"]
+    m("mvWithin", f2(w["within"])); m("mvWithinCI", ci2(w["within_ci"])); m("mvFail", w["failures"])
+    m("mvN", w["n"]); m("escThreshold", E["threshold"]["r_threshold"])
+    m("escBase", E["baseline"]["success"]); m("escN", E["baseline"]["n"])
+    for arm in ("residual", "random"):
+        if arm in E:
+            v = E[arm]["vs_baseline"]
+            nm = "Res" if arm == "residual" else "Rand"
+            m(f"esc{nm}", E[arm]["success"]); m(f"esc{nm}Diff", pts(v["diff"]))
+            m(f"esc{nm}CI", f"[{pts(v['lo'])}, {pts(v['hi'])}]"); m(f"esc{nm}P", f"{v['p_mcnemar']:.2g}")
+            m(f"esc{nm}Share", pct(E[arm]["fast_step_share"])); m(f"esc{nm}Escalated", E[arm]["escalated"])
+    if "residual_vs_random" in E:
+        v = E["residual_vs_random"]
+        m("escRvRDiff", pts(v["diff"])); m("escRvRCI", f"[{pts(v['lo'])}, {pts(v['hi'])}]")
+        m("escRvRP", f"{v['p_mcnemar']:.2g}"); m("escRvRWins", v["wins"]); m("escRvRLosses", v["losses"])
+
+    lines = ["% generated by paper/make_paper_figures.py from the run files; do not edit"]
+    lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(MACROS.items())]
+    (GEN / "numbers.tex").write_text("\n".join(lines) + "\n")
+
+
+def main() -> None:
+    fig_washout()
+    fig_protocol()
+    fig_alarm()
+    fig_recovery()
+    tiered_routing()
+    numbers()
+    print(f"figures in {FIG}, {len(MACROS)} macros in {GEN / 'numbers.tex'}")
 
 
 if __name__ == "__main__":

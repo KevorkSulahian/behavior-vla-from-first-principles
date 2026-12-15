@@ -1,0 +1,297 @@
+% Shared body of the paper. Compiled through paper/tmlr/main.tex (anonymous) or paper/arxiv/main.tex (preprint).
+% Every reported number is a macro from generated/numbers.tex (paper/make_paper_figures.py), computed from the runs.
+\input{\paperroot/generated/numbers.tex}
+\providecommand{\PENDING}{\textbf{[pending]}}
+
+\begin{abstract}
+Time-unconditional flow matching (GeCO) samples robot actions by optimisation and offers the norm of its velocity
+field, the residual, as a free uncertainty score. We study this score on LIBERO across three policies spanning a
+2,000$\times$ range of size: a 1.5M-parameter VLA trained from scratch, a 450M SmolVLA, and a \piTotalParams B
+$\pi_{0.5}$ with a \piTrainParams M trainable action expert. On $\pi_{0.5}$, the final residual $r_K$ \emph{washes
+out}: the field drives every action chunk toward a zero, and $r_K$ no longer separates failing from succeeding
+episodes of the same task (AUROC \piWithinRK{} \piWithinRKCI). The residual after the first refinement update, $r_1$,
+keeps the signal (\piWithinRone{} \piWithinRoneCI; paired difference to $r_K$ \piRoneMinusRK{} \piRoneMinusRKCI), at
+no extra cost. It matches the flow-matching loss (\piWithinFM) rather than beating it. As an online stop alarm with its
+threshold set on separate episodes, $r_1$ saves \alRoneSaved{} of failing steps against \alTimerSaved{} for a timer,
+and \alRoneSome{} against \alPriorSome{} for a task-only prior in tasks that sometimes succeed. These results come
+from a pre-registered test on 400 new $\pi_{0.5}$ episodes per method. We also show how the usual early-warning
+evaluation inflates such numbers: pooling failures across tasks lets a detector that only knows the task score
+\piPooledPrior{}, and whole-episode scores reward unseen scenes simply for running longer. A within-task,
+fixed-horizon, out-of-sample protocol removes both effects. Under it, GeCO's earlier task-success gain on $\pi_{0.5}$
+does not replicate (\piSuccDiff{} points \piSuccCI), GeCO costs SmolVLA \smolObjectDiff{} points on LIBERO-Object, and
+$\pi_{0.5}$'s residual does not flag unseen scenes.
+\end{abstract}
+
+\section{Introduction}
+
+Flow-matching vision-language-action (VLA) policies such as $\pi_0$, $\pi_{0.5}$~\citep{pi0} and
+SmolVLA~\citep{shukor2025smolvla} still fail on a large share of long-horizon attempts. A runtime monitor that notices
+a failing attempt early, and stops it, hands it to a person or to a stronger model, is a practical safety layer.
+Most monitors need extra machinery: an ensemble, a learned score or a vision-language
+judge~\citep{agia2024sentinel,xu2025faildetect,fiper2025}. GeCO~\citep{zhang2026geco} promises one for free. It trains
+a velocity field $f_\theta(x,o)$ without a time input, so that expert action chunks are its zeros. It samples by
+optimisation, $x_{k+1} = x_k - \eta_k f_\theta(x_k,o)$, and reads the final residual $r_K = \lVert f_\theta(x_K,o)
+\rVert_2$ as an uncertainty score.
+
+We ask whether that score warns of failure on modern VLAs. We find a mechanism and a measurement problem.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{Residual washout.} On a 3B $\pi_{0.5}$, the optimisation drives every chunk, familiar or not, close to a
+zero of the field, and $r_K$ loses its within-task failure information. The first-update residual $r_1$, already
+computed by the sampler, keeps it. GeCO's own moving-average filter reduces to $r_1$ by arithmetic
+(Section~\ref{sec:retest}).
+\item \textbf{An evaluation protocol for early warning.} Pooled, whole-episode, in-sample metrics are dominated by task
+identity and episode length. We give a within-task, fixed-horizon, out-of-sample protocol with timer and task-prior
+baselines (Section~\ref{sec:protocol}).
+\item \textbf{A pre-registered test} of $r_1$, $r_K$ and the flow-matching (FM) loss on 400 new $\pi_{0.5}$ episodes per
+method, with the analysis fixed before the episodes were run (Section~\ref{sec:retest}).
+\item \textbf{Negative results under the protocol:} no task-success gain for GeCO on $\pi_{0.5}$, a large loss on one
+SmolVLA suite, no OOD signal from $\pi_{0.5}$'s residual, and no gain from reflex recovery rules
+(Sections~\ref{sec:retest} and~\ref{sec:acting}).
+\end{enumerate}
+
+\section{Background and related work}
+
+\paragraph{GeCO.} For an expert chunk $a$ and noise $\varepsilon$, GeCO draws $\gamma \sim \mathcal{U}(0,1)$, forms
+$x = \gamma a + (1-\gamma)\varepsilon$, and regresses $f_\theta(x,o)$ onto $c(\gamma)(\varepsilon - a)$ with
+$c(\gamma) = \lambda$ for $\gamma \le \alpha_0$ and $\lambda(1-\gamma)/(1-\alpha_0)$ otherwise ($\lambda = 4$,
+$\alpha_0 = 0.1$)~\citep{zhang2026geco}. The target vanishes at the data, so expert chunks are zeros. Sampling runs up
+to $K = 10$ steps with step sizes decaying geometrically from 0.25 to 0.02 (App.~E of the paper), stopping when the
+residual falls below $\tau$. Its App.~D proposes filtered scores, among them the largest moving average of
+$r_1,\dots,r_K$.
+
+\paragraph{Runtime failure monitoring.} Diff-DAgger~\citep{lee2025diffdagger} scores states by the diffusion loss; we
+use the flow-matching analogue as our FM baseline. Sentinel~\citep{agia2024sentinel} separates erratic failures,
+detected from the temporal consistency of sampled actions, from task-progress failures, judged by a vision-language
+model. FAIL-Detect~\citep{xu2025faildetect} and FIPER~\citep{fiper2025} learn scores from successful runs only and
+calibrate alarm thresholds by conformal prediction. Our protocol is compatible with these monitors: its point is how
+any such score should be evaluated. Inverted out-of-distribution scores, where unseen inputs look \emph{more}
+familiar, are known for likelihood models~\citep{nalisnick2019deep}. Switching from a small on-robot VLA to a large
+server VLA on predicted failure is studied by VLA Handover~\citep{nishio2026handover}.
+
+\section{Setup}\label{sec:setup}
+
+\paragraph{Policies.} \emph{MiniVLA} (1.5M parameters) is a two-stream VLA trained from scratch for 20{,}000 steps on
+LIBERO-Goal with $64{\times}64$ cameras. \emph{SmolVLA} (450M) is fine-tuned from \texttt{smolvla\_base} for 10{,}000
+steps, either on LIBERO-Goal or on all suites. \emph{$\pi_{0.5}$} starts from \texttt{pi05\_base} with the VLM frozen
+(\piTrainParams M trainable parameters) and is fine-tuned for 5{,}000 steps (batch 16) on 20 demonstrations for each
+of the ten LIBERO-Long tasks. Each GeCO model has a flow-matching twin trained identically. For the padded VLAs
+(7 action dimensions padded to 32), the padded channels are held at zero in training and at every sampling step;
+otherwise a time-unconditional model reads the noise level from them. Normalisation statistics come from the training
+suite only.
+
+\paragraph{Scores.} Every planning call logs the residual after each refinement step, $r_0,\dots,r_K$, so any $r_k$ can
+be scored afterwards. The FM baseline logs the flow-matching loss at two noise levels. An episode's score is the mean
+over its first 10 planning calls (100 environment steps).
+
+\paragraph{Evaluation.} Closed-loop LIBERO~\citep{libero} episodes with fixed starting scenes: FM and GeCO see the same scenes, so
+success is compared paired (exact McNemar test). OOD means LIBERO-Spatial for policies trained on another suite.
+
+\section{How early-warning numbers inflate}\label{sec:protocol}
+
+Three choices in the usual evaluation each inflate an early-warning number. We illustrate them on $\pi_{0.5}$ with five
+episodes per task and two training seeds, the scale of a typical study.
+
+\paragraph{Pooling across tasks.} Some LIBERO-Long tasks never succeed under a given policy and some always do. Pooling
+every failure against every success therefore rewards any score that recognises the task. Pooled, $r_1$ scores
+\origPooledRone{}. A \emph{task prior}, which scores each episode by its task's failure rate in another run and never
+looks at the robot, scores \origPooledPrior. Comparing each failure only with successes of the same task and model,
+the \emph{within-task} AUROC, gives $r_1$ \origWithinRone.
+
+\paragraph{Whole-episode scores.} Failing episodes run to the time limit and unseen-suite episodes all fail. Averaged
+over whole episodes, $r_1$ separates LIBERO-Spatial from LIBERO-Long at \origOODWholeRone; over the first 10 calls of
+every episode it scores \origOODTenRone, below chance.
+
+\paragraph{In-sample thresholds and choices.} Setting an alarm threshold on the episodes it is scored on gives $r_1$
+\origAlarmCaught{} of failures caught early. But a timer that stops any episode running longer than the successful ones
+catches every failure "early", because failures run to the limit. Choices of the step $k$, of thresholds and of model
+pairs made on the reported episodes add selection on top.
+
+\paragraph{The protocol.} We therefore report (i) within-task AUROC at a fixed horizon, next to pooled AUROC and a task
+prior; (ii) OOD AUROC at a fixed horizon; (iii) online alarms by \emph{failing steps saved} at a stated share of
+successes kept, with thresholds set on separate episodes, against a timer and a task prior; (iv) every evaluated model
+pair; and (v) all of it pre-registered on new episodes.
+
+\section{Pre-registered test}\label{sec:retest}
+
+\paragraph{Design.} Before running any new episode, we fixed in writing the scores ($r_1$, $r_K$, FM loss, first 10
+calls), the primary metric (within-task AUROC with a 95\% bootstrap interval; supported if its lower bound exceeds
+0.5, refuted if its upper bound is below 0.6), the alarm protocol and the escalation test. The four $\pi_{0.5}$ models
+were retrained with the original commands and evaluated on 25 episodes per task. The first 5 per task set thresholds
+and the task prior (exploration); episodes 5--24 decide (test: 400 per method; 100 LIBERO-Spatial per method). SmolVLA
+uses LIBERO-Goal episodes 10--24 (exploration 0--9); MiniVLA uses new scenes. Two amendments, both recorded before the
+results they affect, are listed in Appendix~\ref{app:amend}.
+
+\begin{table}[t]
+\centering\small
+\caption{Pre-registered test on $\pi_{0.5}$, LIBERO-Long episodes 5--24 per task, two seeds (400 episodes per method).
+Failure is the positive class; 95\% intervals from 2{,}000 episode resamples within seed. Within-task pairs compare a
+failure and a success of the same task and model. The task prior uses the failure rate per task in the exploration
+episodes; it is constant within a task.}
+\label{tab:retest}
+\begin{tabular}{lccc}
+\toprule
+Score & Within-task AUROC & Pooled AUROC & Verdict \\
+\midrule
+GeCO $r_1$ (first update) & \piWithinRone{} \piWithinRoneCI & \piPooledRone{} \piPooledRoneCI & supported \\
+GeCO $r_K$ (final, the paper's score) & \piWithinRK{} \piWithinRKCI & \piPooledRK{} \piPooledRKCI & refuted \\
+FM loss (Diff-DAgger) & \piWithinFM{} \piWithinFMCI & \piPooledFM{} \piPooledFMCI & supported \\
+Task prior (no robot data) & 0.5 by construction & \piPooledPrior{} \piPooledPriorCI & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Residual washout.} Table~\ref{tab:retest} and Figure~\ref{fig:washout} give the central result. Within a
+task, $r_1$ separates failing from succeeding episodes (\piWithinRone{} \piWithinRoneCI), and the final residual $r_K$
+does not (\piWithinRK{} \piWithinRKCI). On the same episodes, $r_1$ exceeds $r_K$ by \piRoneMinusRK{}
+\piRoneMinusRKCI{} (a paired contrast added after the results). The residuals show why (Figure~\ref{fig:washout}B).
+Successes, failures and unseen-suite episodes all start near the same noise level and all end near the stopping
+threshold. Only the first updates keep them apart. GeCO's App.~D moving-average filter equals $r_1$ on
+\maEqual{} of \maCalls{} test calls: the first residual is the largest, and no average exceeds its largest element.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_washout.pdf}
+\caption{\textbf{Residual washout on $\pi_{0.5}$ (pre-registered test).} \textbf{A.} Failure AUROC of $r_k$ by
+refinement step, within task (with 95\% band) and pooled, against the task prior and the FM loss. \textbf{B.} Median
+residual by step for succeeding, failing and unseen-suite episodes.}
+\label{fig:washout}
+\end{figure}
+
+\paragraph{No advantage over the FM loss.} $r_1$ and the FM loss give the same within-task AUROC (\piWithinRone{}
+against \piWithinFM). $r_1$'s advantage is that it is free: it is read off GeCO's sampler, whereas the FM loss needs
+extra forward passes at chosen noise levels.
+
+\paragraph{The protocol at work.} Pooled, $r_1$ scores \piPooledRone, but the task prior scores \piPooledPrior{}
+(Figure~\ref{fig:protocol}A). For OOD, whole-episode averages give $r_1$ \piOODWholeRone; at the fixed horizon all
+three scores are at or below chance ($r_1$ \piOODRone{} \piOODRoneCI, FM \piOODFM{} \piOODFMCI, $r_K$ \piOODRK).
+Unseen scenes score \emph{lower}, an inversion like that of likelihood models~\citep{nalisnick2019deep}. Why they do
+so here we did not test. The same residual detects unseen scenes on SmolVLA (AUROC \smolOODRone{} for $r_1$,
+\smolOODRK{} for $r_K$ on the first 10 calls; exploration data), and there we see no washout.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_protocol.pdf}
+\caption{\textbf{Pooled and whole-episode metrics inflate (pre-registered test, $\pi_{0.5}$).} \textbf{A.} Failure
+AUROC pooled over tasks against within task; the dashed line is the task prior. \textbf{B.} OOD AUROC (LIBERO-Spatial
+against LIBERO-Long) from whole episodes against the first 10 calls.}
+\label{fig:protocol}
+\end{figure}
+
+\paragraph{Online alarm.} The alarm stops an episode at the first call whose 3-call moving average exceeds a threshold
+set on the exploration episodes so that 95\% of successes run on. On GeCO's test episodes $r_1$ keeps
+\alRoneKept{} of successes and saves \alRoneSaved{} of failing steps, against \alTimerSaved{} for the timer
+(\alTimerKept{} kept) and \alPriorSaved{} for the task prior (\alPriorKept{} kept). In tasks the policy sometimes
+solves, where task identity cannot be the whole story, $r_1$ saves \alRoneSome{} and the task prior \alPriorSome. The
+FM loss's threshold transferred less well (\alFMKept{} of successes kept). On FM's episodes the FM alarm and the task
+prior save similar shares in those tasks (\alFMSome{} and \alPriorFMSome), at different kept rates
+(\alFMKept{} and \alPriorFMKept). Figure~\ref{fig:alarm} shows the full trade-off.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_alarm.pdf}
+\caption{\textbf{Online alarm trade-off (pre-registered test, $\pi_{0.5}$).} Failing steps saved against successful
+episodes left running, with thresholds set on the exploration episodes at retention targets from 70\% to 100\%; each
+detector on its own policy's episodes.}
+\label{fig:alarm}
+\end{figure}
+
+\paragraph{Task success.} On the original runs (5 episodes per task), GeCO beat FM on $\pi_{0.5}$ by \origSuccDiff{}
+points \origSuccCI. The retrained models do not reproduce it: \piSuccGeCO{} against \piSuccFM{} successes of
+\piSuccN{} test episodes, \piSuccDiff{} points \piSuccCI{} ($p = \piSuccP$); over all 25 episodes per task,
+\piSuccAllDiff{} \piSuccAllCI. Retraining with the same command and seed moved success on the same 50 scenes by up to
+\retrainMaxShift{} episodes. On SmolVLA (Table~\ref{tab:smol}) the pairs go both ways: one clear gain, one large loss
+(LIBERO-Object, \smolObjectDiff{} points, $p\,\smolObjectP$).
+
+\begin{table}[t]
+\centering\small
+\caption{Every SmolVLA FM/GeCO pair evaluated (same starting scenes; successes FM $\to$ GeCO; paired difference in
+points with 95\% interval; exact McNemar $p$).}
+\label{tab:smol}
+\begin{tabular}{llccc}
+\toprule
+Training data & Evaluation & Successes & Difference & $p$ \\
+\midrule
+LIBERO-Goal, seed 1000 & Goal & \smolGoalABefore{} $\to$ \smolGoalAAfter{} / \smolGoalAN & \smolGoalADiff{} \smolGoalACI & \smolGoalAP \\
+LIBERO-Goal, seed 2000 & Goal & \smolGoalBBefore{} $\to$ \smolGoalBAfter{} / \smolGoalBN & \smolGoalBDiff{} \smolGoalBCI & \smolGoalBP \\
+LIBERO-Goal, Goal-only statistics & Goal & \smolGoalCBefore{} $\to$ \smolGoalCAfter{} / \smolGoalCN & \smolGoalCDiff{} \smolGoalCCI & \smolGoalCP \\
+All suites & Long & \smolLongBefore{} $\to$ \smolLongAfter{} / \smolLongN & \smolLongDiff{} \smolLongCI & \smolLongP \\
+All suites & Spatial & \smolSpatialBefore{} $\to$ \smolSpatialAfter{} / \smolSpatialN & \smolSpatialDiff{} \smolSpatialCI & \smolSpatialP \\
+All suites & Object & \smolObjectBefore{} $\to$ \smolObjectAfter{} / \smolObjectN & \smolObjectDiff{} \smolObjectCI & \smolObjectP \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The smaller models.} On MiniVLA's new scenes, the residual's within-task failure AUROC is \mvWithin{}
+\mvWithinCI{} (\mvFail{} failures in \mvN{} episodes). On SmolVLA: \PENDING.
+
+\section{Acting on the alarm}\label{sec:acting}
+
+\paragraph{Reflexes do not help.} On MiniVLA-GeCO (50 paired LIBERO-Goal scenes, exploration data), triggering a reflex
+on a residual spike never beat the plain policy (Figure~\ref{fig:recovery}). The reflexes were executing faster while
+the residual is low, re-sampling four chunks and keeping the lowest-residual one, and a scripted lift-and-reopen.
+Re-sampling the same field at a bad state draws from the same imperfect field.
+
+\paragraph{Escalation, pre-registered.} The alternative is to hand control to a stronger model. With a threshold fixed
+by rule on calibration scenes ($r > \escThreshold$), handing MiniVLA's episodes to SmolVLA for the rest of the episode
+solved \escRes{} of \escN{} new scenes, against \escBase{} for MiniVLA alone (\escResDiff{} points \escResCI). The
+pre-registered test of whether the residual's \emph{timing} matters compares this with a handoff at random calls of the
+same distribution: \PENDING.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig4_recovery.pdf}
+\caption{\textbf{Acting on the alarm (MiniVLA-GeCO, LIBERO-Goal).} Success difference to the plain policy, paired by
+scene, with 95\% intervals. Reflexes: 50 exploration scenes. Escalation arms: 250 pre-registered test scenes.}
+\label{fig:recovery}
+\end{figure}
+
+\section{Limitations}
+
+Two training seeds per model, LIBERO only, and short training budgets: $\pi_{0.5}$ with a frozen VLM and 20
+demonstrations per task solves \piSuccGeCO{} of \piSuccN{} test episodes, and stronger policies fail less often and perhaps less
+predictably. Within-task comparisons rest on \piPairsRone{} failure--success pairs for $\pi_{0.5}$; the intervals are wide.
+The task prior uses outcomes from exploration episodes of the same model, which a deployed system would only have
+after some use. The alarm rule (3-call moving average, 95\% retention target) was carried over, not tuned. Under strong
+pixel noise both $\pi_{0.5}$ objectives solved almost nothing, so that condition was not analysed.
+
+\section{Conclusion and future work}
+
+GeCO's final residual is not a reliable failure signal on a large action expert, because the optimisation it
+summarises succeeds for almost every state. The first-update residual is, within the limits of a pre-registered test.
+It is as informative as the flow-matching loss and free. Evaluated without task identity, episode length and in-sample
+thresholds, early-warning numbers shrink, and some disappear. We recommend reporting within-task, fixed-horizon,
+out-of-sample results next to a timer and a task prior.
+
+\paragraph{Tiered routing and compute headroom.} On a mobile manipulator, perception, mapping and control share a tight
+onboard budget; running a full foundation-model stack can exceed the memory of an embedded GPU, and offloading adds
+network latency~\citep{pohland2026offload}. A residual that is free and available after one refinement step suggests a
+routing design (Figure~\ref{fig:routing}). A small onboard policy handles routine motion, a rising $r_1$ escalates to a
+mid-sized onboard model and then to a large server model, and a scheduler uses the same signal to reserve or release
+inference capacity ahead of need. Evaluating it end to end needs GPU time, memory, tail-latency and deadline
+measurements under concurrent workloads, which we leave to future work.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig5_tiered_routing.pdf}
+\caption{\textbf{Proposed tiered routing with predictive compute headroom} (future work, not evaluated).}
+\label{fig:routing}
+\end{figure}
+
+\paperreproducibility
+
+\bibliography{\paperroot/references}
+\bibliographystyle{tmlr}
+
+\appendix
+\section{Pre-registration and amendments}\label{app:amend}
+
+The pre-registration (\texttt{research/preregistration-early-warning.md}) was committed before the first new episode.
+\emph{Amendment 1}: the original $\pi_{0.5}$ checkpoints had been deleted, so the four models were retrained with the
+identical commands. Their own first five episodes per task became the exploration set, and the original evaluation
+files are used only for the comparison in Section~\ref{sec:protocol}. \emph{Amendment 2}, after the $\pi_{0.5}$ test
+results and before the SmolVLA and escalation results, followed an independent audit of the analysis code. It added
+the pre-registered timer and task-prior baselines for SmolVLA, pooled alarm rates over episodes with per-seed
+thresholds, and computed both baselines on each method's own episodes. The paired $r_1 - r_K$ contrast was added after
+the results and is labelled as such.

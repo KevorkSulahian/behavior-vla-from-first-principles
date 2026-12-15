@@ -1,6 +1,45 @@
-# STATUS: 2026-12-09
+# STATUS: 2026-12-15
 
 The current state is in this first section. Everything below "History" is the dated log kept since 2026-11-25.
+
+## GeCO early warning: pre-registered re-test (in progress, started 2026-12-15)
+
+Chapter 38 (`book/chapters/42-residual-washout-early-warning.qmd`) was rebuilt on 2026-12-15 with stricter analysis.
+It shows that the paper draft (`paper/arxiv`, `paper/tmlr`, untracked) over-claims:
+- the π0.5 "within-task" AUROC pools all tasks: within a task r1 is 0.65 [0.40, 0.87], and a task-only prior
+  matches the pooled 0.86;
+- SmolVLA's within-task number rests on 3 failures;
+- the π0.5 OOD fix disappears when episode length is held fixed;
+- only one of three SmolVLA Goal pairs gains;
+- escalation's +8 was the better of two thresholds tried on the test scenes.
+
+What survives: π0.5 control +14 [+3, +25]; the washout mechanism; SmolVLA/MiniVLA OOD; the r1 alarm saving more steps
+than a timer. The re-test settles the rest on new episodes, with the analysis fixed in advance:
+`research/preregistration-early-warning.md` (commit cf78f23); analysis `experiments/prereg_early_warning/analyse.py`
+and queue `run_local.py` (commit 7a7cc9a). Plan: `~/.claude/plans/plan-to-fix-the-snuggly-garden-*.md`.
+The user wants **local commits only**: no push, no Space upload.
+
+To-do:
+- [x] 0. pre-registration committed before any run
+- [x] 1a. Lor prompt `experiments/pi05_geco/lor_extend_prompt.md` (uses `eval_pi05.py` as on GitHub; no push needed)
+- [x] 1b. Lor retrained all 4 (checkpoints had been deleted; amendment 1) and ran the extended evals on 4x L40S, 2.95 h, $26.84; checkpoints in private HF repo herooooooooo/pi05-geco-libero10-retrain
+- [x] 1c. results in `experiments/results/pi05_geco_retrain/` (commit the tar.gz + JSONs + train logs, not the 17 MB raw eval logs)
+- [ ] 2. SmolVLA G0/G2 at 25/task (local queue, jobs 7-8)
+- [x] 3a. MiniVLA scripts: `--episode-start`, `--threshold-json`, `--handoff-schedule`
+- [ ] 3b/3c. MiniVLA calibration → threshold → baseline / residual / random arms (local queue, jobs 1-6)
+- [x] 4a. `early_warning.py` episode index + `split()`; tests
+- [ ] 4b. Chapter 38 section 8 "A pre-registered re-test" (code in place, shows "pending"): write its prose after
+      the results; update the verdict, summary and discussion
+- [ ] 4c. paper (arxiv/tmlr/paper.md) + `make_paper_figures.py`: rewrite to what holds
+- [ ] 4d. verify (pytest, ruff, make notebooks, render, nbconvert, screenshots); local commit
+
+Local queue (started 2026-12-15 08:19 UTC, detached, about 9 h, one job at a time):
+`setsid nohup .venv/bin/python experiments/prereg_early_warning/run_local.py > experiments/prereg_early_warning/local.log 2>&1 &`
+- progress: `experiments/prereg_early_warning/local.log` and `local_status.json`; job output: `jobs.log`;
+- stop after the current job: `touch experiments/prereg_early_warning/STOP`;
+- relaunching skips finished jobs.
+
+After results: `.venv/bin/python experiments/prereg_early_warning/analyse.py`, then render chapter 38.
 
 ## MiniVLA: complete (chapters 08-23)
 

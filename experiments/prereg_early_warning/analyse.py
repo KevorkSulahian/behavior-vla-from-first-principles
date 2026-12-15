@@ -174,6 +174,17 @@ def pi05() -> dict:
                     "Timer (GeCO episodes)": ge["timer"], "Task prior (GeCO episodes)": ge["prior"],
                     "FM loss": fm_[None], "Timer (FM episodes)": fm_["timer"], "Task prior (FM episodes)": fm_["prior"]}
 
+    # EXPLORATORY (added after the test results, at an auditor's request; not pre-registered):
+    # paired within-task difference r_1 - r_K on the same GeCO test episodes
+    g1, gk = stacked("GeCO", 1), stacked("GeCO", None)
+
+    def _paired(a, b, o, t):
+        return _strat(a, o, t) - _strat(b, o, t)
+
+    out["exploratory"] = {"r1_minus_rK_within": {
+        "diff": _paired(g1[0], gk[0], g1[1], g1[2]),
+        "ci": EW.bootstrap_ci(_paired, (g1[0], gk[0], g1[1], g1[2]), strata=g1[3], n_boot=N_BOOT)}}
+
     fm = np.concatenate([test["FM", s].success for s in SEEDS])
     ge = np.concatenate([test["GeCO", s].success for s in SEEDS])
     out["success"] = EW.paired_difference(fm, ge)

@@ -1,0 +1,25 @@
+% TMLR submission (anonymous). The content is ../body.tex; numbers come from ../generated/numbers.tex.
+\documentclass[10pt]{article}
+\usepackage{tmlr}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{xurl}
+\definecolor{linkink}{HTML}{173E5B}
+\usepackage[colorlinks=true,linkcolor=linkink,citecolor=linkink,urlcolor=linkink]{hyperref}
+\newcommand{\paperroot}{..}
+\graphicspath{{../figures/}}
+\newcommand{\paperreproducibility}{\subsubsection*{Reproducibility statement}
+All experiments use public checkpoints (\texttt{lerobot/smolvla\_base}, \texttt{lerobot/pi05\_base}) and the open
+LIBERO benchmark. Training, evaluation and analysis code, the pre-registration, per-episode evaluation logs and
+per-step residuals are in the anonymised supplementary archive.}
+
+\title{Residual Washout in Time-Unconditional Flow-Matching VLAs,\\and Measuring Early Warning Out of Sample}
+\author{Anonymous authors\\Paper under double-blind review}
+
+\begin{document}
+\maketitle
+\input{../body.tex}
+\end{document}

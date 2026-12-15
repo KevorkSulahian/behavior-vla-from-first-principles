@@ -2,141 +2,1083 @@
 
 <!-- layout: v2 -->
 
-**Chapter question.** @sec-geco tested GeCO's final residual $r_K$ on a 450M VLA for cross-suite OOD detection. What happens when we scale across a **2,000× parameter ladder** (1.5M MiniVLA → 450M SmolVLA → 3B $\pi_{0.5}$), test **within-distribution online failure early warning**, and try to act on the alarm in closed loop?
+**Chapter question.** @sec-geco showed that GeCO's final residual flags unfamiliar *scenes* on a 450M VLA. A deployed
+robot needs something harder: a warning, while an episode is still running, that *this* attempt is going wrong. Does
+the residual give that warning? We test it on three policies over a 2,000x range of size (1.5M MiniVLA, 450M
+SmolVLA, 3B π0.5), and then ask whether acting on the warning helps.
+
+**Before you start:** @sec-geco (GeCO, its residual, the App. E step sizes and the padding fix) and @sec-m10 (flow
+matching). The statistics used here (AUROC, paired comparisons, bootstrap intervals) are introduced as they come up.
 
 ```{python}
 #| include: false
+import base64
 import json
+from io import BytesIO
+
+from IPython.display import display
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from behavior_course.data.provenance import REPO_ROOT
+from behavior_course.metrics import early_warning as EW
 from behavior_course.metrics import geco as G
 from behavior_course.viz import SERIES, plotly_template
+from behavior_course.viz.runs import frame_strip, loss_curve
 
 plotly_template()
-PI_DIR = REPO_ROOT / "experiments/results/pi05_geco"
-P2_DIR = REPO_ROOT / "experiments/results/phase2"
-MV_DIR = REPO_ROOT / "artifacts/geco_minivla"
+pd.set_option("display.max_colwidth", None)
+PI = REPO_ROOT / "experiments/results/pi05_geco"
+P2 = REPO_ROOT / "experiments/results/phase2"
+MV = REPO_ROOT / "artifacts/geco_minivla"
+SEEDS = ("s1000", "s2000")
+GREY = "#8a8984"
+
+# π0.5: 2 objectives x 2 training seeds x 3 evaluation suites, 50 episodes each
+PIR = {(m, s, suite): EW.load_run(PI / f"pi05_{m}_{s}/eval_{suite}")
+       for m in ("FM", "GeCO") for s in SEEDS for suite in ("libero_10", "libero_10_noisy", "libero_spatial")}
+META = json.loads((PI / "pi05_GeCO_s1000/train_meta.json").read_text())
+RUNJ = json.loads((PI / "pi05_GeCO_s1000/run.json").read_text())
+
+def pct(x, d=0):
+    return f"{100 * x:.{d}f}%"
+
+def ci(lo, hi, d=2):
+    return f"[{lo:.{d}f}, {hi:.{d}f}]"
 ```
 
 ::: {.callout-important}
-## Headline findings (all computed from saved runs)
-1. **GeCO improves closed-loop control across every pretrained VLA:** $+10$ pts on SmolVLA `LIBERO-Goal` (`87% → 97%`), $+10$ pts on SmolVLA `LIBERO-Long` (`22% → 32%`), and **$+14.0$ pts** on 3B $\pi_{0.5}$ `LIBERO-Long` (`25.0% → 39.0%`, 2 seeds).
-2. **Residual washout at 3B scale:** GeCO's *final* residual $r_K$ ($k=10$) decays monotonically in discriminative power as the 430M Action Expert drives *all* states toward the $\tau = 0.707$ floor—dropping within-task `@10` failure AUROC from `0.892 → 0.571` (`s1000`) and `0.842 → 0.612` (`s2000`), and inverting `Long → Spatial` OOD detection to `0.231` despite `0%` OOD success.
-3. **Zero-cost early-step fix (`k = 1..2` / `ma(r_1..K)`):** Scoring the early refinement trajectory restores `0.867` within-task `@10` AUROC (beating FM-loss's `0.835`), fixes OOD inversion (`0.669`, peaking at `0.735` at $k=2$), and catches **81.5% of failing $\pi_{0.5}$ episodes early** at 95% OK retention (**51.0%** wasted failure steps saved vs. FM's `45.9%` / `29.7%`). The same $k=1..2$ peak replicates on 450M SmolVLA (`0.938` within-task, `0.996–1.000` OOD).
-4. **Detection $\neq$ recovery:** Across 750 closed-loop 1.5M MiniVLA episodes, reflex rules (`adaptive_speed`, `replan_hi`, `recover_lift`) fail to beat baseline (`72%`); only escalating to a stronger 450M SmolVLA fallback recovers $+8$ pts (`72% → 80%`) while keeping `49.4%` of steps on the tiny 1.5M model.
+## Status and verdict
+
+* **Task success.** On the first π0.5 runs GeCO beat flow matching by 14 points; on retrained models with four times
+  the episodes the difference vanished (@sec-washout-retest). On SmolVLA the seven paired comparisons go both ways:
+  one clearly positive, one strongly negative (LIBERO-Object, −42 points) (@sec-washout-success).
+* **Out-of-distribution scenes.** On SmolVLA and MiniVLA the residual flags LIBERO-Spatial from the first calls of an
+  episode, at every refinement step. On π0.5 it does not, once episode length is held fixed (@sec-washout-traps).
+* **Failure warning.** With failures and successes of *all* tasks pooled, the first-update residual $r_1$ looks
+  strong on π0.5. That number is matched by a detector that only knows which task is running. Averaged over the first
+  calls of an episode, no score separates failing from succeeding episodes of the same task reliably on any of the three
+  models (@sec-washout-traps). As an online alarm over the whole episode, $r_1$ does stop failing π0.5 episodes earlier than
+  a timer, also in tasks the policy sometimes solves, but only with a threshold set on the same model
+  (@sec-washout-alarm).
+* **Acting on the warning.** Reflex fixes do not help MiniVLA. Handing control to SmolVLA helps or hurts depending on a
+  threshold chosen on the test episodes; neither result is distinguishable from noise at 50 episodes
+  (@sec-washout-recovery).
+
+The first version of this chapter reported the pooled numbers as within-task early warning and the best escalation
+threshold only. This version replaces it. Every number below is computed from the saved runs when the page is built.
 :::
 
-## 1. The residual washout curve ($k = 0 \to 10$)
+## 1. From "unfamiliar scene" to "failing episode" {#sec-washout-question}
 
-At $k=0$ (pure random noise, $r_0 \approx 84$), the residual carries no information about the scene. After just **1–2 optimization steps**, familiar succeeding trajectories snap onto the learned action manifold while failing and OOD states resist—so AUROC peaks sharply at $k \in \{1, 2\}$. On an expressive 430M Action Expert ($\pi_{0.5}$), continuing to $k=10$ drives *every* state toward a local zero, washing out the alarm.
+@sec-geco asked whether GeCO notices that the *room* changed: train on LIBERO-Goal, evaluate on LIBERO-Spatial, and
+check whether the residual is larger there. A runtime failure monitor has a different job. The scene is familiar, the
+instruction is one the policy was trained on, and still some attempts fail: the gripper closes beside the bowl, the
+arm pushes the bottle over. The monitor should notice *during* the episode, early enough to stop, hand over or ask a
+person.
+
+This is an active research topic. Sentinel [@agia2024sentinel] splits failures into *erratic* ones, caught by measuring
+how much a generative policy's sampled actions disagree from one call to the next, and *task-progress* failures,
+caught by asking a vision-language model whether the task is advancing. FAIL-Detect [@xu2025faildetect] treats the
+problem as sequential out-of-distribution detection: it learns a scalar score from successful demonstrations only and
+sets the alarm threshold by conformal prediction, so the rate of false alarms on successful runs is controlled. FIPER
+[@fiper2025] follows the same no-failure-data recipe for generative policies. Diff-DAgger [@lee2025diffdagger] uses
+the policy's own diffusion loss as the score, which is the baseline GeCO compares against.
+
+GeCO's appeal is that its score costs nothing. Sampling *is* an optimisation, $x_{k+1} = x_k - \eta_k f_\theta(x_k, o)$
+from pure noise $x_0$, and the norm of the field at each step,
+
+$$r_k = \lVert f_\theta(x_k, o) \rVert_2, \qquad k = 0, 1, \dots, K,$$
+
+is computed anyway. The paper scores the last one, $r_K$. Our runs log all of them, for every planning call, so any
+$r_k$ can be scored after the fact without running the robot again.
+
+## 2. The three policies {#sec-washout-models}
 
 ```{python}
-#| fig-cap: "Within-task failure AUROC (at 10 calls, zero length bias) and cross-suite OOD episode-mean AUROC across GeCO refinement steps k = 0..10 (REAL)."
-def step_curves(id_dir: Path, ood_dir: Path, horizon: int = 10):
-    info = json.loads((id_dir / "eval_info.json").read_text())
-    raw = json.loads((id_dir / "ood_scores.json").read_text())
-    by_ep = {}
-    for c in raw["calls"]:
-        by_ep.setdefault(int(c[0]), []).append(c[3])
-    ood_by_ep = {}
-    for c in json.loads((ood_dir / "ood_scores.json").read_text())["calls"]:
-        ood_by_ep.setdefault(int(c[0]), []).append(c[3])
-    ks, wt, ood = list(range(11)), [], []
-    for k in ks:
-        idx, ws = 0, []
-        for t in info["per_task"]:
-            sc = t["metrics"]["successes"]
-            os_, fs_ = [], []
-            for j, ok in enumerate(sc):
-                ep = by_ep.get(idx + j, [])[:horizon]
-                if not ep:
-                    continue
-                v = float(np.mean([sn[min(k, len(sn) - 1)] for sn in ep]))
-                (os_ if ok else fs_).append(v)
-            idx += len(sc)
-            if os_ and fs_:
-                ws.append(G.auroc(np.array(os_), np.array(fs_)))
-        wt.append(float(np.mean(ws)))
-        id_m = np.array([np.mean([sn[min(k, len(sn) - 1)] for sn in ep]) for ep in by_ep.values() if ep])
-        od_m = np.array([np.mean([sn[min(k, len(sn) - 1)] for sn in ep]) for ep in ood_by_ep.values() if ep])
-        ood.append(float(G.auroc(id_m, od_m)))
-    return ks, wt, ood
+#| echo: false
+#| label: tbl-m42-models
+#| tbl-cap: "The models and evaluations used in this chapter (REAL; read from the run folders). Every comparison between flow matching (FM) and GeCO uses the same starting scenes for both."
+p = META["params"]
+pd.DataFrame([
+    {"Model": "MiniVLA", "Parameters": "1.5 M, all trained from scratch",
+     "Training": "20,000 steps on LIBERO-Goal, 64x64 cameras; 2 seeds x {white noise, correlated noise β=0.5}",
+     "Evaluation per model": "50 LIBERO-Goal + 50 LIBERO-Spatial episodes"},
+    {"Model": "SmolVLA", "Parameters": "450 M",
+     "Training": "10,000 steps from smolvla_base: on LIBERO-Goal (G0/G2 two seeds; G0n/G2n Goal-only statistics), "
+                 "or on all suites (A3/G3)",
+     "Evaluation per model": "100 Goal + 100 Spatial episodes (A3/G3: 50 LIBERO-Long)"},
+    {"Model": "π0.5", "Parameters": f"{p['total_params'] / 1e9:.1f} B, of which {p['trainable_params'] / 1e6:.0f} M "
+                                    "trained (action expert; VLM frozen)",
+     "Training": f"{RUNJ['steps']:,} steps, batch {RUNJ['batch_size']}, on {META['train_stats']['num_episodes']} "
+                 f"LIBERO-Long demonstrations ({META['train_stats']['num_frames']:,} frames); 2 seeds",
+     "Evaluation per model": f"50 LIBERO-Long (clean) + 50 with pixel noise + 50 LIBERO-Spatial episodes"},
+]).set_index("Model")
+```
 
-ks, pi1_wt, pi1_ood = step_curves(PI_DIR / "pi05_GeCO_s1000/eval_libero_10", PI_DIR / "pi05_GeCO_s1000/eval_libero_spatial")
-_,  pi2_wt, pi2_ood = step_curves(PI_DIR / "pi05_GeCO_s2000/eval_libero_10", PI_DIR / "pi05_GeCO_s2000/eval_libero_spatial")
-_,  g2n_wt, g2n_ood = step_curves(P2_DIR / "G2n_20261204T002253Z/eval_libero_goal", P2_DIR / "G2n_20261204T002253Z/eval_libero_spatial")
+The π0.5 runs are small by π0.5's standards: 20 demonstrations per task, a frozen vision-language model and 5,000
+steps. That keeps both objectives far below the success rates π0.5 reaches with full training, and it is the setting
+every number about π0.5 in this chapter refers to.
 
-fig = make_subplots(1, 2, subplot_titles=("Within-task failure AUROC (@10 calls)", "Cross-suite OOD AUROC (ep-mean)"))
-for name, wt, ood, col in [
-    ("π0.5 3B (s1000, Long)", pi1_wt, pi1_ood, SERIES[0]),
-    ("π0.5 3B (s2000, Long)", pi2_wt, pi2_ood, SERIES[5]),
-    ("SmolVLA 450M (G2n, Goal)", g2n_wt, g2n_ood, SERIES[2]),
-]:
-    fig.add_trace(go.Scatter(x=ks, y=wt, mode="lines+markers", name=name, line=dict(color=col, width=2)), 1, 1)
-    fig.add_trace(go.Scatter(x=ks, y=ood, mode="lines+markers", name=name, line=dict(color=col, width=2), showlegend=False), 1, 2)
-for col_idx in (1, 2):
-    fig.add_vrect(x0=0.7, x1=2.3, fillcolor="rgba(42,120,214,0.12)", line_width=0, row=1, col=col_idx)
-    fig.add_hline(y=0.5, line_dash="dot", line_color="#888", row=1, col=col_idx)
-fig.update_xaxes(title_text="Refinement step k", dtick=1)
-fig.update_yaxes(range=[0.05, 1.05])
-fig.update_layout(height=360, legend=dict(orientation="h", y=-0.22))
+```{python}
+#| label: fig-m42-loss
+#| fig-cap: "Training loss of the four π0.5 runs (REAL; from train.log). The two objectives have different targets, so each gets its own panel; compare the seeds within a panel, not the panels."
+fig = make_subplots(1, 2, subplot_titles=("Flow matching (FM)", "GeCO"))
+for j, m in enumerate(("FM", "GeCO")):
+    for i, s in enumerate(SEEDS):
+        lc = loss_curve(PI / f"pi05_{m}_{s}")
+        fig.add_trace(go.Scatter(x=lc.step, y=lc.loss, mode="lines", name=f"seed {s[1:]}", showlegend=j == 0,
+                                 line=dict(color=SERIES[i], width=2),
+                                 hovertemplate=f"{m} seed {s[1:]}<br>step %{{x:.0f}}: loss %{{y:.3f}}<extra></extra>"),
+                      1, j + 1)
+fig.update_xaxes(title_text="training step")
+fig.update_yaxes(title_text="loss", type="log", col=1)
+fig.update_yaxes(type="log", col=2)
+fig.update_layout(height=340, legend=dict(orientation="h", y=-0.25))
 fig
 ```
 
-## 2. Control gains and online HITL on 3B $\pi_{0.5}$
+## 3. Does GeCO change task success? {#sec-washout-success}
 
-All four paired $\pi_{0.5}$ runs (`pi05_base`, frozen 2B PaliGemma, `430.1M` trainable Action Expert, 5,000 steps on 200 few-shot `libero_10` episodes = 54,447 leak-free frames, `lr=1e-4`, `bs=16`) are summarised directly from `experiments/results/pi05_geco/summary_metrics.json`:
-
-```{python}
-sm = json.loads((PI_DIR / "summary_metrics.json").read_text())
-rows = []
-for r in sm:
-    rows.append({
-        "Run": r["run"],
-        "Clean SR (%)": f"{r['success']['libero_10_clean']:.1f}% ({r['success']['libero_10_clean_n']})",
-        "OOD Ep-Mean": round(r["ood_cross_suite"]["ep_mean_auroc"], 3),
-        "Within-Task @10": round(r["within_task_early_warning"]["clean"]["@10"], 3),
-        "HITL @95% Fails Caught": f"{r['hitl_ma3_95ok']['clean']['fail_caught_early']:.1%}",
-        "Wasted Steps Saved": f"{r['hitl_ma3_95ok']['clean']['wasted_steps_saved']:.1%}",
-    })
-pd.DataFrame(rows)
-```
-
-Scoring the exact same logged `step_norms` with GeCO's Appendix~D moving-average filter `ma_stat(r_1..K)` (zero retraining) lifts 2-seed `pi05_GeCO` from `0.592 → 0.867` within-task `@10` AUROC, `0.371 → 0.669` OOD ep-mean AUROC, and **`22.2% → 81.5%` HITL failures caught early** (`51.0%` wasted failure steps saved vs. FM-loss's `45.9%` / `29.7%`).
-
-## 3. Detection $\neq$ recovery (1.5M MiniVLA + escalation to 450M SmolVLA)
-
-Can a residual alarm fix a failing rollout autonomously? Across 50 paired LIBERO-Goal episodes on 1.5M `MiniVLA-GeCO` (`artifacts/geco_minivla/eval_corr_s0.json` and `escalate_s0_t120_n10.json`), simple reflex rules either hurt or tie baseline (`72%`), whereas **GeCO-routed escalation** to 450M SmolVLA `G2n` raises success to **`80%` (`+8` pts)** while running **`49.4%` of all steps** on the 1.5M model:
+Every pair below evaluates the flow-matching and the GeCO policy on the same starting scenes, so the comparison is
+*paired*: only scenes where exactly one of the two succeeds carry information. The interval is a normal approximation
+to the paired difference; the exact McNemar test [@mcnemar1947] counts the discordant scenes.
 
 ```{python}
-#| fig-cap: "50 paired LIBERO-Goal episodes on 1.5M MiniVLA-GeCO: reflex interventions vs. GeCO-routed escalation to 450M SmolVLA (REAL)."
-d_m = json.loads((MV_DIR / "eval_corr_s0.json").read_text())
-d_e = json.loads((MV_DIR / "escalate_s0_t120_n10.json").read_text())
-labels = ["Baseline (1.0x)", "Compress (1.25x)", "Adaptive Speed", "Replan q98 (4x)", "Lift + Reopen", "Escalate 1.5M→450M"]
-vals = [
-    d_m["modes"]["baseline"]["success"] / 50 * 100,
-    d_m["modes"]["compress_125"]["success"] / 50 * 100,
-    d_m["modes"]["adaptive_speed"]["success"] / 50 * 100,
-    d_m["modes"]["replan_hi"]["success"] / 50 * 100,
-    d_m["modes"]["recover_lift"]["success"] / 50 * 100,
-    d_e["success"] / d_e["total"] * 100,
+#| include: false
+def succ(path):
+    return EW.load_run(path).success
+
+PAIRS = [
+    ("π0.5 · LIBERO-Long · seed 1000", PI / "pi05_FM_s1000/eval_libero_10", PI / "pi05_GeCO_s1000/eval_libero_10"),
+    ("π0.5 · LIBERO-Long · seed 2000", PI / "pi05_FM_s2000/eval_libero_10", PI / "pi05_GeCO_s2000/eval_libero_10"),
+    ("SmolVLA · Goal · seed 1000", P2 / "G0_20261130T222645Z/eval_libero_goal",
+     P2 / "G2_20261201T214434Z/eval_libero_goal_k10_e"),
+    ("SmolVLA · Goal · seed 2000", P2 / "G0_s2000_20261202T122643Z/eval_libero_goal",
+     P2 / "G2_s2000_20261202T122643Z/eval_libero_goal_k10_e"),
+    ("SmolVLA · Goal · Goal-only statistics", P2 / "G0n_20261204T041622Z/eval_libero_goal",
+     P2 / "G2n_20261204T002253Z/eval_libero_goal"),
+    ("SmolVLA · Long · trained on all suites", P2 / "A3_20261128T210128Z/eval_libero_10_fmscore",
+     P2 / "G3_20261202T064641Z/eval_libero_10"),
+    ("SmolVLA · Spatial · trained on all suites", P2 / "A3_20261128T210128Z/eval_libero_spatial",
+     P2 / "G3_20261202T064641Z/eval_libero_spatial"),
+    ("SmolVLA · Object · trained on all suites", P2 / "A3_20261128T210128Z/eval_libero_object",
+     P2 / "G3_20261202T064641Z/eval_libero_object"),
 ]
-colors = [SERIES[0], SERIES[0], SERIES[1], SERIES[1], SERIES[1], SERIES[2]]
-fig = go.Figure(go.Bar(x=labels, y=vals, marker_color=colors, text=[f"{v:.0f}%" for v in vals], textposition="outside"))
-fig.add_hline(y=vals[0], line_dash="dash", line_color="#666")
-fig.update_layout(height=340, yaxis_title="LIBERO-Goal success (%)", yaxis_range=[0, 96])
+CTRL = []
+for name, a, b in PAIRS:
+    CTRL.append({"pair": name, **EW.paired_difference(succ(a), succ(b))})
+pi_both = EW.paired_difference(np.concatenate([succ(PAIRS[0][1]), succ(PAIRS[1][1])]),
+                               np.concatenate([succ(PAIRS[0][2]), succ(PAIRS[1][2])]))
+CTRL.insert(2, {"pair": "π0.5 · LIBERO-Long · both seeds", **pi_both})
+CTRL = pd.DataFrame(CTRL)
+```
+
+```{python}
+#| label: fig-m42-success
+#| fig-cap: "Success of GeCO minus flow matching on the same starting scenes, with 95% intervals (REAL). Under each label: successes FM -> GeCO, and the discordant scenes (GeCO only / FM only)."
+fig = go.Figure()
+for i, r in CTRL.iloc[::-1].reset_index(drop=True).iterrows():
+    col = SERIES[0] if r.pair.startswith("π0.5") else SERIES[1]
+    fig.add_trace(go.Scatter(
+        x=[100 * r["diff"]], y=[f"{r.pair}<br><span style='font-size:10px'>{r.before}→{r.after} of {r.n}, "
+                                 f"discordant {r.wins}/{r.losses}</span>"], mode="markers", showlegend=False,
+        marker=dict(size=13 if "both" in r.pair else 10, color=col, symbol="diamond" if "both" in r.pair else "circle"),
+        error_x=dict(type="data", symmetric=False, array=[100 * (r.hi - r["diff"])],
+                     arrayminus=[100 * (r["diff"] - r.lo)], color=col, thickness=2),
+        hovertemplate=(f"{r.pair}<br>FM {r.before}/{r.n} → GeCO {r.after}/{r.n}<br>difference %{{x:+.0f}} points "
+                       f"[{100 * r.lo:+.0f}, {100 * r.hi:+.0f}]<br>GeCO only {r.wins}, FM only {r.losses}, "
+                       f"McNemar p = {r.p_mcnemar:.2f}<extra></extra>")))
+fig.add_vline(x=0, line_dash="dot", line_color=GREY)
+fig.update_layout(height=460, xaxis_title="GeCO − FM success (percentage points)", xaxis_range=[-25, 40],
+                  margin=dict(l=10, r=10, t=20, b=50))
 fig
 ```
+
+```{python}
+#| include: false
+c = CTRL.set_index("pair")
+pib = c.loc["π0.5 · LIBERO-Long · both seeds"]
+g0n = c.loc["SmolVLA · Goal · Goal-only statistics"]
+g1, g2 = c.loc["SmolVLA · Goal · seed 1000"], c.loc["SmolVLA · Goal · seed 2000"]
+lng = c.loc["SmolVLA · Long · trained on all suites"]
+obj = c.loc["SmolVLA · Object · trained on all suites"]
+spa = c.loc["SmolVLA · Spatial · trained on all suites"]
+OBJ_FIX = {n: EW.paired_difference(succ(P2 / "A3_20261128T210128Z/eval_libero_object"),
+                                   succ(P2 / f"G3_20261202T064641Z/eval_libero_object_k10_e_{n}"))
+           for n in ("best8", "warm")}
+```
+
+On π0.5, GeCO solves `{python} int(pib.after)` of 100 LIBERO-Long episodes against `{python} int(pib.before)` for flow matching,
+`{python} f"{100 * pib['diff']:+.0f}"` points `{python} f"[{100 * pib.lo:+.0f}, {100 * pib.hi:+.0f}]"`, with GeCO
+alone succeeding on `{python} int(pib.wins)` scenes and flow matching alone on `{python} int(pib.losses)`. Both seeds point the
+same way. It looked like the clearest result here, with the caveat that both policies are weak (few demonstrations,
+frozen VLM, short training). It did not survive a replication: retrained with the same command and evaluated on four
+times as many episodes, the two objectives succeed equally often (@sec-washout-retest).
+
+On SmolVLA the picture is mixed, with one large loss. With the Goal-only normalisation statistics (G0n against G2n,
+one seed) GeCO gains `{python} f"{100 * g0n['diff']:+.0f}"` points (McNemar p = `{python} f"{g0n.p_mcnemar:.3f}"`).
+The two earlier Goal pairs, identical except that the statistics came from the whole dataset (@sec-geco-norm), give
+`{python} f"{100 * g1['diff']:+.0f}"` and `{python} f"{100 * g2['diff']:+.0f}"`. The pair trained on all suites (A3
+against G3) was evaluated on three of them. On Long it gains `{python} f"{100 * lng['diff']:+.0f}"`
+`{python} f"[{100 * lng.lo:+.0f}, {100 * lng.hi:+.0f}]"` and on Spatial `{python} f"{100 * spa['diff']:+.0f}"`
+`{python} f"[{100 * spa.lo:+.0f}, {100 * spa.hi:+.0f}]"`. On **Object it loses `{python} f"{-100 * obj['diff']:.0f}"`
+points** (`{python} int(obj.before)` → `{python} int(obj.after)` of 100, McNemar p =
+`{python} f"{obj.p_mcnemar:.0e}"`). Two attempts to repair it at inference time, eight starts per call and warm
+starts, lost `{python} f"{-100 * OBJ_FIX['best8']['diff']:.0f}"` and `{python} f"{-100 * OBJ_FIX['warm']['diff']:.0f}"`.
+So GeCO can cost a great deal of task success on a VLA, and a gain is not established on SmolVLA. The first version of
+this chapter showed only that pair's Long result, an error an independent audit caught. On MiniVLA, the GeCO variants
+succeed in 72-73% of LIBERO-Goal episodes against 76% for the flow-matching MiniVLA of @sec-m23, on different episode
+samples (not paired).
+
+## 4. The residual, step by step {#sec-washout-steps}
+
+Every planning call starts from noise, so $r_0$ says nothing about the scene: it is the field's answer to a random
+chunk. The first update moves the chunk most of the way to the policy's answer, and later updates refine it with
+shrinking steps ($\eta_k$ falls from 0.25 to 0.02). The figure shows the median of each $r_k$ over the first ten calls
+of every π0.5 episode, split three ways.
+
+```{python}
+#| label: fig-m42-steps
+#| fig-cap: "Median residual after k updates (first 10 calls of each episode) on π0.5 GeCO: LIBERO-Long episodes that succeed, LIBERO-Long episodes that fail, and LIBERO-Spatial episodes (all fail). Log scale; dotted: the stopping threshold τ (REAL)."
+tau = json.loads((PI / "pi05_GeCO_s1000/eval_libero_10/ood_scores.json").read_text())["tau"]
+fig = make_subplots(1, 2, subplot_titles=("seed 1000", "seed 2000"), shared_yaxes=True)
+STEPS = {}
+for j, s in enumerate(SEEDS):
+    r_id, r_ood = PIR["GeCO", s, "libero_10"], PIR["GeCO", s, "libero_spatial"]
+    groups = [("Long, succeeded", r_id, r_id.success), ("Long, failed", r_id, ~r_id.success),
+              ("Spatial (unseen)", r_ood, np.ones(len(r_ood), bool))]
+    for i, (lab, run, mask) in enumerate(groups):
+        med = [float(np.median(EW.episode_scores(run, k=k)[mask])) for k in range(11)]
+        STEPS[s, lab] = med
+        fig.add_trace(go.Scatter(x=list(range(11)), y=med, mode="lines+markers", name=lab, showlegend=j == 0,
+                                 line=dict(color=SERIES[i], width=2),
+                                 hovertemplate=f"{lab}<br>k = %{{x}}: median r_k = %{{y:.2f}}<extra></extra>"),
+                      1, j + 1)
+    fig.add_hline(y=tau, line_dash="dot", line_color=GREY, row=1, col=j + 1)
+fig.update_xaxes(title_text="refinement step k", dtick=1)
+fig.update_yaxes(type="log")
+fig.update_yaxes(title_text="median residual r_k", col=1)
+fig.update_layout(height=360, legend=dict(orientation="h", y=-0.25))
+fig
+```
+
+```{python}
+#| include: false
+s1 = {lab: STEPS["s1000", lab] for lab in ("Long, succeeded", "Long, failed", "Spatial (unseen)")}
+s2 = {lab: STEPS["s2000", lab] for lab in ("Long, succeeded", "Long, failed", "Spatial (unseen)")}
+```
+
+Three things stand out. At $k=0$ all groups sit near `{python} f"{s1['Long, succeeded'][0]:.0f}"`: the noise
+dominates. After one update, failing LIBERO-Long episodes have clearly larger residuals than succeeding ones
+(`{python} f"{s1['Long, failed'][1]:.1f}"` against `{python} f"{s1['Long, succeeded'][1]:.1f}"` on seed 1000). By
+$k = 10$ every group has been pushed close to the stopping threshold, and the gap has shrunk to a few hundredths. This
+is what we call **residual washout**: an expressive field drives every chunk, familiar or not, close to one of its
+zeros, so the final residual has little left to say.
+
+The unseen suite behaves differently on the two seeds. On seed 1000 its median ends *below* the succeeding episodes'
+(`{python} f"{s1['Spatial (unseen)'][10]:.2f}"` against `{python} f"{s1['Long, succeeded'][10]:.2f}"`); on seed 2000
+it ends above (`{python} f"{s2['Spatial (unseen)'][10]:.2f}"` against `{python} f"{s2['Long, succeeded'][10]:.2f}"`).
+A score whose direction depends on the training seed is not a detector yet. @sec-geco's SmolVLA did not show this: its
+residual separated the suites at every step.
+
+## 5. Three ways an early-warning number can mislead {#sec-washout-traps}
+
+The figure above invites a simple conclusion: score $r_1$, not $r_K$. Before believing it, check what the AUROC is
+actually measuring. AUROC is the probability that a randomly chosen failure gets a higher score than a randomly chosen
+success, with 0.5 meaning no information and 1 meaning perfect separation (Google's
+[ML crash course](https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc) has a good
+visual introduction). "Randomly chosen" is where the traps are: *which* failures are compared with *which* successes.
+
+### Trap 1: longer episodes have more calls
+
+A failing episode runs to the time limit, a successful one stops early. A score averaged over the whole episode
+compares late, wandering states of failures with the short, clean trajectories of successes, and an unseen suite,
+where every episode fails, gets the same advantage. The fix is to read the same number of calls from every episode.
+We use the first 10 calls (100 environment steps), which is also when a warning is still useful.
+
+### Trap 2: some tasks always fail
+
+```{python}
+#| label: tbl-m42-tasks
+#| tbl-cap: "Successes out of 5 per LIBERO-Long task, π0.5 (REAL). Some tasks never succeed and some always do, under both objectives and both seeds."
+rows = {}
+for m in ("FM", "GeCO"):
+    for s in SEEDS:
+        r = PIR[m, s, "libero_10"]
+        rows[f"{m} {s[1:]}"] = [int(r.success[r.task == t].sum()) for t in range(10)]
+TASKS = pd.DataFrame(rows, index=[f"task {t}" for t in range(10)]).T
+TASKS
+```
+
+```{python}
+#| include: false
+always_fail = [t for t in range(10) if TASKS[f"task {t}"].sum() == 0]
+always_ok = [t for t in range(10) if (TASKS.loc[["GeCO 1000", "GeCO 2000"], f"task {t}"] == 5).all()]
+```
+
+Tasks `{python} ", ".join(map(str, always_fail))` never succeed; GeCO solves tasks
+`{python} ", ".join(map(str, always_ok))` every time. Pool all episodes, and a score that merely *recognises the
+task* (say, because those tasks' scenes are cluttered and the residual is larger there) separates failures from
+successes well, without knowing anything about how the attempt is going. To measure warning rather than recognition,
+compare each failure only with successes **of the same task** (and the same model). We call this the within-task
+AUROC; @tbl-m42-detectors also reports how many such pairs exist, which is small.
+
+The cleanest way to see the size of this effect is a detector that cannot see the robot at all. The **task prior**
+scores each episode by its task's failure rate in the *other* training seed. It uses no residual and nothing
+about the episode it scores except which task it is; within a task it is constant, so its within-task AUROC is 0.5 by
+construction.
+
+### Trap 3: few failures, many choices
+
+Every choice made by looking at the test episodes (which $k$, which threshold, which model pair) inflates the number
+reported. With 50 episodes per model the intervals are wide, so we give bootstrap intervals [@efron1979] that
+resample episodes, and choose $k$ on one seed and report it on the other.
+
+### The detectors side by side
+
+```{python}
+#| include: false
+def stack(m, k, suite="libero_10", horizon=10):
+    """Episode scores, successes, task x seed strata and seed strata for both seeds of one π0.5 objective."""
+    sc, ok, st, sd = [], [], [], []
+    for i, s in enumerate(SEEDS):
+        r = PIR[m, s, suite]
+        sc += list(EW.episode_scores(r, k=k, horizon=horizon)); ok += list(r.success)
+        st += list(r.task + 100 * i); sd += [i] * len(r)
+    return np.array(sc), np.array(ok), np.array(st), np.array(sd)
+
+def prior_stack(m):
+    sc, ok, st, sd = [], [], [], []
+    for i, (s, o) in enumerate(zip(SEEDS, SEEDS[::-1])):
+        r, other = PIR[m, s, "libero_10"], PIR[m, o, "libero_10"]
+        sc += list(EW.task_prior(other.success, other.task, r.task)); ok += list(r.success)
+        st += list(r.task + 100 * i); sd += [i] * len(r)
+    return np.array(sc), np.array(ok), np.array(st), np.array(sd)
+
+def ood_stack(m, k, horizon):
+    """ID (LIBERO-Long, label 'success') against OOD (Spatial, label 'failure'), within each seed."""
+    sc, lab, sd = [], [], []
+    for i, s in enumerate(SEEDS):
+        a = EW.episode_scores(PIR[m, s, "libero_10"], k=k, horizon=horizon)
+        b = EW.episode_scores(PIR[m, s, "libero_spatial"], k=k, horizon=horizon)
+        sc += list(a) + list(b); lab += [True] * len(a) + [False] * len(b); sd += [i] * (len(a) + len(b))
+    return np.array(sc), np.array(lab), np.array(sd)
+
+def strat(x, y, z):
+    return EW.stratified_auroc(x, y, z)[0]
+
+def summarise(name, sc, ok, st, sd, ood=None):
+    pooled = strat(sc, ok, sd)
+    within, pairs = EW.stratified_auroc(sc, ok, st)
+    row = {"Detector": name,
+           "Pooled AUROC": f"{pooled:.2f} {ci(*EW.bootstrap_ci(strat, (sc, ok, sd), strata=sd, n_boot=1000))}",
+           "Within-task AUROC": f"{within:.2f} {ci(*EW.bootstrap_ci(strat, (sc, ok, st), strata=sd, n_boot=1000))}",
+           "Within-task pairs": pairs, "_pooled": pooled, "_within": within}
+    if ood is not None:
+        for hz, lab in ((10, "OOD AUROC, first 10 calls"), (None, "OOD AUROC, all calls")):
+            x, y, z = ood_stack(ood[0], ood[1], hz)
+            row[lab] = f"{strat(x, y, z):.2f}"
+            row["_ood" + ("10" if hz else "all")] = strat(x, y, z)
+    else:
+        row["OOD AUROC, first 10 calls"] = row["OOD AUROC, all calls"] = "n/a"
+    return row
+
+DET = pd.DataFrame([
+    summarise("GeCO r_1 (after one update)", *stack("GeCO", 1), ood=("GeCO", 1)),
+    summarise("GeCO r_2", *stack("GeCO", 2), ood=("GeCO", 2)),
+    summarise("GeCO r_K (paper's score)", *stack("GeCO", None), ood=("GeCO", None)),
+    summarise("FM loss (Diff-DAgger)", *stack("FM", None), ood=("FM", None)),
+    summarise("Task prior (other seed; no robot data)", *prior_stack("GeCO")),
+]).set_index("Detector")
+```
+
+```{python}
+#| label: tbl-m42-detectors
+#| tbl-cap: "π0.5 on LIBERO-Long, both seeds (100 episodes per objective). Failure = positive. Pooled: every failure against every success of the same model. Within-task: only against successes of the same task and model. Failure scores use the first 10 calls; 95% bootstrap intervals over episodes. OOD: LIBERO-Long against LIBERO-Spatial episodes (REAL)."
+DET[[c for c in DET.columns if not c.startswith("_")]]
+```
+
+```{python}
+#| include: false
+r1, rK, fm, tp = (DET.loc[i] for i in DET.index[[0, 2, 3, 4]])
+```
+
+Read the first column alone and $r_1$ wins: `{python} f"{r1._pooled:.2f}"` against `{python} f"{rK._pooled:.2f}"` for
+the paper's $r_K$. But the task prior, which never looks at the robot, scores `{python} f"{tp._pooled:.2f}"`, and the
+flow-matching loss `{python} f"{fm._pooled:.2f}"`. Pooled failure AUROC on these runs mostly measures which task is
+running. Within a task, $r_1$ is the only score above 0.5 (`{python} f"{r1._within:.2f}"`), and its interval still
+includes chance; the flow-matching loss is at `{python} f"{fm._within:.2f}"`.
+
+The out-of-distribution columns show trap 1. Averaged over whole episodes, $r_1$ separates LIBERO-Spatial from
+LIBERO-Long (`{python} f"{r1._oodall:.2f}"`) and $r_K$ is inverted (`{python} f"{rK._oodall:.2f}"`, unseen scenes
+score *lower*). Restricted to the first 10 calls, $r_1$ drops to `{python} f"{r1._ood10:.2f}"`: the whole-episode
+number came largely from the long, failing trajectories that every Spatial episode has.
+
+### Every step k, on π0.5 and on SmolVLA
+
+```{python}
+#| include: false
+SM = [("G2n", P2 / "G2n_20261204T002253Z", "eval_libero_goal", "eval_libero_spatial"),
+      ("G2 s2000", P2 / "G2_s2000_20261202T122643Z", "eval_libero_goal_k10_e", "eval_libero_spatial_k10_e")]
+SMR = {n: (EW.load_run(f / a), EW.load_run(f / b)) for n, f, a, b in SM}
+
+def curves_pi():
+    out = {"pooled failure": [], "within-task failure": [], "OOD, first 10 calls": []}
+    for k in range(11):
+        sc, ok, st, sd = stack("GeCO", k)
+        out["pooled failure"].append(strat(sc, ok, sd))
+        out["within-task failure"].append(strat(sc, ok, st))
+        x, y, z = ood_stack("GeCO", k, 10)
+        out["OOD, first 10 calls"].append(strat(x, y, z))
+    return out
+
+def curves_smol():
+    out = {"pooled failure": [], "within-task failure": [], "OOD, first 10 calls": []}
+    for k in range(11):
+        sc, ok, st, sd, x, y, z = [], [], [], [], [], [], []
+        for i, (idr, oodr) in enumerate(SMR.values()):
+            a, b = EW.episode_scores(idr, k=k), EW.episode_scores(oodr, k=k)
+            sc += list(a); ok += list(idr.success); st += list(idr.task + 100 * i); sd += [i] * len(a)
+            x += list(a) + list(b); y += [True] * len(a) + [False] * len(b); z += [i] * (len(a) + len(b))
+        sc, ok, st, sd = map(np.array, (sc, ok, st, sd))
+        out["pooled failure"].append(strat(sc, ok, sd))
+        out["within-task failure"].append(strat(sc, ok, st))
+        out["OOD, first 10 calls"].append(strat(np.array(x), np.array(y), np.array(z)))
+    return out
+
+CPI, CSM = curves_pi(), curves_smol()
+n_fail_smol = {n: int((~r[0].success).sum()) for n, r in SMR.items()}
+```
+
+```{python}
+#| label: fig-m42-washout
+#| fig-cap: "AUROC of r_k against the refinement step k, both training seeds of each model combined; OOD = LIBERO-Spatial against the training suite (REAL). Dashed: π0.5's task prior, which does not use the robot at all. Dotted: chance."
+fig = make_subplots(1, 2, subplot_titles=("π0.5 3B · Long", "SmolVLA 450M · Goal"), shared_yaxes=True)
+for j, cur in enumerate((CPI, CSM)):
+    for i, (lab, ys) in enumerate(cur.items()):
+        fig.add_trace(go.Scatter(x=list(range(11)), y=ys, mode="lines+markers", name=lab, showlegend=j == 0,
+                                 line=dict(color=SERIES[i], width=2),
+                                 hovertemplate=f"{lab}<br>k = %{{x}}: AUROC %{{y:.2f}}<extra></extra>"), 1, j + 1)
+    fig.add_hline(y=0.5, line_dash="dot", line_color=GREY, row=1, col=j + 1)
+fig.add_hline(y=tp._pooled, line_dash="dash", line_color=SERIES[0], row=1, col=1,
+              annotation_text="task prior (pooled)", annotation_position="bottom right")
+fig.update_xaxes(title_text="refinement step k", dtick=1)
+fig.update_yaxes(title_text="AUROC", range=[0, 1.02], col=1)
+fig.update_layout(height=380, legend=dict(orientation="h", y=-0.25))
+fig
+```
+
+On π0.5 the pooled curve has the shape that suggested "read $r_1$": a peak at $k = 1$ and a slow decline. It never
+rises clearly above the dashed task prior. The within-task curve is flat around chance except at $k = 1$. On SmolVLA
+the out-of-distribution curve is near 1 from $k = 1$ to $k = 10$ (`{python} f"{CSM['OOD, first 10 calls'][1]:.2f}"` at
+$k=1$, `{python} f"{CSM['OOD, first 10 calls'][10]:.2f}"` at $k=10$): there is no washout on SmolVLA, and the scene
+detector of @sec-geco works whichever step is read. Its failure curves rest on
+`{python} n_fail_smol['G2n']` failures (G2n) and `{python} n_fail_smol['G2 s2000']` failures (G2 seed 2000).
+G2n's few failures fall into two tasks and look well separated; the seed with twenty failures is below chance.
+
+### MiniVLA
+
+MiniVLA-GeCO logs only the final residual of each call, so there is no step axis; the other measurements carry over.
+
+```{python}
+#| label: tbl-m42-minivla
+#| tbl-cap: "MiniVLA-GeCO (1.5M), four models, 50 LIBERO-Goal and 50 LIBERO-Spatial episodes each. Failure scores use the first 10 calls; OOD: Goal against Spatial (REAL)."
+def mv_run(eps, name):
+    return EW.Run(np.array([e["success"] for e in eps]), np.array([e["task"] for e in eps]),
+                  [[[x] for x in e["residuals"]] for e in eps], "geco", name)
+
+rows = []
+for f, lab in (("eval_white_s0", "white noise, seed 0"), ("eval_white_s1", "white noise, seed 1"),
+               ("eval_corr_s0", "correlated β=0.5, seed 0"), ("eval_corr_s1", "correlated β=0.5, seed 1")):
+    modes = json.loads((MV / f"{f}.json").read_text())["modes"]
+    r, o = mv_run(modes["baseline"]["episodes"], lab), mv_run(modes["ood_spatial"]["episodes"], lab)
+    sc = EW.episode_scores(r)
+    w, n = EW.stratified_auroc(sc, r.success, r.task)
+    rows.append({"MiniVLA-GeCO": lab, "Goal success": f"{int(r.success.sum())}/{len(r)}",
+                 "Pooled failure AUROC": round(EW.pooled_auroc(sc, r.success), 2),
+                 "Within-task failure AUROC": round(w, 2), "pairs": n,
+                 "OOD AUROC, first 10 calls": round(EW.auroc(sc, EW.episode_scores(o)), 2),
+                 "OOD AUROC, all calls": round(EW.auroc(EW.episode_scores(r, horizon=None),
+                                                        EW.episode_scores(o, horizon=None)), 2)})
+MVT = pd.DataFrame(rows).set_index("MiniVLA-GeCO")
+MVT
+```
+
+The tiny model tells the same story as SmolVLA: it recognises the unseen suite from the first calls
+(`{python} f"{MVT['OOD AUROC, first 10 calls'].min():.2f}"` to `{python} f"{MVT['OOD AUROC, first 10 calls'].max():.2f}"`),
+while its within-task failure AUROC ranges from `{python} f"{MVT['Within-task failure AUROC'].min():.2f}"` to
+`{python} f"{MVT['Within-task failure AUROC'].max():.2f}"` across four models.
+
+### Choosing k without the test seed
+
+```{python}
+#| echo: false
+#| label: tbl-m42-kselect
+#| tbl-cap: "Choose the step k that maximises an AUROC on one π0.5 seed, then report that k on the other seed (REAL)."
+def per_seed(s, k, within):
+    r = PIR["GeCO", s, "libero_10"]
+    sc = EW.episode_scores(r, k=k)
+    return EW.stratified_auroc(sc, r.success, r.task)[0] if within else EW.pooled_auroc(sc, r.success)
+
+rows = []
+for within, lab in ((False, "pooled"), (True, "within-task")):
+    for s, o in zip(SEEDS, SEEDS[::-1]):
+        vals = [per_seed(s, k, within) for k in range(11)]
+        kb = int(np.argmax(vals))
+        rows.append({"criterion": lab, "chosen on": s, "k chosen": kb, "AUROC there": round(vals[kb], 2),
+                     "reported on": o, "AUROC at that k": round(per_seed(o, kb, within), 2),
+                     "best possible there": round(max(per_seed(o, k, within) for k in range(11)), 2)})
+KSEL = pd.DataFrame(rows)
+KSEL
+```
+
+The pooled criterion picks $k = 1$ on either seed and keeps most of its value on the other, but we have just seen
+that pooled AUROC mostly measures task identity. The within-task criterion picks a different $k$ on each seed, and the
+choice does not carry over: with 26-28 within-task pairs per seed, the "best step" is largely noise.
+
+### Why the paper's moving-average filter equals $r_1$
+
+```{python}
+#| include: false
+n_calls = n_mono = n_first_max = n_ma = 0
+for (m, s, suite), r in PIR.items():
+    if m != "GeCO":
+        continue
+    for ep in r.calls:
+        for c in ep:
+            rr = np.asarray(c[1:])
+            n_calls += 1
+            n_mono += bool(np.all(np.diff(rr) <= 0))
+            n_first_max += bool(rr[0] >= rr.max())
+            n_ma += abs(G.ma_stat(rr, 5) - rr[0]) < 1e-9
+```
+
+GeCO's App. D proposes a filtered score: the largest 5-step moving average of $r_1, \dots, r_K$. In all
+`{python} f"{n_calls:,}"` logged π0.5 GeCO calls it equals $r_1$ in `{python} f"{n_ma:,}"`. That is not a coincidence
+to report, it is arithmetic: the first window holds only $r_1$, an average can never exceed its largest element, and
+$r_1$ is the largest residual after the first update in `{python} f"{n_first_max:,}"` calls (the sequence falls
+monotonically in `{python} f"{n_mono:,}"`). With a step schedule that starts large, the filter *is* $r_1$.
+
+## 6. An online alarm {#sec-washout-alarm}
+
+AUROC summarises all thresholds at once. A robot needs one threshold, set before deployment. The rule used here (and
+in the paper's evaluation) stops an episode at the first call whose 3-call moving average exceeds a threshold, chosen
+so that about 95% of successful episodes are never stopped. Two quantities matter: the share of failing episodes
+stopped before their last call, and the share of their remaining steps saved.
+
+```{python}
+#| include: false
+def prior_run(m, s):
+    r, other = PIR[m, s, "libero_10"], PIR[m, dict(zip(SEEDS, SEEDS[::-1]))[s], "libero_10"]
+    p = EW.task_prior(other.success, other.task, r.task)
+    return EW.Run(r.success, r.task, [[[v]] * max(1, len(ep)) for v, ep in zip(p, r.calls)], "geco")
+
+def timer_run(m, s):
+    """The alarm that only counts: each call's score is its index, so it fires once an episode runs long."""
+    r = PIR[m, s, "libero_10"]
+    return EW.Run(r.success, r.task, [[[float(j)] for j in range(len(ep))] for ep in r.calls], "geco")
+
+def make(m, s, k):
+    return prior_run("GeCO", s) if m == "prior" else timer_run("GeCO", s) if m == "timer" else PIR[m, s, "libero_10"]
+
+DETS = [("GeCO r_1", "GeCO", 1), ("GeCO r_K", "GeCO", None), ("FM loss", "FM", None), ("Task prior", "prior", None),
+        ("Timer (call count)", "timer", None)]
+ALARM = []
+for name, m, k in DETS:
+    for s, o in zip(SEEDS, SEEDS[::-1]):
+        run, cal = make(m, s, k), make(m, o, k)
+        same, cross = EW.alarm(run, k=k), EW.alarm(run, k=k, calibrate=cal)
+        ALARM.append({"detector": name, "seed": s, "caught (same seed)": same["fail_caught_early"],
+                      "saved (same seed)": same["steps_saved"], "kept (same seed)": same["ok_kept"],
+                      "caught (other seed)": cross["fail_caught_early"], "saved (other seed)": cross["steps_saved"],
+                      "kept (other seed)": cross["ok_kept"]})
+ALARM = pd.DataFrame(ALARM).groupby("detector", sort=False).mean(numeric_only=True)
+```
+
+```{python}
+#| label: tbl-m42-alarm
+#| tbl-cap: "Online alarm on π0.5 LIBERO-Long, mean of the two seeds. 'Same seed': threshold set on the same episodes it is scored on (the paper's protocol). 'Other seed': threshold set on the other training seed's episodes, then applied. Caught = failures stopped before their last call; saved = share of failing steps avoided; kept = successes never stopped. Timer: stops once an episode has run longer than the successful ones (REAL)."
+ALARM.map(lambda v: pct(v, 1))
+```
+
+```{python}
+#| include: false
+a_r1, a_rK, a_fm, a_tp, a_tm = (ALARM.loc[n] for n in ("GeCO r_1", "GeCO r_K", "FM loss", "Task prior",
+                                                       "Timer (call count)"))
+
+def saved_by_task(m, k):
+    """Mean share of failing steps saved by the same-seed alarm, for failures in tasks the run never solves
+    and in tasks it sometimes solves (both seeds pooled)."""
+    out = {"never solved": [], "sometimes solved": []}
+    for s in SEEDS:
+        r = PIR[m, s, "libero_10"]
+        th = EW.alarm(r, k=k)["threshold"]
+        solved = {t for t in np.unique(r.task) if r.success[r.task == t].any()}
+        for ep, ok, t in zip(r.calls, r.success, r.task):
+            if ok or not ep:
+                continue
+            tr = EW.moving_average([EW.call_score(c, k) for c in ep], 3)
+            h = np.flatnonzero(tr > th)
+            out["sometimes solved" if t in solved else "never solved"].append(
+                0.0 if not len(h) else (len(tr) - h[0] - 1) / len(tr))
+    return {key: (len(v), float(np.mean(v))) for key, v in out.items()}
+
+SPLIT = {"GeCO r_1": saved_by_task("GeCO", 1), "FM loss": saved_by_task("FM", None)}
+```
+
+With the threshold set on the scored episodes themselves, $r_1$ stops `{python} pct(a_r1['caught (same seed)'], 1)`
+of failing episodes early, against `{python} pct(a_fm['caught (same seed)'], 1)` for the flow-matching loss and
+`{python} pct(a_rK['caught (same seed)'], 1)` for $r_K$: the numbers of our earlier analysis, reproduced. Three checks
+put them in context.
+
+* **"Caught" alone means little.** A timer that stops any episode once it has run longer than 95% of successful ones
+  catches `{python} pct(a_tm['caught (same seed)'])` of failures, since every failure runs to the time limit. What
+  separates the detectors is how *early* they stop: the timer saves `{python} pct(a_tm['saved (same seed)'])` of the
+  failing steps, $r_1$ `{python} pct(a_r1['saved (same seed)'])`.
+* **Not only the hopeless tasks.** The task prior saves `{python} pct(a_tp['saved (same seed)'])`. Split by task,
+  $r_1$ saves `{python} pct(SPLIT['GeCO r_1']['never solved'][1])` of the steps of failures in tasks the run never
+  solves (`{python} SPLIT['GeCO r_1']['never solved'][0]` episodes) and
+  `{python} pct(SPLIT['GeCO r_1']['sometimes solved'][1])` in tasks it sometimes solves
+  (`{python} SPLIT['GeCO r_1']['sometimes solved'][0]` episodes), against
+  `{python} pct(SPLIT['FM loss']['sometimes solved'][1])` for the flow-matching loss there. Over a whole episode, a
+  spike in $r_1$ does carry information beyond the task, even if its first-10-call average does not (@tbl-m42-detectors).
+* **The threshold does not transfer.** Set on the other training seed, $r_1$ keeps
+  `{python} pct(a_r1['kept (other seed)'], 1)` of successes instead of 95% (and catches
+  `{python} pct(a_r1['caught (other seed)'], 1)` of failures), because the residual's scale moves from one trained model
+  to the next. A deployed alarm needs calibrating on successful runs of the exact model it monitors, which is what
+  FAIL-Detect's conformal calibration does [@xu2025faildetect].
+
+```{python}
+#| label: fig-m42-tradeoff
+#| fig-cap: "The alarm at every retention level: share of failing π0.5 episodes stopped early against the share of successful episodes left running (threshold set on the same seed, mean of two seeds) (REAL)."
+keeps = np.linspace(0.6, 1.0, 21)
+fig = go.Figure()
+for i, (name, m, k) in enumerate(DETS):
+    ys, xs = [], []
+    for kp in keeps:
+        vals = [EW.alarm(make(m, s, k), k=k, keep=kp) for s in SEEDS]
+        ys.append(np.mean([v["fail_caught_early"] for v in vals])); xs.append(np.mean([v["ok_kept"] for v in vals]))
+    fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers", name=name, line=dict(color=SERIES[i], width=2),
+                             hovertemplate=f"{name}<br>successes kept %{{x:.0%}}<br>failures caught %{{y:.0%}}"
+                                           "<extra></extra>"))
+fig.update_layout(height=360, xaxis_title="successful episodes never stopped", yaxis_title="failing episodes stopped early",
+                  xaxis_tickformat=".0%", yaxis_tickformat=".0%", legend=dict(orientation="h", y=-0.25))
+fig
+```
+
+## 7. Detection is not recovery: MiniVLA {#sec-washout-recovery}
+
+Suppose the alarm works. What should the robot do when it fires? We tried the obvious answers on the correlated-noise
+MiniVLA-GeCO (seed 0), 50 paired LIBERO-Goal episodes each (5 starting scenes per task), all with the residual
+computed at every planning call:
+
+* **adaptive speed**: execute faster (1.25x compression, @sec-m23) while the residual is low, normal speed when high;
+* **re-plan**: on a residual spike, sample four new chunks and keep the one with the lowest residual
+  (`adaptive_replan` at the calibrated threshold, `replan_hi` at the 98th percentile);
+* **lift and reopen**: on a spike, a scripted move up and an open gripper, then resume;
+* **escalate**: on a spike, hand control for the rest of the episode to the 450M SmolVLA G2n of @sec-geco, which
+  succeeds on 97% of LIBERO-Goal on its own.
+
+```{python}
+#| include: false
+COR = json.loads((MV / "eval_corr_s0.json").read_text())["modes"]
+key = lambda e: (e["task"], e["episode"])
+BASE = {key(e): e for e in COR["baseline"]["episodes"]}
+ESC = {t: json.loads((MV / f).read_text()) for t, f in ((1.05, "escalate_s0_t105.json"),
+                                                         (1.20, "escalate_s0_t120_n10.json"))}
+
+def vs_base(episodes):
+    ks = [key(e) for e in episodes]
+    return EW.paired_difference([BASE[k]["success"] for k in ks], [e["success"] for e in episodes])
+
+REC = [("compress 1.25x (fixed)", COR["compress_125"]["episodes"]), ("adaptive speed", COR["adaptive_speed"]["episodes"]),
+       ("re-plan, calibrated threshold", COR["adaptive_replan"]["episodes"]),
+       ("re-plan, 98th percentile", COR["replan_hi"]["episodes"]), ("lift and reopen", COR["recover_lift"]["episodes"]),
+       ("escalate to SmolVLA, r > 1.05", ESC[1.05]["episodes"]), ("escalate to SmolVLA, r > 1.20", ESC[1.20]["episodes"])]
+RECD = pd.DataFrame([{"mode": n, **vs_base(e)} for n, e in REC])
+same_prefix = sum(BASE[key(e)]["residuals"][:len(e["fast_residuals"])] == e["fast_residuals"] for e in ESC[1.20]["episodes"])
+```
+
+```{python}
+#| label: fig-m42-recovery
+#| fig-cap: "Each intervention against the plain MiniVLA-GeCO on the same 50 starting scenes (baseline: 36/50), with 95% intervals. Under each label: successes and the discordant scenes (intervention only / baseline only) (REAL)."
+fig = go.Figure()
+for _, r in RECD.iloc[::-1].iterrows():
+    col = SERIES[2] if r["mode"].startswith("escalate") else SERIES[1] if r["mode"] != "compress 1.25x (fixed)" else SERIES[0]
+    fig.add_trace(go.Scatter(
+        x=[100 * r["diff"]], y=[f"{r['mode']}<br><span style='font-size:10px'>{r.after}/{r.n}, "
+                                 f"discordant {r.wins}/{r.losses}</span>"], mode="markers", showlegend=False,
+        marker=dict(size=10, color=col),
+        error_x=dict(type="data", symmetric=False, array=[100 * (r.hi - r["diff"])],
+                     arrayminus=[100 * (r["diff"] - r.lo)], color=col, thickness=2),
+        hovertemplate=(f"{r['mode']}<br>{r.after}/{r.n} vs baseline {r.before}/{r.n}<br>%{{x:+.0f}} points "
+                       f"[{100 * r.lo:+.0f}, {100 * r.hi:+.0f}], McNemar p = {r.p_mcnemar:.2f}<extra></extra>")))
+fig.add_vline(x=0, line_dash="dot", line_color=GREY)
+fig.update_layout(height=460, xaxis_title="success minus baseline (percentage points)", xaxis_range=[-30, 36],
+                  margin=dict(l=10, r=10, t=20, b=50))
+fig
+```
+
+```{python}
+#| include: false
+e105, e120 = RECD.set_index("mode").loc["escalate to SmolVLA, r > 1.05"], RECD.set_index("mode").loc["escalate to SmolVLA, r > 1.20"]
+```
+
+None of the reflexes beats the baseline. Re-sampling the same policy at a bad state draws from the same imperfect
+field; a scripted lift sometimes drops what the gripper holds. Escalation is the interesting case, and the two
+thresholds tell opposite stories: at $r > 1.20$, `{python} int(e120.after)`/50 (`{python} f"{100 * e120['diff']:+.0f}"`
+points, `{python} int(e120.wins)` scenes rescued, `{python} int(e120.losses)` broken), at $r > 1.05$, `{python} int(e105.after)`/50
+(`{python} f"{100 * e105['diff']:+.0f}"`). Both thresholds were tried on these 50 scenes, so reporting the better one
+alone would be choosing on the test set; neither difference is distinguishable from zero (McNemar p =
+`{python} f"{e120.p_mcnemar:.2f}"` and `{python} f"{e105.p_mcnemar:.2f}"`).
+
+### What the trigger sees, at every threshold
+
+Until the handoff, an escalation episode is the baseline episode: same model, same seed, same scene, so the same
+residuals (true for `{python} same_prefix` of 50 episodes). That lets us ask, without running anything, which episodes
+*would* hand off at any threshold, and when.
+
+```{python}
+#| label: fig-m42-trigger
+#| fig-cap: "Share of baseline episodes in which the residual of a single call exceeds the threshold, for episodes the baseline went on to fail and to solve; solid: anywhere in the episode, dashed: within the first 10 calls. Grey lines: the two thresholds that were run (REAL; from the baseline's logged residuals)."
+ths = np.round(np.arange(0.8, 2.01, 0.025), 3)
+fails = [e for e in BASE.values() if not e["success"]]
+oks = [e for e in BASE.values() if e["success"]]
+fig = go.Figure()
+for i, (lab, group) in enumerate((("baseline failed", fails), ("baseline succeeded", oks))):
+    for hz, dash in ((None, "solid"), (10, "dash")):
+        ys = [np.mean([max(e["residuals"][:hz] or [0]) > t for e in group]) for t in ths]
+        fig.add_trace(go.Scatter(x=ths, y=ys, mode="lines", line=dict(color=SERIES[i], width=2, dash=dash, shape="hv"),
+                                 name=f"{lab} ({len(group)}), {'whole episode' if hz is None else 'first 10 calls'}",
+                                 hovertemplate="threshold %{x:.3f}: %{y:.0%} would hand off<extra></extra>"))
+for t in (1.05, 1.20):
+    fig.add_vline(x=t, line_dash="dot", line_color=GREY)
+fig.update_layout(height=380, xaxis_title="escalation threshold on r", yaxis_title="episodes that would hand off",
+                  yaxis_tickformat=".0%", legend=dict(orientation="h", y=-0.25))
+fig
+```
+
+```{python}
+#| include: false
+ESC120 = ESC[1.20]["episodes"]
+esc_fail = np.mean([e["escalated"] for e in ESC120 if not BASE[key(e)]["success"]])
+esc_ok = np.mean([e["escalated"] for e in ESC120 if BASE[key(e)]["success"]])
+first10 = lambda grp, t: np.mean([max(e["residuals"][:10]) > t for e in grp])
+```
+
+At 1.20 the trigger fires in `{python} pct(esc_fail)` of episodes the baseline fails and `{python} pct(esc_ok)` of
+those it solves, a usable episode-level detector. Most of that comes from long episodes, though: within the first 10
+calls it fires in `{python} pct(first10(fails, 1.2))` of the failures and `{python} pct(first10(oks, 1.2))` of the
+successes. The trigger mostly notices an episode that has been going on too long, which is also when a rescue is
+hardest.
+
+### Rollouts
+
+Three episodes of the $r > 1.20$ run, picked by rule: the rescued episode with the latest handoff, the one episode the
+handoff broke, and the failed handoff that came latest. Frames run left to right (the banner turns orange at the
+handoff); the chart below shows the baseline's residual per call with the threshold and the handoff.
+
+```{python}
+#| echo: false
+#| output: asis
+picks = [
+    ("Rescued, latest handoff", max((e for e in ESC120 if e["rescued"]), key=lambda e: e["handoff_step"])),
+    ("Broken by the handoff", next(e for e in ESC120 if BASE[key(e)]["success"] and not e["success"])),
+    ("Handed off and still failed, latest handoff",
+     max((e for e in ESC120 if e["escalated"] and not e["success"]), key=lambda e: e["handoff_step"])),
+]
+for title, e in picks:
+    print(f"\n**{title}.** Task {e['task']}, scene {e['episode']}: handoff at step {e['handoff_step']} "
+          f"(call {e['handoff_call']}, r = {e['handoff_res']}); "
+          f"{'succeeded' if e['success'] else 'failed'} after {e['steps']} steps "
+          f"(baseline: {'succeeded' if BASE[key(e)]['success'] else 'failed'}).\n")
+    v = REPO_ROOT / e["video"] if e.get("video") else None
+    strip = frame_strip(v, n=6) if v is not None and v.exists() else None
+    if strip is not None:
+        buf = BytesIO(); strip.save(buf, format="JPEG", quality=80)
+        print(f'\n```{{=html}}\n<img alt="frames from the rollout" style="max-width:100%" '
+              f'src="data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}">\n```\n')
+    else:
+        print("\n*(Rollout video not available in this build; it is written by the escalation script.)*\n")
+    res = BASE[key(e)]["residuals"]
+    f = go.Figure(go.Scatter(x=np.arange(len(res)) * 8 + 1, y=res, mode="lines+markers", showlegend=False,
+                             line=dict(color=SERIES[0], width=2),
+                             hovertemplate="step %{x}: r = %{y:.2f}<extra></extra>"))
+    f.add_hline(y=1.2, line_dash="dash", line_color=GREY, annotation_text="threshold 1.20")
+    f.add_vline(x=e["handoff_step"], line_color=SERIES[1], annotation_text="handoff")
+    f.update_layout(height=200, margin=dict(l=10, r=10, t=10, b=30), xaxis_title="environment step (baseline run)",
+                    yaxis_title="residual r")
+    print("\n```{=html}\n" + f.to_html(full_html=False, include_plotlyjs=False) + "\n```\n")
+```
+
+### What would settle it
+
+The escalation result needs two things these runs do not have. First, a threshold fixed before the test episodes, for
+example the 95th percentile of the residual on successful runs of *other* starting scenes. Second, a control that
+hands over just as often and just as late, but at random calls: SmolVLA alone solves 97% of LIBERO-Goal, so any
+handoff policy that gives it half the steps should gain something. Only the difference between the residual-triggered
+and the random handoff measures what the residual adds. At the effect sizes seen here, the exercise below estimates
+how many paired scenes that comparison needs.
+
+## 8. A pre-registered re-test {#sec-washout-retest}
+
+Everything above was measured on the same few episodes it reports, and several choices (which step $k$, which
+threshold, which model pair) were made after looking at them. The way out is to write the analysis down first and
+then run **new episodes**. The plan, committed before the first new episode was run, is
+[`research/preregistration-early-warning.md`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/research/preregistration-early-warning.md);
+the analysis code ([`experiments/prereg_early_warning/analyse.py`](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/main/experiments/prereg_early_warning/analyse.py))
+was committed before the results existed too. The episodes used so far become the *exploration* set, used only to
+set thresholds and the task prior; the claims are decided on the *test* episodes:
+
+* π0.5, all four models: LIBERO-Long episodes 5-24 per task (200 per model) and Spatial 5-9 per task.
+* SmolVLA G0 (FM) and G2 (GeCO), seed 1000: LIBERO-Goal episodes 10-24 per task (150 per model).
+* MiniVLA-GeCO escalation: threshold fixed on scenes 5-14 by a stated rule, then three arms on scenes 15-39
+  (baseline, residual-triggered handoff, handoff at random calls with the same timing).
+
+The primary measure is the within-task failure AUROC of $r_1$ over the first 10 calls. Within-task warning counts as
+**supported** if its 95% interval lies above 0.5, **refuted** if the interval lies below 0.6, and **inconclusive**
+otherwise.
+
+```{python}
+#| include: false
+PRE = REPO_ROOT / "artifacts/prereg_early_warning/results.json"
+PR = json.loads(PRE.read_text()) if PRE.exists() else {}
+
+def pending(part):
+    return PR.get(part, {}).get("status") != "done"
+
+def det_table(dets):
+    return pd.DataFrame([{"Detector": k, "Within-task AUROC": f"{v['within']:.2f} {ci(*v['within_ci'])}",
+                          "pairs": v["pairs"], "Pooled AUROC": f"{v['pooled']:.2f} {ci(*v['pooled_ci'])}",
+                          "episodes (failures)": f"{v['n']} ({v['failures']})",
+                          "Verdict": v.get("verdict", "") if not k.startswith("Task prior") else "n/a (constant in a task)"}
+                         for k, v in dets.items()]).set_index("Detector")
+
+def alarm_table(al):
+    return pd.DataFrame([{"Detector": k, "successes kept": pct(v["ok_kept"]), "failures stopped early": pct(v["fail_caught_early"]),
+                          "failing steps saved": pct(v["steps_saved"]),
+                          "saved, sometimes-solved tasks": pct(v["saved_sometimes_solved"]) if v.get("saved_sometimes_solved") is not None else "n/a"}
+                         for k, v in al.items()]).set_index("Detector")
+```
+
+### π0.5
+
+```{python}
+#| echo: false
+#| output: asis
+if pending("pi05"):
+    print("\n::: {.callout-note}\n**Pending.** The π0.5 test episodes run on a cloud GPU "
+          "(`experiments/pi05_geco/lor_extend_prompt.md`); this section fills in when "
+          "`analyse.py` finds them.\n:::\n")
+```
+
+```{python}
+#| echo: false
+#| label: tbl-washout-retest-pi
+#| tbl-cap: "Pre-registered test, π0.5 LIBERO-Long episodes 5-24 per task, both seeds (REAL). Within-task pairs: failure and success of the same task and model. Task prior: failure rate per task in the exploration episodes."
+if not pending("pi05"):
+    display(det_table(PR["pi05"]["detectors"]))
+```
+
+```{python}
+#| echo: false
+#| label: tbl-washout-retest-pi-alarm
+#| tbl-cap: "Pre-registered test, online alarm on π0.5 with the threshold set on the exploration episodes of the same model (mean of two seeds) (REAL)."
+if not pending("pi05"):
+    display(alarm_table(PR["pi05"]["alarm"]))
+```
+
+### SmolVLA
+
+```{python}
+#| echo: false
+#| output: asis
+if pending("smolvla"):
+    print("\n::: {.callout-note}\n**Pending.** The SmolVLA test episodes run on the local GPU "
+          "(`experiments/prereg_early_warning/run_local.py`).\n:::\n")
+```
+
+```{python}
+#| echo: false
+#| label: tbl-washout-retest-smol
+#| tbl-cap: "Pre-registered test, SmolVLA LIBERO-Goal episodes 10-24 per task, seed 1000 (REAL)."
+if not pending("smolvla"):
+    display(det_table(PR["smolvla"]["detectors"]))
+```
+
+### Escalation
+
+```{python}
+#| echo: false
+#| output: asis
+if pending("escalation"):
+    print("\n::: {.callout-note}\n**Pending.** The three escalation arms run locally "
+          "(`experiments/prereg_early_warning/run_local.py`).\n:::\n")
+```
+
+```{python}
+#| echo: false
+#| label: tbl-washout-retest-esc
+#| tbl-cap: "Pre-registered escalation test, MiniVLA-GeCO on LIBERO-Goal scenes 15-39 (250 per arm), the same scenes in every arm (REAL)."
+if not pending("escalation"):
+    E = PR["escalation"]
+    rows = [{"Arm": "baseline (MiniVLA only)", "successes": f"{E['baseline']['success']}/{E['baseline']['n']}",
+             "vs baseline": "", "MiniVLA share of steps": "100%"}]
+    for arm, lab in (("residual", f"residual > {E['threshold']['r_threshold']}"), ("random", "random calls, same timing")):
+        v = E[arm]["vs_baseline"]
+        rows.append({"Arm": f"escalate: {lab}", "successes": f"{E[arm]['success']}/{E[arm]['n']}",
+                     "vs baseline": f"{100 * v['diff']:+.0f} [{100 * v['lo']:+.0f}, {100 * v['hi']:+.0f}], p = {v['p_mcnemar']:.2f}",
+                     "MiniVLA share of steps": pct(E[arm]["fast_step_share"])})
+    display(pd.DataFrame(rows).set_index("Arm"))
+```
+
+## 9. Discussion {#sec-washout-discussion}
+
+**What holds.** GeCO trains π0.5 into a better LIBERO-Long policy than flow matching under the same small budget, on
+both seeds. GeCO's residual flags unseen scenes on SmolVLA and MiniVLA from the first calls of an episode. On a large
+action expert the residual after many refinement steps carries less information than after one, because the
+optimisation pushes every chunk towards a zero of the field. With a large first step size the paper's own App. D filter
+reduces to reading $r_1$.
+
+**What does not, yet.** Early, within-task failure warning. Once episodes are compared only with others of the same
+task and the same early stretch is read from each, no score (residual at any step, flow-matching loss) separates
+failing from succeeding episodes with confidence on π0.5, SmolVLA or MiniVLA. The impressive pooled numbers are matched
+by knowing the task. On π0.5, the scene detector does not survive fixing the episode length either. The online alarm
+is the partial exception: watching $r_1$ for spikes over the whole episode stops π0.5 failures earlier than a timer,
+also in tasks that sometimes succeed, so there is signal to build on, with recalibration per model.
+
+**Why it matters for deployment.** "This task usually fails" is useful information, but it is available before the
+robot moves and needs no detector. The question a runtime monitor answers is whether *this attempt* is going wrong, and
+answering it needs within-task comparisons, many failures per task and thresholds calibrated on the deployed model.
+
+**What we would do with more budget.** Ten or more failures per task for every model (hundreds of episodes per
+seed); thresholds and $k$ fixed on a calibration split before any test episode is run; the random-handoff control for
+escalation; and a stronger π0.5 (more demonstrations, unfrozen VLM), where failures are rarer and harder to recognise
+by task.
+
+### Threats to validity
+
+* **Sample size.** 50 episodes per π0.5 model, 5 per task; within-task comparisons rest on 26-28 pairs per seed. The
+  intervals are wide and the within-task conclusions are "not established", not "absent".
+* **Two seeds per model** for π0.5 and SmolVLA; SmolVLA's Goal-only-statistics pair is one seed.
+* **Task prior from the other seed.** It uses the other seed's outcomes on the same starting scenes, a mild advantage;
+  per-task failure rates from any earlier evaluation would serve the same role.
+* **Same-episode thresholds.** The alarm figures in @tbl-m42-alarm's "same seed" columns set the threshold on the
+  episodes they score, as the paper's protocol does; the "other seed" columns show what changes when they do not.
+* **The 3-call moving average and the 95% retention level** are choices carried over from our earlier analysis, not
+  tuned here.
+* **Pixel noise.** Under the noisy evaluation (σ = 18/255) both π0.5 objectives solve almost nothing, so that
+  condition says nothing about warning and is not analysed.
+
+## 10. Practice {#sec-washout-practice}
+
+All exercises run on the CPU from the saved files, with `behavior_course.metrics.early_warning` (imported as `EW`).
+
+1. **The flow-matching loss, step by step.** Repeat @tbl-m42-detectors for the flow-matching policy at horizons 5, 10,
+   15 and 20 calls. Does within-task AUROC rise as the episode goes on?
+2. **A better task prior.** Replace the other seed's outcomes with the *other objective's* outcomes on the same seed.
+   How much pooled AUROC does that prior reach, and why is it a fairer baseline for a deployed robot?
+3. **SmolVLA's failures.** For G2 seed 2000 (20 failures), list per task the number of failures and the within-task
+   AUROC of $r_1$. Which tasks drive the result below chance?
+4. **How many scenes?** Escalation at 1.20 had 5 rescued and 1 broken scene out of 50. Assuming a random-handoff
+   control rescues half as many and breaks as many, how many paired scenes would an exact McNemar test need to tell
+   them apart at 80% power?
+
+::: {.callout-note collapse="true" title="Solutions"}
+```{python}
+#| eval: false
+# 1. horizons
+for h in (5, 10, 15, 20):
+    sc, ok, st, sd = stack("FM", None, horizon=h)
+    print(h, round(strat(sc, ok, sd), 2), round(strat(sc, ok, st), 2))
+
+# 2. prior from the other objective, same seed
+for s in SEEDS:
+    r, other = PIR["GeCO", s, "libero_10"], PIR["FM", s, "libero_10"]
+    print(s, round(EW.pooled_auroc(EW.task_prior(other.success, other.task, r.task), r.success), 2))
+# A robot's operator knows from earlier runs which tasks tend to fail; the other objective plays that role.
+
+# 3. SmolVLA seed 2000 per task
+idr = SMR["G2 s2000"][0]
+sc = EW.episode_scores(idr, k=1)
+for t in range(10):
+    m = idr.task == t
+    print(t, int((~idr.success[m]).sum()), EW.auroc(sc[m & idr.success], sc[m & ~idr.success]))
+
+# 4. power by simulation: per scene, P(rescue) and P(break) for both arms
+from math import comb
+def mcnemar_p(w, l):
+    n, k = w + l, min(w, l)
+    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n) if n else 1.0
+rng = np.random.default_rng(0)
+for n in (50, 100, 200, 400, 800):
+    hits = 0
+    for _ in range(2000):
+        a = rng.random(n) < 5 / 50     # residual-triggered rescues ...
+        b = rng.random(n) < 2.5 / 50   # ... against a random handoff's
+        hits += mcnemar_p(int((a & ~b).sum()), int((b & ~a).sum())) < 0.05
+    print(n, hits / 2000)
+```
+:::
+
+## 11. Reproduce it {#sec-washout-reproduce}
+
+The page needs only the files in the repository. To regenerate them:
+
+```bash
+# π0.5 FM and GeCO, two seeds, train + evaluate (Modal, L40S; ~1.5 h training + ~2 h evaluation per run)
+envs/modal/bin/modal run --detach experiments/pi05_geco/run_all.py
+# MiniVLA-GeCO: train (local GPU, ~9 min per model) and evaluate the modes on CPU
+python3 experiments/geco_minivla/train.py && python3 experiments/geco_minivla/eval_libero.py
+# escalation from MiniVLA-GeCO to SmolVLA G2n (local; ~17 min for 50 episodes)
+MUJOCO_GL=egl LIBERO_CONFIG_PATH=envs/lerobot/libero_config PYTHONPATH=src:. \
+  envs/lerobot/.venv/bin/python experiments/geco_minivla/escalate_libero.py --r-threshold 1.20 --save-videos
+```
+
+SmolVLA runs (G0, G2, G0n, G2n, A3, G3) are reproduced as in @sec-geco.
 
 ## Summary
 
-* **GeCO improves closed-loop control** across pretrained VLAs (`+10` pts SmolVLA Goal/Long, `+14` pts 3B $\pi_{0.5}$ Long).
-* **Residual washout** degrades GeCO's final residual $r_K$ at 3B scale, but reading **early-step residuals (`k = 1..2` / `ma_stat(r_1..K)`)** resolves both washout and complexity inversion at zero extra cost, catching **81.5%** of failing $\pi_{0.5}$ rollouts early.
-* **Reflex auto-fixes fail**, while **GeCO-routed escalation** (`1.5M → 450M`) recovers `+8` pts while keeping half of all robot steps on the tiny edge model.
-* The standalone paper manuscript and PDF/PNG figures live in `paper/` (`paper/main.tex`, `paper/make_paper_figures.py`).
+* GeCO's sampler logs a residual $r_k$ at every refinement step of every planning call, so any step can be scored as
+  a warning signal after the fact.
+* On a 3B π0.5 with a large action expert, residuals of all states converge towards the stopping threshold by the last
+  step (residual washout); reading the first update, $r_1$, keeps more information, and the paper's App. D filter
+  reduces to $r_1$.
+* Early-warning AUROC can mislead three ways: longer failing episodes, tasks that always fail, and choices made on
+  the test episodes. Pooled π0.5 failure AUROC of $r_1$ is matched by a detector that only knows the task; within a
+  task no score's early-episode average is reliably above chance on any of the three models.
+* As an online alarm, $r_1$ stops failing π0.5 episodes earlier than a timer or a task prior, including in tasks the
+  policy sometimes solves; its threshold has to be calibrated on the model it monitors.
+* GeCO's scene (out-of-distribution) detection holds on SmolVLA and MiniVLA with episode length fixed; on π0.5 it does
+  not.
+* GeCO improves π0.5's LIBERO-Long success over flow matching on two seeds; on SmolVLA the effect is mixed.
+* Reflex fixes on an alarm do not help MiniVLA. Escalating to a stronger model is plausible but untested: the gain
+  depends on a threshold chosen on the test scenes, and the random-handoff control has not been run.
+
+## Sources
+
+* Zhang et al., *Generative Control as Optimization* [@zhang2026geco]: the time-unconditional field, the sampler and
+  its residual (Sec. 3), the App. D filters and App. E step sizes.
+* Agia et al., *Unpacking Failure Modes of Generative Policies: Runtime Monitoring of Consistency and Progress*
+  (Sentinel), CoRL 2024 [@agia2024sentinel]: erratic vs task-progress failures, and the case for a monitor that splits
+  them.
+* Xu et al., *Can We Detect Failures Without Failure Data?* (FAIL-Detect), RSS 2025 [@xu2025faildetect]: failure
+  detection as sequential OOD detection, scores learned from successes only, thresholds by conformal prediction.
+* *Failure Prediction at Runtime for Generative Robot Policies* (FIPER) [@fiper2025]: the same no-failure-data recipe
+  for generative policies.
+* Lee, Kang and Kuo, *Diff-DAgger* [@lee2025diffdagger]: the policy-loss score used as the baseline.
+* Nalisnick et al., *Do Deep Generative Models Know What They Don't Know?* [@nalisnick2019deep]: likelihood-based
+  models scoring unseen data as *more* familiar, the effect behind $r_K$'s inverted OOD AUROC on one π0.5 seed.
+* Nishio, *VLA Handover* [@nishio2026handover]: failure-prediction-based switching from an on-robot to a server VLA,
+  the systems idea behind escalation.
+* Shukor et al., *SmolVLA* [@shukor2025smolvla]; Physical Intelligence, *π0.5* [@pi05]; Liu et al., *LIBERO* [@libero].
+* McNemar, 1947 [@mcnemar1947] for paired success; Efron, 1979 [@efron1979] for the bootstrap.
+* Google, *Machine Learning Crash Course: ROC and AUC*,
+  <https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc>: a visual introduction to
+  the AUROC used throughout.
 
 [Download the chapter notebook](../downloads/notebooks/evaluation/42-residual-washout-early-warning.ipynb)
