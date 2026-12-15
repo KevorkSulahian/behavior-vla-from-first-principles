@@ -84,3 +84,17 @@ Consequences, fixed before their evaluation:
   original three evaluations (`n=5`) are not re-run; the 25- and 10-episode runs contain those scenes.
 * Training logs of the retrained runs (`train.log`, `run.json`, `train_meta.json`) are part of the deliverable, for
   the training curves.
+
+## Amendment 2 (2026-12-15, after the π0.5 test results, before the SmolVLA and random-handoff results)
+
+An independent audit (Gemini) of `analyse.py` against this document found three gaps. All are fixed; none changes a
+pre-registered metric or decision rule:
+
+1. **SmolVLA alarm baselines.** The timer and task-prior alarms specified above were computed for π0.5 only. They are
+   now computed for SmolVLA too, before its results exist.
+2. **Aggregation over seeds.** This document did not say how alarm rates combine over the two π0.5 seeds. The code
+   averaged per-seed rates and thresholds. It now pools over episodes (each seed weighted by its count) and reports
+   the per-seed thresholds as applied. On the π0.5 results already seen this moved r1's saved steps from 40.0% to
+   40.2%; both versions are disclosed.
+3. **Baselines on each method's episodes.** The timer and task prior are now computed on the FM episodes as well as
+   the GeCO episodes, so each detector is compared with baselines on its own episodes.

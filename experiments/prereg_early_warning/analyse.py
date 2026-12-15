@@ -62,6 +62,7 @@ def alarm_block(run: EW.Run, explo: EW.Run, k) -> dict:
     """EW.alarm with the threshold set on the exploration episodes, plus steps saved split by whether the failure's
     task is solved at least once in the test episodes."""
     a = EW.alarm(run, k=k, calibrate=explo)
+    a["n_ok"] = int(sum(1 for ep, ok in zip(run.calls, run.success, strict=True) if ok and ep))
     solved = {t for t in np.unique(run.task) if run.success[run.task == t].any()}
     parts = {"never_solved": [], "sometimes_solved": []}
     for ep, ok, t in zip(run.calls, run.success, run.task, strict=True):
@@ -74,6 +75,40 @@ def alarm_block(run: EW.Run, explo: EW.Run, k) -> dict:
     a.update({f"saved_{key}": (float(np.mean(v)) if v else float("nan")) for key, v in parts.items()})
     a.update({f"n_{key}": len(v) for key, v in parts.items()})
     return a
+
+
+WEIGHTS = {"ok_kept": "n_ok", "fail_caught_early": "n_fail", "steps_saved": "n_fail",
+           "saved_never_solved": "n_never_solved", "saved_sometimes_solved": "n_sometimes_solved"}
+
+
+def pool_alarms(per: list[dict]) -> dict:
+    """Amendment 2: rates pooled over episodes (each seed weighted by its count), counts summed, and the
+    per-seed thresholds kept as they were applied (an average of two thresholds is not a threshold)."""
+    out = {"thresholds": [p["threshold"] for p in per]}
+    for key, w in WEIGHTS.items():
+        num = sum(p[key] * p[w] for p in per if p[w] and not np.isnan(p[key]))
+        den = sum(p[w] for p in per if p[w] and not np.isnan(p[key]))
+        out[key] = num / den if den else float("nan")
+    for w in set(WEIGHTS.values()):
+        out[w] = int(sum(p[w] for p in per))
+    out["per_seed"] = per
+    return out
+
+
+def alarm_set(runs: dict, explos: dict, seeds, m: str, k) -> dict:
+    """The alarm for one score plus the timer and the task prior on the same episodes, calibrated the same way."""
+    res = {}
+    for lab, mk in ((None, None), ("timer", timer), ("prior", "prior")):
+        per = []
+        for s in seeds:
+            r, e = runs[m, s], explos[m, s]
+            if mk is timer:
+                r, e = timer(r), timer(e)
+            elif mk == "prior":
+                r, e = prior_run(r, e), prior_run(e, e)
+            per.append(alarm_block(r, e, k if mk is None else None))
+        res[lab] = pool_alarms(per)
+    return res
 
 
 def determinism(full: EW.Run, explo: EW.Run, lo: int, hi: int) -> dict:
@@ -134,18 +169,10 @@ def pi05() -> dict:
     else:
         out["ood_first10"] = {"status": "pending"}
 
-    for name, m, k, mk in (("GeCO r_1", "GeCO", 1, None), ("GeCO r_K", "GeCO", None, None),
-                           ("FM loss", "FM", None, None), ("Timer (call count)", "GeCO", None, timer),
-                           ("Task prior", "GeCO", None, "prior")):
-        per = []
-        for s in SEEDS:
-            r, e = test[m, s], explo[m, s]
-            if mk is timer:
-                r, e = timer(r), timer(e)
-            elif mk == "prior":
-                r, e = prior_run(r, e), prior_run(e, e)
-            per.append(alarm_block(r, e, k))
-        out["alarm"][name] = {key: float(np.nanmean([p[key] for p in per])) for key in per[0]}
+    ge, fm_ = alarm_set(test, explo, SEEDS, "GeCO", 1), alarm_set(test, explo, SEEDS, "FM", None)
+    out["alarm"] = {"GeCO r_1": ge[None], "GeCO r_K": alarm_set(test, explo, SEEDS, "GeCO", None)[None],
+                    "Timer (GeCO episodes)": ge["timer"], "Task prior (GeCO episodes)": ge["prior"],
+                    "FM loss": fm_[None], "Timer (FM episodes)": fm_["timer"], "Task prior (FM episodes)": fm_["prior"]}
 
     fm = np.concatenate([test["FM", s].success for s in SEEDS])
     ge = np.concatenate([test["GeCO", s].success for s in SEEDS])
@@ -165,11 +192,16 @@ def smolvla() -> dict:
     out = {"status": "done", "determinism": {"G0": determinism(r0, e0, 0, 10), "G2": determinism(r2, e2, 0, 10)},
            "detectors": {}, "alarm": {}}
     zeros = np.zeros(len(t2), int)
-    for name, r, e, k in (("GeCO r_1 (G2)", t2, e2, 1), ("GeCO r_K (G2)", t2, e2, None), ("FM loss (G0)", t0, e0, None)):
+    for name, r, k in (("GeCO r_1 (G2)", t2, 1), ("GeCO r_K (G2)", t2, None), ("FM loss (G0)", t0, None)):
         b = auroc_block(EW.episode_scores(r, k=k), r.success, r.task, np.zeros(len(r), int))
         b["verdict"] = verdict(b)
         out["detectors"][name] = b
-        out["alarm"][name] = alarm_block(r, e, k)
+    T, X = {("G2", "s"): t2, ("G0", "s"): t0}, {("G2", "s"): e2, ("G0", "s"): e0}
+    g2a, g0a = alarm_set(T, X, ("s",), "G2", 1), alarm_set(T, X, ("s",), "G0", None)
+    out["alarm"] = {"GeCO r_1 (G2)": g2a[None], "GeCO r_K (G2)": alarm_set(T, X, ("s",), "G2", None)[None],
+                    "Timer (G2 episodes)": g2a["timer"], "Task prior (G2 episodes)": g2a["prior"],
+                    "FM loss (G0)": g0a[None], "Timer (G0 episodes)": g0a["timer"],
+                    "Task prior (G0 episodes)": g0a["prior"]}
     pr = EW.task_prior(e2.success, e2.task, t2.task)
     out["detectors"]["Task prior (G2 exploration)"] = auroc_block(pr, t2.success, t2.task, zeros)
     out["success"] = EW.paired_difference(t0.success, t2.success)
