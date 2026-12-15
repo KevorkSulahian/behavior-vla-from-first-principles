@@ -92,6 +92,7 @@ def run_escalated_episode(
     r_threshold: float,
     ma_window: int = 1,
     record_video: bool = False,
+    forced_call: int | None = None,
 ):
     from lerobot.sim.integrations import libero as L
 
@@ -122,7 +123,9 @@ def run_escalated_episode(
             if fast_exec.calls > prev_calls:
                 recent = fast_exec.residuals[-ma_window:]
                 score = float(np.mean(recent))
-                if score > r_threshold:
+                # control arm: hand off at a call fixed in advance (-1 = never), ignoring the residual
+                fire = (fast_exec.calls == forced_call) if forced_call is not None else (score > r_threshold)
+                if fire:
                     escalated = True
                     handoff_step = step
                     handoff_call = fast_exec.calls
@@ -183,8 +186,14 @@ def main():
     ap.add_argument("--baseline-json", default=str(ROOT / "artifacts/geco_minivla/eval_corr_s0.json"))
     ap.add_argument("--r-threshold", type=float, default=1.15, help="Residual threshold to escalate to SmolVLA")
     ap.add_argument("--ma-window", type=int, default=1, help="Moving-average window (1 = single-call spike)")
+    ap.add_argument("--threshold-json", default=None,
+                    help="read the threshold from this file's 'r_threshold' (pre-registered calibration)")
+    ap.add_argument("--handoff-schedule", default=None,
+                    help="control arm: JSON {'<task>_<episode>': planning call or null}; hand off at that call, "
+                         "ignoring the residual")
     ap.add_argument("--tasks", type=int, nargs="+", default=list(range(10)))
     ap.add_argument("--episodes", type=int, default=5)
+    ap.add_argument("--episode-start", type=int, default=0, help="first LIBERO starting scene (0-49) per task")
     ap.add_argument("--save-videos", action="store_true", help="Save MP4 videos for all escalated episodes")
     ap.add_argument("--out", default=str(ROOT / "artifacts/geco_minivla/escalate_s0.json"))
     a = ap.parse_args()
@@ -223,19 +232,24 @@ def main():
         for e in bd["modes"]["baseline"]["episodes"]:
             base_ok[(e["task"], e["episode"])] = e["success"]
 
+    if a.threshold_json:
+        a.r_threshold = float(json.loads(Path(a.threshold_json).read_text())["r_threshold"])
+    schedule = json.loads(Path(a.handoff_schedule).read_text()) if a.handoff_schedule else None
+
     suite = L._get_suite("libero_goal")
-    vid_dir = ROOT / "artifacts/geco_minivla/videos"
+    vid_dir = ROOT / "artifacts/geco_minivla/videos" / (Path(a.out).stem if a.episode_start else "")
     results = []
     t0 = time.time()
 
     for task in a.tasks:
         task_text = suite.get_task(task).language
-        for ep in range(a.episodes):
+        for ep in range(a.episode_start, a.episode_start + a.episodes):
             rec, frames = run_escalated_episode(
                 L.LiberoEnv, suite, task, ep, task_text,
                 fast_exec, strong_pol, strong_pre, strong_post,
                 r_threshold=a.r_threshold, ma_window=a.ma_window,
                 record_video=a.save_videos,
+                forced_call=(schedule.get(f"{task}_{ep}") or -1) if schedule is not None else None,
             )
             was_ok = base_ok.get((task, ep))
             rescued = (was_ok is False) and rec["success"]
@@ -266,6 +280,8 @@ def main():
         "strong_ckpt": a.strong_ckpt,
         "r_threshold": a.r_threshold,
         "ma_window": a.ma_window,
+        "episode_start": a.episode_start,
+        "handoff_schedule": Path(a.handoff_schedule).name if a.handoff_schedule else None,
         "success": tot_ok,
         "total": len(results),
         "escalated_episodes": tot_esc,

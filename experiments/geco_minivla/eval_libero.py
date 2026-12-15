@@ -83,6 +83,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--episodes", type=int, default=5)
+    ap.add_argument("--episode-start", type=int, default=0, help="first LIBERO starting scene (0-49) per task")
     ap.add_argument("--tasks", type=int, nargs="+", default=list(range(10)))
     ap.add_argument(
         "--modes",
@@ -118,6 +119,7 @@ def main():
         checkpoint=Path(a.checkpoint).name,
         beta=beta,
         episodes_per_task=a.episodes,
+        episode_start=a.episode_start,
         perturb=a.perturb,
     )
 
@@ -137,7 +139,7 @@ def main():
             eps = [
                 run_episode(L.LiberoEnv, spatial_suite, "libero_spatial", t, ep, ex, perturb="none")
                 for t in a.tasks
-                for ep in range(a.episodes)
+                for ep in range(a.episode_start, a.episode_start + a.episodes)
             ]
             # Note: map spatial task index to 0..len(instructions)-1 safely (both have 10 tasks)
             result["modes"][mode] = {"episodes": eps, "seconds": round(time.time() - t0, 1)}
@@ -159,7 +161,7 @@ def main():
             ex = GeCOExecutor(model, stats, text_ids, text_mask, **kw)
             eps = []
             for t in a.tasks:
-                for ep in range(a.episodes):
+                for ep in range(a.episode_start, a.episode_start + a.episodes):
                     r = run_episode(L.LiberoEnv, goal_suite, "libero_goal", t, ep, ex, perturb=a.perturb)
                     eps.append(r)
             ok = sum(e["success"] for e in eps)
