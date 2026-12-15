@@ -126,9 +126,9 @@
     "saved_never_solved": 0.5368,
     "saved_sometimes_solved": 0.3475,
     "n_ok": 120,
-    "n_never_solved": 80,
     "n_fail": 280,
     "n_sometimes_solved": 200,
+    "n_never_solved": 80,
     "per_seed": [
      {
       "threshold": 12.4602,
@@ -167,9 +167,9 @@
     "saved_never_solved": 0.1553,
     "saved_sometimes_solved": 0.0437,
     "n_ok": 120,
-    "n_never_solved": 80,
     "n_fail": 280,
     "n_sometimes_solved": 200,
+    "n_never_solved": 80,
     "per_seed": [
      {
       "threshold": 1.6006,
@@ -208,9 +208,9 @@
     "saved_never_solved": 0.125,
     "saved_sometimes_solved": 0.126,
     "n_ok": 120,
-    "n_never_solved": 80,
     "n_fail": 280,
     "n_sometimes_solved": 200,
+    "n_never_solved": 80,
     "per_seed": [
      {
       "threshold": 40.0,
@@ -249,9 +249,9 @@
     "saved_never_solved": 0.9808,
     "saved_sometimes_solved": 0.0932,
     "n_ok": 120,
-    "n_never_solved": 80,
     "n_fail": 280,
     "n_sometimes_solved": 200,
+    "n_never_solved": 80,
     "per_seed": [
      {
       "threshold": 0.8,
@@ -290,9 +290,9 @@
     "saved_never_solved": 0.7154,
     "saved_sometimes_solved": 0.3158,
     "n_ok": 118,
-    "n_never_solved": 20,
     "n_fail": 282,
     "n_sometimes_solved": 262,
+    "n_never_solved": 20,
     "per_seed": [
      {
       "threshold": 73.1485,
@@ -331,9 +331,9 @@
     "saved_never_solved": 0.2308,
     "saved_sometimes_solved": 0.1578,
     "n_ok": 118,
-    "n_never_solved": 20,
     "n_fail": 282,
     "n_sometimes_solved": 262,
+    "n_never_solved": 20,
     "per_seed": [
      {
       "threshold": 44.0,
@@ -372,9 +372,9 @@
     "saved_never_solved": 0.9808,
     "saved_sometimes_solved": 0.3107,
     "n_ok": 118,
-    "n_never_solved": 20,
     "n_fail": 282,
     "n_sometimes_solved": 262,
+    "n_never_solved": 20,
     "per_seed": [
      {
       "threshold": 0.8,
@@ -475,12 +475,13 @@
   "status": "pending"
  },
  "escalation": {
-  "status": "pending",
+  "status": "done",
   "present": [
    "calibration",
    "threshold",
    "baseline",
-   "residual"
+   "residual",
+   "random"
   ],
   "threshold": {
    "rule": "70th percentile of per-episode max call residual, successful calibration episodes (scenes 5-14)",
@@ -524,6 +525,34 @@
     "losses": 5,
     "p_mcnemar": 0.0066
    }
+  },
+  "random": {
+   "success": 177,
+   "n": 250,
+   "escalated": 82,
+   "fast_step_share": 0.805,
+   "vs_baseline": {
+    "n": 250,
+    "before": 160,
+    "after": 177,
+    "diff": 0.068,
+    "lo": 0.0367,
+    "hi": 0.0993,
+    "wins": 17,
+    "losses": 0,
+    "p_mcnemar": 0.0
+   }
+  },
+  "residual_vs_random": {
+   "n": 250,
+   "before": 177,
+   "after": 174,
+   "diff": -0.012,
+   "lo": -0.0543,
+   "hi": 0.0303,
+   "wins": 13,
+   "losses": 16,
+   "p_mcnemar": 0.7111
   }
  }
 }

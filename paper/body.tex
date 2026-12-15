@@ -19,7 +19,8 @@ evaluation inflates such numbers: pooling failures across tasks lets a detector 
 \piPooledPrior{}, and whole-episode scores reward unseen scenes simply for running longer. A within-task,
 fixed-horizon, out-of-sample protocol removes both effects. Under it, GeCO's earlier task-success gain on $\pi_{0.5}$
 does not replicate (\piSuccDiff{} points \piSuccCI), GeCO costs SmolVLA \smolObjectDiff{} points on LIBERO-Object, and
-$\pi_{0.5}$'s residual does not flag unseen scenes.
+$\pi_{0.5}$'s residual does not flag unseen scenes. Escalating a 1.5M policy to SmolVLA on a residual spike helps
+(\escResDiff{} points), but no more than escalating at random moments (difference \escRvRDiff{} \escRvRCI).
 \end{abstract}
 
 \section{Introduction}
@@ -47,7 +48,8 @@ baselines (Section~\ref{sec:protocol}).
 \item \textbf{A pre-registered test} of $r_1$, $r_K$ and the flow-matching (FM) loss on 400 new $\pi_{0.5}$ episodes per
 method, with the analysis fixed before the episodes were run (Section~\ref{sec:retest}).
 \item \textbf{Negative results under the protocol:} no task-success gain for GeCO on $\pi_{0.5}$, a large loss on one
-SmolVLA suite, no OOD signal from $\pi_{0.5}$'s residual, and no gain from reflex recovery rules
+SmolVLA suite, no OOD signal from $\pi_{0.5}$'s residual, no gain from reflex recovery rules, and an escalation
+benefit that random timing matches
 (Sections~\ref{sec:retest} and~\ref{sec:acting}).
 \end{enumerate}
 
@@ -202,7 +204,7 @@ points \origSuccCI. The retrained models do not reproduce it: \piSuccGeCO{} agai
 \piSuccN{} test episodes, \piSuccDiff{} points \piSuccCI{} ($p = \piSuccP$); over all 25 episodes per task,
 \piSuccAllDiff{} \piSuccAllCI. Retraining with the same command and seed moved success on the same 50 scenes by up to
 \retrainMaxShift{} episodes. On SmolVLA (Table~\ref{tab:smol}) the pairs go both ways: one clear gain, one large loss
-(LIBERO-Object, \smolObjectDiff{} points, $p\,\smolObjectP$).
+(LIBERO-Object, \smolObjectDiff{} points, $p$\,\smolObjectP{}).
 
 \begin{table}[t]
 \centering\small
@@ -235,15 +237,21 @@ Re-sampling the same field at a bad state draws from the same imperfect field.
 
 \paragraph{Escalation, pre-registered.} The alternative is to hand control to a stronger model. With a threshold fixed
 by rule on calibration scenes ($r > \escThreshold$), handing MiniVLA's episodes to SmolVLA for the rest of the episode
-solved \escRes{} of \escN{} new scenes, against \escBase{} for MiniVLA alone (\escResDiff{} points \escResCI). The
-pre-registered test of whether the residual's \emph{timing} matters compares this with a handoff at random calls of the
-same distribution: \PENDING.
+solved \escRes{} of \escN{} new scenes, against \escBase{} for MiniVLA alone (\escResDiff{} points \escResCI;
+\escResWins{} scenes rescued, \escResLosses{} broken). The pre-registered test of whether the residual's \emph{timing}
+matters compares this with a handoff at random calls drawn from the same distribution of handoff calls, shuffled across
+scenes. That arm solved \escRand{} (\escRandDiff{} points \escRandCI{} against MiniVLA alone; \escRandWins{} rescued,
+\escRandLosses{} broken). Residual-triggered minus random is \escRvRDiff{} points \escRvRCI{} ($p = \escRvRP$).
+Escalating to a stronger model helps; with this budget we cannot show that the residual chooses better moments than
+chance. The random arm handed off in fewer episodes (\escRandEscalated{} against \escResEscalated, as shuffled calls
+can fall after an episode ends) and left \escRandShare{} of steps to MiniVLA against \escResShare.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.85\textwidth]{fig4_recovery.pdf}
 \caption{\textbf{Acting on the alarm (MiniVLA-GeCO, LIBERO-Goal).} Success difference to the plain policy, paired by
-scene, with 95\% intervals. Reflexes: 50 exploration scenes. Escalation arms: 250 pre-registered test scenes.}
+scene, with 95\% intervals. Reflexes: 50 exploration scenes. Escalation arms: 250 pre-registered test scenes; the
+last row compares the residual-triggered arm with the random-timing arm directly.}
 \label{fig:recovery}
 \end{figure}
 
@@ -269,7 +277,8 @@ onboard budget; running a full foundation-model stack can exceed the memory of a
 network latency~\citep{pohland2026offload}. A residual that is free and available after one refinement step suggests a
 routing design (Figure~\ref{fig:routing}). A small onboard policy handles routine motion, a rising $r_1$ escalates to a
 mid-sized onboard model and then to a large server model, and a scheduler uses the same signal to reserve or release
-inference capacity ahead of need. Evaluating it end to end needs GPU time, memory, tail-latency and deadline
+inference capacity ahead of need. Our escalation test points at the open part: routing to a stronger model paid off,
+but the residual trigger did no better than random timing, so a better trigger is a prerequisite. Evaluating it end to end needs GPU time, memory, tail-latency and deadline
 measurements under concurrent workloads, which we leave to future work.
 
 \begin{figure}[t]

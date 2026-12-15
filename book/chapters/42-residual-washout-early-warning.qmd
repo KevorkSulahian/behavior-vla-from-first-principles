@@ -58,15 +58,14 @@ def ci(lo, hi, d=2):
   one clearly positive, one strongly negative (LIBERO-Object, −42 points) (@sec-washout-success).
 * **Out-of-distribution scenes.** On SmolVLA and MiniVLA the residual flags LIBERO-Spatial from the first calls of an
   episode, at every refinement step. On π0.5 it does not, once episode length is held fixed (@sec-washout-traps).
-* **Failure warning.** With failures and successes of *all* tasks pooled, the first-update residual $r_1$ looks
-  strong on π0.5. That number is matched by a detector that only knows which task is running. Averaged over the first
-  calls of an episode, no score separates failing from succeeding episodes of the same task reliably on any of the three
-  models (@sec-washout-traps). As an online alarm over the whole episode, $r_1$ does stop failing π0.5 episodes earlier than
-  a timer, also in tasks the policy sometimes solves, but only with a threshold set on the same model
-  (@sec-washout-alarm).
-* **Acting on the warning.** Reflex fixes do not help MiniVLA. Handing control to SmolVLA helps or hurts depending on a
-  threshold chosen on the test episodes; neither result is distinguishable from noise at 50 episodes
-  (@sec-washout-recovery).
+* **Failure warning.** Pooled over tasks, the first-update residual $r_1$ looks strong on π0.5, but a detector that
+  only knows which task is running matches it. Within a task, a pre-registered test on 400 new π0.5 episodes per
+  method supports a real but modest signal: $r_1$ about 0.65, the final residual $r_K$ at chance (residual washout),
+  and the flow-matching loss as good as $r_1$ (@sec-washout-retest). As an online alarm, $r_1$ stops failing
+  episodes earlier than a timer, with a threshold set on the same model (@sec-washout-alarm).
+* **Acting on the warning.** Reflex fixes do not help MiniVLA. Handing control to SmolVLA helps, but in the
+  pre-registered test handing it over at random moments helped as much as on a residual spike
+  (@sec-washout-retest).
 
 The first version of this chapter reported the pooled numbers as within-task early warning and the best escalation
 threshold only. This version replaces it. Every number below is computed from the saved runs when the page is built.
@@ -150,7 +149,9 @@ to the paired difference; the exact McNemar test [@mcnemar1947] counts the disco
 ```{python}
 #| include: false
 def succ(path):
-    return EW.load_run(path).success
+    """Per-episode success from eval_info.json (some baseline evaluations logged no scores)."""
+    info = json.loads((path / "eval_info.json").read_text())["per_task"]
+    return np.array([bool(x) for t in info for x in t["metrics"]["successes"]])
 
 PAIRS = [
     ("π0.5 · LIBERO-Long · seed 1000", PI / "pi05_FM_s1000/eval_libero_10", PI / "pi05_GeCO_s1000/eval_libero_10"),
@@ -817,7 +818,8 @@ for title, e in picks:
 
 ### What would settle it
 
-The escalation result needs two things these runs do not have. First, a threshold fixed before the test episodes, for
+(The pre-registered re-test in @sec-washout-retest ran exactly this comparison.) The escalation result needs two things
+these runs do not have. First, a threshold fixed before the test episodes, for
 example the 95th percentile of the residual on successful runs of *other* starting scenes. Second, a control that
 hands over just as often and just as late, but at random calls: SmolVLA alone solves 97% of LIBERO-Goal, so any
 handoff policy that gives it half the steps should gain something. Only the difference between the residual-triggered
@@ -887,10 +889,47 @@ if not pending("pi05"):
 ```{python}
 #| echo: false
 #| label: tbl-washout-retest-pi-alarm
-#| tbl-cap: "Pre-registered test, online alarm on π0.5 with the threshold set on the exploration episodes of the same model (mean of two seeds) (REAL)."
+#| tbl-cap: "Pre-registered test, online alarm on π0.5 with the threshold set on the exploration episodes of the same model, rates pooled over both seeds' test episodes; timer and task prior on each method's own episodes (REAL)."
 if not pending("pi05"):
     display(alarm_table(PR["pi05"]["alarm"]))
 ```
+
+```{python}
+#| include: false
+if not pending("pi05"):
+    PD, PA, PS = PR["pi05"]["detectors"], PR["pi05"]["alarm"], PR["pi05"]["success"]
+    X = PR["pi05"]["exploratory"]["r1_minus_rK_within"]
+    OO = PR["pi05"]["ood_first10"]
+    RV = PR["pi05"]["retrain_vs_original"]
+    shift = max(abs(v["after"] - v["before"]) for v in RV.values())
+```
+
+The original checkpoints had been deleted, so the four π0.5 models were retrained with the same command (amendment 1
+of the plan). Their own first five episodes per task set the thresholds and the task prior; episodes 5-24 decide.
+The results, read against the pre-registered rule:
+
+* **Within-task warning from $r_1$ is supported:** `{python} f"{PD['GeCO r_1']['within']:.2f}"`
+  `{python} ci(*PD['GeCO r_1']['within_ci'])`, on `{python} f"{PD['GeCO r_1']['pairs']:,}"` failure-success pairs.
+  The washout of $r_K$ is confirmed: `{python} f"{PD['GeCO r_K']['within']:.2f}"`
+  `{python} ci(*PD['GeCO r_K']['within_ci'])`, refuted as a detector. On the same episodes $r_1$ beats $r_K$ by
+  `{python} f"{X['diff']:+.2f}"` `{python} f"[{X['ci'][0]:+.2f}, {X['ci'][1]:+.2f}]"` (a paired contrast added after
+  the results).
+* **The flow-matching loss does as well:** `{python} f"{PD['FM loss']['within']:.2f}"`
+  `{python} ci(*PD['FM loss']['within_ci'])`. $r_1$'s advantage is that it is free, not that it is better.
+* **Pooled numbers still mostly measure the task:** $r_1$ `{python} f"{PD['GeCO r_1']['pooled']:.2f}"` against
+  `{python} f"{PD['Task prior (exploration episodes)']['pooled']:.2f}"` for the task prior.
+* **No scene detection at fixed length:** $r_1$ `{python} f"{OO['GeCO r_1']['auroc']:.2f}"`
+  `{python} ci(*OO['GeCO r_1']['ci'])`, FM loss `{python} f"{OO['FM loss']['auroc']:.2f}"`: inverted, unseen scenes
+  score lower.
+* **The alarm:** on GeCO's episodes $r_1$ keeps `{python} pct(PA['GeCO r_1']['ok_kept'], 1)` of successes and saves
+  `{python} pct(PA['GeCO r_1']['steps_saved'])` of failing steps, against `{python} pct(PA['Timer (GeCO episodes)']['steps_saved'])`
+  for the timer. In tasks that sometimes succeed it saves `{python} pct(PA['GeCO r_1']['saved_sometimes_solved'])`
+  against `{python} pct(PA['Task prior (GeCO episodes)']['saved_sometimes_solved'])` for the task prior.
+* **Task success does not replicate:** GeCO `{python} PS['after']` and flow matching `{python} PS['before']` of
+  `{python} PS['n']` test episodes, `{python} f"{100 * PS['diff']:+.1f}"` points
+  `{python} f"[{100 * PS['lo']:+.1f}, {100 * PS['hi']:+.1f}]"`. The earlier +14 sat inside the variation between
+  training runs: retrained with the same command and seed, success on the same 50 scenes moved by up to
+  `{python} shift` episodes.
 
 ### SmolVLA
 
@@ -931,39 +970,61 @@ if not pending("escalation"):
     for arm, lab in (("residual", f"residual > {E['threshold']['r_threshold']}"), ("random", "random calls, same timing")):
         v = E[arm]["vs_baseline"]
         rows.append({"Arm": f"escalate: {lab}", "successes": f"{E[arm]['success']}/{E[arm]['n']}",
-                     "vs baseline": f"{100 * v['diff']:+.0f} [{100 * v['lo']:+.0f}, {100 * v['hi']:+.0f}], p = {v['p_mcnemar']:.2f}",
+                     "vs baseline": f"{100 * v['diff']:+.0f} [{100 * v['lo']:+.0f}, {100 * v['hi']:+.0f}], "
+                                    + ("p < 0.001" if v["p_mcnemar"] < 1e-3 else f"p = {v['p_mcnemar']:.2f}"),
                      "MiniVLA share of steps": pct(E[arm]["fast_step_share"])})
+    v = E["residual_vs_random"]
+    rows.append({"Arm": "residual minus random", "successes": "", "vs baseline":
+                 f"{100 * v['diff']:+.1f} [{100 * v['lo']:+.1f}, {100 * v['hi']:+.1f}], p = {v['p_mcnemar']:.2f}",
+                 "MiniVLA share of steps": ""})
     display(pd.DataFrame(rows).set_index("Arm"))
 ```
 
+```{python}
+#| include: false
+if not pending("escalation"):
+    ER, ED, EB = PR["escalation"]["residual"], PR["escalation"]["random"], PR["escalation"]["baseline"]
+    EV = PR["escalation"]["residual_vs_random"]
+    MW = EB["within_task_failure_auroc"]
+```
+
+The threshold came from the calibration scenes by the stated rule: `{python} PR['escalation']['threshold']['r_threshold']`
+(the earlier, test-chosen value was 1.20). On 250 new scenes escalation helped: `{python} ER['success']` against
+`{python} EB['success']` for MiniVLA alone. Handing off at **random** calls, with the same distribution of handoff
+calls, helped just as much: `{python} ED['success']`. The pre-registered contrast, residual minus random, is
+`{python} f"{100 * EV['diff']:+.1f}"` points `{python} f"[{100 * EV['lo']:+.1f}, {100 * EV['hi']:+.1f}]"`. So a
+stronger model rescues failing episodes, but the residual does not pick better moments to call it than chance. The
+random arm even handed off less often (`{python} ED['escalated']` against `{python} ER['escalated']` episodes,
+because a shuffled call can fall after an episode has ended). The same new scenes give MiniVLA's within-task failure
+AUROC: `{python} f"{MW['within']:.2f}"` `{python} ci(*MW['within_ci'])`, supported by the pre-registered rule. The
+residual does carry warning about failure; it does not tell you *when* help would make a difference.
+
 ## 9. Discussion {#sec-washout-discussion}
 
-**What holds.** GeCO trains π0.5 into a better LIBERO-Long policy than flow matching under the same small budget, on
-both seeds. GeCO's residual flags unseen scenes on SmolVLA and MiniVLA from the first calls of an episode. On a large
-action expert the residual after many refinement steps carries less information than after one, because the
-optimisation pushes every chunk towards a zero of the field. With a large first step size the paper's own App. D filter
-reduces to reading $r_1$.
+**What holds.** On a large action expert the residual after many refinement steps carries less information than
+after one, because the optimisation pushes every chunk towards a zero of the field; with a large first step size the
+paper's own App. D filter reduces to reading $r_1$. Within a task, $r_1$ warns of failure about as well as the
+flow-matching loss (pre-registered, π0.5 and MiniVLA), for free. GeCO's residual flags unseen scenes on SmolVLA and
+MiniVLA from the first calls of an episode. Escalating a failing small policy to a stronger one rescues episodes.
 
-**What does not, yet.** Early, within-task failure warning. Once episodes are compared only with others of the same
-task and the same early stretch is read from each, no score (residual at any step, flow-matching loss) separates
-failing from succeeding episodes with confidence on π0.5, SmolVLA or MiniVLA. The impressive pooled numbers are matched
-by knowing the task. On π0.5, the scene detector does not survive fixing the episode length either. The online alarm
-is the partial exception: watching $r_1$ for spikes over the whole episode stops π0.5 failures earlier than a timer,
-also in tasks that sometimes succeed, so there is signal to build on, with recalibration per model.
+**What does not.** GeCO's task-success gain: on retrained π0.5 models it is gone, and on SmolVLA one suite loses 42
+points. Scene detection on π0.5 at fixed length. An advantage of $r_1$ over the flow-matching loss. And using the
+residual to time an escalation: random timing does as well. The impressive pooled numbers of the first analysis were
+mostly task identity and episode length.
 
 **Why it matters for deployment.** "This task usually fails" is useful information, but it is available before the
 robot moves and needs no detector. The question a runtime monitor answers is whether *this attempt* is going wrong, and
 answering it needs within-task comparisons, many failures per task and thresholds calibrated on the deployed model.
 
-**What we would do with more budget.** Ten or more failures per task for every model (hundreds of episodes per
-seed); thresholds and $k$ fixed on a calibration split before any test episode is run; the random-handoff control for
-escalation; and a stronger π0.5 (more demonstrations, unfrozen VLM), where failures are rarer and harder to recognise
-by task.
+**What we would do with more budget.** A stronger π0.5 (more demonstrations, unfrozen VLM), where failures are rarer
+and harder to recognise by task; more seeds per model; a better escalation trigger, since the residual's timing did not
+beat chance; and calibrated thresholds in the style of FAIL-Detect.
 
 ### Threats to validity
 
-* **Sample size.** 50 episodes per π0.5 model, 5 per task; within-task comparisons rest on 26-28 pairs per seed. The
-  intervals are wide and the within-task conclusions are "not established", not "absent".
+* **Sample size.** Sections 3-7 use 50 episodes per π0.5 model (5 per task, 26-28 within-task pairs per seed), so
+  their within-task conclusions were "not established" rather than "absent". The pre-registered re-test
+  (@sec-washout-retest) settles them on four times as many new episodes; its intervals are still about ±0.08.
 * **Two seeds per model** for π0.5 and SmolVLA; SmolVLA's Goal-only-statistics pair is one seed.
 * **Task prior from the other seed.** It uses the other seed's outcomes on the same starting scenes, a mild advantage;
   per-task failure rates from any earlier evaluation would serve the same role.
@@ -1049,15 +1110,16 @@ SmolVLA runs (G0, G2, G0n, G2n, A3, G3) are reproduced as in @sec-geco.
   step (residual washout); reading the first update, $r_1$, keeps more information, and the paper's App. D filter
   reduces to $r_1$.
 * Early-warning AUROC can mislead three ways: longer failing episodes, tasks that always fail, and choices made on
-  the test episodes. Pooled π0.5 failure AUROC of $r_1$ is matched by a detector that only knows the task; within a
-  task no score's early-episode average is reliably above chance on any of the three models.
-* As an online alarm, $r_1$ stops failing π0.5 episodes earlier than a timer or a task prior, including in tasks the
-  policy sometimes solves; its threshold has to be calibrated on the model it monitors.
+  the test episodes. Pooled π0.5 failure AUROC of $r_1$ is matched by a detector that only knows the task.
+* A pre-registered test on new episodes supports within-task warning from $r_1$ (about 0.65 on π0.5, similar on
+  MiniVLA), refutes it for $r_K$, and finds the flow-matching loss as good as $r_1$.
+* As an online alarm, $r_1$ stops failing π0.5 episodes earlier than a timer, including in tasks the policy sometimes
+  solves; its threshold has to be calibrated on the model it monitors.
 * GeCO's scene (out-of-distribution) detection holds on SmolVLA and MiniVLA with episode length fixed; on π0.5 it does
   not.
-* GeCO improves π0.5's LIBERO-Long success over flow matching on two seeds; on SmolVLA the effect is mixed.
-* Reflex fixes on an alarm do not help MiniVLA. Escalating to a stronger model is plausible but untested: the gain
-  depends on a threshold chosen on the test scenes, and the random-handoff control has not been run.
+* GeCO's task-success gain on π0.5 did not replicate on retrained models; on SmolVLA one suite loses 42 points.
+* Reflex fixes on an alarm do not help MiniVLA. Escalating to SmolVLA helps, but random timing helps as much as the
+  residual trigger.
 
 ## Sources
 
