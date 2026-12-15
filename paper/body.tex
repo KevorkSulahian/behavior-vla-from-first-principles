@@ -17,7 +17,7 @@ from a pre-registered test on 400 new $\pi_{0.5}$ episodes per method. We also s
 evaluation inflates such numbers: pooling failures across tasks lets a detector that only knows the task score
 \piPooledPrior{}, and whole-episode scores reward unseen scenes simply for running longer. A within-task,
 fixed-horizon, out-of-sample protocol removes both effects. Under it, GeCO's earlier task-success gain on $\pi_{0.5}$
-does not replicate (\piSuccDiff{} points \piSuccCI), GeCO costs SmolVLA \smolObjectDiff{} points on LIBERO-Object, and
+does not replicate (\piSuccDiff{} points \piSuccCI), GeCO costs SmolVLA \smolObjectDiff{} points on LIBERO-Object,
 $\pi_{0.5}$'s residual does not flag unseen scenes, and on SmolVLA neither score warns within a task. Escalating a 1.5M policy to SmolVLA on a residual spike helps
 (\escResDiff{} points), but no more than escalating at random moments (difference \escRvRDiff{} \escRvRCI).
 \end{abstract}
@@ -37,7 +37,7 @@ We ask whether that score warns of failure on modern VLAs. We find a mechanism a
 
 \paragraph{Contributions.}
 \begin{enumerate}
-\item \textbf{Residual washout.} On a 3B $\pi_{0.5}$, the optimisation drives every chunk, familiar or not, close to a
+\item \textbf{Residual washout.} On a \piTotalParams B $\pi_{0.5}$, the optimisation drives every chunk, familiar or not, close to a
 zero of the field, and $r_K$ loses its within-task failure information. The first-update residual $r_1$, already
 computed by the sampler, keeps it. GeCO's own moving-average filter reduces to $r_1$ by arithmetic
 (Section~\ref{sec:retest}).
@@ -106,7 +106,7 @@ every episode it scores \origOODTenRone, below chance.
 
 \paragraph{In-sample thresholds and choices.} Setting an alarm threshold on the episodes it is scored on gives $r_1$
 \origAlarmCaught{} of failures caught early. But a timer that stops any episode running longer than the successful ones
-catches every failure "early", because failures run to the limit. Choices of the step $k$, of thresholds and of model
+catches every failure ``early'', because failures run to the limit. Choices of the step $k$, of thresholds and of model
 pairs made on the reported episodes add selection on top.
 
 \paragraph{The protocol.} We therefore report (i) within-task AUROC at a fixed horizon, next to pooled AUROC and a task
@@ -124,7 +124,15 @@ and the task prior (exploration); episodes 5--24 decide (test: 400 per method; 1
 uses LIBERO-Goal episodes 10--24 (exploration 0--9); MiniVLA uses new scenes. Two amendments, both recorded before the
 results they affect, are listed in Appendix~\ref{app:amend}.
 
-\begin{table}[t]
+\paragraph{Residual washout.} Table~\ref{tab:retest} and Figure~\ref{fig:washout} give the central result. Within a
+task, $r_1$ separates failing from succeeding episodes (\piWithinRone{} \piWithinRoneCI), and the final residual $r_K$
+does not (\piWithinRK{} \piWithinRKCI). On the same episodes, $r_1$ exceeds $r_K$ by \piRoneMinusRK{}
+\piRoneMinusRKCI{} (a paired contrast added after the results). The residuals show why (Figure~\ref{fig:washout}B).
+Successes, failures and unseen-suite episodes all start near the same noise level and all end near the stopping
+threshold. Only the first updates keep them apart. GeCO's App.~D moving-average filter equals $r_1$ on
+\maEqual{} of \maCalls{} test calls: the first residual is the largest, and no average exceeds its largest element.
+
+\begin{table}[htbp]
 \centering\small
 \caption{Pre-registered test on $\pi_{0.5}$, LIBERO-Long episodes 5--24 per task, two seeds (400 episodes per method).
 Failure is the positive class; 95\% intervals from 2{,}000 episode resamples within seed. Within-task pairs compare a
@@ -142,14 +150,6 @@ Task prior (no robot data) & 0.5 by construction & \piPooledPrior{} \piPooledPri
 \bottomrule
 \end{tabular}
 \end{table}
-
-\paragraph{Residual washout.} Table~\ref{tab:retest} and Figure~\ref{fig:washout} give the central result. Within a
-task, $r_1$ separates failing from succeeding episodes (\piWithinRone{} \piWithinRoneCI), and the final residual $r_K$
-does not (\piWithinRK{} \piWithinRKCI). On the same episodes, $r_1$ exceeds $r_K$ by \piRoneMinusRK{}
-\piRoneMinusRKCI{} (a paired contrast added after the results). The residuals show why (Figure~\ref{fig:washout}B).
-Successes, failures and unseen-suite episodes all start near the same noise level and all end near the stopping
-threshold. Only the first updates keep them apart. GeCO's App.~D moving-average filter equals $r_1$ on
-\maEqual{} of \maCalls{} test calls: the first residual is the largest, and no average exceeds its largest element.
 
 \begin{figure}[t]
 \centering
@@ -205,7 +205,7 @@ points \origSuccCI. The retrained models do not reproduce it: \piSuccGeCO{} agai
 \retrainMaxShift{} episodes. On SmolVLA (Table~\ref{tab:smol}) the pairs go both ways: one clear gain, one large loss
 (LIBERO-Object, \smolObjectDiff{} points, $p$\,\smolObjectP{}).
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering\small
 \caption{Every SmolVLA FM/GeCO pair evaluated (same starting scenes; successes FM $\to$ GeCO; paired difference in
 points with 95\% interval; exact McNemar $p$).}
@@ -282,12 +282,13 @@ out-of-sample results next to a timer and a task prior.
 
 \paragraph{Tiered routing and compute headroom.} On a mobile manipulator, perception, mapping and control share a tight
 onboard budget; running a full foundation-model stack can exceed the memory of an embedded GPU, and offloading adds
-network latency~\citep{pohland2026offload}. A residual that is free and available after one refinement step suggests a
-routing design (Figure~\ref{fig:routing}). A small onboard policy handles routine motion, a rising $r_1$ escalates to a
-mid-sized onboard model and then to a large server model, and a scheduler uses the same signal to reserve or release
-inference capacity ahead of need. Our escalation test points at the open part: routing to a stronger model paid off,
-but the residual trigger did no better than random timing, so a better trigger is a prerequisite. Evaluating it end to end needs GPU time, memory, tail-latency and deadline
-measurements under concurrent workloads, which we leave to future work.
+network latency~\citep{pohland2026offload}. A lightweight runtime signal suggests a three-tier routing design
+(Figure~\ref{fig:routing}): a small onboard policy handles routine motion, a calibrated trigger escalates to a
+mid-sized onboard model and then to a large server model, and a scheduler uses the same trend to reserve or release
+inference capacity ahead of need. Our escalation test points directly at the open part: routing to a stronger model
+paid off, but the raw residual trigger did no better than random timing, so building a better trigger is a prerequisite.
+Evaluating this architecture end to end needs GPU time, memory, tail-latency and deadline measurements under concurrent
+workloads, which we leave to future work.
 
 \begin{figure}[t]
 \centering
@@ -295,6 +296,13 @@ measurements under concurrent workloads, which we leave to future work.
 \caption{\textbf{Proposed tiered routing with predictive compute headroom} (future work, not evaluated).}
 \label{fig:routing}
 \end{figure}
+
+\subsubsection*{Broader impact statement}
+This work studies runtime failure warning and evaluation methodology for robotic manipulation policies in simulation.
+Better-calibrated early warnings can reduce hardware damage and improve human-in-the-loop safety, while exposing
+inflated evaluation practices helps prevent overconfident deployment of unreliable monitors. Because no single
+uncertainty score catches every failure (and alarms can fire after irreversible physical errors), runtime scores such as
+$r_1$ should complement hardware safety limits and human oversight rather than act as standalone safety guarantees.
 
 \paperreproducibility
 

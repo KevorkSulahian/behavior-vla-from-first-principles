@@ -306,7 +306,7 @@ def tiered_routing() -> None:
     # Top control path
     draw_box(0.15, 2.75, 1.35, 0.72, "Observation\n& Instruction", fc="#eef4fb", ec=BLUE, bold=True)
     draw_box(1.90, 2.75, 1.55, 0.72, "MiniVLA\n(1.5M, onboard)", fc="#eef4fb", ec=BLUE, bold=True)
-    draw_box(3.88, 2.75, 1.55, 0.72, "Early Residual\n" + r"$r_1 = \|f_\theta(x_1, o)\|_2$", fc="#fff4e6", ec=ORANGE, bold=True)
+    draw_box(3.88, 2.75, 1.55, 0.72, "Calibrated Trigger\n(open problem)", fc="#fff4e6", ec=ORANGE, bold=True, fs=8.4)
 
     # Three routing branches
     draw_box(6.15, 3.50, 1.65, 0.62, "Execute Action", fc="#e8f8f0", ec=GREEN, bold=True)
@@ -336,8 +336,8 @@ def tiered_routing() -> None:
     arrow(8.45, 2.34, 7.86, 1.78, "Yes", lx=8.26, ly=2.08, color=PURPLE)
     arrow(7.86, 1.59, 8.29, 1.59, "", color=PURPLE)
 
-    # Early residual -> Resource scheduler
-    arrow(4.55, 2.69, 1.70, 0.98, "Early $r_1$ trend", lx=2.68, ly=1.88, color=ORANGE)
+    # Trigger -> Resource scheduler
+    arrow(4.55, 2.69, 1.70, 0.98, "Trigger trend", lx=2.68, ly=1.88, color=ORANGE)
     arrow(2.76, 0.57, 3.14, 0.57)
     arrow(5.71, 0.57, 6.09, 0.57)
 
