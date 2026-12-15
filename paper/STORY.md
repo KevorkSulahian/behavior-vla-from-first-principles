@@ -32,8 +32,8 @@ episodes, pre-registration) and report the negative results it produced: GeCO's 
 | C6 | An $r_1$ alarm beats a timer, and beats a task prior within sometimes-solved tasks | GeCO episodes, all at matched kept rates (r_1 97.5%, timer 97.5%, prior 99.2%): saved r_1 40% / timer 13% / prior 35% overall; sometimes-solved r_1 35% vs prior 9%. FM episodes: FM 32% (kept 89%) vs prior 31% (kept 86%), not comparable at one point, so shown as trade-off curves | holds on GeCO episodes; FM comparison via curves |
 | C7 | Thresholds and k must be set on other episodes | k chosen within-task does not transfer between seeds; same-episode alarm numbers drop on calibration (exploration) | holds |
 | C8 | GeCO vs FM task success | π0.5: +0.5 points [−5.3, +6.3] (test); +2.8 [−2.4, +8.0] over all 500. SmolVLA, every pair: Goal −2, −3, +10 (Goal-only statistics); multi-suite A3→G3 Long +10 [−7, +27], Spatial +8 [−3, +19], **Object −42 [−54, −30], p = 7×10⁻⁹** (two later fix attempts −45, −79) | **negative**: no gain on π0.5; on SmolVLA mixed, with one large loss |
-| C9 | Residual-triggered escalation (1.5M → 450M) | residual 174/250 vs baseline 160/250, +5.6 [+1.8, +9.4]; **primary contrast residual vs random: PENDING** | see §4 |
-| C10 | SmolVLA within-task warning | **PENDING** (G0/G2, 150 test episodes each) | see §4 |
+| C9 | Residual-triggered escalation (1.5M → 450M) | residual 174/250 vs baseline 160/250, +5.6 [+1.8, +9.4]; residual vs random −1.2 [−5.4, +3.0], p = 0.71 (random 177/250) | **negative**: escalation helps, residual timing does not beat random |
+| C10 | SmolVLA within-task warning | r_1 0.52 [0.33, 0.71], r_K 0.51, FM 0.65 [0.48, 0.82], all inconclusive (29 / 22 failures in 150); pooled r_1 inverted (0.33); success G2 121 vs G0 128 | **not shown** on SmolVLA |
 | C11 | MiniVLA within-task warning | 0.64 [0.55, 0.74], 250 test episodes | holds |
 
 ## 3. Claims dropped from the earlier draft
@@ -43,7 +43,7 @@ episodes, pre-registration) and report the negative results it produced: GeCO's 
 * "GeCO does not cost task success" (the first version of Chapter 38 said this for SmolVLA; Object contradicts it).
 * "$r_1$ beats FM loss on within-task early warning" (C2: matches).
 * "$r_1$ fixes OOD inversion on π0.5" (C5).
-* "The same peak replicates on 450M SmolVLA, within-task 0.938" (3 failures; C10 decides).
+* "The same peak replicates on 450M SmolVLA, within-task 0.938" (3 failures; the pre-registered C10 test is inconclusive).
 * "Escalation +8 points" as stated (threshold chosen on the test scenes; replaced by C9).
 * "Within-task" as the label for pooled numbers.
 

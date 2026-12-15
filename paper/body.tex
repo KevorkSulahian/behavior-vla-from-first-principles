@@ -1,7 +1,6 @@
 % Shared body of the paper. Compiled through paper/tmlr/main.tex (anonymous) or paper/arxiv/main.tex (preprint).
 % Every reported number is a macro from generated/numbers.tex (paper/make_paper_figures.py), computed from the runs.
 \input{\paperroot/generated/numbers.tex}
-\providecommand{\PENDING}{\textbf{[pending]}}
 
 \begin{abstract}
 Time-unconditional flow matching (GeCO) samples robot actions by optimisation and offers the norm of its velocity
@@ -19,7 +18,7 @@ evaluation inflates such numbers: pooling failures across tasks lets a detector 
 \piPooledPrior{}, and whole-episode scores reward unseen scenes simply for running longer. A within-task,
 fixed-horizon, out-of-sample protocol removes both effects. Under it, GeCO's earlier task-success gain on $\pi_{0.5}$
 does not replicate (\piSuccDiff{} points \piSuccCI), GeCO costs SmolVLA \smolObjectDiff{} points on LIBERO-Object, and
-$\pi_{0.5}$'s residual does not flag unseen scenes. Escalating a 1.5M policy to SmolVLA on a residual spike helps
+$\pi_{0.5}$'s residual does not flag unseen scenes, and on SmolVLA neither score warns within a task. Escalating a 1.5M policy to SmolVLA on a residual spike helps
 (\escResDiff{} points), but no more than escalating at random moments (difference \escRvRDiff{} \escRvRCI).
 \end{abstract}
 
@@ -226,7 +225,16 @@ All suites & Object & \smolObjectBefore{} $\to$ \smolObjectAfter{} / \smolObject
 \end{table}
 
 \paragraph{The smaller models.} On MiniVLA's new scenes, the residual's within-task failure AUROC is \mvWithin{}
-\mvWithinCI{} (\mvFail{} failures in \mvN{} episodes). On SmolVLA: \PENDING.
+\mvWithinCI{} (\mvFail{} failures in \mvN{} episodes), supported by the pre-registered rule. On SmolVLA's new
+LIBERO-Goal episodes (\smolTestN{} per model) no score's within-task AUROC is decided by the rule: $r_1$
+\smolWithinRone{} \smolWithinRoneCI{} and $r_K$ \smolWithinRK{} \smolWithinRKCI{} (\smolFailRone{} failures), FM loss
+\smolWithinFM{} \smolWithinFMCI{} (\smolFailFM{} failures); all are inconclusive. Pooled over tasks, $r_1$ is even
+inverted (\smolPooledRone, against \smolPooledPrior{} for the task prior), and its alarm saves \smolAlRoneSaved{} of
+failing steps against \smolAlPriorSaved{} for the task prior. Within-task warning is therefore shown on $\pi_{0.5}$ and
+MiniVLA but not on SmolVLA, the scale where GeCO's scene detector works best. GeCO also does not improve SmolVLA's
+success on these episodes (\smolTestGeCO{} against \smolTestFM, \smolTestDiff{} points \smolTestCI). The re-run
+of SmolVLA's exploration episodes agreed with the original evaluation on \smolAgreeGzero{} (FM) and \smolAgreeGtwo{}
+(GeCO) of outcomes but not bit for bit, so the evaluation is not deterministic across runs.
 
 \section{Acting on the alarm}\label{sec:acting}
 

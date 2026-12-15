@@ -125,10 +125,10 @@
     "steps_saved": 0.4016,
     "saved_never_solved": 0.5368,
     "saved_sometimes_solved": 0.3475,
-    "n_ok": 120,
     "n_fail": 280,
-    "n_sometimes_solved": 200,
     "n_never_solved": 80,
+    "n_sometimes_solved": 200,
+    "n_ok": 120,
     "per_seed": [
      {
       "threshold": 12.4602,
@@ -166,10 +166,10 @@
     "steps_saved": 0.0756,
     "saved_never_solved": 0.1553,
     "saved_sometimes_solved": 0.0437,
-    "n_ok": 120,
     "n_fail": 280,
-    "n_sometimes_solved": 200,
     "n_never_solved": 80,
+    "n_sometimes_solved": 200,
+    "n_ok": 120,
     "per_seed": [
      {
       "threshold": 1.6006,
@@ -207,10 +207,10 @@
     "steps_saved": 0.1257,
     "saved_never_solved": 0.125,
     "saved_sometimes_solved": 0.126,
-    "n_ok": 120,
     "n_fail": 280,
-    "n_sometimes_solved": 200,
     "n_never_solved": 80,
+    "n_sometimes_solved": 200,
+    "n_ok": 120,
     "per_seed": [
      {
       "threshold": 40.0,
@@ -248,10 +248,10 @@
     "steps_saved": 0.3468,
     "saved_never_solved": 0.9808,
     "saved_sometimes_solved": 0.0932,
-    "n_ok": 120,
     "n_fail": 280,
-    "n_sometimes_solved": 200,
     "n_never_solved": 80,
+    "n_sometimes_solved": 200,
+    "n_ok": 120,
     "per_seed": [
      {
       "threshold": 0.8,
@@ -289,10 +289,10 @@
     "steps_saved": 0.3441,
     "saved_never_solved": 0.7154,
     "saved_sometimes_solved": 0.3158,
-    "n_ok": 118,
     "n_fail": 282,
-    "n_sometimes_solved": 262,
     "n_never_solved": 20,
+    "n_sometimes_solved": 262,
+    "n_ok": 118,
     "per_seed": [
      {
       "threshold": 73.1485,
@@ -330,10 +330,10 @@
     "steps_saved": 0.163,
     "saved_never_solved": 0.2308,
     "saved_sometimes_solved": 0.1578,
-    "n_ok": 118,
     "n_fail": 282,
-    "n_sometimes_solved": 262,
     "n_never_solved": 20,
+    "n_sometimes_solved": 262,
+    "n_ok": 118,
     "per_seed": [
      {
       "threshold": 44.0,
@@ -371,10 +371,10 @@
     "steps_saved": 0.3582,
     "saved_never_solved": 0.9808,
     "saved_sometimes_solved": 0.3107,
-    "n_ok": 118,
     "n_fail": 282,
-    "n_sometimes_solved": 262,
     "n_never_solved": 20,
+    "n_sometimes_solved": 262,
+    "n_ok": 118,
     "per_seed": [
      {
       "threshold": 0.8,
@@ -472,7 +472,293 @@
   }
  },
  "smolvla": {
-  "status": "pending"
+  "status": "done",
+  "determinism": {
+   "G0": {
+    "n": 100,
+    "same_outcome": 0.78,
+    "same_first_score": 0.0
+   },
+   "G2": {
+    "n": 100,
+    "same_outcome": 0.86,
+    "same_first_score": 0.0
+   }
+  },
+  "detectors": {
+   "GeCO r_1 (G2)": {
+    "within": 0.5208,
+    "within_ci": [
+     0.3291,
+     0.7097
+    ],
+    "pairs": 192,
+    "pooled": 0.3283,
+    "pooled_ci": [
+     0.2041,
+     0.4511
+    ],
+    "n": 150,
+    "failures": 29,
+    "verdict": "inconclusive"
+   },
+   "GeCO r_K (G2)": {
+    "within": 0.5052,
+    "within_ci": [
+     0.3332,
+     0.6871
+    ],
+    "pairs": 192,
+    "pooled": 0.6113,
+    "pooled_ci": [
+     0.5058,
+     0.7158
+    ],
+    "n": 150,
+    "failures": 29,
+    "verdict": "inconclusive"
+   },
+   "FM loss (G0)": {
+    "within": 0.6513,
+    "within_ci": [
+     0.4754,
+     0.8161
+    ],
+    "pairs": 238,
+    "pooled": 0.642,
+    "pooled_ci": [
+     0.5268,
+     0.7576
+    ],
+    "n": 150,
+    "failures": 22,
+    "verdict": "inconclusive"
+   },
+   "Task prior (G2 exploration)": {
+    "within": 0.5,
+    "within_ci": [
+     0.5,
+     0.5
+    ],
+    "pairs": 192,
+    "pooled": 0.8569,
+    "pooled_ci": [
+     0.7684,
+     0.9344
+    ],
+    "n": 150,
+    "failures": 29
+   }
+  },
+  "alarm": {
+   "GeCO r_1 (G2)": {
+    "thresholds": [
+     21.6069
+    ],
+    "ok_kept": 0.9174,
+    "fail_caught_early": 0.0345,
+    "steps_saved": 0.023,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.023,
+    "n_fail": 29,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 29,
+    "n_ok": 121,
+    "per_seed": [
+     {
+      "threshold": 21.6069,
+      "ok_kept": 0.9174,
+      "fail_caught_early": 0.0345,
+      "steps_saved": 0.023,
+      "n_fail": 29,
+      "n_ok": 121,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.023,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 29
+     }
+    ]
+   },
+   "GeCO r_K (G2)": {
+    "thresholds": [
+     10.7366
+    ],
+    "ok_kept": 0.9339,
+    "fail_caught_early": 0.0345,
+    "steps_saved": 0.0126,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.0126,
+    "n_fail": 29,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 29,
+    "n_ok": 121,
+    "per_seed": [
+     {
+      "threshold": 10.7366,
+      "ok_kept": 0.9339,
+      "fail_caught_early": 0.0345,
+      "steps_saved": 0.0126,
+      "n_fail": 29,
+      "n_ok": 121,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.0126,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 29
+     }
+    ]
+   },
+   "Timer (G2 episodes)": {
+    "thresholds": [
+     28.0
+    ],
+    "ok_kept": 1.0,
+    "fail_caught_early": 0.0,
+    "steps_saved": 0.0,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.0,
+    "n_fail": 29,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 29,
+    "n_ok": 121,
+    "per_seed": [
+     {
+      "threshold": 28.0,
+      "ok_kept": 1.0,
+      "fail_caught_early": 0.0,
+      "steps_saved": 0.0,
+      "n_fail": 29,
+      "n_ok": 121,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.0,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 29
+     }
+    ]
+   },
+   "Task prior (G2 episodes)": {
+    "thresholds": [
+     0.4
+    ],
+    "ok_kept": 0.9917,
+    "fail_caught_early": 0.4828,
+    "steps_saved": 0.4654,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.4654,
+    "n_fail": 29,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 29,
+    "n_ok": 121,
+    "per_seed": [
+     {
+      "threshold": 0.4,
+      "ok_kept": 0.9917,
+      "fail_caught_early": 0.4828,
+      "steps_saved": 0.4654,
+      "n_fail": 29,
+      "n_ok": 121,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.4654,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 29
+     }
+    ]
+   },
+   "FM loss (G0)": {
+    "thresholds": [
+     179.4722
+    ],
+    "ok_kept": 0.9141,
+    "fail_caught_early": 0.0455,
+    "steps_saved": 0.0091,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.0091,
+    "n_fail": 22,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 22,
+    "n_ok": 128,
+    "per_seed": [
+     {
+      "threshold": 179.4722,
+      "ok_kept": 0.9141,
+      "fail_caught_early": 0.0455,
+      "steps_saved": 0.0091,
+      "n_fail": 22,
+      "n_ok": 128,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.0091,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 22
+     }
+    ]
+   },
+   "Timer (G0 episodes)": {
+    "thresholds": [
+     28.0
+    ],
+    "ok_kept": 1.0,
+    "fail_caught_early": 0.0,
+    "steps_saved": 0.0,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.0,
+    "n_fail": 22,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 22,
+    "n_ok": 128,
+    "per_seed": [
+     {
+      "threshold": 28.0,
+      "ok_kept": 1.0,
+      "fail_caught_early": 0.0,
+      "steps_saved": 0.0,
+      "n_fail": 22,
+      "n_ok": 128,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.0,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 22
+     }
+    ]
+   },
+   "Task prior (G0 episodes)": {
+    "thresholds": [
+     0.5
+    ],
+    "ok_kept": 0.9062,
+    "fail_caught_early": 0.1364,
+    "steps_saved": 0.1253,
+    "saved_never_solved": null,
+    "saved_sometimes_solved": 0.1253,
+    "n_fail": 22,
+    "n_never_solved": 0,
+    "n_sometimes_solved": 22,
+    "n_ok": 128,
+    "per_seed": [
+     {
+      "threshold": 0.5,
+      "ok_kept": 0.9062,
+      "fail_caught_early": 0.1364,
+      "steps_saved": 0.1253,
+      "n_fail": 22,
+      "n_ok": 128,
+      "saved_never_solved": null,
+      "saved_sometimes_solved": 0.1253,
+      "n_never_solved": 0,
+      "n_sometimes_solved": 22
+     }
+    ]
+   }
+  },
+  "success": {
+   "n": 150,
+   "before": 128,
+   "after": 121,
+   "diff": -0.0467,
+   "lo": -0.1216,
+   "hi": 0.0283,
+   "wins": 13,
+   "losses": 20,
+   "p_mcnemar": 0.2962
+  }
  },
  "escalation": {
   "status": "done",

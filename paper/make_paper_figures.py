@@ -433,6 +433,16 @@ def numbers() -> None:
             d = S["detectors"][key]
             m(f"smolWithin{name}", f2(d["within"])); m(f"smolWithin{name}CI", ci2(d["within_ci"]))
             m(f"smolFail{name}", d["failures"]); m(f"smolVerdict{name}", d["verdict"])
+        su = S["success"]
+        m("smolTestFM", su["before"]); m("smolTestGeCO", su["after"]); m("smolTestN", su["n"])
+        m("smolTestDiff", pts(su["diff"])); m("smolTestCI", f"[{pts(su['lo'])}, {pts(su['hi'])}]")
+        m("smolTestP", pfmt(su["p_mcnemar"]))
+        m("smolPooledRone", f2(S["detectors"]["GeCO r_1 (G2)"]["pooled"]))
+        m("smolPooledPrior", f2(S["detectors"]["Task prior (G2 exploration)"]["pooled"]))
+        m("smolAlRoneSaved", pct(S["alarm"]["GeCO r_1 (G2)"]["steps_saved"]))
+        m("smolAlPriorSaved", pct(S["alarm"]["Task prior (G2 episodes)"]["steps_saved"]))
+        m("smolAgreeGzero", pct(S["determinism"]["G0"]["same_outcome"]))
+        m("smolAgreeGtwo", pct(S["determinism"]["G2"]["same_outcome"]))
     # MiniVLA
     E = RES["escalation"]
     w = E["baseline"]["within_task_failure_auroc"]

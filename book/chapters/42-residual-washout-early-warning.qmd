@@ -63,6 +63,8 @@ def ci(lo, hi, d=2):
   method supports a real but modest signal: $r_1$ about 0.65, the final residual $r_K$ at chance (residual washout),
   and the flow-matching loss as good as $r_1$ (@sec-washout-retest). As an online alarm, $r_1$ stops failing
   episodes earlier than a timer, with a threshold set on the same model (@sec-washout-alarm).
+* **SmolVLA.** The same pre-registered test finds no reliable within-task warning from any score on SmolVLA, and
+  GeCO does not improve its success there either (@sec-washout-retest).
 * **Acting on the warning.** Reflex fixes do not help MiniVLA. Handing control to SmolVLA helps, but in the
   pre-registered test handing it over at random moments helped as much as on a residual spike
   (@sec-washout-retest).
@@ -194,7 +196,7 @@ for i, r in CTRL.iloc[::-1].reset_index(drop=True).iterrows():
                        f"[{100 * r.lo:+.0f}, {100 * r.hi:+.0f}]<br>GeCO only {r.wins}, FM only {r.losses}, "
                        f"McNemar p = {r.p_mcnemar:.2f}<extra></extra>")))
 fig.add_vline(x=0, line_dash="dot", line_color=GREY)
-fig.update_layout(height=460, xaxis_title="GeCO − FM success (percentage points)", xaxis_range=[-25, 40],
+fig.update_layout(height=460, xaxis_title="GeCO − FM success (percentage points)", xaxis_range=[-60, 40],
                   margin=dict(l=10, r=10, t=20, b=50))
 fig
 ```
@@ -949,6 +951,34 @@ if not pending("smolvla"):
     display(det_table(PR["smolvla"]["detectors"]))
 ```
 
+```{python}
+#| echo: false
+#| label: tbl-washout-retest-smol-alarm
+#| tbl-cap: "Pre-registered test, online alarm on SmolVLA LIBERO-Goal episodes 10-24 per task, threshold set on episodes 0-9 of the same model; timer and task prior on each model's own episodes (REAL)."
+if not pending("smolvla"):
+    display(alarm_table(PR["smolvla"]["alarm"]))
+```
+
+```{python}
+#| include: false
+if not pending("smolvla"):
+    SD, SA, SS, SDT = (PR["smolvla"][k] for k in ("detectors", "alarm", "success", "determinism"))
+```
+
+None of the three scores is decided by the pre-registered rule on SmolVLA: $r_1$
+`{python} f"{SD['GeCO r_1 (G2)']['within']:.2f}"` `{python} ci(*SD['GeCO r_1 (G2)']['within_ci'])`, $r_K$
+`{python} f"{SD['GeCO r_K (G2)']['within']:.2f}"`, the flow-matching loss `{python} f"{SD['FM loss (G0)']['within']:.2f}"`
+`{python} ci(*SD['FM loss (G0)']['within_ci'])`, all inconclusive with `{python} SD['GeCO r_1 (G2)']['failures']`
+and `{python} SD['FM loss (G0)']['failures']` failures in 150 episodes. Pooled over tasks, $r_1$ is even inverted
+(`{python} f"{SD['GeCO r_1 (G2)']['pooled']:.2f}"`, against `{python} f"{SD['Task prior (G2 exploration)']['pooled']:.2f}"`
+for the task prior), and its alarm saves `{python} pct(SA['GeCO r_1 (G2)']['steps_saved'])` of failing steps against
+`{python} pct(SA['Task prior (G2 episodes)']['steps_saved'])` for the prior. So within-task warning shows on π0.5 and
+MiniVLA but not on SmolVLA, the model where GeCO's scene detector worked best. Task success again does not favour
+GeCO: `{python} SS['after']` against `{python} SS['before']` for flow matching, `{python} f"{100 * SS['diff']:+.1f}"`
+points `{python} f"[{100 * SS['lo']:+.1f}, {100 * SS['hi']:+.1f}]"`. The re-run's overlapping episodes 0-9 agreed
+with the original evaluation on `{python} pct(SDT['G0']['same_outcome'])` (G0) and `{python} pct(SDT['G2']['same_outcome'])`
+(G2) of outcomes, but not bit for bit: the evaluation is not deterministic across runs.
+
 ### Escalation
 
 ```{python}
@@ -1112,7 +1142,8 @@ SmolVLA runs (G0, G2, G0n, G2n, A3, G3) are reproduced as in @sec-geco.
 * Early-warning AUROC can mislead three ways: longer failing episodes, tasks that always fail, and choices made on
   the test episodes. Pooled π0.5 failure AUROC of $r_1$ is matched by a detector that only knows the task.
 * A pre-registered test on new episodes supports within-task warning from $r_1$ (about 0.65 on π0.5, similar on
-  MiniVLA), refutes it for $r_K$, and finds the flow-matching loss as good as $r_1$.
+  MiniVLA), refutes it for $r_K$, and finds the flow-matching loss as good as $r_1$. On SmolVLA no score is
+  conclusive.
 * As an online alarm, $r_1$ stops failing π0.5 episodes earlier than a timer, including in tasks the policy sometimes
   solves; its threshold has to be calibrated on the model it monitors.
 * GeCO's scene (out-of-distribution) detection holds on SmolVLA and MiniVLA with episode length fixed; on π0.5 it does
