@@ -133,10 +133,10 @@ def pooled_alarm(runs: dict, cal: dict | None, mth: str, k, keep=0.95, kind=None
         elif kind == "prior":
             src = c if c is not None else r
             p = EW.task_prior(src.success, src.task, r.task)
-            r = EW.Run(r.success, r.task, [[[v]] * max(1, len(ep)) for v, ep in zip(p, r.calls)], "geco")
+            r = EW.Run(r.success, r.task, [[[v]] * max(1, len(ep)) for v, ep in zip(p, r.calls, strict=False)], "geco")
             if c is not None:
                 pc = EW.task_prior(c.success, c.task, c.task)
-                c = EW.Run(c.success, c.task, [[[v]] * max(1, len(ep)) for v, ep in zip(pc, c.calls)], "geco")
+                c = EW.Run(c.success, c.task, [[[v]] * max(1, len(ep)) for v, ep in zip(pc, c.calls, strict=False)], "geco")
         a = EW.alarm(r, k=k, keep=keep, calibrate=c)
         a["n_ok"] = int(r.success.sum())
         vals.append(a)
@@ -172,7 +172,7 @@ def fig_washout() -> None:
     a1.set_title("A. Failure warning by step (pre-registered test)")
     a1.legend(loc="lower right", fontsize=8, ncol=2)
 
-    for i, (lab, mth, mask_fn, col) in enumerate((
+    for _i, (lab, mth, mask_fn, col) in enumerate((
             ("Long, succeeded", "GeCO", lambda r: r.success, BLUE),
             ("Long, failed", "GeCO", lambda r: ~r.success, ORANGE),
             ("Spatial (unseen)", "GeCO", None, GREEN))):
@@ -202,12 +202,12 @@ def fig_protocol() -> None:
     dets = (("$r_1$", "GeCO", 1), ("$r_K$", "GeCO", None), ("FM loss", "FM", None))
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 3.6))
     y = np.arange(len(dets))
-    for j, (lab, mth, k) in enumerate(dets):
+    for j, (_lab, mth, k) in enumerate(dets):
         sc, ok, st, sd = stack(TEST, mth, k)
         for off, (val, ci, col, name) in zip((-0.15, 0.15), (
                 (_strat(sc, ok, sd), EW.bootstrap_ci(_strat, (sc, ok, sd), strata=sd, n_boot=1000), ORANGE, "pooled"),
                 (_strat(sc, ok, st), EW.bootstrap_ci(_strat, (sc, ok, st), strata=sd, n_boot=1000), BLUE,
-                 "within-task"))):
+                 "within-task")), strict=False):
             a1.errorbar(val, j + off, xerr=[[val - ci[0]], [ci[1] - val]], fmt="o", color=col, capsize=3,
                         label=name if j == 0 else None)
     prior = _strat(*[a for i, a in enumerate(prior_stack(TEST, EXPL, "GeCO")) if i != 2])
@@ -216,8 +216,8 @@ def fig_protocol() -> None:
     a1.set_yticks(y, [d[0] for d in dets]); a1.set_xlim(0.3, 1.0); a1.invert_yaxis()
     a1.set_xlabel("failure AUROC, π0.5 test episodes"); a1.set_title("A. Pooled vs within-task")
     a1.legend(fontsize=8, loc="lower left")
-    for j, (lab, mth, k) in enumerate(dets):
-        for off, (hz, col, name) in zip((-0.15, 0.15), ((None, ORANGE, "whole episode"), (10, BLUE, "first 10 calls"))):
+    for j, (_lab, mth, k) in enumerate(dets):
+        for off, (hz, col, name) in zip((-0.15, 0.15), ((None, ORANGE, "whole episode"), (10, BLUE, "first 10 calls")), strict=False):
             val, ci = ood(TEST, SPAT, mth, k, hz)
             a2.errorbar(val, j + off, xerr=[[val - ci[0]], [ci[1] - val]], fmt="o", color=col, capsize=3,
                         label=name if j == 0 else None)
@@ -236,7 +236,7 @@ def fig_alarm() -> None:
                                     ("timer", "GeCO", None, "timer", GREY), ("task prior", "GeCO", None, "prior", PURPLE))),
               ("B. FM episodes", (("FM loss", "FM", None, None, GREEN), ("timer", "FM", None, "timer", GREY),
                                   ("task prior", "FM", None, "prior", PURPLE))))
-    for ax, (title, dets) in zip(axes, panels):
+    for ax, (title, dets) in zip(axes, panels, strict=False):
         for lab, mth, k, kind, col in dets:
             pts_ = [pooled_alarm(TEST, EXPL, mth, k, keep=kp, kind=kind) for kp in keeps]
             ax.plot([p["ok_kept"] for p in pts_], [p["steps_saved"] for p in pts_], "o-", color=col, lw=1.8, ms=3.5,
@@ -266,7 +266,7 @@ def fig_recovery() -> None:
         rows.append(("escalate, random calls", E["random"]["vs_baseline"], PURPLE))
         rows.append(("residual vs random", E["residual_vs_random"], BLUE))
     fig, ax = plt.subplots(figsize=(7.4, 0.42 * len(rows) + 1.0))
-    for j, (lab, d, col) in enumerate(rows):
+    for j, (_lab, d, col) in enumerate(rows):
         ax.errorbar(100 * d["diff"], j, xerr=[[100 * (d["diff"] - d["lo"])], [100 * (d["hi"] - d["diff"])]], fmt="o",
                     color=col, capsize=3)
         pv = "p<0.001" if d["p_mcnemar"] < 1e-3 else f"p={d['p_mcnemar']:.2g}"
@@ -389,7 +389,7 @@ def numbers() -> None:
     o_sc, o_ok, o_st, o_sd = stack(ORIG, "GeCO", 1)
     m("origPooledRone", f2(_strat(o_sc, o_ok, o_sd))); m("origWithinRone", f2(_strat(o_sc, o_ok, o_st)))
     pr = []
-    for i, (x, other) in enumerate(zip(SEEDS, SEEDS[::-1])):
+    for i, (x, other) in enumerate(zip(SEEDS, SEEDS[::-1], strict=False)):
         r, c = ORIG["GeCO", x], ORIG["GeCO", other]
         pr.append((EW.task_prior(c.success, c.task, r.task), r.success, np.full(len(r), i)))
     m("origPooledPrior", f2(_strat(*[np.concatenate([p[j] for p in pr]) for j in range(3)])))
