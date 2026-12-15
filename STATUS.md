@@ -28,7 +28,7 @@ To-do (updated 2026-12-15 14:50 UTC):
       `paper/{tmlr,arxiv}/main.tex`; numbers are macros in `paper/generated/numbers.tex` from
       `paper/make_paper_figures.py`; compiles with `~/.local/bin/tectonic -X compile main.tex` in each wrapper dir
 - [x] Chapter 38: re-test section with π0.5 + escalation prose; verdict/discussion/summary updated
-- [ ] 2. SmolVLA G0 done (86 min); **G2 running** (job 8, started 14:25 UTC, about 1.5-2 h)
+- [ ] 2. SmolVLA G0 done (86 min). **G2 PAUSED by the user (2026-12-15 ~14:55 UTC); its partial output was deleted.** Resume with the relaunch command below (finished jobs are skipped; G2 reruns from scratch, about 1.5-2 h)
 - [ ] C10 (SmolVLA within-task), once G2 is done:
       1. `PYTHONPATH=src:. .venv/bin/python experiments/prereg_early_warning/analyse.py`
       2. `PYTHONPATH=src .venv/bin/python paper/make_paper_figures.py`
