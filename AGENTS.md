@@ -18,7 +18,9 @@ and which conventions to keep. `README.md` has the reader-facing overview; `STAT
 | `src/minivla/` | **generated**: the book's own model, MiniVLA, one module per chapter, exported from the chapters' cells tagged `export` by `scripts/export_code.py`. Never edit by hand |
 | `code/chNN/` | per-chapter MiniVLA code (rasbt LLMs-from-scratch style): README, standalone script, `test_chNN.py`, `exercise-solutions.py` -> executed `.ipynb` (`scripts/build_code_notebooks.py`); `code/README.md` indexes them; `code/data/prepare_libero_goal.py` builds the data |
 | `data/minivla/`, `artifacts/minivla/` | MiniVLA data cache and checkpoints (git-ignored) / small result files the chapters read (committed) |
-| `submissions/` | the NeurIPS 2026 reproduction-hackathon Space for GeCO (built by `build_geco_space.sh`) and the other hackathon entries (`geco-explainer/`, `geco-model/` card, `geco-trace/`) |
+| `experiments/prereg_early_warning/` | pre-registered early-warning re-test: `analyse.py` -> `artifacts/prereg_early_warning/results.json`, `run_local.py` |
+| `paper/` | single-source research paper (`body.tex`, `arxiv/main.tex`, `tmlr/main.tex`, `make_paper_figures.py` -> `generated/numbers.tex` + `figures/`) |
+| `submissions/` | the NeurIPS 2026 reproduction-hackathon Space for GeCO (`build_geco_space.sh`), the static book Space (`build_book_space.sh`), and the other hackathon entries (`geco-explainer/`, `geco-model/` card, `geco-trace/`) |
 | `research/` | claims, sources, traceability. `tests/` | unit and notebook tests |
 
 A run folder:
@@ -77,8 +79,8 @@ The steps, for runs of other kinds or for a custom figure:
 5. **Any per-step signal the run logs** (OOD scores, stage predictions, gripper events): plot it over the episode
    next to the rollout.
 
-The reference implementation is **chapter 64, section 8 ("What the runs look like")** in
-`book/chapters/64-geco-reproduction.qmd`: forest plot, ROC curves, score distributions, step-by-step curves,
+The reference implementation is **the GeCO reproduction chapter, section 8 ("What the runs look like")** in
+`book/chapters/41-geco-reproduction.qmd`: forest plot, ROC curves, score distributions, step-by-step curves,
 per-task heatmap and a rule-picked rollout gallery. Copy its cells rather than inventing new styles.
 
 Plot style: Plotly with `behavior_course.viz.plotly_template()` and the validated colour order

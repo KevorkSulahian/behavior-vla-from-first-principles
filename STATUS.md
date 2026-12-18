@@ -1,41 +1,20 @@
-# STATUS: 2026-12-15
+# STATUS: 2026-12-19
 
 The current state is in this first section. Everything below "History" is the dated log kept since 2026-11-25.
 
-## GeCO early warning: pre-registered re-test (in progress, started 2026-12-15)
+## GeCO early warning: pre-registered re-test & paper (complete, submitted to arXiv)
 
-Chapter 38 (`book/chapters/42-residual-washout-early-warning.qmd`) was rebuilt on 2026-12-15 with stricter analysis.
-It shows that the paper draft (`paper/arxiv`, `paper/tmlr`, untracked) over-claims:
-- the π0.5 "within-task" AUROC pools all tasks: within a task r1 is 0.65 [0.40, 0.87], and a task-only prior
-  matches the pooled 0.86;
-- SmolVLA's within-task number rests on 3 failures;
-- the π0.5 OOD fix disappears when episode length is held fixed;
-- only one of three SmolVLA Goal pairs gains;
-- escalation's +8 was the better of two thresholds tried on the test scenes.
-
-What survives: π0.5 control +14 [+3, +25]; the washout mechanism; SmolVLA/MiniVLA OOD; the r1 alarm saving more steps
-than a timer. The re-test settles the rest on new episodes, with the analysis fixed in advance:
-`research/preregistration-early-warning.md` (commit cf78f23); analysis `experiments/prereg_early_warning/analyse.py`
-and queue `run_local.py` (commit 7a7cc9a). Plan: `~/.claude/plans/plan-to-fix-the-snuggly-garden-*.md`.
-The user wants **local commits only**: no push, no Space upload.
-
-To-do (updated 2026-12-16): **all runs and the analysis are done** (last local commit 52c57ef).
-- [x] pre-registration + amendments; π0.5 (Lor), SmolVLA G0/G2 and MiniVLA escalation on new episodes
-- [x] results: π0.5 within-task r_1 0.65 (supported), r_K 0.51 (refuted), FM 0.64 (supported); SmolVLA all
-      inconclusive; MiniVLA 0.64 (supported); escalation helps but random timing matches the residual (−1.2, p 0.71);
-      GeCO success: π0.5 +0.5, SmolVLA −4.7 on the test episodes
-- [x] Chapter 38 final (renders, notebook runs); paper body + TMLR/arXiv PDFs compile, no placeholders
-- [ ] Gemini: number-by-number audit of `paper/arxiv/main.pdf` against `results.json` / `numbers.tex` / Chapter 38
-- [ ] author: final read; regenerate the TMLR anonymised supplementary archive (`paper/tmlr/supplementary_code.zip`
-      is from the old draft); decide on old files (`paper/main.tex`, `paper/paper.md`, old figures, `paper/*/references.bib`
-      copies, old PDFs); push / Space upload only on request
-Local queue (started 2026-12-15 08:19 UTC, detached, about 9 h, one job at a time):
-`setsid nohup .venv/bin/python experiments/prereg_early_warning/run_local.py > experiments/prereg_early_warning/local.log 2>&1 &`
-- progress: `experiments/prereg_early_warning/local.log` and `local_status.json`; job output: `jobs.log`;
-- stop after the current job: `touch experiments/prereg_early_warning/STOP`;
-- relaunching skips finished jobs.
-
-After results: `.venv/bin/python experiments/prereg_early_warning/analyse.py`, then render chapter 38.
+All pre-registered runs, audits, book updates, and paper builds are **complete** and pushed to `origin/main`:
+- [x] Pre-registration + Amendments 1–2 (`research/preregistration-early-warning.md`); analysis (`experiments/prereg_early_warning/analyse.py` → `artifacts/prereg_early_warning/results.json`).
+- [x] Pre-registered results:
+  - **$\pi_{0.5}$ (4.1B, 400 test eps/method):** within-task failure AUROC $r_1 = 0.65\;[0.56, 0.73]$ (supported), $r_K = 0.51\;[0.42, 0.60]$ (refuted — residual washout; paired $r_1 - r_K = +0.14\;[+0.03, +0.25]$), FM loss $0.64\;[0.57, 0.71]$ (supported); online alarm $r_1$ saves `40%` of failing steps (`97.5%` successes kept) vs. `13%` timer and `35%` vs. `9%` task prior on sometimes-solved tasks; OOD fixed-horizon `@10` $r_1 = 0.42$; control $+0.5\text{ pts}\;[-5.3, +6.3]$.
+  - **SmolVLA (450M, 150 test eps/model):** within-task AUROC inconclusive ($r_1 = 0.52$, $r_K = 0.51$, FM $0.65$); control $-4.7\text{ pts}\;[-12.2, +2.8]$ (and $-42.0\text{ pts}$ on multi-suite LIBERO-Object).
+  - **MiniVLA (1.5M, 250 new scenes, 3-arm escalation):** within-task AUROC $0.64\;[0.55, 0.74]$ (supported); residual escalation $174/250$ (`+5.6 pts`) vs. random timing $177/250$ (`+6.8 pts`), difference $-1.2\text{ pts}\;[-5.4, +3.0]$ ($p = 0.71$).
+- [x] Chapter 38 (`book/chapters/42-residual-washout-early-warning.qmd`) final, notebook executes cleanly, book rendered and Hugging Face Space (`herooooooooo/vla-from-scratch`) refreshed.
+- [x] Single-source paper (`paper/body.tex`, 184 auto-generated macros in `paper/generated/numbers.tex`, 5 figures, zero placeholders) audited number-by-number and visually across all 8 pages; obsolete drafts removed.
+- [x] **arXiv submission:** `submit/8530281` (`cs.RO` primary, `cs.LG` cross-list; `paper/arxiv/arxiv_source.tar.gz`) submitted on 2026-12-16 (currently `on hold` in standard first-time `cs.RO` moderation).
+- [ ] **TMLR submission (reopens 2027-01-04):** ready on disk — anonymized `paper/tmlr/main.pdf` + scrubbed `paper/tmlr/supplementary_code.zip` (72 files, 0 leaks).
+- [ ] **ICLR 2027 non-archival workshop (~2027-02-01 deadline):** pick one matching workshop once calls open.
 
 ## MiniVLA: complete (chapters 08-23)
 
